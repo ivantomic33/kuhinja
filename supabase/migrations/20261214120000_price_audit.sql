@@ -24,6 +24,8 @@ create trigger ingredient_price_history_attribute
 revoke update, delete on public.ingredient_price_history from authenticated;
 drop policy ingredient_price_history_update_chef on public.ingredient_price_history;
 drop policy ingredient_price_history_delete_chef on public.ingredient_price_history;
+alter policy ingredient_price_history_select_member on public.ingredient_price_history
+  using (public.is_member(workspace_id, 'cook') and public.workspace_has_feature(workspace_id, 'priceHistory'));
 
 -- Price updates belong in the audit trail for every workspace.
 -- Keep the existing paid-plan policy for recording the initial price.
@@ -225,7 +227,7 @@ begin
     raise exception 'INGREDIENT_REQUIRED' using errcode = '22023';
   end if;
 
-  if p_new_price is null or p_new_price < 0 then
+  if p_new_price is null or p_new_price <= 0 then
     raise exception 'INVALID_PRICE' using errcode = '22023';
   end if;
 
