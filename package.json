@@ -9,6 +9,7 @@
     "lint": "eslint app components lib middleware.ts next.config.ts vitest.config.ts scripts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "db:types": "supabase gen types typescript --local > lib/supabase/database.types.ts",
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@next/bundle-analyzer": "^16.4.6",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4.1.8",
     "@tanstack/react-virtual": "^3.14.28",
     "@testing-library/dom": "^10.4.0",
