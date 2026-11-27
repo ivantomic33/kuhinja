@@ -200,7 +200,7 @@ begin
   -- 9) receive transaction rollback on bad item
   v_num := public.allocate_purchase_order_number(v_ws);
   insert into public.purchase_orders (id, workspace_id, number, status, created_by)
-  values ('e3333333-3333-4333-8333-333333333333', v_ws, v_num, 'poslato', 'a1111111-1111-4111-8111-111111111111');
+  values ('e3333333-3333-4333-8333-333333333333', v_ws, v_num, 'nacrt', 'a1111111-1111-4111-8111-111111111111');
   insert into public.purchase_order_items (
     id, purchase_order_id, ingredient_id, ingredient_name_snapshot, unit, qty_ordered
   ) values (

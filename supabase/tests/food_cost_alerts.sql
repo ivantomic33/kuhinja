@@ -257,4 +257,5 @@ begin
   end;
 end $$;
 
+select 'ok 1 - recipe cost refresh, restock alerts and workspace isolation';
 rollback;
