@@ -27,7 +27,7 @@ alter policy recipes_select_member on public.recipes
 alter policy recipe_items_select_member on public.recipe_items
   using (public.is_member(workspace_id, 'viewer'));
 alter policy ingredient_price_history_select_member on public.ingredient_price_history
-  using (public.is_member(workspace_id, 'viewer'));
+  using (public.is_member(workspace_id, 'viewer') and public.workspace_has_feature(workspace_id, 'priceHistory'));
 alter policy supplier_prices_select_member on public.supplier_prices
   using (public.is_member(workspace_id, 'viewer'));
 alter policy suppliers_select_cook on public.suppliers

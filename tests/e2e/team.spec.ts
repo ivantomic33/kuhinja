@@ -18,6 +18,7 @@ test("shares a viewer invitation and opens the invited workspace", async ({ acco
     await guestPage.waitForURL(/dashboard|settings/);
     await guestPage.goto("/ingredients");
     await expect(guestPage.getByText("Deljeni test sastojak", { exact: true }).first()).toBeVisible();
+    await expect(guestPage.getByRole("button", { name: "Izmeni", exact: true })).toHaveCount(0);
   } finally {
     await guestPage.close();
   }

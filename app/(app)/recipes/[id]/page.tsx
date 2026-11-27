@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { RecipeAllergenMatrix } from "@/components/allergens/RecipeAllergenMatrix";
 import { ExportButtons } from "@/components/exports/ExportButtons";
 import { loadPriceAudit } from "@/lib/audit/actions";
+import { hasMinRole } from "@/lib/auth/permissions";
+import { getWorkspaceMemberships } from "@/lib/workspace/server";
 import {
   FoodCostCalculator,
   type CalculatorIngredient,
@@ -97,7 +99,7 @@ export default async function RecipeFoodCostPage({ params }: RecipePageProps) {
     );
   }
 
-  const [ingredientsRes, itemsRes] = await Promise.all([
+  const [ingredientsRes, itemsRes, memberships] = await Promise.all([
     supabase
       .from("ingredients")
       .select("id, name, unit, price, waste_percent, venue_id, notes")
@@ -107,7 +109,11 @@ export default async function RecipeFoodCostPage({ params }: RecipePageProps) {
       .from("recipe_items")
       .select("id, ingredient_id, quantity, ingredients ( id, unit )")
       .eq("recipe_id", recipe.id),
+    getWorkspaceMemberships(),
   ]);
+
+  const role = memberships.find((membership) => membership.workspaceId === recipe.workspace_id)?.role;
+  const canManage = Boolean(role && hasMinRole(role, "chef"));
 
   const ingredientsData = (ingredientsRes.data ?? []) as Pick<
     Ingredient,
@@ -207,7 +213,7 @@ export default async function RecipeFoodCostPage({ params }: RecipePageProps) {
             {sr.recipes.openScaler}
           </Link>
         </div>
-        <DeleteRecipeButton recipeId={recipe.id} recipeName={recipe.name} />
+        {canManage ? <DeleteRecipeButton recipeId={recipe.id} recipeName={recipe.name} /> : null}
       </div>
 
       <FoodCostCalculator
@@ -221,7 +227,7 @@ export default async function RecipeFoodCostPage({ params }: RecipePageProps) {
         recipeVersion={recipe.version}
         ingredients={ingredients}
         initialLines={initialLines}
-        allowPersist
+        allowPersist={canManage}
       />
 
       <ExportButtons
