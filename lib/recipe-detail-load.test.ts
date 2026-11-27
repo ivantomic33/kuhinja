@@ -6,6 +6,7 @@ import RecipeFoodCostPage from "@/app/(app)/recipes/[id]/page";
 import { createClient } from "@/lib/supabase/server";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/workspace/server", () => ({ getWorkspaceMemberships: async () => [] }));
 vi.mock("@/components/offline/OfflineCacheSeeder", () => ({
   OfflineCacheSeeder: ({ recipeDetail }: { recipeDetail: unknown }) => JSON.stringify(recipeDetail),
 }));
