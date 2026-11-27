@@ -27,6 +27,12 @@ begin
     raise exception 'Restock should attribute exactly one price change to its actor';
   end if;
   begin
+    insert into public.ingredient_price_history (ingredient_id, price, recorded_at)
+    values (auth.uid(), 250, now() - interval '2 days');
+    raise exception 'Authenticated user fabricated a price history entry';
+  exception when insufficient_privilege then null;
+  end;
+  begin
     update public.ingredient_price_history set changed_by = 'b1040000-0000-4000-8000-000000000002';
     raise exception 'Authenticated user rewrote attribution';
   exception when insufficient_privilege then null;
