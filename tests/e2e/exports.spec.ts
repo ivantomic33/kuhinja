@@ -29,7 +29,7 @@ test("downloads ingredient and recipe spreadsheets and a recipe PDF", async ({ a
   await page.goto("/recipes");
   const csv = (await download(page, "Preuzmi CSV", "csv")).toString();
   expect(csv).toContain("Izvoz čorbe");
-  expect(csv).toMatch(/Izvoz čorbe[^\r\n]*100/);
+  expect(csv).toMatch(/Izvoz čorbe[^\r\n]*;50,00;/);
   expect((await download(page, "Preuzmi XLSX", "xlsx")).subarray(0, 2).toString()).toBe("PK");
 
   await page.goto(`/recipes/${recipe.id}`);
