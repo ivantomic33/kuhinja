@@ -2,6 +2,7 @@
 
 import { startTransition, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { Carrot, Grid2X2, Plus, Search, Table2 } from "lucide-react";
 import { CreateIngredientSheet } from "@/components/create/CreateIngredientSheet";
 import { DeleteIngredientButton } from "@/components/create/DeleteIngredientButton";
@@ -164,6 +165,7 @@ export function IngredientsWorkspace({
         description={sr.ingredients.subtitle}
         action={!loadError && items.length > 0 ? (
           <>
+            <Link href="/suppliers" className="focus-ring inline-flex min-h-11 items-center rounded-lg border border-border-strong px-3 text-sm font-semibold">Cene dobavljača</Link>
             <ExportButtons scope="ingredients" workspaceId={workspaceId} formats={["csv", "xlsx"]} />
             <PrimaryButton
               type="button"

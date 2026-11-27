@@ -2,6 +2,8 @@
 
 ## Nepublikovano
 
+- Cene dobavljača imaju datum početka važenja. Ekran po sastojku prikazuje najnoviju važeću ponudu svakog dobavljača i sortira ponude po ceni.
+
 - Izmena stavki recepta je atomska. Poređenje kompletnog recepta pre i posle upisa šalje obaveštenje za promenu troška veću od 5%.
 
 - SQL projekcije za izvoz primenjuju RLS izvornih tabela. Browser test preuzima CSV i XLSX za sastojke i recepte, kao i PDF karticu recepta.

@@ -194,6 +194,12 @@ export type Database = {
           },
         ];
       };
+      supplier_prices: {
+        Row: { workspace_id: string; ingredient_id: string; supplier_id: string; price: number; valid_from: string };
+        Insert: Database["public"]["Tables"]["supplier_prices"]["Row"];
+        Update: Partial<Database["public"]["Tables"]["supplier_prices"]["Row"]>;
+        Relationships: [];
+      };
       ingredients: {
         Row: {
           id: string;
@@ -672,6 +678,17 @@ export type Database = {
       };
     };
     Views: {
+      current_supplier_prices: {
+        Row: {
+          workspace_id: string | null;
+          ingredient_id: string | null;
+          supplier_id: string | null;
+          supplier_name: string | null;
+          price: number | null;
+          valid_from: string | null;
+        };
+        Relationships: [];
+      };
       ingredient_export_rows: {
         Row: {
           workspace_id: string | null;

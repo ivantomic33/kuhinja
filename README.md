@@ -46,6 +46,8 @@ flowchart LR
 - Izvoz sastojaka i recepata pravi CSV ili XLSX; detalj recepta može da preuzme PDF karticu sa troškom porcije. Izvoz koristi postojeći workspace RLS, pa ne dodaje tabele ni migraciju.
 - Obaveštenja su privatna po korisniku i nastaju kada cena sastojka promeni više od 10% ili trošak porcije recepta više od 5%. Dostupna su na `/notifications`; SQL scenario je u `supabase/tests/notifications.sql`.
 
+- Iz sastojaka otvorite **Cene dobavljača** da uporedite najnovije važeće ponude po jedinici sastojka. Vlasnik i chef mogu dodati dobavljača i upisati novu cenu sa datumom početka važenja.
+
 ## Preduslovi
 
 - Node.js **22** i Git.
