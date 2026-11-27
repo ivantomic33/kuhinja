@@ -52,6 +52,23 @@ export type IngredientUnit = "g" | "kg" | "ml" | "l" | "kom" | "pak";
 export type Database = {
   public: {
     Tables: {
+      invitations: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          email: string;
+          role: "manager" | "chef" | "cook" | "viewer";
+          token_hash: string;
+          expires_at: string;
+          accepted_at: string | null;
+          accepted_by: string | null;
+          created_at: string;
+        };
+        Insert: Pick<Database["public"]["Tables"]["invitations"]["Row"], "workspace_id" | "email" | "role" | "token_hash" | "expires_at"> &
+          Partial<Database["public"]["Tables"]["invitations"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["invitations"]["Row"]>;
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -759,6 +776,10 @@ export type Database = {
       };
     };
     Functions: {
+      restock_ingredient_with_history_id: {
+        Args: { p_ingredient_id: string; p_price: number };
+        Returns: string;
+      };
       apply_stripe_subscription_event: {
         Args: {
           p_event_id: string;

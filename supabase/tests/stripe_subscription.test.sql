@@ -14,6 +14,9 @@ begin
     'cus_SqlFixture', owner_id, null, snapshot) = 'processed';
   assert public.apply_stripe_subscription_event('evt_SqlFirst', 'customer.subscription.created', now(),
     'cus_SqlFixture', owner_id, null, snapshot) = 'duplicate';
+  assert public.apply_stripe_subscription_event('evt_SqlSameSecond', 'customer.subscription.updated', now(),
+    'cus_SqlFixture', null, null, snapshot || '{"cancel_at_period_end":true}') = 'processed';
+  assert (select cancel_at_period_end from public.subscriptions where stripe_customer_id = 'cus_SqlFixture');
   assert public.apply_stripe_subscription_event('evt_SqlCancel', 'customer.subscription.deleted', now() + interval '2 seconds',
     'cus_SqlFixture', null, null, snapshot || '{"status":"canceled"}') = 'processed';
   assert public.apply_stripe_subscription_event('evt_SqlOlder', 'customer.subscription.updated', now() + interval '1 second',

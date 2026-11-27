@@ -60,7 +60,12 @@ begin
       and (previous.status not in ('canceled', 'incomplete_expired') or previous.status = excluded.status)
       and (previous.stripe_event_at is null or previous.stripe_event_at < excluded.stripe_event_at
         or (previous.stripe_event_at = excluded.stripe_event_at
-          and (excluded.status = 'canceled' or previous.status = p_previous_status)));
+          and (
+            excluded.status = 'canceled'
+            or previous.status = p_previous_status
+            or (p_type <> 'customer.subscription.created'
+              and p_previous_status is null and previous.status = excluded.status)
+          )));
 
     if found then v_outcome := 'processed'; end if;
   end if;
