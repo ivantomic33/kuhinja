@@ -1,79 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { AllergenUpgradePlaceholder } from "@/components/allergens/AllergenUpgradePlaceholder";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { getMenuAllergenMatrix } from "@/lib/allergens/actions";
-import {
-  ALLERGEN_CATALOG,
-  type AllergenCode,
-  type AllergenPresence,
-} from "@/lib/allergens/catalog";
+import type { MenuAllergenMatrixData } from "@/lib/allergens/actions";
+import { ALLERGEN_CATALOG } from "@/lib/allergens/catalog";
 import { ALLERGEN_NOTICE } from "@/lib/allergens/notice";
 import { presenceAriaLabel, presenceSymbol } from "@/lib/allergens/matrix";
 import { sr } from "@/lib/i18n/sr";
 
-type MenuRecipe = {
-  id: string;
-  name: string;
-  totals: { code: AllergenCode; presence: AllergenPresence }[];
-};
-
 export function MenuAllergenPrintTable({
-  recipeIds,
-  loadError = false,
-}: {
-  recipeIds: string[];
-  loadError?: boolean;
+  recipes,
+  error,
+}: MenuAllergenMatrixData & {
+  error?: { code?: string; message: string };
 }) {
-  const [recipes, setRecipes] = useState<MenuRecipe[] | null>(null);
-  const [error, setError] = useState<{ code?: string; message: string } | null>(
-    null,
-  );
-  const recipeIdsKey = recipeIds.join(",");
-
-  useEffect(() => {
-    let active = true;
-    const ids = recipeIdsKey ? recipeIdsKey.split(",") : [];
-
-    if (loadError) {
-      setError({ message: sr.allergens.menuLoadFailed });
-      return () => {
-        active = false;
-      };
-    }
-
-    if (ids.length === 0) {
-      setRecipes([]);
-      return () => {
-        active = false;
-      };
-    }
-
-    void getMenuAllergenMatrix({ recipeIds: ids })
-      .then((result) => {
-        if (!active) return;
-        if ("error" in result) {
-          setError({ code: result.error.code, message: result.error.message });
-          return;
-        }
-        setRecipes(result.data.recipes);
-      })
-      .catch(() => {
-        if (active) setError({ message: sr.allergens.menuLoadFailed });
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [loadError, recipeIdsKey]);
-
   const isLocked = error?.code === "UPGRADE_REQUIRED";
-  const tableRecipes = recipes ?? [];
   const totalsByRecipe = new Map(
-    tableRecipes.map((recipe) => [
+    recipes.map((recipe) => [
       recipe.id,
       new Map(recipe.totals.map(({ code, presence }) => [code, presence])),
     ]),
@@ -85,7 +30,7 @@ export function MenuAllergenPrintTable({
         title={sr.allergens.menuTitle}
         description={sr.allergens.menuDescription}
         action={
-          recipes && recipes.length > 0 && !error ? (
+          recipes.length > 0 && !error ? (
             <PrimaryButton
               type="button"
               className="allergen-print-controls"
@@ -103,10 +48,6 @@ export function MenuAllergenPrintTable({
       ) : error ? (
         <p role="alert" className="text-sm text-danger">
           {error.message}
-        </p>
-      ) : recipes === null ? (
-        <p role="status" className="text-sm text-muted">
-          {sr.common.loading}
         </p>
       ) : recipes.length === 0 ? (
         <p className="text-sm text-text-2">{sr.allergens.menuEmpty}</p>
@@ -135,7 +76,7 @@ export function MenuAllergenPrintTable({
                 </tr>
               </thead>
               <tbody>
-                {tableRecipes.map((recipe) => {
+                {recipes.map((recipe) => {
                   const totals = totalsByRecipe.get(recipe.id);
                   return (
                     <tr key={recipe.id} className="border-b border-border">
