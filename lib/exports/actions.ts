@@ -66,13 +66,16 @@ export async function exportKitchenData(
     parsed.data.workspaceId,
   );
   if ("error" in member) return member;
+  if (member.workspaceId !== parsed.data.workspaceId) {
+    return actionError("FORBIDDEN", "Nemate pristup traženom radnom prostoru.");
+  }
 
   let bytes: Uint8Array;
   let fileBase: string = parsed.data.scope;
 
   if (parsed.data.scope === "ingredients") {
     const { data, error, count } = await member.supabase
-      .from("ingredients")
+      .from("ingredient_export_rows")
       .select("name, unit, price, waste_percent, notes", { count: "exact" })
       .eq("workspace_id", member.workspaceId)
       .order("name", { ascending: true })
@@ -98,9 +101,9 @@ export async function exportKitchenData(
         : await buildKitchenXlsx("ingredients", rows);
   } else {
     let query = member.supabase
-      .from("recipes")
+      .from("recipe_export_rows")
       .select(
-        "id, name, description, portions, selling_price, recipe_items ( quantity, ingredients ( name, unit, price, waste_percent ) )",
+        "id, name, description, portions, selling_price, recipe_items",
         { count: "exact" },
       )
       .eq("workspace_id", member.workspaceId);

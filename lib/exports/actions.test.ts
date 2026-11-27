@@ -54,6 +54,7 @@ describe("exportKitchenData", () => {
     });
 
     expect(requireWorkspaceMember).toHaveBeenCalledWith("cook", workspaceId);
+    expect(fakeMember.supabase.from).toHaveBeenCalledWith("ingredient_export_rows");
     expect(query.eq).toHaveBeenCalledWith("workspace_id", workspaceId);
     expect("error" in result).toBe(false);
     if ("error" in result) return;

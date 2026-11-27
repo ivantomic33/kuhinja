@@ -636,6 +636,30 @@ export type Database = {
       };
     };
     Views: {
+      ingredient_export_rows: {
+        Row: {
+          workspace_id: string | null;
+          id: string | null;
+          name: string | null;
+          unit: string | null;
+          price: number | null;
+          waste_percent: number | null;
+          notes: string | null;
+        };
+        Relationships: [];
+      };
+      recipe_export_rows: {
+        Row: {
+          workspace_id: string | null;
+          id: string | null;
+          name: string | null;
+          description: string | null;
+          portions: number | null;
+          selling_price: number | null;
+          recipe_items: Json | null;
+        };
+        Relationships: [];
+      };
       recipe_allergens: {
         Row: {
           workspace_id: string;
