@@ -8,7 +8,7 @@ import {
   type CachedRecipeItem,
 } from "@/lib/offline/cache";
 import { recipeItemQuantitySchema } from "@/lib/schemas/domain";
-import { createClient } from "@/lib/supabase/client";
+import { replaceRecipeItems } from "@/lib/notifications/recipe-items";
 
 export type RecipeItemSaveInput = {
   ingredientId: string;
@@ -64,7 +64,6 @@ export async function saveRecipeItems(
 
   const seen = new Set<string>();
   const rows: Array<{
-    recipe_id: string;
     ingredient_id: string;
     quantity: number;
     unit: CalcUnit;
@@ -92,7 +91,6 @@ export async function saveRecipeItems(
     }
 
     rows.push({
-      recipe_id: recipeId,
       ingredient_id: draft.ingredientId,
       quantity,
       unit: draft.ingredientUnit,
@@ -100,37 +98,19 @@ export async function saveRecipeItems(
   }
 
   try {
-    const supabase = createClient();
-
-    const { error: deleteError } = await supabase
-      .from("recipe_items")
-      .delete()
-      .eq("recipe_id", recipeId);
-
-    if (deleteError) {
-      return { ok: false, code: "error", message: deleteError.message };
-    }
-
-    const { data, error: insertError } = await supabase
-      .from("recipe_items")
-      .insert(
-        rows.map((row) => ({
-          recipe_id: row.recipe_id,
-          ingredient_id: row.ingredient_id,
-          quantity: row.quantity,
-        }))
-      )
-      .select("id, ingredient_id, quantity");
-
-    if (insertError) {
-      return { ok: false, code: "error", message: insertError.message };
+    const saved = await replaceRecipeItems({
+      recipeId,
+      items: rows.map(({ ingredient_id, quantity }) => ({ ingredient_id, quantity })),
+    });
+    if ("error" in saved) {
+      return { ok: false, code: "error", message: saved.error.message };
     }
 
     const unitByIngredient = new Map(
       rows.map((row) => [row.ingredient_id, row.unit] as const)
     );
 
-    const items: CachedRecipeItem[] = (data ?? []).map((row) => ({
+    const items: CachedRecipeItem[] = saved.data.map((row) => ({
       id: row.id,
       ingredient_id: row.ingredient_id,
       quantity: Number(row.quantity) || 0,

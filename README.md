@@ -148,7 +148,8 @@ Playwright scenariji koriste izdvojenu lokalnu Supabase bazu. Pokrenite
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` i `SUPABASE_SERVICE_ROLE_KEY`
 u terminalu. Instalirajte Chromium sa `pnpm exec playwright install chromium` i
 pokrenite `pnpm test:e2e`. Scenario alergena proverava uniju i štampu jelovnika. Scenario izvoza
-preuzima CSV, XLSX i PDF iz aplikacije.
+preuzima CSV, XLSX i PDF iz aplikacije. Scenario obaveštenja proverava
+promenu cene i troška i čuvanje statusa čitanja.
 
 ## CI
 

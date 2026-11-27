@@ -118,5 +118,23 @@ begin
 end;
 $$;
 
+reset role;
+set local "request.jwt.claim.sub" = 'e1111111-1111-4111-8111-111111111111';
+set local role authenticated;
+do $ begin
+perform public.replace_recipe_items_with_notification(
+  'e9999999-9999-4999-8999-999999999999',
+  '[{"ingredient_id":"e8888888-8888-4888-8888-888888888888","quantity":2}]'
+);
+end $;
+
+do $$
+begin
+  if (select count(*) from public.notifications where data ->> 'cause' = 'recipe_items') <> 1 then
+    raise exception 'Recipe edit should create one workspace notification for the current user';
+  end if;
+end
+$$;
+
 select 'ok 1 - threshold notifications are generated and isolated by RLS';
 rollback;

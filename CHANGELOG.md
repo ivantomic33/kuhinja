@@ -2,6 +2,8 @@
 
 ## Nepublikovano
 
+- Izmena stavki recepta je atomska. Poređenje kompletnog recepta pre i posle upisa šalje obaveštenje za promenu troška veću od 5%.
+
 - SQL projekcije za izvoz primenjuju RLS izvornih tabela. Browser test preuzima CSV i XLSX za sastojke i recepte, kao i PDF karticu recepta.
 
 - Playwright proverava uniju alergena u tabeli i pokretanje štampe. CI ponovo primenjuje migracije na lokalnoj Supabase bazi i pokreće SQL i browser testove.

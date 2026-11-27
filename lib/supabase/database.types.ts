@@ -707,6 +707,10 @@ export type Database = {
       };
     };
     Functions: {
+      replace_recipe_items_with_notification: {
+        Args: { p_recipe_id: string; p_items: Json };
+        Returns: { id: string; ingredient_id: string; quantity: number }[];
+      };
       claim_billing_lock: { Args: { p_key: string; p_token: string }; Returns: boolean };
       release_billing_lock: { Args: { p_key: string; p_token: string }; Returns: undefined };
       record_stock_adjustment: {
