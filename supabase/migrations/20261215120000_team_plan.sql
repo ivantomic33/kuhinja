@@ -70,6 +70,36 @@ alter policy recipe_items_update_chef on public.recipe_items with check (
   and exists (select from public.ingredients i where i.id = ingredient_id and i.workspace_id = recipe_items.workspace_id)
 );
 
+-- Keep a live shared workspace owned, while permitting auth-user cascades for personal workspaces.
+create or replace function public.workspace_members_guard_last_owner()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if old.role <> 'owner' then
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and new.role = 'owner' then return new; end if;
+
+  perform from public.workspaces w where w.id = old.workspace_id for update;
+  if found and not exists (
+    select from public.workspace_members wm
+    where wm.workspace_id = old.workspace_id and wm.user_id <> old.user_id and wm.role = 'owner'
+  ) then
+    if tg_op <> 'DELETE' or exists (select from auth.users u where u.id = old.user_id)
+       or exists (
+         select from public.workspace_members wm
+         where wm.workspace_id = old.workspace_id and wm.user_id <> old.user_id
+       ) then
+      raise exception 'LAST_OWNER';
+    end if;
+  end if;
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end
+$$;
+
 -- Signup and verified invitation acceptance provision memberships.
 revoke insert, update on public.workspace_members from authenticated;
 grant update (role) on public.workspace_members to authenticated;
