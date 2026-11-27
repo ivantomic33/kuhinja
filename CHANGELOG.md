@@ -8,7 +8,7 @@
 
 - Istorija cena beleži `changed_by` i prikazuje autora i vreme. Dopuna i prijem narudžbenice upisuju po jedan istorijski red po ceni.
 
-- Evidencija otpada nudi izbor meseca i mesečni neto trošak. Pogled `waste_log` koristi postojeće RLS politike i prikazuje istorijske nabavne troškove.
+- Evidencija otpada nudi izbor meseca i mesečni neto trošak. Tabela `waste_log` zadržava postojeće RLS politike i istorijske nabavne troškove.
 
 - Cene dobavljača imaju datum početka važenja. Ekran po sastojku prikazuje najnoviju važeću ponudu svakog dobavljača i sortira ponude po ceni.
 

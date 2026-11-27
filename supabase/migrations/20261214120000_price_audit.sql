@@ -21,7 +21,8 @@ create trigger ingredient_price_history_attribute
   before insert on public.ingredient_price_history
   for each row execute function public.attribute_price_history();
 
-revoke update, delete on public.ingredient_price_history from authenticated;
+revoke insert, update, delete on public.ingredient_price_history from authenticated;
+drop policy ingredient_price_history_insert_chef on public.ingredient_price_history;
 drop policy ingredient_price_history_update_chef on public.ingredient_price_history;
 drop policy ingredient_price_history_delete_chef on public.ingredient_price_history;
 alter policy ingredient_price_history_select_member on public.ingredient_price_history
@@ -214,8 +215,8 @@ create or replace function public.restock_ingredient(
 )
 returns public.ingredients
 language plpgsql
-security invoker
-set search_path = public
+security definer
+set search_path = ''
 as $$
 declare
   v_row public.ingredients;
@@ -243,15 +244,11 @@ begin
 
   select workspace_id, price into v_workspace, v_old_price
   from public.ingredients
-  where id = p_ingredient_id
+  where id = p_ingredient_id and public.is_member(workspace_id, 'chef')
   for update;
 
   if v_workspace is null then
     raise exception 'INGREDIENT_NOT_FOUND' using errcode = 'P0002';
-  end if;
-
-  if not public.is_member(v_workspace, 'chef') then
-    raise exception 'Access denied' using errcode = '42501';
   end if;
 
   update public.ingredients
@@ -348,3 +345,22 @@ begin
   end loop;
 end;
 $$;
+
+-- Keep the existing server action's record ID while recording an actual price change.
+create function public.restock_ingredient_with_history_id(p_ingredient_id uuid, p_price numeric)
+returns uuid language plpgsql security invoker set search_path = ''
+as $$
+declare
+  history_id uuid;
+begin
+  perform public.restock_ingredient(p_ingredient_id, p_price);
+  select h.id into strict history_id
+  from public.ingredient_price_history h
+  where h.ingredient_id = p_ingredient_id and h.recorded_at = now() and h.changed_by = auth.uid()
+  order by h.id desc
+  limit 1;
+  return history_id;
+end
+$$;
+revoke all on function public.restock_ingredient_with_history_id(uuid, numeric) from public, anon;
+grant execute on function public.restock_ingredient_with_history_id(uuid, numeric) to authenticated;

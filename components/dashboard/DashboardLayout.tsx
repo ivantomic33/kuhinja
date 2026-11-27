@@ -38,7 +38,7 @@ export function DashboardPreviewCard({
   title: string;
   count: number | null;
   href: string;
-  onAdd: () => void;
+  onAdd?: () => void;
   addLabel: string;
   emptyTitle: string;
   emptyIcon: ReactNode;

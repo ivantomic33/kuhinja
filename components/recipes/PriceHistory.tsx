@@ -21,6 +21,7 @@ export type PriceHistoryProps = {
   entries: PriceHistoryEntry[];
   currencyLabel?: string;
   loadError?: boolean;
+  workspaceCanRead?: boolean;
 };
 
 function formatPrice(value: number, currency: string): string {
@@ -47,11 +48,12 @@ export function PriceHistory({
   entries,
   currencyLabel = sr.recipes.foodCost.currency,
   loadError = false,
+  workspaceCanRead,
 }: PriceHistoryProps) {
   const { isPremium, isLoading } = usePlan();
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const locked = !isLoading && !isPremium;
+  const locked = workspaceCanRead === undefined ? !isLoading && !isPremium : !workspaceCanRead;
   const rows = entries;
 
   return (
@@ -66,7 +68,7 @@ export function PriceHistory({
           </div>
         }
       >
-        {isLoading ? <p role="status" className="py-4 text-sm text-muted">{sr.common.loading}</p> : loadError ? <p role="alert" className="text-sm text-danger">Istorija cena nije učitana. Proverite vezu i pokušajte ponovo.</p> : <PremiumLock
+        {workspaceCanRead === undefined && isLoading ? <p role="status" className="py-4 text-sm text-muted">{sr.common.loading}</p> : loadError ? <p role="alert" className="text-sm text-danger">Istorija cena nije učitana. Proverite vezu i pokušajte ponovo.</p> : <PremiumLock
           locked={locked}
           onUnlock={() => setSheetOpen(true)}
           label={sr.premium.priceHistoryLocked}

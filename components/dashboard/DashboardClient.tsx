@@ -52,6 +52,7 @@ export type DashboardData = {
 
 export type DashboardClientProps = {
   venueId: string | null;
+  canManage?: boolean;
   recipeFoodCosts: Promise<RecipeFoodCosts>;
   trends: { recipes: ReactNode; ingredients: ReactNode; templates: ReactNode };
 };
@@ -60,7 +61,7 @@ const copy = sr.dashboard;
 const checklistCopy = sr.onboarding.checklist;
 
 export function DashboardClient({
-  venueId, recipeFoodCosts, trends,
+  venueId, recipeFoodCosts, trends, canManage = true,
 }: DashboardClientProps) {
   const {
     firstName, greeting, plan, recipes, recipeCount, ingredients, ingredientCount,
@@ -142,9 +143,9 @@ export function DashboardClient({
               action={
                 <>
                   <Badge variant="neutral">{planDisplayName(plan)}</Badge>
-                  <PrimaryButton leftIcon={<Plus aria-hidden="true" />} onClick={openTemplate}>
+                  {canManage ? <PrimaryButton leftIcon={<Plus aria-hidden="true" />} onClick={openTemplate}>
                     Novi šablon smene
-                  </PrimaryButton>
+                  </PrimaryButton> : null}
                 </>
               }
             />
@@ -184,7 +185,7 @@ export function DashboardClient({
         >
           <RecentRecipesCard initialRecipes={recipes} initialCount={recipeCount} recipeFoodCosts={recipeFoodCosts} venueId={venueId} />
           <IngredientsCard initialIngredients={ingredients} initialCount={ingredientCount} venueId={venueId} />
-          <ShiftTemplatesCard initialTemplates={templateList} count={templateCount} onRequestCreate={openTemplate} />
+          <ShiftTemplatesCard initialTemplates={templateList} count={templateCount} onRequestCreate={canManage ? openTemplate : undefined} />
         </DashboardLayout>
       </div>
 

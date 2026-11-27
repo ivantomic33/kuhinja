@@ -23,7 +23,7 @@ vi.mock("@/components/recipes/PriceHistory", () => ({
 }));
 
 const recipe = {
-  id: "recipe", venue_id: "venue", name: "Recipe calculator",
+  id: "recipe", venue_id: "venue", workspace_id: "workspace", name: "Recipe calculator",
   portions: 2, selling_price: 100, description: null,
 };
 const ingredientId = "11111111-1111-4111-8111-111111111111";
@@ -54,6 +54,8 @@ it("streams the calculator and offline seed before ordered price history arrives
             return ingredients.promise;
           case "recipe_items":
             return Response.json([line]);
+          case "workspace_has_feature":
+            return Response.json(true);
           case "ingredient_price_history":
             return history.promise;
           default:
