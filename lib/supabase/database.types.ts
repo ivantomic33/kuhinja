@@ -306,14 +306,20 @@ export type Database = {
         Row: {
           id: string;
           ingredient_id: string;
+          workspace_id: string;
           price: number;
           recorded_at: string;
+          changed_by: string | null;
+          changed_by_name: string | null;
         };
         Insert: {
           id?: string;
           ingredient_id: string;
+          workspace_id?: string;
           price: number;
           recorded_at?: string;
+          changed_by?: string | null;
+          changed_by_name?: string | null;
         };
         Update: {
           id?: string;

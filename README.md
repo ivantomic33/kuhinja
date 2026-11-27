@@ -50,6 +50,8 @@ flowchart LR
 
 - Na `/otpad` unesite količinu i razlog, pa izaberite mesec izveštaja. Neto trošak uključuje ispravke i koristi cenu sačuvanu pri evidentiranju. SQL pogled `waste_log` prikazuje stavke otpada za sastojke kroz postojeći RLS.
 
+- Istorija cena na detalju recepta prikazuje autora i vreme promene po beogradskom vremenu. Raniji unosi bez sačuvanog autora prikazuju „Nepoznat korisnik”.
+
 ## Preduslovi
 
 - Node.js **22** i Git.

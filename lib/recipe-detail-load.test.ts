@@ -17,21 +17,22 @@ vi.mock("@/components/recipes/FoodCostCalculator", () => ({
 }));
 vi.mock("@/components/recipes/DeleteRecipeButton", () => ({ DeleteRecipeButton: () => null }));
 vi.mock("@/components/recipes/PriceHistory", () => ({
-  PriceHistory: ({ entries }: { entries: { ingredientName: string }[] }) =>
-    entries.map(({ ingredientName }) => ingredientName).join(", "),
+  PriceHistory: ({ entries }: { entries: { ingredientName: string; changedBy: string | null }[] }) =>
+    entries.map(({ ingredientName, changedBy }) => `${ingredientName} ${changedBy}`).join(", "),
 }));
 
 const recipe = {
   id: "recipe", venue_id: "venue", name: "Recipe calculator",
   portions: 2, selling_price: 100, description: null,
 };
+const ingredientId = "11111111-1111-4111-8111-111111111111";
 const ingredient = {
-  id: "ingredient", venue_id: "venue", name: "Tracked ingredient",
+  id: ingredientId, venue_id: "venue", name: "Tracked ingredient",
   unit: "kg", price: 10, waste_percent: 0, notes: null,
 };
 const line = {
-  id: "line", ingredient_id: "ingredient", quantity: 4,
-  ingredients: { id: "ingredient", unit: "kg" },
+  id: "line", ingredient_id: ingredientId, quantity: 4,
+  ingredients: { id: ingredientId, unit: "kg" },
 };
 
 it("streams the calculator and offline seed before ordered price history arrives", async () => {
@@ -81,14 +82,14 @@ it("streams the calculator and offline seed before ordered price history arrives
       expect(html).toContain("Recipe calculator");
       expect(html).toContain("&quot;items&quot;:[{&quot;id&quot;:&quot;line&quot;");
       const query = requested.get("ingredient_price_history");
-      expect(query?.get("ingredient_id")).toBe("in.(ingredient)");
+      expect(query?.get("ingredient_id")).toBe(`in.(${ingredientId})`);
       expect(query?.get("order")).toBe("recorded_at.desc");
       expect(query?.get("limit")).toBe("20");
     });
     expect(html).not.toContain("Tracked ingredient");
 
-    history.resolve(Response.json([{ id: "history", ingredient_id: "ingredient", price: 9, recorded_at: "2026-11-20T00:00:00Z" }]));
-    await vi.waitFor(() => expect(html).toContain("Tracked ingredient"));
+    history.resolve(Response.json([{ id: "history", ingredient_id: ingredientId, price: 9, recorded_at: "2026-11-20T00:00:00Z", changed_by_name: "Audit chef" }]));
+    await vi.waitFor(() => expect(html).toContain("Tracked ingredient Audit chef"));
   } finally {
     ingredients.resolve(Response.json([]));
     history.resolve(Response.json([]));

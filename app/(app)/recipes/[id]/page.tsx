@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { RecipeAllergenMatrix } from "@/components/allergens/RecipeAllergenMatrix";
 import { ExportButtons } from "@/components/exports/ExportButtons";
+import { loadPriceAudit } from "@/lib/audit/actions";
 import {
   FoodCostCalculator,
   type CalculatorIngredient,
@@ -51,23 +52,19 @@ async function RecipePriceHistory({
 }) {
   if (ingredientIds.length === 0) return <PriceHistory entries={[]} />;
 
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("ingredient_price_history")
-    .select("id, ingredient_id, price, recorded_at")
-    .in("ingredient_id", ingredientIds)
-    .order("recorded_at", { ascending: false })
-    .limit(20);
+  const history = await loadPriceAudit(ingredientIds);
+  if ("error" in history) return <PriceHistory entries={[]} loadError />;
 
-  const entries: PriceHistoryEntry[] = (data ?? []).map((row) => ({
+  const entries: PriceHistoryEntry[] = history.data.map((row) => ({
     id: row.id,
     ingredientName:
       ingredientNames.get(row.ingredient_id) ?? sr.recipes.foodCost.ingredient,
     price: Number(row.price) || 0,
     recordedAt: row.recorded_at,
+    changedBy: row.changed_by_name ?? row.changed_by ?? null,
   }));
 
-  return <PriceHistory entries={entries} loadError={Boolean(error)} />;
+  return <PriceHistory entries={entries} />;
 }
 
 export default async function RecipeFoodCostPage({ params }: RecipePageProps) {

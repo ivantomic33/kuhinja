@@ -14,6 +14,7 @@ export type PriceHistoryEntry = {
   ingredientName: string;
   price: number;
   recordedAt: string;
+  changedBy?: string | null;
 };
 
 export type PriceHistoryProps = {
@@ -32,10 +33,13 @@ function formatPrice(value: number, currency: string): string {
 function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("sr-Latn", {
+  return date.toLocaleString("sr-Latn", {
+    timeZone: "Europe/Belgrade",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -83,8 +87,11 @@ export function PriceHistory({
                     <span className="truncate text-sm font-medium text-text">
                       {row.ingredientName}
                     </span>
-                    <span className="text-xs text-muted">
+                    <time className="text-xs text-muted" dateTime={row.recordedAt}>
                       {formatDate(row.recordedAt)}
+                    </time>
+                    <span className="break-all text-xs text-muted">
+                      {row.changedBy ?? "Nepoznat korisnik"}
                     </span>
                   </div>
                   <span
