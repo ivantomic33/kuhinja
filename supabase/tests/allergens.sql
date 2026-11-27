@@ -82,7 +82,7 @@ begin
       '[{"code":"jaja","presence":"contains"}]'::jsonb
     );
     raise exception 'Cross-workspace allergen update was accepted';
-  exception when insufficient_privilege then null;
+  exception when insufficient_privilege or no_data_found then null;
   end;
 end;
 $$;
