@@ -34,12 +34,14 @@ const VIEW_KEY = "treuplate-ingredients-view";
 export type IngredientsWorkspaceProps = {
   venueId?: string | null;
   workspaceId?: string | null;
+  canManage?: boolean;
   loadError?: boolean;
 };
 
 export function IngredientsWorkspace({
   venueId = null,
   workspaceId = null,
+  canManage = true,
   loadError = false,
 }: IngredientsWorkspaceProps) {
   const { isFree, isPremium } = usePlan();
@@ -122,11 +124,11 @@ export function IngredientsWorkspace({
       className: "whitespace-nowrap tabular-nums",
       cell: item => `${formatMoney(item.waste_percent, { fractionDigits: 0 })}%`,
     },
-    {
+    ...(canManage ? [{
       id: "actions",
       header: "Akcije",
       mobileLabel: null,
-      cell: item => (
+      cell: (item: CachedIngredient) => (
         <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:justify-end">
           <button
             type="button"
@@ -141,7 +143,7 @@ export function IngredientsWorkspace({
           <DeleteIngredientButton compact ingredientId={item.id} ingredientName={item.name} onDeleted={handleDeleted} />
         </div>
       ),
-    },
+    }] : []),
   ];
   const { page, pageCount, goToPage, scrollRef, visible } = useWorkspacePagination(sortTableRows(filtered, columns, sort));
 
@@ -167,13 +169,13 @@ export function IngredientsWorkspace({
           <>
             <Link href="/suppliers" className="focus-ring inline-flex min-h-11 items-center rounded-lg border border-border-strong px-3 text-sm font-semibold">Cene dobavljača</Link>
             <ExportButtons scope="ingredients" workspaceId={workspaceId} formats={["csv", "xlsx"]} />
-            <PrimaryButton
+            {canManage ? <PrimaryButton
               type="button"
               leftIcon={<Plus className="size-4" aria-hidden="true" />}
               onClick={openCreate}
             >
               {sr.create.ingredient.add}
-            </PrimaryButton>
+            </PrimaryButton> : null}
           </>
         ) : undefined}
       />
@@ -260,7 +262,7 @@ export function IngredientsWorkspace({
                   searchRef.current.value = "";
                   searchRef.current.focus();
                 }
-              } : openCreate}
+              } : canManage ? openCreate : undefined}
             />
           ) : (
             <>
@@ -320,7 +322,7 @@ export function IngredientsWorkspace({
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      {canManage ? <div className="flex items-center gap-2">
                         <button
                           type="button"
                           className={cn(
@@ -340,7 +342,7 @@ export function IngredientsWorkspace({
                           ingredientName={item.name}
                           onDeleted={handleDeleted}
                         />
-                      </div>
+                      </div> : null}
                     </li>
                   ))}
                 </ul>

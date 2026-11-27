@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Opaque invite token (base64url) — shown once in email, never stored raw. */
+/** Opaque invite token (base64url) — returned once to the issuer, stored only as a hash. */
 export function generateInviteToken(): string {
   return randomBytes(32).toString("base64url");
 }

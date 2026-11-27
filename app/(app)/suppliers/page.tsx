@@ -12,7 +12,7 @@ const ingredientSchema = z.string().uuid();
 export default async function SuppliersPage({
   searchParams,
 }: { searchParams: Promise<{ ingredient?: string | string[] }> }) {
-  const [{ ingredient }, member] = await Promise.all([searchParams, requireWorkspaceMember()]);
+  const [{ ingredient }, member] = await Promise.all([searchParams, requireWorkspaceMember("viewer")]);
   const header = <PageHeader title="Cene dobavljača" />;
   if ("error" in member) return <>{header}<p role="alert">{member.error.message}</p></>;
 

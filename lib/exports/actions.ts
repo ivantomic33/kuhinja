@@ -62,7 +62,7 @@ export async function exportKitchenData(
   if ("error" in parsed) return parsed;
 
   const member = await requireWorkspaceMember(
-    "cook",
+    "viewer",
     parsed.data.workspaceId,
   );
   if ("error" in member) return member;

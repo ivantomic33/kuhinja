@@ -1,10 +1,11 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TeamSettingsClient } from "@/components/workspace/TeamSettingsClient";
 import type { InviteRole, Role } from "@/lib/auth/permissions";
-import { isRole } from "@/lib/auth/permissions";
+import { INVITE_ROLES, isRole } from "@/lib/auth/permissions";
 import { sr } from "@/lib/i18n/sr";
 import {
   getWorkspaceMemberLimit,
+  getWorkspaceMemberships,
   getWorkspaceSeatCount,
   resolveActiveWorkspace,
 } from "@/lib/workspace/server";
@@ -45,7 +46,7 @@ export default async function TeamSettingsPage() {
   }[];
 
   const { data: inviteRows } = await auth.supabase
-    .from("workspace_invites")
+    .from("invitations")
     .select("id, email, role, expires_at")
     .eq("workspace_id", active.workspaceId)
     .is("accepted_at", null)
@@ -53,7 +54,7 @@ export default async function TeamSettingsPage() {
     .order("created_at", { ascending: false });
 
   const invites = (inviteRows ?? [])
-    .filter((row) => row.role === "manager" || row.role === "chef" || row.role === "cook")
+    .filter((row) => INVITE_ROLES.includes(row.role as InviteRole))
     .map((row) => ({
       id: row.id as string,
       email: row.email as string,
@@ -61,9 +62,10 @@ export default async function TeamSettingsPage() {
       expiresAt: row.expires_at as string,
     }));
 
-  const [memberLimit, seatCount] = await Promise.all([
+  const [memberLimit, seatCount, memberships] = await Promise.all([
     getWorkspaceMemberLimit(auth, active.workspaceId),
     getWorkspaceSeatCount(auth, active.workspaceId),
+    getWorkspaceMemberships(),
   ]);
 
   return (
@@ -74,6 +76,7 @@ export default async function TeamSettingsPage() {
         actorRole={active.role}
         actorUserId={auth.user.id}
         members={members}
+        memberships={memberships}
         invites={invites}
         memberLimit={memberLimit}
         seatCount={seatCount}

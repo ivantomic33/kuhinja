@@ -1,3 +1,5 @@
+import { hasMinRole } from "@/lib/auth/permissions";
+import { resolveActiveWorkspace } from "@/lib/workspace/server";
 import { OfflineCacheSeeder } from "@/components/offline/OfflineCacheSeeder";
 import { RecipesWorkspace } from "@/components/recipes/RecipesWorkspace";
 import {
@@ -16,27 +18,30 @@ import type {
 } from "@/lib/supabase/database.types";
 
 export default async function RecipesPage() {
-  const supabase = await createClient();
+  const [supabase, workspace] = await Promise.all([createClient(), resolveActiveWorkspace()]);
+  if (!workspace) return <RecipesWorkspace canSeeInsights={false} loadError />;
+  const { workspaceId } = workspace;
   const [plan, venuesRes, recipesRes, ingredientsRes, templatesRes] = await Promise.all([
     getPlan(),
-    supabase.from("venues").select("id, workspace_id").order("created_at", { ascending: true }).limit(1),
+    supabase.from("venues").select("id").eq("workspace_id", workspaceId).order("created_at", { ascending: true }).limit(1),
     supabase
       .from("recipes")
       .select(
         "id, name, venue_id, portions, selling_price, description, recipe_items ( id, quantity, ingredients ( name, unit, price, waste_percent ) )"
       )
+      .eq("workspace_id", workspaceId)
       .order("updated_at", { ascending: false })
       .limit(100),
     supabase
       .from("ingredients")
       .select("id, venue_id, name, unit, price, waste_percent, notes")
+      .eq("workspace_id", workspaceId)
       .order("name", { ascending: true })
       .limit(100),
-    supabase.from("checklist_templates").select("id, name, venue_id").order("name", { ascending: true }),
+    supabase.from("checklist_templates").select("id, name, venue_id").eq("workspace_id", workspaceId).order("name", { ascending: true }),
   ]);
   const canSeeInsights = hasMinPlan(plan, "pro");
   const venueId = venuesRes.data?.[0]?.id ?? null;
-  const workspaceId = venuesRes.data?.[0]?.workspace_id ?? null;
 
   type RecipeIngredient = Pick<Ingredient, "name" | "unit" | "price" | "waste_percent">;
   type RecipeListRow = Pick<Recipe, "id" | "name" | "venue_id" | "portions" | "selling_price" | "description"> & {
@@ -117,6 +122,7 @@ export default async function RecipesPage() {
           canSeeInsights={canSeeInsights}
           venueId={venueId}
           workspaceId={workspaceId}
+          canManage={hasMinRole(workspace.role, "chef")}
           loadError={Boolean(recipesRes.error || venuesRes.error)}
         />
       </Hydrate>

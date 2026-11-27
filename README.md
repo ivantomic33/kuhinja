@@ -52,6 +52,8 @@ flowchart LR
 
 - Istorija cena na detalju recepta prikazuje autora i vreme promene po beogradskom vremenu. Raniji unosi bez sačuvanog autora prikazuju „Nepoznat korisnik”.
 
+- Na **Podešavanja → Tim** kreirajte link vezan za adresu pozvanog člana i izaberite radni prostor. `viewer` može da pregleda sastojke, recepte, alergene i cene. Postojeći nalozi imaju lični prostor iz migracije za timove. Izdavanje i prihvatanje pozivnica koriste kapacitet vlasnikovog paketa.
+
 ## Preduslovi
 
 - Node.js **22** i Git.

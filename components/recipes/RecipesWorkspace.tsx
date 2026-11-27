@@ -54,6 +54,7 @@ export type RecipesWorkspaceProps = {
   canSeeInsights: boolean;
   venueId?: string | null;
   workspaceId?: string | null;
+  canManage?: boolean;
   loadError?: boolean;
 };
 
@@ -61,6 +62,7 @@ export function RecipesWorkspace({
   canSeeInsights,
   venueId = null,
   workspaceId = null,
+  canManage = true,
   loadError = false,
 }: RecipesWorkspaceProps) {
   const { isFree, isPremium } = usePlan();
@@ -180,7 +182,7 @@ export function RecipesWorkspace({
             <PrimaryButton variant="secondary" size="sm" className="max-md:min-h-11 max-md:min-w-11" aria-haspopup="dialog" onClick={openRecipe}>
               Otvori
             </PrimaryButton>
-            <DeleteRecipeButton compact recipeId={recipe.id} recipeName={recipe.name} onDeleted={handleDeleted} />
+            {canManage ? <DeleteRecipeButton compact recipeId={recipe.id} recipeName={recipe.name} onDeleted={handleDeleted} /> : null}
           </div>
         );
       },
@@ -226,13 +228,13 @@ export function RecipesWorkspace({
               <Printer className="size-4" aria-hidden="true" />
               {sr.allergens.menuPrintLink}
             </Link>
-            <PrimaryButton
+            {canManage ? <PrimaryButton
               type="button"
               leftIcon={<Plus className="size-4" aria-hidden="true" />}
               onClick={openCreate}
             >
               {sr.create.recipe.add}
-            </PrimaryButton>
+            </PrimaryButton> : null}
           </>
         ) : undefined}
       />
@@ -298,7 +300,7 @@ export function RecipesWorkspace({
                   searchRef.current.value = "";
                   searchRef.current.focus();
                 }
-              } : openCreate}
+              } : canManage ? openCreate : undefined}
             />
           ) : (
             <DataTable

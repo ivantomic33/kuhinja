@@ -46,6 +46,10 @@ describe("permissions matrix", () => {
     expect(can("chef", "deleteWorkspace")).toBe(false);
   });
 
+  it("viewer can only read", () => {
+    expect(ROLE_PERMISSIONS.viewer).toEqual(["read"]);
+  });
+
   it("cook only reads and checks lists", () => {
     expect(ROLE_PERMISSIONS.cook).toEqual(["read", "checklist"]);
     expect(can("cook", "manageProcurement")).toBe(false);

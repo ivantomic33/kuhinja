@@ -240,7 +240,7 @@ export async function getMenuAllergenMatrix(
   for (const workspaceId of workspaceIds) {
     const { data: isMember, error: memberError } = await auth.supabase.rpc(
       "is_member",
-      { p_workspace_id: workspaceId, p_min_role: "cook" },
+      { p_workspace_id: workspaceId, p_min_role: "viewer" },
     );
     if (memberError) {
       return actionError("INTERNAL_ERROR", memberError.message);

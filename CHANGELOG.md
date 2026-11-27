@@ -2,6 +2,8 @@
 
 ## Nepublikovano
 
+- Tim podržava posmatrače, odabir radnog prostora i pozivnice za ručno deljenje. Članstvo i rezervacija mesta proveravaju se u bazi.
+
 - Istorija cena beleži `changed_by` i prikazuje autora i vreme. Dopuna i prijem narudžbenice upisuju po jedan istorijski red po ceni.
 
 - Evidencija otpada nudi izbor meseca i mesečni neto trošak. Pogled `waste_log` koristi postojeće RLS politike i prikazuje istorijske nabavne troškove.

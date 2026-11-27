@@ -1,3 +1,5 @@
+import { hasMinRole } from "@/lib/auth/permissions";
+import { resolveActiveWorkspace } from "@/lib/workspace/server";
 import { IngredientsWorkspace } from "@/components/ingredients/IngredientsWorkspace";
 import { OfflineCacheSeeder } from "@/components/offline/OfflineCacheSeeder";
 import type { CachedIngredient } from "@/lib/offline/cache";
@@ -7,24 +9,27 @@ import { createClient } from "@/lib/supabase/server";
 import type { Ingredient } from "@/lib/supabase/database.types";
 
 export default async function IngredientsPage() {
-  const supabase = await createClient();
+  const [supabase, workspace] = await Promise.all([createClient(), resolveActiveWorkspace()]);
+  if (!workspace) return <IngredientsWorkspace loadError />;
+  const { workspaceId } = workspace;
 
   const [venuesRes, ingredientsRes, recipesRes, templatesRes] = await Promise.all([
-    supabase.from("venues").select("id, workspace_id").order("created_at", { ascending: true }).limit(1),
+    supabase.from("venues").select("id").eq("workspace_id", workspaceId).order("created_at", { ascending: true }).limit(1),
     supabase
       .from("ingredients")
       .select("id, venue_id, name, unit, price, waste_percent, notes, version")
+      .eq("workspace_id", workspaceId)
       .order("name", { ascending: true })
       .limit(200),
     supabase
       .from("recipes")
       .select("id, name, venue_id, portions, selling_price, description")
+      .eq("workspace_id", workspaceId)
       .order("updated_at", { ascending: false })
       .limit(20),
-    supabase.from("checklist_templates").select("id, name, venue_id").order("name", { ascending: true }),
+    supabase.from("checklist_templates").select("id, name, venue_id").eq("workspace_id", workspaceId).order("name", { ascending: true }),
   ]);
   const venueId = venuesRes.data?.[0]?.id ?? null;
-  const workspaceId = venuesRes.data?.[0]?.workspace_id ?? null;
 
   const ingredients = (ingredientsRes.data ?? []) as Pick<
     Ingredient,
@@ -75,6 +80,7 @@ export default async function IngredientsPage() {
         <IngredientsWorkspace
           venueId={venueId}
           workspaceId={workspaceId}
+          canManage={hasMinRole(workspace.role, "chef")}
           loadError={Boolean(ingredientsRes.error || venuesRes.error)}
         />
       </Hydrate>

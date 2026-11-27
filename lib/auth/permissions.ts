@@ -3,14 +3,15 @@
  * cook=1, chef=2, manager=3, owner=4
  */
 
-export const ROLES = ["owner", "manager", "chef", "cook"] as const;
+export const ROLES = ["owner", "manager", "chef", "cook", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const INVITE_ROLES = ["manager", "chef", "cook"] as const;
+export const INVITE_ROLES = ["manager", "chef", "cook", "viewer"] as const;
 export type InviteRole = (typeof INVITE_ROLES)[number];
 
 export const ROLE_RANK: Record<Role, number> = {
   cook: 1,
+  viewer: 0,
   chef: 2,
   manager: 3,
   owner: 4,
@@ -58,6 +59,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly PermissionAction[]> = {
     "checklist",
   ],
   cook: ["read", "checklist"],
+  viewer: ["read"],
 };
 
 export function isRole(value: unknown): value is Role {
@@ -80,6 +82,7 @@ export function can(role: Role, action: PermissionAction): boolean {
 export function sqlMinRoleForAction(action: PermissionAction): Role | null {
   switch (action) {
     case "read":
+      return "viewer";
     case "checklist":
       return "cook";
     case "manageRecipes":
@@ -118,8 +121,8 @@ export function canChangeMemberRole(input: {
     return nextRole !== "owner" || targetRole === "owner";
   }
   if (actorRole === "manager") {
-    if (!["chef", "cook"].includes(targetRole)) return false;
-    if (!["chef", "cook"].includes(nextRole)) return false;
+    if (!["chef", "cook", "viewer"].includes(targetRole)) return false;
+    if (!["chef", "cook", "viewer"].includes(nextRole)) return false;
     return true;
   }
   return false;
@@ -138,6 +141,6 @@ export function canRemoveMember(input: {
   }
   if (!can(actorRole, "removeMember")) return false;
   if (actorRole === "owner") return true;
-  if (actorRole === "manager") return targetRole === "chef" || targetRole === "cook";
+  if (actorRole === "manager") return ["chef", "cook", "viewer"].includes(targetRole);
   return false;
 }

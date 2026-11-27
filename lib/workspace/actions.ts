@@ -24,14 +24,11 @@ import {
   workspaceIdSchema,
 } from "@/lib/schemas/workspace";
 import {
-  getWorkspaceMemberLimit,
-  getWorkspaceSeatCount,
   requireWorkspaceMember,
 } from "@/lib/workspace/server";
 import {
   generateInviteToken,
   hashInviteToken,
-  inviteExpiresAt,
   INVITE_GENERIC_ERROR,
 } from "@/lib/workspace/invite-token";
 import {
@@ -39,7 +36,7 @@ import {
   writeActiveWorkspaceCookie,
 } from "@/lib/workspace/cookie";
 
-export type CreateInviteResult = ActionResult<{ inviteId: string; email: string }>;
+export type CreateInviteResult = ActionResult<{ inviteId: string; path: string }>;
 
 const revokeInviteSchema = z
   .object({
@@ -48,10 +45,6 @@ const revokeInviteSchema = z
   })
   .strict();
 
-/**
- * Create a workspace invite. Token is emailed once and never returned to the client.
- * Email delivery is not configured in this repo — returns a clear error until a provider exists.
- */
 export async function createInviteAction(input: unknown): Promise<CreateInviteResult> {
   const parsed = parseActionInput(createInviteSchema, input);
   if ("error" in parsed) return parsed;
@@ -63,55 +56,20 @@ export async function createInviteAction(input: unknown): Promise<CreateInviteRe
     return actionError("FORBIDDEN", "Nemate dozvolu za pozivnice.");
   }
 
-  const limit = await getWorkspaceMemberLimit(access, access.workspaceId);
-  const seats = await getWorkspaceSeatCount(access, access.workspaceId);
-  if (seats >= limit) {
-    return {
-      error: {
-        code: "LIMIT_REACHED",
-        message: `Dostignut je limit članova (${limit}) za trenutni paket.`,
-        resource: "members",
-        status: 403,
-      },
-    };
-  }
-
-  const emailConfigured = Boolean(
-    process.env.RESEND_API_KEY ||
-      process.env.SMTP_URL ||
-      process.env.EMAIL_PROVIDER_URL,
-  );
-  if (!emailConfigured) {
-    return actionError(
-      "INTERNAL_ERROR",
-      "Slanje e-pošte nije konfigurisano. Podesite RESEND_API_KEY ili SMTP_URL.",
-    );
-  }
-
   const token = generateInviteToken();
-  const tokenHash = hashInviteToken(token);
-  const expiresAt = inviteExpiresAt().toISOString();
-
-  const { data, error } = await access.supabase
-    .from("workspace_invites")
-    .insert({
-      workspace_id: access.workspaceId,
-      email: parsed.data.email,
-      role: parsed.data.role,
-      token_hash: tokenHash,
-      expires_at: expiresAt,
-    })
-    .select("id")
-    .single();
-
-  if (error || !data) {
+  const { data, error } = await access.supabase.rpc("create_workspace_invite", {
+    p_workspace_id: access.workspaceId,
+    p_email: parsed.data.email,
+    p_role: parsed.data.role,
+    p_token_hash: hashInviteToken(token),
+  });
+  if (error || typeof data !== "string") {
+    if (error?.message === "MEMBER_LIMIT") return actionError("LIMIT_REACHED", "Dostignut je limit članova.");
+    if (error?.message === "INVITE_PENDING") return actionError("VALIDATION_ERROR", "Pozivnica za ovu adresu već postoji.");
+    if (error?.code === "42501") return actionError("FORBIDDEN", "Nemate dozvolu za tu ulogu.");
     return actionError("INTERNAL_ERROR", "Pozivnica nije sačuvana.");
   }
-
-  // Token is only for the email body — never returned in the action payload.
-  void token;
-
-  return actionData({ inviteId: data.id as string, email: parsed.data.email });
+  return actionData({ inviteId: data, path: `/invite/${token}` });
 }
 
 export async function acceptInviteAction(
@@ -208,7 +166,7 @@ export async function removeMemberAction(
   const parsed = parseActionInput(removeMemberSchema, input);
   if ("error" in parsed) return parsed;
 
-  const access = await requireWorkspaceMember("cook", parsed.data.workspaceId);
+  const access = await requireWorkspaceMember("viewer", parsed.data.workspaceId);
   if ("error" in access) return access;
 
   const { data: target } = await access.supabase
@@ -259,7 +217,7 @@ export async function setActiveWorkspaceAction(
   const parsed = parseActionInput(setActiveWorkspaceSchema, input);
   if ("error" in parsed) return parsed;
 
-  const access = await requireWorkspaceMember("cook", parsed.data.workspaceId);
+  const access = await requireWorkspaceMember("viewer", parsed.data.workspaceId);
   if ("error" in access) return access;
 
   await writeActiveWorkspaceCookie(access.workspaceId);
