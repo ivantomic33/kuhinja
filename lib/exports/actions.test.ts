@@ -117,6 +117,10 @@ describe("exportKitchenData", () => {
       supabase: { from: vi.fn(() => query) },
     } as never);
 
+    const csv = await exportKitchenData({ scope: "recipes", format: "csv", workspaceId });
+    expect("data" in csv && Buffer.from(csv.data.base64, "base64").toString("utf8"))
+      .toContain("Dnevna čorba;Sezonsko povrće;2;500,00;50,00;");
+
     const result = await exportKitchenData({
       scope: "recipes",
       format: "pdf",
