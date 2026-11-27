@@ -14,7 +14,7 @@ export function localDatabase() {
   return { url, anon, admin: createClient(url, service, options) };
 }
 
-export function checked<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
+export function checked<T extends { data: unknown; error: { message: string } | null }>(result: T): NonNullable<T["data"]> {
   if (result.error) throw new Error(result.error.message);
   if (result.data == null) throw new Error("Expected data from Supabase.");
   return result.data;
