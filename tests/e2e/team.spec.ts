@@ -11,7 +11,7 @@ test("shares a viewer invitation and opens the invited workspace", async ({ acco
   await page.getByRole("button", { name: "Napravi link pozivnice" }).click();
   const path = await page.getByLabel("Link pozivnice").inputValue();
   const invite = new URL(path).pathname;
-  const guestPage = await browser.newPage();
+  const guestPage = await browser.newPage({ baseURL: new URL(page.url()).origin });
   try {
     await signIn(guestPage, guest, invite);
     await guestPage.getByRole("button", { name: /prihvati/i }).click();
