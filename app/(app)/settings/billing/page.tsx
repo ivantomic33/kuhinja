@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { StripeSubscriptionStatus } from "@/components/billing/StripeSubscriptionStatus";
 import { PortalButton } from "@/components/billing/PortalButton";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
@@ -109,6 +111,9 @@ export default async function BillingPage({
           </div>
         )}
       </BentoCard>
+      <Suspense fallback={null}>
+        <StripeSubscriptionStatus />
+      </Suspense>
     </div>
   );
 }

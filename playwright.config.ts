@@ -1,6 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 
 const appUrl = "http://127.0.0.1:3000";
+process.env.STRIPE_WEBHOOK_SECRET ??= `whsec_${randomBytes(32).toString("hex")}`;
 
 export default defineConfig({
   testDir: "tests/e2e",

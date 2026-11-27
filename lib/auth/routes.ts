@@ -27,6 +27,7 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/privatnost": "public",
   "/povracaj-novca": "public",
   "/auth/callback": "public",
+  "/api/stripe/webhook": "public",
   "/auth/legal-consent": "auth",
   "/robots.txt": "public",
   "/sitemap.xml": "public",

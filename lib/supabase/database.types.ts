@@ -27,6 +27,7 @@ export type BillingSubscription = {
   paid_access_plan: "starter" | "pro" | null;
   paid_access_until: string | null;
   stripe_price_id: string | null;
+  stripe_event_at: string | null;
   plan_key: "free" | "starter" | "pro";
   status: "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired" | "paused";
   current_period_start: string | null;
@@ -744,6 +745,23 @@ export type Database = {
       };
     };
     Functions: {
+      apply_stripe_subscription_event: {
+        Args: {
+          p_event_id: string;
+          p_type: string;
+          p_occurred_at: string;
+          p_customer_id: string;
+          p_metadata_user_id: string | null;
+          p_previous_status: string | null;
+          p_subscription: Json;
+        };
+        Returns: "processed" | "ignored" | "duplicate";
+      };
+      get_workspace_team_capacity: { Args: { p_workspace_id: string }; Returns: number | null };
+      create_workspace_invite: {
+        Args: { p_workspace_id: string; p_email: string; p_role: string; p_token_hash: string };
+        Returns: string;
+      };
       replace_recipe_items_with_notification: {
         Args: { p_recipe_id: string; p_items: Json };
         Returns: { id: string; ingredient_id: string; quantity: number }[];

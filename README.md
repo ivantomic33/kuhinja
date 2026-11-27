@@ -54,6 +54,8 @@ flowchart LR
 
 - Na **Podešavanja → Tim** kreirajte link vezan za adresu pozvanog člana i izaberite radni prostor. `viewer` može da pregleda sastojke, recepte, alergene i cene. Postojeći nalozi imaju lični prostor iz migracije za timove. Izdavanje i prihvatanje pozivnica koriste kapacitet vlasnikovog paketa.
 
+- Stripe šalje događaje na `/api/stripe/webhook`. Podesite serverski `STRIPE_WEBHOOK_SECRET` za taj endpoint i uključite događaje `customer.subscription.created`, `updated`, `deleted`, `paused` i `resumed` sa prefiksom `customer.subscription.`. Za povezivanje novog kupca postavite `treuplate_user_id` na ID Supabase naloga u metapodacima Stripe pretplate kroz pouzdani serverski tok. Postojeća veza preko `profiles.stripe_customer_id` nastavlja da važi. Stripe status se vidi u **Podešavanja → Naplata**. Paddle određuje pristup paketima.
+
 ## Preduslovi
 
 - Node.js **22** i Git.
