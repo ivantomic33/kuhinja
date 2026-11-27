@@ -57,13 +57,14 @@ set search_path = public
 as $$
 declare
   v_portions numeric;
+  v_workspace uuid;
   v_total numeric := 0;
   v_line numeric;
   v_has_items boolean := false;
   r record;
 begin
-  select coalesce(p_override_portions, recipes.portions)
-    into v_portions
+  select coalesce(p_override_portions, recipes.portions), recipes.workspace_id
+    into v_portions, v_workspace
   from public.recipes
   where id = p_recipe_id;
 
@@ -74,7 +75,8 @@ begin
   for r in
     select ri.quantity, i.id as ingredient_id, i.unit, i.price, i.waste_percent
     from public.recipe_items ri
-    left join public.ingredients i on i.id = ri.ingredient_id and i.workspace_id = ri.workspace_id
+    left join public.ingredients i on i.id = ri.ingredient_id
+      and i.workspace_id = v_workspace and ri.workspace_id = v_workspace
     where ri.recipe_id = p_recipe_id
   loop
     if r.ingredient_id is null then return null; end if;
