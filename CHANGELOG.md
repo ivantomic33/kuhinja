@@ -2,6 +2,8 @@
 
 ## Nepublikovano
 
+- Playwright proverava uniju alergena u tabeli i pokretanje štampe. CI ponovo primenjuje migracije na lokalnoj Supabase bazi i pokreće SQL i browser testove.
+
 - Alergeni: normalizovan katalog 14 alergena sa RLS-om, urednik sastojaka, automatska unija alergena u receptu i štampiva tabela jelovnika na `/allergens/print`.
 - Izvoz: CSV/XLSX za sastojke i recepte, PDF kartica recepta sa troškom porcije i ugrađenim Noto Sans fontom.
 

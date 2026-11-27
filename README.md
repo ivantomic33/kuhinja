@@ -142,6 +142,12 @@ samo podatke novog korisnika. [Ponašanje bez mreže](docs/offline.md)
 
 Test opterećenja je u `load/dashboard.js` i pokreće se na izdvojenom staging projektu. [K6 konfiguracija i rezultati](docs/k6-dashboard.md)
 
+Playwright scenariji koriste izdvojenu lokalnu Supabase bazu. Pokrenite
+`supabase db reset`, uzmite lokalne ključeve iz `supabase status`, pa izvezite
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` i `SUPABASE_SERVICE_ROLE_KEY`
+u terminalu. Instalirajte Chromium sa `pnpm exec playwright install chromium` i
+pokrenite `pnpm test:e2e`. Scenario alergena proverava uniju i štampu jelovnika.
+
 ## CI
 
 [GitHub Actions](.github/workflows/ci.yml) pokreće **Quality checks** za svaki
