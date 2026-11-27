@@ -35,6 +35,10 @@ begin
   if (public.waste_report_summary(workspace, month_end + 1, month_end + 1) ->> 'total_net')::numeric is distinct from 0 then
     raise exception 'Monthly report included waste outside its dates';
   end if;
+  perform public.add_waste_correction((select id from public.waste_log where not is_correction), null);
+  if (public.waste_report_summary(workspace, month_start, month_end) ->> 'total_net')::numeric is distinct from 0 then
+    raise exception 'A correction did not reverse the original waste cost';
+  end if;
 end
 $$;
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { lineCost, type CalcUnit } from "@/lib/calc/foodcost";
+import { portionCost, type CalcUnit } from "@/lib/calc/foodcost";
 import {
   actionData,
   actionError,
@@ -169,7 +169,7 @@ function mapRecipeRow(row: RecipeSourceRow): RecipeExportRow {
   });
   const portions = Number(row.portions) || 1;
   const sellingPrice = Number(row.selling_price) || 0;
-  const costPerPortion = items.reduce((total, item) => total + lineCost(item), 0);
+  const costPerPortion = portionCost(items) / portions;
 
   return {
     name: row.name,
