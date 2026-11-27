@@ -133,5 +133,27 @@ begin
 end
 $$;
 
+reset role;
+-- Simulate a legacy recipe item saved before the workspace reference checks.
+insert into public.recipes (id, venue_id, name)
+select 'b1070000-0000-4000-8000-000000000001', id, 'Legacy external ingredient'
+from public.venues where owner_id = 'e3333333-3333-4333-8333-333333333333'
+order by created_at limit 1;
+alter table public.recipe_items disable trigger recipe_items_same_venue;
+insert into public.recipe_items (recipe_id, ingredient_id, quantity)
+values ('b1070000-0000-4000-8000-000000000001', 'e8888888-8888-4888-8888-888888888888', 1);
+alter table public.recipe_items enable trigger recipe_items_same_venue;
+update public.ingredients set price = 160 where id = 'e8888888-8888-4888-8888-888888888888';
+
+set local "request.jwt.claim.sub" = 'e3333333-3333-4333-8333-333333333333';
+set local role authenticated;
+do $$
+begin
+  if exists (select from public.notifications) then
+    raise exception 'A legacy cross-workspace recipe item leaked an ingredient update';
+  end if;
+end
+$$;
+
 select 'ok 1 - threshold notifications are generated and isolated by RLS';
 rollback;

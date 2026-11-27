@@ -48,7 +48,7 @@ flowchart LR
 
 - Iz sastojaka otvorite **Cene dobavljača** da uporedite najnovije važeće ponude po jedinici sastojka. Vlasnik i chef mogu dodati dobavljača i upisati novu cenu sa datumom početka važenja.
 
-- Na `/otpad` unesite količinu i razlog, pa izaberite mesec izveštaja. Neto trošak uključuje ispravke i koristi cenu sačuvanu pri evidentiranju. SQL pogled `waste_log` prikazuje stavke otpada za sastojke kroz postojeći RLS.
+- Na `/otpad` unesite količinu i razlog, pa izaberite mesec izveštaja. Neto trošak uključuje ispravke i koristi cenu sačuvanu pri evidentiranju. Tabela `waste_log` čuva postojeće zapise i primenjuje RLS radnog prostora.
 
 - Istorija cena na detalju recepta prikazuje autora i vreme promene po beogradskom vremenu. Raniji unosi bez sačuvanog autora prikazuju „Nepoznat korisnik”.
 

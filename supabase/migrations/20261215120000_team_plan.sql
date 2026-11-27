@@ -125,11 +125,12 @@ revoke insert, update on public.workspace_invites from authenticated;
 drop policy workspace_invites_insert_manager on public.workspace_invites;
 drop policy workspace_invites_update_manager on public.workspace_invites;
 
-create view public.invitations with (security_invoker = true) as
-select id, workspace_id, email, role, created_at, expires_at, accepted_at, accepted_by
-from public.workspace_invites;
-revoke all on public.invitations from public, anon, authenticated;
-grant select on public.invitations to authenticated;
+alter table public.workspace_invites rename to invitations;
+
+create view public.workspace_invites with (security_invoker = true) as
+select * from public.invitations;
+revoke all on public.workspace_invites from public, anon, authenticated;
+grant select, delete on public.workspace_invites to authenticated;
 
 create function public.workspace_team_capacity(p_workspace_id uuid)
 returns integer language sql stable security definer set search_path = ''

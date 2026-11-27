@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { hasMinRole } from "@/lib/auth/permissions";
+import { resolveActiveWorkspace } from "@/lib/workspace/server";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { DashboardClient, type DashboardData } from "@/components/dashboard/DashboardClient";
 import type {
@@ -41,6 +43,7 @@ function greetingForHour(hour: number): string {
 async function loadRecipeFoodCosts(
   supabase: Awaited<ReturnType<typeof createClient>>,
   recipes: RecipePreview[],
+  workspaceId: string,
 ): Promise<RecipeFoodCosts> {
   const foodCosts: RecipeFoodCosts = new Map();
   if (recipes.length === 0) return foodCosts;
@@ -48,6 +51,7 @@ async function loadRecipeFoodCosts(
   const { data } = await supabase
     .from("recipe_items")
     .select("recipe_id, quantity, ingredients ( unit, price, waste_percent )")
+    .eq("workspace_id", workspaceId)
     .in("recipe_id", recipes.map((recipe) => recipe.id));
 
   type IngredientCost = { unit: IngredientUnit; price: number; waste_percent: number };
@@ -84,6 +88,7 @@ async function loadRecipeFoodCosts(
 async function loadAdditionTrend(
   supabase: Awaited<ReturnType<typeof createClient>>,
   table: "recipes" | "ingredients" | "checklist_templates",
+  workspaceId: string,
   end: number,
 ) {
   const week = 7 * 24 * 60 * 60 * 1000;
@@ -93,6 +98,7 @@ async function loadAdditionTrend(
 
   const additions = (from: string, to: string) => supabase.from(table)
     .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
     .gte("created_at", from)
     .lt("created_at", to);
 
@@ -136,17 +142,20 @@ function renderTrend(result: Promise<number | null>) {
 }
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
+  const [supabase, workspace] = await Promise.all([createClient(), resolveActiveWorkspace()]);
+  if (!workspace) return <p role="alert">Radni prostor nije učitan.</p>;
+  const { workspaceId } = workspace;
   const now = Date.now();
   const trends = {
-    recipes: renderTrend(loadAdditionTrend(supabase, "recipes", now)),
-    ingredients: renderTrend(loadAdditionTrend(supabase, "ingredients", now)),
-    templates: renderTrend(loadAdditionTrend(supabase, "checklist_templates", now)),
+    recipes: renderTrend(loadAdditionTrend(supabase, "recipes", workspaceId, now)),
+    ingredients: renderTrend(loadAdditionTrend(supabase, "ingredients", workspaceId, now)),
+    templates: renderTrend(loadAdditionTrend(supabase, "checklist_templates", workspaceId, now)),
   };
   const venueAndStock = Promise.resolve(
     supabase
       .from("venues")
       .select("id")
+      .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: true })
       .limit(1)
   ).then(async ({ data }) => {
@@ -156,6 +165,7 @@ export default async function DashboardPage() {
     const stock = await supabase
       .from("stock_levels")
       .select("qty, min_qty, used_today, used_on")
+      .eq("workspace_id", workspaceId)
       .eq("venue_id", venueId);
     return { venueId, stockLevels: stock.data };
   });
@@ -164,6 +174,7 @@ export default async function DashboardPage() {
     supabase
       .from("recipes")
       .select("id, name, venue_id, portions, selling_price, description", { count: "exact" })
+      .eq("workspace_id", workspaceId)
       .order("updated_at", { ascending: false })
       .limit(20)
   ).then(({ data, count, error }) => {
@@ -175,7 +186,7 @@ export default async function DashboardPage() {
     return { rows, count, error };
   });
   const recipeFoodCosts = recipeInputs
-    .then(({ rows }) => loadRecipeFoodCosts(supabase, rows))
+    .then(({ rows }) => loadRecipeFoodCosts(supabase, rows, workspaceId))
     .catch((): RecipeFoodCosts => new Map());
 
   const [user, plan, { venueId, stockLevels }, templatesRes, recipes, ingredientsRes] =
@@ -186,11 +197,13 @@ export default async function DashboardPage() {
       supabase
         .from("checklist_templates")
         .select("id, name, venue_id, items", { count: "exact" })
+        .eq("workspace_id", workspaceId)
         .order("updated_at", { ascending: false }),
       recipeInputs,
       supabase
         .from("ingredients")
         .select("id, venue_id, name, unit, price, waste_percent, notes", { count: "exact" })
+        .eq("workspace_id", workspaceId)
         .order("name", { ascending: true })
         .limit(100),
     ]);
@@ -281,7 +294,8 @@ export default async function DashboardPage() {
   };
   return (
     <Hydrate state={dehydrateQuery(queryKeys.dashboard(venueId), data)}>
-      <DashboardClient venueId={venueId} recipeFoodCosts={recipeFoodCosts} trends={trends} />
+      <DashboardClient venueId={venueId} canManage={hasMinRole(workspace.role, "chef")}
+        recipeFoodCosts={recipeFoodCosts} trends={trends} />
     </Hydrate>
   );
 }

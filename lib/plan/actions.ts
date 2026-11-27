@@ -251,20 +251,17 @@ export async function createPriceHistoryAction(
   const venue = await requireVenueOwner(auth, ingredient.venue_id as string);
   if ("error" in venue) return venue;
 
-  const { data, error } = await auth.supabase
-    .from("ingredient_price_history")
-    .insert({
-      ingredient_id: parsed.data.ingredient_id,
-      price: parsed.data.price,
-      ...(parsed.data.recorded_at
-        ? { recorded_at: parsed.data.recorded_at }
-        : {}),
-    })
-    .select("id")
-    .single();
+  if (parsed.data.recorded_at) {
+    return actionError("VALIDATION_ERROR", "Vreme promene cene beleži server.");
+  }
+
+  const { data, error } = await auth.supabase.rpc("restock_ingredient_with_history_id", {
+    p_ingredient_id: parsed.data.ingredient_id,
+    p_price: parsed.data.price,
+  });
 
   if (error) return mapInsertError(error);
-  if (!data) return actionError("INTERNAL_ERROR", "Insert failed.");
+  if (typeof data !== "string") return actionError("INTERNAL_ERROR", "Upis cene nije uspeo.");
 
-  return actionData({ id: data.id as string });
+  return actionData({ id: data });
 }

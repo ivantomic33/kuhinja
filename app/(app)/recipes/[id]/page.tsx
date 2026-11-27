@@ -46,16 +46,25 @@ function toCalcUnit(unit: IngredientUnit): CalcUnit {
 }
 
 async function RecipePriceHistory({
+  workspaceId,
   ingredientIds,
   ingredientNames,
 }: {
+  workspaceId: string;
   ingredientIds: string[];
   ingredientNames: Map<string, string>;
 }) {
-  if (ingredientIds.length === 0) return <PriceHistory entries={[]} />;
+  const supabase = await createClient();
+  const gate = await supabase.rpc("workspace_has_feature", {
+    p_workspace_id: workspaceId, p_feature: "priceHistory",
+  });
+  if (gate.error) return <PriceHistory entries={[]} loadError workspaceCanRead />;
+  if (!gate.data || ingredientIds.length === 0) {
+    return <PriceHistory entries={[]} workspaceCanRead={Boolean(gate.data)} />;
+  }
 
   const history = await loadPriceAudit(ingredientIds);
-  if ("error" in history) return <PriceHistory entries={[]} loadError />;
+  if ("error" in history) return <PriceHistory entries={[]} loadError workspaceCanRead />;
 
   const entries: PriceHistoryEntry[] = history.data.map((row) => ({
     id: row.id,
@@ -66,7 +75,7 @@ async function RecipePriceHistory({
     changedBy: row.changed_by_name ?? row.changed_by ?? null,
   }));
 
-  return <PriceHistory entries={entries} />;
+  return <PriceHistory entries={entries} workspaceCanRead />;
 }
 
 export default async function RecipeFoodCostPage({ params }: RecipePageProps) {
@@ -255,6 +264,7 @@ export default async function RecipeFoodCostPage({ params }: RecipePageProps) {
         }
       >
         <RecipePriceHistory
+          workspaceId={recipe.workspace_id}
           ingredientIds={recipeIngredientIds}
           ingredientNames={ingredientNameById}
         />

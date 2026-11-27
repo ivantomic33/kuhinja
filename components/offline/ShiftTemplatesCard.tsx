@@ -16,7 +16,7 @@ export type TemplateRow = CachedTemplateSummary & {
 export function ShiftTemplatesCard({ initialTemplates, count, onRequestCreate }: {
   initialTemplates: TemplateRow[];
   count: number | null;
-  onRequestCreate: () => void;
+  onRequestCreate?: () => void;
 }) {
   const online = useOnline(true);
   const [cached, setCached] = useState<TemplateRow[] | null>(null);

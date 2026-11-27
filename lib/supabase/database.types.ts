@@ -194,6 +194,30 @@ export type Database = {
           },
         ];
       };
+      waste_log: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          ingredient_id: string | null;
+          recipe_id: string | null;
+          ingredient_name_snapshot: string;
+          quantity: number;
+          unit: string;
+          reason: string;
+          unit_cost_snapshot: number;
+          cost_rsd: number;
+          is_correction: boolean;
+          corrects_entry_id: string | null;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+          client_id: string | null;
+        };
+        Insert: Pick<Database["public"]["Tables"]["waste_log"]["Row"], "workspace_id" | "ingredient_name_snapshot" | "quantity" | "unit" | "reason" | "unit_cost_snapshot"> &
+          Partial<Omit<Database["public"]["Tables"]["waste_log"]["Row"], "cost_rsd">>;
+        Update: never;
+        Relationships: [];
+      };
       supplier_prices: {
         Row: { workspace_id: string; ingredient_id: string; supplier_id: string; price: number; valid_from: string };
         Insert: Database["public"]["Tables"]["supplier_prices"]["Row"];
@@ -684,18 +708,8 @@ export type Database = {
       };
     };
     Views: {
-      waste_log: {
-        Row: {
-          id: string | null;
-          workspace_id: string | null;
-          ingredient_id: string | null;
-          quantity: number | null;
-          reason: string | null;
-          created_at: string | null;
-          unit: string | null;
-          cost_rsd: number | null;
-          is_correction: boolean | null;
-        };
+      waste_entries: {
+        Row: Database["public"]["Tables"]["waste_log"]["Row"];
         Relationships: [];
       };
       current_supplier_prices: {
@@ -748,6 +762,8 @@ export type Database = {
         Args: { p_recipe_id: string; p_items: Json };
         Returns: { id: string; ingredient_id: string; quantity: number }[];
       };
+      recipe_allergen_ingredients: { Args: { p_recipe_id: string }; Returns: Json };
+      menu_allergen_totals: { Args: { p_workspace_id: string }; Returns: Json };
       claim_billing_lock: { Args: { p_key: string; p_token: string }; Returns: boolean };
       release_billing_lock: { Args: { p_key: string; p_token: string }; Returns: undefined };
       record_stock_adjustment: {

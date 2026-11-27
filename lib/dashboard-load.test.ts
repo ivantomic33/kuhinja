@@ -10,6 +10,9 @@ vi.mock("@/lib/supabase/server", () => ({
   getServerUser: async () => null,
 }));
 vi.mock("@/lib/supabase/plan-server", () => ({ getPlan: async () => "free" }));
+vi.mock("@/lib/workspace/server", () => ({
+  resolveActiveWorkspace: async () => ({ workspaceId: "workspace", role: "owner" }),
+}));
 
 it("loads dashboard data in parallel and renders before recipe costs arrive", async () => {
   const venues = Promise.withResolvers<{ data: { id: string }[] }>();
@@ -32,6 +35,7 @@ it("loads dashboard data in parallel and renders before recipe costs arrive", as
   vi.mocked(createClient).mockResolvedValue({
     from(table: string) {
       let head = false;
+      let scoped = false;
       let from = "";
       let to = "";
       const query = {
@@ -42,7 +46,10 @@ it("loads dashboard data in parallel and renders before recipe costs arrive", as
         order: () => query,
         limit: () => query,
         in: () => query,
-        eq: () => query,
+        eq(column: string, value: string) {
+          if (column === "workspace_id" && value === "workspace") scoped = true;
+          return query;
+        },
         gte(column: string, date: string) {
           expect(column).toBe("created_at");
           from = date;
@@ -54,6 +61,7 @@ it("loads dashboard data in parallel and renders before recipe costs arrive", as
           return query;
         },
         then(onFulfilled: (response: unknown) => unknown) {
+          expect(scoped).toBe(true);
           started.push(table);
           if (head) {
             const requests = (windows[table] ??= []);

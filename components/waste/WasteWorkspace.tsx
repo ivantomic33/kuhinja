@@ -112,11 +112,11 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
       <PageHeader
         title="Otpad"
         description={`${props.from} – ${props.to} · ${props.workspaceName}`}
-        action={
+        action={!props.reportError ? (
           <PrimaryButton leftIcon={<Plus aria-hidden="true" />} onClick={() => setOpen(true)}>
             Novi unos
           </PrimaryButton>
-        }
+        ) : undefined}
       />
 
       <form action="/otpad" className="flex flex-wrap items-end gap-3">
