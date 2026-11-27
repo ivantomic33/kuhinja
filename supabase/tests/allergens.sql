@@ -102,5 +102,31 @@ begin
 end;
 $$;
 
-select 'ok 1 - catalogue, RLS and automatic recipe allergen union';
+reset role;
+insert into public.recipes (venue_id, name)
+select 'd3333333-3333-4333-8333-333333333333', 'Bulk menu ' || i
+from generate_series(1, 201) i;
+insert into public.ingredient_allergens (ingredient_id, allergen_code, presence)
+select 'd5555555-5555-4555-8555-555555555555', code, 'contains' from public.allergens
+on conflict (ingredient_id, allergen_code) do update set presence = excluded.presence;
+insert into public.recipe_items (recipe_id, ingredient_id, quantity)
+select id, 'd5555555-5555-4555-8555-555555555555', 1
+from public.recipes where name like 'Bulk menu %';
+
+set local "request.jwt.claim.sub" = 'd1111111-1111-4111-8111-111111111111';
+set local role authenticated;
+do $$
+declare
+  menu jsonb;
+begin
+  select public.menu_allergen_totals(workspace_id) into strict menu
+  from public.workspace_members where user_id = auth.uid();
+  if jsonb_array_length(menu) <> 202
+     or exists (select from jsonb_array_elements(menu) item where jsonb_array_length(item -> 'totals') <> 14) then
+    raise exception 'Bulk menu was truncated or lost allergy information';
+  end if;
+end
+$$;
+
+select 'ok 1 - catalogue, RLS and complete allergen matrices';
 rollback;

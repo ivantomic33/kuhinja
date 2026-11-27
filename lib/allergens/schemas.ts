@@ -32,12 +32,21 @@ export const getRecipeAllergenMatrixSchema = z
 
 export const getMenuAllergenMatrixSchema = z
   .object({
-    recipeIds: z.array(z.string().uuid()).min(1).max(200).refine(
-      (ids) => new Set(ids).size === ids.length,
-      "Recepti moraju biti jedinstveni.",
-    ),
+    workspaceId: z.string().uuid(),
   })
   .strict();
+
+const allergenRowIdentity = { id: z.string().uuid(), name: z.string() };
+
+export const recipeAllergenIngredientsSchema = z.array(z.object({
+  ...allergenRowIdentity,
+  allergens: z.array(allergenItemSchema).max(14),
+}));
+
+export const menuAllergenRowsSchema = z.array(z.object({
+  ...allergenRowIdentity,
+  totals: z.array(allergenItemSchema).max(14),
+}));
 
 export const allergenExportQuerySchema = z
   .object({

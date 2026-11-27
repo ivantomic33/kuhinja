@@ -36,15 +36,12 @@ describe("recipe allergen aggregation", () => {
 });
 
 describe("allergen action input schemas", () => {
-  it("rejects malformed ingredient IDs and duplicate menu recipes", () => {
+  it("rejects malformed ingredient and menu workspace IDs", () => {
     expect(getIngredientAllergensSchema.safeParse({ ingredientId: "bad" }).success)
       .toBe(false);
     expect(
       getMenuAllergenMatrixSchema.safeParse({
-        recipeIds: [
-          "11111111-1111-4111-8111-111111111111",
-          "11111111-1111-4111-8111-111111111111",
-        ],
+        workspaceId: "invalid",
       }).success,
     ).toBe(false);
   });
