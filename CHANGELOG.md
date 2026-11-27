@@ -2,6 +2,10 @@
 
 ## Nepublikovano
 
+- SQL projekcije za izvoz primenjuju RLS izvornih tabela. Browser test preuzima CSV i XLSX za sastojke i recepte, kao i PDF karticu recepta.
+
+- Playwright proverava uniju alergena u tabeli i pokretanje štampe. CI ponovo primenjuje migracije na lokalnoj Supabase bazi i pokreće SQL i browser testove.
+
 - Alergeni: normalizovan katalog 14 alergena sa RLS-om, urednik sastojaka, automatska unija alergena u receptu i štampiva tabela jelovnika na `/allergens/print`.
 - Izvoz: CSV/XLSX za sastojke i recepte, PDF kartica recepta sa troškom porcije i ugrađenim Noto Sans fontom.
 - Obaveštenja: RLS po korisniku, promena cene sastojka iznad 10% i promena troška recepta iznad 5%, uz označavanje kao pročitano.
