@@ -20,6 +20,7 @@ export type WasteWorkspaceProps = {
   role: string;
   plan: PlanId;
   locked: boolean;
+  reportError: boolean;
   canExportCsv: boolean;
   canExportPdfXlsx: boolean;
   from: string;
@@ -118,18 +119,28 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
         }
       />
 
-      <section className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-3">
+      <form action="/otpad" className="flex flex-wrap items-end gap-3">
+        <label className="grid gap-1">
+          Mesec izveštaja
+          <input name="month" type="month" required defaultValue={props.from.slice(0, 7)}
+            className="min-h-11 rounded-lg border border-border-strong bg-surface px-3" />
+        </label>
+        <PrimaryButton type="submit" variant="secondary">Prikaži mesec</PrimaryButton>
+      </form>
+      {props.reportError ? <p role="alert">Izveštaj o otpadu nije učitan.</p> : null}
+
+      <section aria-label="Mesečni trošak otpada" className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-3">
         <div>
           <p className="text-ui-xs text-muted">Neto</p>
-          <p className="text-2xl font-semibold tabular-nums">{money(props.totalNet)} RSD</p>
+          <p className="text-2xl font-semibold tabular-nums">{props.reportError ? "—" : `${money(props.totalNet)} RSD`}</p>
         </div>
         <div>
           <p className="text-ui-xs text-muted">Bruto</p>
-          <p className="text-xl font-semibold tabular-nums">{money(props.totalGross)} RSD</p>
+          <p className="text-xl font-semibold tabular-nums">{props.reportError ? "—" : `${money(props.totalGross)} RSD`}</p>
         </div>
         <div>
           <p className="text-ui-xs text-muted">Ispravke</p>
-          <p className="text-xl font-semibold tabular-nums">{money(props.totalCorrections)} RSD</p>
+          <p className="text-xl font-semibold tabular-nums">{props.reportError ? "—" : `${money(props.totalCorrections)} RSD`}</p>
         </div>
       </section>
 

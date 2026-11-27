@@ -4,19 +4,26 @@ import type { CachedIngredient } from "@/lib/offline/cache";
 import { getPlan } from "@/lib/supabase/plan-server";
 import { createClient, getServerUser } from "@/lib/supabase/server";
 import { resolveActiveWorkspace } from "@/lib/workspace/server";
-import { belgradeMonthBounds } from "@/lib/waste/period";
-import type { WasteEntryRow } from "@/lib/waste/actions";
+import { wasteMonthBounds } from "@/lib/waste/period";
+import { wasteMonthSchema } from "@/lib/waste/schemas";
+import { loadWasteMonthSummary, type WasteEntryRow } from "@/lib/waste/actions";
 
-export default async function WastePage() {
+export default async function WastePage({ searchParams }: {
+  searchParams: Promise<{ month?: string | string[] }>;
+}) {
   const supabase = await createClient();
-  const [user, plan, workspace] = await Promise.all([
+  const [user, plan, workspace, params] = await Promise.all([
     getServerUser(),
     getPlan(),
     resolveActiveWorkspace(),
+    searchParams,
   ]);
 
   const workspaceId = workspace?.workspaceId ?? null;
-  const bounds = belgradeMonthBounds();
+  const selection = wasteMonthSchema.safeParse(params.month);
+  const month = selection.success ? selection.data : undefined;
+  const bounds = wasteMonthBounds(month);
+  let reportError = false;
 
   let locked = true;
   let canExportCsv = false;
@@ -39,11 +46,8 @@ export default async function WastePage() {
   let recipeCosts: Record<string, number> = {};
 
   if (workspaceId) {
-    const [logFeat, csvFeat, pdfFeat, ingredientsRes, recipesRes] = await Promise.all([
-      supabase.rpc("workspace_has_feature", {
-        p_workspace_id: workspaceId,
-        p_feature: "waste_log",
-      }),
+    const [summary, csvFeat, pdfFeat, ingredientsRes, recipesRes] = await Promise.all([
+      loadWasteMonthSummary(workspaceId, month),
       supabase.rpc("workspace_has_feature", {
         p_workspace_id: workspaceId,
         p_feature: "waste_export_csv",
@@ -66,7 +70,8 @@ export default async function WastePage() {
         .limit(40),
     ]);
 
-    locked = !logFeat.data;
+    reportError = "error" in summary;
+    locked = "data" in summary && summary.data.locked;
     canExportCsv = Boolean(csvFeat.data);
     canExportPdfXlsx = Boolean(pdfFeat.data);
 
@@ -92,13 +97,8 @@ export default async function WastePage() {
       description: (row.description as string | null) ?? null,
     }));
 
-    if (!locked) {
-      const [summaryRes, reportRes, snapRes] = await Promise.all([
-        supabase.rpc("waste_report_summary", {
-          p_workspace_id: workspaceId,
-          p_from: bounds.from,
-          p_to: bounds.to,
-        }),
+    if ("data" in summary && !locked) {
+      const [reportRes, snapRes] = await Promise.all([
         supabase.rpc("waste_report", {
           p_workspace_id: workspaceId,
           p_from: bounds.from,
@@ -114,24 +114,8 @@ export default async function WastePage() {
           ),
       ]);
 
-      const summary = (summaryRes.data ?? {}) as {
-        total_net?: number;
-        total_gross?: number;
-        total_corrections?: number;
-        reasons?: Array<{ reason?: string; amount?: number }>;
-        top_ingredients?: Array<{ name?: string; amount?: number }>;
-      };
-      totalNet = Number(summary.total_net) || 0;
-      totalGross = Number(summary.total_gross) || 0;
-      totalCorrections = Number(summary.total_corrections) || 0;
-      reasons = (summary.reasons ?? []).map((row) => ({
-        reason: String(row.reason ?? ""),
-        amount: Number(row.amount) || 0,
-      }));
-      topIngredients = (summary.top_ingredients ?? []).map((row) => ({
-        name: String(row.name ?? ""),
-        amount: Number(row.amount) || 0,
-      }));
+      reportError = Boolean(reportRes.error);
+      ({ totalNet, totalGross, totalCorrections, reasons, topIngredients } = summary.data);
 
       entries = ((reportRes.data ?? []) as Array<Record<string, unknown>>).map((row) => ({
         id: String(row.entry_id),
@@ -167,6 +151,7 @@ export default async function WastePage() {
         role={workspace?.role ?? "cook"}
         plan={plan}
         locked={locked}
+        reportError={reportError}
         canExportCsv={canExportCsv}
         canExportPdfXlsx={canExportPdfXlsx}
         from={bounds.from}

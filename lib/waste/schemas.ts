@@ -103,6 +103,10 @@ export const wasteExportQuerySchema = z
     }
   });
 
+export const wasteMonthSchema = z.string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mesec mora biti u formatu YYYY-MM.")
+  .refine((month) => !month.startsWith("0000"), "Neispravna godina.");
+
 export const wasteReportPeriodSchema = z
   .object({
     workspaceId: z.string().uuid(),

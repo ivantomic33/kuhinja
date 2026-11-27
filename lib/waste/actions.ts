@@ -1,5 +1,7 @@
 "use server";
 
+import { z } from "zod";
+
 import {
   actionData,
   actionError,
@@ -12,8 +14,9 @@ import {
   addWasteCorrectionSchema,
   addWasteEntrySchema,
   wasteReportPeriodSchema,
+  wasteMonthSchema,
 } from "./schemas";
-import { belgradeMonthBounds } from "./period";
+import { wasteMonthBounds } from "./period";
 
 function mapRpcError(error: {
   message?: string;
@@ -147,16 +150,26 @@ export type WasteSummary = {
 
 export async function loadWasteMonthSummary(
   workspaceId?: string,
+  month?: string,
 ): Promise<ActionResult<WasteSummary>> {
-  const member = await requireWorkspaceMember("cook", workspaceId);
+  const parsed = parseActionInput(
+    z.object({ workspaceId: z.string().uuid().optional(), month: wasteMonthSchema.optional() }).strict(),
+    { workspaceId, month },
+  );
+  if ("error" in parsed) return parsed;
+  const member = await requireWorkspaceMember("cook", parsed.data.workspaceId);
   if ("error" in member) return member;
+  if (workspaceId && workspaceId !== member.workspaceId) {
+    return actionError("FORBIDDEN", "Nemate pristup traženom radnom prostoru.");
+  }
 
-  const { data: hasFeature } = await member.supabase.rpc("workspace_has_feature", {
+  const { data: hasFeature, error: featureError } = await member.supabase.rpc("workspace_has_feature", {
     p_workspace_id: member.workspaceId,
     p_feature: "waste_log",
   });
 
-  const bounds = belgradeMonthBounds();
+  if (featureError) return mapRpcError(featureError);
+  const bounds = wasteMonthBounds(parsed.data.month);
   if (!hasFeature) {
     return actionData({
       totalNet: 0,

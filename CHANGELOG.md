@@ -2,6 +2,8 @@
 
 ## Nepublikovano
 
+- Evidencija otpada nudi izbor meseca i mesečni neto trošak. Pogled `waste_log` koristi postojeće RLS politike i prikazuje istorijske nabavne troškove.
+
 - Cene dobavljača imaju datum početka važenja. Ekran po sastojku prikazuje najnoviju važeću ponudu svakog dobavljača i sortira ponude po ceni.
 
 - Izmena stavki recepta je atomska. Poređenje kompletnog recepta pre i posle upisa šalje obaveštenje za promenu troška veću od 5%.

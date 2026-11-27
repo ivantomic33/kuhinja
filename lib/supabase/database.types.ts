@@ -678,6 +678,20 @@ export type Database = {
       };
     };
     Views: {
+      waste_log: {
+        Row: {
+          id: string | null;
+          workspace_id: string | null;
+          ingredient_id: string | null;
+          quantity: number | null;
+          reason: string | null;
+          created_at: string | null;
+          unit: string | null;
+          cost_rsd: number | null;
+          is_correction: boolean | null;
+        };
+        Relationships: [];
+      };
       current_supplier_prices: {
         Row: {
           workspace_id: string | null;

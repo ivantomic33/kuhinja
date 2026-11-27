@@ -48,6 +48,8 @@ flowchart LR
 
 - Iz sastojaka otvorite **Cene dobavljača** da uporedite najnovije važeće ponude po jedinici sastojka. Vlasnik i chef mogu dodati dobavljača i upisati novu cenu sa datumom početka važenja.
 
+- Na `/otpad` unesite količinu i razlog, pa izaberite mesec izveštaja. Neto trošak uključuje ispravke i koristi cenu sačuvanu pri evidentiranju. SQL pogled `waste_log` prikazuje stavke otpada za sastojke kroz postojeći RLS.
+
 ## Preduslovi
 
 - Node.js **22** i Git.
