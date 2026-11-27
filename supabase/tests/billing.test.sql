@@ -16,6 +16,9 @@ update public.profiles set plan = 'pro' where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbb
 update public.profiles set paddle_customer_id = 'fixture_customer'
 where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
+insert into public.paddle_checkout_authorizations (transaction_id, user_id, customer_id, price_id)
+values ('fixture_transaction', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'fixture_customer', 'fixture_price');
+
 set local role service_role;
 do $$
 declare
