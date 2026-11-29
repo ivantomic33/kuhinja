@@ -1,3 +1,6 @@
+import { normalizeBillingPlan } from "./entitlements.ts";
+import type { PaidPlan } from "./billing-prices.ts";
+
 type ReadEnv = (name: string) => string | undefined;
 
 export function paddleApiBase(environment: string | undefined) {
@@ -59,7 +62,7 @@ export async function paddleMac(secret: string, value: string) {
 }
 
 export type PaidAccess = {
-  plan: "starter" | "pro" | "advanced";
+  plan: PaidPlan;
   interval: "month" | "year";
   priceId: string;
   until: string;
@@ -69,21 +72,32 @@ export type PaidAccess = {
 export async function signPaidAccess(
   secret: string, subscriptionId: string, access: Omit<PaidAccess, "signature">,
 ): Promise<PaidAccess> {
-  const { plan, interval, priceId, until } = access;
-  return { ...access, signature: await paddleMac(secret, JSON.stringify([subscriptionId, plan, interval, priceId, until])) };
+  const { interval, priceId, until } = access;
+  const plan = normalizeBillingPlan(access.plan);
+  if (!plan || plan === "free") throw new Error("Invalid paid plan");
+  return { plan, interval, priceId, until, signature: await paddleMac(secret, JSON.stringify([subscriptionId, plan, interval, priceId, until])) };
 }
 
 export async function readPaidAccess(
   secret: string, subscriptionId: string, value: unknown,
 ): Promise<PaidAccess | null> {
   if (!value || typeof value !== "object") return null;
-  const { plan, interval, priceId, until, signature } = value as Partial<PaidAccess>;
-  if ((plan !== "starter" && plan !== "pro" && plan !== "advanced") ||
-      (interval !== "month" && interval !== "year") ||
+  const { plan, interval, priceId, until, signature } = value as Record<string, unknown>;
+  if (typeof plan !== "string" || (interval !== "month" && interval !== "year") ||
       typeof priceId !== "string" || !/^pri_[a-z\d]{26}$/.test(priceId) || typeof until !== "string" ||
-      !Number.isFinite(Date.parse(until)) || typeof signature !== "string") return null;
-  const signed = await signPaidAccess(secret, subscriptionId, { plan, interval, priceId, until });
-  return signature === signed.signature ? signed : null;
+      !Number.isFinite(Date.parse(until)) || typeof signature !== "string" ||
+      !/^[a-f\d]{64}$/i.test(signature)) return null;
+  // Authenticate the original plan spelling before normalizing legacy data.
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
+  );
+  const bytes = Uint8Array.from(signature.match(/../g)!, (hex) => parseInt(hex, 16));
+  if (!await crypto.subtle.verify("HMAC", key, bytes,
+    encoder.encode(JSON.stringify([subscriptionId, plan, interval, priceId, until])))) return null;
+  const normalizedPlan = normalizeBillingPlan(plan);
+  if (!normalizedPlan || normalizedPlan === "free") return null;
+  return { plan: normalizedPlan, interval, priceId, until, signature };
 }
 
 type Money = { amount: string; currency_code: string };

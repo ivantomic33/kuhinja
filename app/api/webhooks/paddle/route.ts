@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  applyPaddleSubscriptionEvent,
+  shouldRetryApply,
+} from "@/lib/billing/apply-paddle-snapshot";
 import { getPaddleConfig, paddleId } from "@/lib/paddle/config";
 import { paddleSdk } from "@/lib/paddle/sdk";
-import { planFromPriceId } from "@/lib/billing/plans";
-import { readPaidAccess } from "@/supabase/functions/_shared/paddle";
 
 export const runtime = "nodejs";
 
@@ -14,7 +15,7 @@ const lifecycleEvents = new Set([
 ]);
 const timestamp = z.string().datetime({ offset: true });
 const envelope = z.object({
-  event_id: paddleId("evt"),
+  event_id: z.union([paddleId("evt"), paddleId("ntfsimevt")]),
   event_type: z.string(),
   occurred_at: timestamp,
   data: z.unknown(),
@@ -60,6 +61,12 @@ export async function POST(request: Request) {
 
   if (!parsed.success) return new Response(null, { status: 400 });
   const { event_id, event_type, occurred_at, data } = parsed.data;
+  // The simulator can confirm delivery without applying synthetic subscriptions.
+  if (event_id.startsWith("ntfsimevt_")) {
+    return config.NEXT_PUBLIC_PADDLE_ENVIRONMENT === "sandbox"
+      ? new Response("ok")
+      : new Response(null, { status: 400 });
+  }
   // Paddle subscription events carry the canonical snapshot. A transaction
   // failure alone does not establish the linked subscription's status.
   if (!lifecycleEvents.has(event_type)) return new Response("ok");
@@ -69,42 +76,18 @@ export async function POST(request: Request) {
   const subscription = checked.data;
 
   try {
-    const item = subscription.items.length === 1 ? subscription.items[0] : undefined;
-    const priceId = item?.price?.id;
-    const plan = priceId ? planFromPriceId(priceId) : null;
-    const accessSecret = process.env.PADDLE_ACCESS_SECRET;
-    const holdover = accessSecret
-      ? await readPaidAccess(accessSecret, subscription.id, subscription.custom_data?.treuplate_paid_access)
-      : null;
-    const rank = { starter: 1, pro: 2, advanced: 3 };
-    const access = plan && holdover && rank[holdover.plan] > rank[plan] ? holdover : null;
-
-    // A signed webhook may carry metadata written by Paddle.js. The RPC validates
-    // the customer mapping and the server's checkout authorization independently.
-    const result = await createAdminClient().rpc("apply_paddle_subscription", {
-      p_event_id: event_id,
-      p_event_type: event_type,
-      p_occurred_at: occurred_at,
-      p_transaction_id: event_type === "subscription.created" ? subscription.transaction_id ?? null : null,
-      p_subscription: {
-        user_id: subscription.custom_data?.user_id ?? null,
-        paddle_customer_id: subscription.customer_id,
-        paddle_subscription_id: subscription.id,
-        price_id: priceId ?? null,
-        plan_key: plan ?? "free",
-        status: subscription.status,
-        current_period_start: subscription.current_billing_period?.starts_at ?? null,
-        current_period_end: subscription.current_billing_period?.ends_at
-          ?? (subscription.status === "trialing" ? item?.trial_dates?.ends_at ?? null : null),
-        trial_end: item?.trial_dates?.ends_at ?? null,
-        canceled_at: subscription.canceled_at ?? (subscription.status === "canceled" ? occurred_at : null),
-        cancel_at_period_end: subscription.scheduled_change?.action === "cancel",
-        paid_access_plan: access?.plan ?? null,
-        paid_access_until: access?.until ?? null,
-      },
+    // Active and trialing both grant paid entitlements once applied. The RPC
+    // accepts first inserts for those statuses even when checkout authorization
+    // is missing or stale, as long as profiles.paddle_customer_id matches.
+    const result = await applyPaddleSubscriptionEvent({
+      eventId: event_id,
+      eventType: event_type,
+      occurredAt: occurred_at,
+      transactionId: event_type === "subscription.created" ? subscription.transaction_id ?? null : null,
+      subscription,
     });
     if (result.error) throw new Error("Database write failed");
-    if (result.data === "awaiting_checkout" || result.data === "unauthorized_checkout") {
+    if (shouldRetryApply(result.outcome)) {
       // Checkout may still be committing the server's transaction authorization.
       return new Response(null, { status: 503 });
     }

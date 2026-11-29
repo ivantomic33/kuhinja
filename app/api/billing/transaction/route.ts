@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { checkoutIntent } from "@/lib/billing/checkout-intent";
 import { createCheckoutTransaction } from "@/lib/paddle/checkout";
+import { assertAppOrigin } from "@/lib/security/origin";
 import { requireActionUser } from "@/lib/server/action";
 
 export const runtime = "nodejs";
@@ -12,13 +13,13 @@ const inputSchema = z.union([
 ]);
 
 export async function POST(request: Request) {
+  if (!assertAppOrigin(request)) {
+    return Response.json({ error: "FORBIDDEN" }, { status: 403 });
+  }
+
   const auth = await requireActionUser();
   if ("error" in auth) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
-    return Response.json({ error: "FORBIDDEN" }, { status: 403 });
-  }
   const input = inputSchema.safeParse(await request.json().catch(() => null));
   if (!input.success) return Response.json({ error: "VALIDATION_ERROR" }, { status: 400 });
 

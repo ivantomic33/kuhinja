@@ -11,7 +11,7 @@ const iconUrls = Object.values(icons);
 const offlineEntrypoints = ["main-app", "app/layout", "app/~offline/page"];
 // Do not add "premium": /premium is the public pricing page. :path* is optional
 // in Next header matchers, so /premium/:path* would noindex that page too.
-const privatePrefixes = ["dashboard", "settings", "ingredients", "recipes", "scaler", "shift", "trebovanje", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda"];
+const privatePrefixes = ["dashboard", "settings", "ingredients", "recipes", "scaler", "shift", "trebovanje", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi"];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -19,20 +19,14 @@ const nextConfig: NextConfig = {
   experimental: {
     // Tree-shake icon/motion entry points instead of pulling full packages.
     optimizePackageImports: ["lucide-react", "framer-motion"],
-    // Allow Server Actions from local dev and VS Code / GitHub HTTPS tunnels.
-    serverActions: {
-      allowedOrigins: [
-        "https://dlztt72p-3000.euw.devtunnels.ms0",
-        "127.0.0.1:3000",
-        "*.euw.devtunnels.ms",
-        "*.devtunnels.ms",
-      ],
-    },
   },
   // Silence OpenTelemetry/Sentry "import-in-the-middle" warnings
   serverExternalPackages: ["@opentelemetry/instrumentation"],
   async redirects() {
-    return [{ source: "/podesavanja", destination: "/settings", permanent: false }];
+    return [
+      { source: "/podesavanja", destination: "/settings", permanent: false },
+      { source: "/uvoz-kase", destination: "/uvoz", permanent: false },
+    ];
   },
   async headers() {
     const baseline = getSecurityHeaders().map(({ key, value }) => ({ key, value }));
@@ -183,8 +177,10 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Do not use "/premium/:path*" — :path* is optional, so it would no-store
+      // the public pricing page too.
       {
-        source: "/premium",
+        source: "/premium/ponuda/:path*",
         headers: [
           {
             key: "Cache-Control",
@@ -193,7 +189,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/premium/:path*",
+        source: "/premium/upravljanje/:path*",
         headers: [
           {
             key: "Cache-Control",
@@ -249,7 +245,25 @@ export default async function config(phase: string): Promise<NextConfig> {
   const productionBuild = phase === PHASE_PRODUCTION_BUILD;
   if (phase === PHASE_DEVELOPMENT_SERVER || phase === PHASE_PRODUCTION_SERVER) getPaddleConfig();
   if (productionBuild) getSiteUrl();
-  if (phase === PHASE_DEVELOPMENT_SERVER) return nextConfig;
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    return {
+      ...nextConfig,
+      // Keep redirects on the actual loopback host so auth cookies survive.
+      skipMiddlewareUrlNormalize: true,
+      experimental: {
+        ...nextConfig.experimental,
+        // Allow Server Actions from local dev and VS Code / GitHub HTTPS tunnels.
+        serverActions: {
+          allowedOrigins: [
+            "localhost:3000",
+            "127.0.0.1:3000",
+            "*.euw.devtunnels.ms",
+            "*.devtunnels.ms",
+          ],
+        },
+      },
+    };
+  }
 
   let buildId: string;
   const serwistConfig = withSerwistInit({

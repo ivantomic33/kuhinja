@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { primaryCtaClass } from "./landing-links";
+import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
 
 export function MobileCta({ label }: { label: string }) {
   const [visible, setVisible] = useState(false);
@@ -33,14 +33,19 @@ export function MobileCta({ label }: { label: string }) {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden">
-      <Link
-        href="/login"
-        prefetch={false}
-        data-landing-cta="mobile_sticky"
-        className={`${primaryCtaClass} w-full`}
-      >
-        {label}
-      </Link>
+      <div className="flex gap-2">
+        <Link
+          href="/register"
+          prefetch={false}
+          data-landing-cta="mobile_sticky"
+          className={`${primaryCtaClass} flex-1`}
+        >
+          {label}
+        </Link>
+        <Link href="#paketi" className={secondaryCtaClass}>
+          Paketi
+        </Link>
+      </div>
     </div>
   );
 }

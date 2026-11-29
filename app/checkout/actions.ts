@@ -18,6 +18,10 @@ export async function createCheckoutSession(formData: FormData) {
   if (error || !user) redirect(`/login?next=${encodeURIComponent(href)}`);
 
   const result = await createCheckoutTransaction({ user, supabase }, input.data);
-  if ("error" in result) redirect(`${href}&error=1`);
+  if ("error" in result) {
+    if (result.status === 401) redirect(`/login?next=${encodeURIComponent(href)}`);
+    if (result.error === "CONSENT_REQUIRED") redirect(`/auth/legal-consent?next=${encodeURIComponent(href)}`);
+    redirect(`${href}&error=${encodeURIComponent(result.error)}`);
+  }
   redirect(`/checkout?_ptxn=${encodeURIComponent(result.transactionId)}`);
 }

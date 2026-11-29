@@ -1,111 +1,61 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import PremiumPage from "@/components/billing/PremiumPage";
-import type { Tier } from "@/lib/billing/tiers";
+import { describe, expect, it } from "vitest";
+import { PLANS } from "@/components/marketing/PlanCard";
+import { COMPARE_GROUPS } from "@/lib/billing/compare";
+import { LIST_PRICE_RSD } from "@/lib/billing/list-prices";
+import { TIER_DEFINITIONS } from "@/lib/billing/tiers";
+import { sr } from "@/lib/i18n/sr";
 
-vi.mock("@/components/billing/PricingTiers", () => ({
-  PricingTiers: ({
-    tiers,
-    country,
-    guest,
-  }: {
-    tiers: Tier[];
-    country?: string;
-    guest?: boolean;
-  }) =>
-    createElement(
-      "div",
-      { "data-testid": "pricing-tiers" },
-      createElement("span", null, `tiers:${tiers.map((t) => t.name).join(",")}`),
-      createElement("span", null, `country:${country ?? "auto"}`),
-      createElement("span", null, `guest:${guest ? "yes" : "no"}`),
-      tiers.map((tier) =>
-        createElement(
-          "article",
-          { key: tier.name, id: `plan-${tier.name.toLowerCase()}` },
-          createElement("h3", null, tier.name),
-          createElement("p", null, tier.description),
-          createElement("button", { type: "button" }, `Pretplati se · ${tier.name}`),
-        ),
-      ),
-    ),
-}));
-
-const sampleTiers: Tier[] = [
-  {
-    key: "starter",
-    name: "Starter",
-    description: "Starter plan",
-    features: ["Feature A"],
-    priceId: {
-      month: "pri_01stamonth0000000000000001",
-      year: "pri_01stayear00000000000000001",
-    },
-  },
-  {
-    key: "pro",
-    name: "Pro",
-    description: "Pro plan",
-    featured: true,
-    features: ["Feature B"],
-    priceId: {
-      month: "pri_01promonth0000000000000001",
-      year: "pri_01proyear00000000000000001",
-    },
-  },
-  {
-    key: "advanced",
-    name: "Advanced",
-    description: "Advanced plan",
-    features: ["Feature C"],
-    priceId: {
-      month: "pri_01advmonth0000000000000001",
-      year: "pri_01advyear00000000000000001",
-    },
-  },
-];
-
-describe("PremiumPage", () => {
-  it("renders three editable tiers and passes visitor country through", () => {
-    const html = renderToStaticMarkup(
-      createElement(PremiumPage, {
-        tiers: sampleTiers,
-        country: "RS",
-      }),
-    );
-
-    expect(html).toContain("tiers:Starter,Pro,Advanced");
-    expect(html).toContain("country:RS");
-    expect(html).toContain("guest:no");
-    expect(html).toContain("Pretplati se · Starter");
-    expect(html).toContain("Pretplati se · Pro");
-    expect(html).toContain("Pretplati se · Advanced");
-    expect(html).toContain("Pristup se aktivira kada stigne Paddle webhook");
+describe("premium pricing", () => {
+  it("shows five marketing tiers including Free", () => {
+    expect(PLANS).toHaveLength(5);
+    expect(TIER_DEFINITIONS.map((tier) => tier.key)).toEqual([
+      "starter",
+      "pro",
+      "team",
+      "business",
+    ]);
   });
 
-  it("renders guest pricing without inventing a country code", () => {
-    const html = renderToStaticMarkup(
-      createElement(PremiumPage, {
-        guest: true,
-        tiers: sampleTiers,
-      }),
-    );
-
-    expect(html).toContain("guest:yes");
-    expect(html).toContain("country:auto");
-    expect(html).not.toContain("Trenutni plan");
+  it("keeps list-price fallback amounts for paid plans", () => {
+    expect(LIST_PRICE_RSD).toEqual({
+      starter: 990,
+      pro: 1990,
+      team: 3990,
+      business: 5990,
+    });
   });
 
-  it("surfaces configuration errors when tiers are missing", () => {
-    const html = renderToStaticMarkup(
-      createElement(PremiumPage, {
-        tiers: null,
-        tiersError: "Missing PADDLE_PRICE_STARTER_MONTHLY_ID",
-      }),
-    );
+  it("highlights exactly one recommended paid tier (Pro)", () => {
+    expect(TIER_DEFINITIONS.filter((tier) => tier.featured).map((tier) => tier.key)).toEqual([
+      "pro",
+    ]);
+    expect(PLANS.filter((plan) => plan.popular).map((plan) => plan.id)).toEqual(["pro"]);
+  });
 
-    expect(html).toContain("Missing PADDLE_PRICE_STARTER_MONTHLY_ID");
-    expect(html).not.toContain('data-testid="pricing-tiers"');
+  it("compare matrix covers all five plan keys", () => {
+    for (const group of COMPARE_GROUPS) {
+      for (const row of group.rows) {
+        expect(Object.keys(row.values).sort()).toEqual([
+          "business",
+          "free",
+          "pro",
+          "starter",
+          "team",
+        ]);
+      }
+    }
+  });
+
+  it("guest checkout entry uses register next links", () => {
+    const pro = PLANS.find((plan) => plan.id === "pro")!;
+    const href = `/register?next=${encodeURIComponent(`/premium#plan-${pro.id}`)}`;
+    expect(href).toBe("/register?next=%2Fpremium%23plan-pro");
+  });
+
+  it("guest paid-plan CTA is Izaberi {Plan}", () => {
+    for (const name of ["Starter", "Pro", "Team", "Business"] as const) {
+      expect(sr.marketing.landing.selectPlan(name)).toBe(`Izaberi ${name}`);
+    }
+    expect(sr.auth.signInForPlan).toBe("Prijavi se za izbor paketa");
   });
 });

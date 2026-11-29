@@ -6,8 +6,9 @@ import { createClient } from "@supabase/supabase-js";
 
 const apiUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const dbUrl = new URL(process.env.SUPABASE_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres");
-for (const url of [apiUrl, dbUrl]) {
-  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname), "Use a local Supabase stack");
+const appUrl = new URL(process.env.DELETE_ACCOUNT_TEST_APP_URL ?? "http://localhost:3000");
+for (const url of [apiUrl, dbUrl, appUrl]) {
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname), "Use a local app and Supabase stack");
 }
 
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -30,10 +31,10 @@ test("account deletion requires a fresh session and removes login and owned data
   const client = createClient(apiUrl.href, anonKey, options);
 
   async function deleteAccount(session, confirmation) {
-    const response = await fetch(new URL("/functions/v1/delete-account", apiUrl), {
+    const response = await fetch(new URL("/api/account/delete", appUrl), {
       method: "POST",
       headers: {
-        apikey: anonKey,
+        Origin: appUrl.origin,
         Authorization: `Bearer ${session.access_token}`,
         "Content-Type": "application/json",
       },

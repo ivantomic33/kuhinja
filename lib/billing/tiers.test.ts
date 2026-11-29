@@ -1,77 +1,50 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadTiers, tryLoadTiers } from "@/lib/billing/tiers";
 
-const PRICE_ENV_KEYS = [
-  "PADDLE_PRICE_STARTER_MONTHLY_ID",
-  "PADDLE_PRICE_STARTER_YEARLY_ID",
-  "PADDLE_PRICE_PRO_MONTHLY_ID",
-  "PADDLE_PRICE_PRO_YEARLY_ID",
-  "PADDLE_PRICE_ADVANCED_MONTHLY_ID",
-  "PADDLE_PRICE_ADVANCED_YEARLY_ID",
-] as const;
+const plans = ["STARTER", "PRO", "TEAM", "BUSINESS"] as const;
+const id = (letter: string) => `pri_${letter.repeat(26)}`;
 
-/** Valid-shaped pri_ + 26 [a-z0-9] ids for unit tests only. */
-const sampleIds = {
-  PADDLE_PRICE_STARTER_MONTHLY_ID: "pri_01stamonth0000000000000001",
-  PADDLE_PRICE_STARTER_YEARLY_ID: "pri_01stayear00000000000000001",
-  PADDLE_PRICE_PRO_MONTHLY_ID: "pri_01promonth0000000000000001",
-  PADDLE_PRICE_PRO_YEARLY_ID: "pri_01proyear00000000000000001",
-  PADDLE_PRICE_ADVANCED_MONTHLY_ID: "pri_01advmonth0000000000000001",
-  PADDLE_PRICE_ADVANCED_YEARLY_ID: "pri_01advyear00000000000000001",
-} as const;
-
-function clearPriceEnv() {
-  for (const key of PRICE_ENV_KEYS) {
-    delete process.env[key];
-  }
-}
-
-function setPriceEnv(values: Record<string, string>) {
-  for (const key of PRICE_ENV_KEYS) {
-    process.env[key] = values[key];
-  }
-}
-
-afterEach(() => {
-  clearPriceEnv();
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_PADDLE_PRICE_MONTHLY", "");
+  vi.stubEnv("NEXT_PUBLIC_PADDLE_PRICE_YEARLY", "");
+  vi.stubEnv("PADDLE_PRICE_ADVANCED_MONTHLY_ID", "");
+  vi.stubEnv("PADDLE_PRICE_ADVANCED_YEARLY_ID", "");
+  plans.forEach((plan, index) => {
+    vi.stubEnv(`PADDLE_PRICE_${plan}_MONTHLY_ID`, id(String(index + 1)));
+    vi.stubEnv(`PADDLE_PRICE_${plan}_YEARLY_ID`, id(String(index + 5)));
+  });
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("loadTiers", () => {
-  it("builds Starter, Pro, and Advanced with month/year price ids", () => {
-    setPriceEnv(sampleIds);
+  it("builds four paid tiers with monthly and yearly Paddle prices", () => {
     const tiers = loadTiers();
-
-    expect(tiers.map((tier) => tier.name)).toEqual([
-      "Starter",
-      "Pro",
-      "Advanced",
-    ]);
-    expect(tiers[1]?.featured).toBe(true);
-    expect(tiers[0]?.priceId).toEqual({
-      month: sampleIds.PADDLE_PRICE_STARTER_MONTHLY_ID,
-      year: sampleIds.PADDLE_PRICE_STARTER_YEARLY_ID,
-    });
-    expect(tiers[2]?.priceId.month).toBe(
-      sampleIds.PADDLE_PRICE_ADVANCED_MONTHLY_ID,
-    );
+    expect(tiers.map((tier) => tier.name)).toEqual(["Starter", "Pro", "Team", "Business"]);
+    expect(tiers[1].featured).toBe(true);
+    expect(tiers[0].priceId).toEqual({ month: id("1"), year: id("5") });
+    expect(tiers[3].priceId).toEqual({ month: id("4"), year: id("8") });
   });
 
-  it("fails loudly when a price id env var is missing", () => {
-    setPriceEnv(sampleIds);
-    delete process.env.PADDLE_PRICE_PRO_YEARLY_ID;
-
-    expect(() => loadTiers()).toThrow(/PADDLE_PRICE_PRO_YEARLY_ID/);
-    expect(tryLoadTiers()).toMatchObject({
-      error: expect.stringContaining("PADDLE_PRICE_PRO_YEARLY_ID"),
-    });
+  it("uses legacy aliases as a Business fallback and prefers new IDs", () => {
+    vi.stubEnv("PADDLE_PRICE_ADVANCED_MONTHLY_ID", id("a"));
+    vi.stubEnv("PADDLE_PRICE_ADVANCED_YEARLY_ID", id("b"));
+    expect(loadTiers()[3].priceId.month).toBe(id("4"));
+    vi.stubEnv("PADDLE_PRICE_BUSINESS_MONTHLY_ID", "");
+    vi.stubEnv("PADDLE_PRICE_BUSINESS_YEARLY_ID", "");
+    expect(loadTiers()[3]).toMatchObject({ key: "business", priceId: { month: id("a"), year: id("b") } });
   });
 
-  it("rejects malformed price ids", () => {
-    setPriceEnv({
-      ...sampleIds,
-      PADDLE_PRICE_STARTER_MONTHLY_ID: "not-a-price-id",
-    });
+  it("soft-loads missing prices without throwing", () => {
+    vi.stubEnv("PADDLE_PRICE_TEAM_YEARLY_ID", "");
+    expect(() => loadTiers()).toThrow(/PADDLE_PRICE_TEAM_YEARLY_ID/);
+    expect(() => tryLoadTiers()).not.toThrow();
+    expect(tryLoadTiers()).toMatchObject({ error: expect.stringContaining("PADDLE_PRICE_TEAM_YEARLY_ID") });
+  });
 
-    expect(() => loadTiers()).toThrow(/Invalid PADDLE_PRICE_STARTER_MONTHLY_ID/);
+  it("rejects malformed prices without silently using a legacy fallback", () => {
+    vi.stubEnv("PADDLE_PRICE_BUSINESS_MONTHLY_ID", "not-a-price-id");
+    vi.stubEnv("PADDLE_PRICE_ADVANCED_MONTHLY_ID", id("a"));
+    expect(() => loadTiers()).toThrow(/Invalid PADDLE_PRICE_BUSINESS_MONTHLY_ID/);
+    expect(tryLoadTiers()).toHaveProperty("error");
   });
 });

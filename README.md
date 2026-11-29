@@ -205,7 +205,7 @@ ostanu usklađene (`pnpm check:pwa-icons`).
 
 ## Paketi
 
-Naplatni paketi u aplikaciji su Free, Starter, Pro i Advanced. **Team** plan je **planned** dok se ne implementira.
+Naplatni paketi u aplikaciji su Free, Starter, Pro, Team i Business. Limiti članova su 1/3/10/15/25; više lokacija je dostupno samo za Business.
 
 ## Vlasnik i licenca
 

@@ -15,7 +15,7 @@ import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { loginSchema } from "@/lib/schemas/auth";
 import { sr } from "@/lib/i18n/sr";
 
-export function LoginForm() {
+export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = safeRedirectPath(searchParams.get("next"));
@@ -25,7 +25,9 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | undefined>(
-    searchParams.get("consent") === "retry" ? sr.auth.errors.legalConsentRetryLogin : undefined,
+    searchParams.get("consent") === "retry" ? sr.auth.errors.legalConsentRetryLogin
+      : searchParams.get("callback") === "retry" ? sr.auth.errors.callbackRetryLogin
+        : undefined,
   );
   const [loading, setLoading] = useState(false);
 
@@ -110,8 +112,12 @@ export function LoginForm() {
         </PrimaryButton>
       </form>
 
-      <AuthDivider />
-      <GoogleButton nextPath={nextPath} />
+      {googleEnabled ? (
+        <>
+          <AuthDivider />
+          <GoogleButton nextPath={nextPath} />
+        </>
+      ) : null}
 
       <EmptyState className="!gap-1 !p-0" title={sr.auth.noAccount} action={
         <Link

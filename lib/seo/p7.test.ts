@@ -54,7 +54,7 @@ it("resolves SITE_URL without throwing and falls back to localhost", () => {
 
   for (const value of [undefined, "", "treuplate.example", origin + "/faq", "ftp://treuplate.example", "https://user@treuplate.example"]) {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", value);
-    expect(getSiteUrl()).toBe("http://https://dlztt72p-3000.euw.devtunnels.ms0");
+    expect(getSiteUrl()).toBe("http://localhost:3000");
   }
 
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", origin + "/");
@@ -139,9 +139,23 @@ it("lists core public routes in the sitemap and blocks private paths in robots",
   const headers = await config.headers?.();
   const noindex = headers?.filter(({ headers }) => headers.some(({ key, value }) => key === "X-Robots-Tag" && value === "noindex, nofollow"));
   expect(noindex?.map(({ source }) => source)).toEqual(expect.arrayContaining(
-    ["dashboard", "ingredients", "recipes", "scaler", "shift", "settings", "trebovanje", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "r"].map((prefix) => `/${prefix}/:path*`),
+    ["dashboard", "ingredients", "recipes", "scaler", "shift", "settings", "trebovanje", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi", "r"].map((prefix) => `/${prefix}/:path*`),
   ));
   expect(noindex?.some(({ source }) => source === "/premium/:path*")).toBe(false);
+  const noStore = headers?.filter(({ headers: list }) =>
+    list.some(({ key, value }) => key === "Cache-Control" && /no-store/i.test(value)),
+  );
+  expect(noStore?.some(({ source }) => source === "/premium" || source === "/premium/:path*")).toBe(false);
+  expect(noStore?.map(({ source }) => source)).toEqual(
+    expect.arrayContaining(["/premium/ponuda/:path*", "/premium/upravljanje/:path*"]),
+  );
+});
+
+it("uses ti-form meta descriptions on / and /premium", () => {
+  expect(home.description).toMatch(/Računaj |skaliraj |organizuj /);
+  expect(home.description).not.toMatch(/Računajte|skalirajte|organizujte|vašoj kuhinji/);
+  expect(premium.description).toMatch(/Izaberi |tvojoj/);
+  expect(premium.description).not.toMatch(/Izaberite|vašoj kuhinji/);
 });
 
 function structuredData(html: string) {

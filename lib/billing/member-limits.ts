@@ -1,18 +1,18 @@
 import type { PlanKey } from "@/supabase/functions/_shared/entitlements";
 import { PLANS } from "./plans";
+import { getEntitlements, normalizePlanId } from "@/lib/plan/entitlements";
 
-/** Seat caps: Free 1, Starter 3, Pro 10 (Advanced inherits Pro). */
+/** Seat caps are projected from the shared entitlement matrix. */
 export const MEMBER_LIMITS = {
-  free: 1,
-  starter: 3,
-  pro: 10,
-  advanced: 10,
-} as const satisfies Record<PlanKey, number>;
+  free: getEntitlements("free").maxMembers,
+  starter: getEntitlements("starter").maxMembers,
+  pro: getEntitlements("pro").maxMembers,
+  team: getEntitlements("team").maxMembers,
+  business: getEntitlements("business").maxMembers,
+} satisfies Record<PlanKey, number>;
 
 export function getMemberLimitForPlan(plan: PlanKey | string | null | undefined): number {
-  if (plan === "starter") return MEMBER_LIMITS.starter;
-  if (plan === "pro" || plan === "advanced") return MEMBER_LIMITS.pro;
-  return MEMBER_LIMITS.free;
+  return getEntitlements(normalizePlanId(plan)).maxMembers;
 }
 
 export function memberLimitFromEntitlements(

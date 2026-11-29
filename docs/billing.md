@@ -1,6 +1,6 @@
 # Paddle Billing
 
-Na `/premium` su Starter, Pro i Advanced sa mesečnim i godišnjim cenama iz Paddle Price Preview-a. Prijavljeni korisnik pokreće checkout kroz `POST /api/billing/transaction`. Server veže transakciju za verifikovanog korisnika, a browser otvara Paddle.js sa vraćenim ID-jem. Nakon plaćanja `/premium/success` osvežava serverski status na dve sekunde, najviše 15 puta.
+Na `/premium` su Starter, Pro, Team i Business sa mesečnim i godišnjim cenama iz Paddle Price Preview-a. Prijavljeni korisnik pokreće checkout kroz `POST /api/billing/transaction`. Server veže transakciju za verifikovanog korisnika, a browser otvara Paddle.js sa vraćenim ID-jem. Nakon plaćanja `/premium/success` osvežava serverski status na dve sekunde, najviše 15 puta.
 
 Potpisani događaji stižu na `POST /api/webhooks/paddle`. Upis u `billing_events` i sinhronizacija pretplate su transakcijski. Neuspešan upis ostavlja događaj spremnim za ponovnu isporuku. Događaj mora da odgovara Paddle kupcu i, pri prvoj aktivaciji, transakciji koju je odobrio TreuPlate. Stariji događaji ne prepisuju novije stanje. [Paddle potpis](https://developer.paddle.com/webhooks/about/signature-verification/), [custom data](https://developer.paddle.com/build/transactions/custom-data/)
 

@@ -28,18 +28,19 @@ export function trialPriceIdFor(plan: PaidPlan, interval: BillingInterval) {
 
 /** Map billing plan keys onto entitlement PlanIds. */
 export function entitlementPlanId(plan: PlanKey | PaidPlan): PlanId {
-  if (plan === "advanced") return "business";
   return plan;
 }
 
 function planDetails(plan: PlanKey) {
   const flags = getEntitlements(entitlementPlanId(plan));
-  const members =
-    plan === "pro" || plan === "advanced" ? 10 : plan === "starter" ? 3 : 1;
+  const members = flags.maxMembers;
   return {
-    name: plan === "advanced" ? "Advanced" : planDisplayName(entitlementPlanId(plan)),
+    name: planDisplayName(entitlementPlanId(plan)),
     features: {
       manageSubscription: plan !== "free",
+      allergens: flags.allergens,
+      pos_import: flags.posImport,
+      accounting_norms: flags.accountingNorms,
       schedule: plan !== "free",
       priceHistory: flags.priceHistory,
       foodCostVariance: flags.foodCostVariance,
@@ -87,9 +88,13 @@ export const PLANS = {
     ...planDetails("pro"),
     priceId: (interval: BillingInterval) => priceIdFor("pro", interval),
   },
-  advanced: {
-    ...planDetails("advanced"),
-    priceId: (interval: BillingInterval) => priceIdFor("advanced", interval),
+  team: {
+    ...planDetails("team"),
+    priceId: (interval: BillingInterval) => priceIdFor("team", interval),
+  },
+  business: {
+    ...planDetails("business"),
+    priceId: (interval: BillingInterval) => priceIdFor("business", interval),
   },
 };
 

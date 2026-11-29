@@ -1,114 +1,57 @@
-import Link from "next/link";
-import { PortalButton } from "@/components/billing/PortalButton";
-import { Badge } from "@/components/ui/Badge";
-import { BentoCard } from "@/components/ui/BentoCard";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { BillingPlanCard, BillingPortalCard } from "@/components/billing/BillingCards";
+import type { BadgeVariant } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StateLink } from "@/components/ui/RouteStates";
 import { sr } from "@/lib/i18n/sr";
-import { isPaid } from "@/lib/supabase/plan";
 import { planDisplayName } from "@/lib/plan/entitlements";
 import { getPlanDetails } from "@/lib/supabase/plan-server";
 import { formatShortDate } from "@/lib/utils/format";
 
-function formatExpiresAt(iso: string | null): string {
-  if (!iso) return sr.billing.noExpiration;
-  return formatShortDate(iso);
-}
+const copy = sr.billing.management;
 
-export default async function BillingPage({
-  searchParams,
-}: {
-  searchParams?: Promise<{ checkout?: string }>;
-}) {
-  const params = searchParams ? await searchParams : undefined;
-  const checkout = params?.checkout;
+export default async function BillingPage() {
   const details = await getPlanDetails();
-  const premium = isPaid(details.plan);
-  const canManage = premium && (details.billingStatus === "active" || details.billingStatus === "trialing");
-  const hasCustomer = Boolean(details.paddleCustomerId);
+  const paid = details.plan !== "free";
+  const status = details.billingStatus;
+  const canManage = paid && (status === "active" || status === "trialing");
+  const hasBillingPeriod = paid || status === "past_due";
+  const periodEnd = details.currentPeriodEnd ?? details.planExpiresAt;
+  const [label, tone]: [string, BadgeVariant] = status === "past_due"
+    ? [copy.pastDue, "warning"]
+    : canManage ? [status === "trialing" ? copy.trial : copy.active, status === "trialing" ? "accent" : "success"]
+      : paid ? [status === "canceled" ? copy.noRenewal : copy.access, "neutral"]
+        : [copy.ended, "neutral"];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto w-full max-w-5xl">
       <PageHeader
         title={sr.billing.title}
-        description={sr.billing.manageHint}
+        description={copy.overview}
         action={
-          <Link
-            href="/settings"
-            className="text-sm font-medium text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
-          >
-            {sr.common.back}
-          </Link>
+          <StateLink href="/settings" variant="ghost">
+            <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
+            {copy.backToSettings}
+          </StateLink>
         }
       />
-
-      {checkout === "success" ? (
-        <BentoCard>
-          <p className="text-sm font-medium text-success">
-            {sr.billing.checkoutSuccess}
-          </p>
-        </BentoCard>
-      ) : null}
-
-      <BentoCard
-        header={
-          <div className="flex w-full items-center justify-between gap-2">
-            <h2 className="text-base font-semibold">{sr.billing.currentPlan}</h2>
-            <Badge variant={premium ? "accent" : "neutral"}>
-              {premium ? sr.settings.planPremium : sr.settings.planFree}
-            </Badge>
-          </div>
-        }
-      >
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">
-              {sr.settings.plan}
-            </p>
-            <p className="mt-1 text-lg font-semibold text-text">
-              {planDisplayName(details.plan)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">
-              {sr.settings.renewalDate}
-            </p>
-            <p className="mt-1 text-base text-text">
-              {premium
-                ? formatExpiresAt(details.planExpiresAt)
-                : sr.billing.noExpiration}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">
-              {sr.premium.priceLabel}
-            </p>
-            <p className="mt-1 text-base tabular-nums text-text">
-              {premium
-                ? "Prema aktivnoj pretplati"
-                : "Besplatno"}
-            </p>
-          </div>
-        </div>
-      </BentoCard>
-
-      <BentoCard
-        header={
-          <h2 className="text-base font-semibold">{sr.billing.manage}</h2>
-        }
-      >
-        <p className="text-sm text-muted">{sr.billing.manageHint}</p>
-        {hasCustomer ? (
-          <div className="flex flex-wrap items-start gap-3">
-            {canManage ? <StateLink href="/premium/upravljanje">{sr.settings.manageBilling}</StateLink> : null}
-            <PortalButton />
-          </div>
-        ) : (
-          <div className="max-w-xs">
-            <StateLink href="/premium" fullWidth>{sr.settings.upgrade}</StateLink>
-          </div>
-        )}
-      </BentoCard>
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <BillingPlanCard
+          name={planDisplayName(details.plan)}
+          status={label}
+          tone={tone}
+          dateLabel={hasBillingPeriod ? copy.periodEnd : sr.billing.title}
+          dateValue={hasBillingPeriod ? (periodEnd ? formatShortDate(periodEnd) : copy.dateUnavailable) : copy.noCharge}
+          action={canManage ? (
+            <StateLink href="/premium/upravljanje">
+              {copy.title} <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+            </StateLink>
+          ) : !paid && status !== "past_due" ? (
+            <StateLink href="/premium">{copy.choosePlan}</StateLink>
+          ) : null}
+        />
+        <BillingPortalCard available={Boolean(details.paddleCustomerId)} />
+      </div>
     </div>
   );
 }

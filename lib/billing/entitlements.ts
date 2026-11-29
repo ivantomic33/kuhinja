@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { subscriptionStatuses } from "@/supabase/functions/_shared/entitlements";
+import { billingPlans, normalizeBillingPlan, subscriptionStatuses } from "@/supabase/functions/_shared/entitlements";
+import { isEntitledPaddleStatus } from "./paddle-status";
 import { PLANS, type BillingFeature } from "./plans";
 
 const features = Object.keys(PLANS.free.features) as BillingFeature[];
@@ -15,7 +16,7 @@ const limitSchema = z.object(
 );
 
 export const entitlementSchema = z.object({
-  plan: z.enum(["free", "starter", "pro", "advanced"]),
+  plan: z.preprocess((value) => normalizeBillingPlan(value) ?? value, z.enum(billingPlans)),
   status: z.enum(subscriptionStatuses).nullable(),
   features: featureSchema,
   limits: limitSchema,
@@ -40,9 +41,13 @@ export async function getEntitlement(supabase: SupabaseClient, verifiedUserId?: 
   const { data, error } = await supabase.rpc("get_entitlements", { p_user_id: userId });
   const entitlement = entitlementSchema.safeParse(data);
   if (error || !entitlement.success) throw new Error("Pretplata nije dostupna.");
+  // Paid plan from get_entitlements already treats active + trialing as entitled.
+  // Keep an explicit status check so a lagging plan label cannot hide a live sub.
+  const isPremium = entitlement.data.plan !== "free"
+    || isEntitledPaddleStatus(entitlement.data.status);
   return {
     ...entitlement.data,
-    isPremium: entitlement.data.plan !== "free",
+    isPremium,
     currentPeriodEnd: entitlement.data.current_period_end,
     paddleCustomerId: entitlement.data.paddle_customer_id,
   };

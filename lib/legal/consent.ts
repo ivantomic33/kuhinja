@@ -1,9 +1,21 @@
+import "server-only";
 import type { User } from "@supabase/supabase-js";
 import { LEGAL_VERSIONS, REQUIRED_CONSENT_DOCUMENTS } from "@/lib/legal/versions";
 import { pendingLegalConsentSchema, type PendingLegalConsent } from "@/lib/schemas/legal";
 import type { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { Database } from "@/lib/supabase/database.types";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
+type ConsentRow = Database["public"]["Tables"]["legal_consents"]["Insert"];
+type ConsentWriter = {
+  from(table: "legal_consents"): {
+    upsert(
+      rows: ConsentRow[],
+      options: { onConflict: string; ignoreDuplicates: boolean },
+    ): PromiseLike<{ error: { code: string } | null }>;
+  };
+};
 
 export function currentConsent(marketingOptIn: boolean): PendingLegalConsent {
   return {
@@ -14,7 +26,11 @@ export function currentConsent(marketingOptIn: boolean): PendingLegalConsent {
   };
 }
 
-export async function insertLegalConsent(supabase: Supabase, userId: string, consent: PendingLegalConsent) {
+export async function insertLegalConsent(
+  supabase: ConsentWriter,
+  userId: string,
+  consent: PendingLegalConsent,
+) {
   const documents = consent.marketing
     ? [...REQUIRED_CONSENT_DOCUMENTS, "marketing" as const]
     : REQUIRED_CONSENT_DOCUMENTS;
@@ -36,9 +52,26 @@ export async function persistPendingLegalConsent(supabase: Supabase, user: User)
   if (pending == null) return true;
 
   const parsed = pendingLegalConsentSchema.safeParse(pending);
-  if (!parsed.success) return false;
+  if (!parsed.success) {
+    console.error("Could not store registration consent", "INVALID_PENDING_CONSENT");
+    return false;
+  }
 
-  const error = await insertLegalConsent(supabase, user.id, parsed.data);
+  let error = await insertLegalConsent(supabase, user.id, parsed.data);
+  if (error?.code === "42501") {
+    // Retry only for the Auth-verified session and its saved acceptance metadata.
+    const { data, error: authError } = await supabase.auth.getUser();
+    if (!authError && data.user?.id === user.id) {
+      const verified = pendingLegalConsentSchema.safeParse(data.user.user_metadata.legal_consent);
+      if (verified.success) {
+        try {
+          error = await insertLegalConsent(createAdminClient(), data.user.id, verified.data);
+        } catch {
+          console.error("Could not retry registration consent on the server");
+        }
+      }
+    }
+  }
   if (error) {
     console.error("Could not store registration consent", error.code);
     return false;

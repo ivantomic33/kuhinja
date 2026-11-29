@@ -18,3 +18,20 @@ it("requires the complete configuration and reports field names without values",
   expect(() => getPaddleConfig({ ...env, NEXT_PUBLIC_PADDLE_ENVIRONMENT: "live" }))
     .toThrow("NEXT_PUBLIC_PADDLE_ENVIRONMENT");
 });
+
+it("treats blank legacy public price IDs as omitted", () => {
+  expect(getPaddleConfig({
+    ...env,
+    NEXT_PUBLIC_PADDLE_PRICE_MONTHLY: "",
+    NEXT_PUBLIC_PADDLE_PRICE_YEARLY: "  ",
+  })).toMatchObject({
+    NEXT_PUBLIC_PADDLE_PRICE_MONTHLY: undefined,
+    NEXT_PUBLIC_PADDLE_PRICE_YEARLY: undefined,
+  });
+  expect(getPaddleConfig({
+    PADDLE_API_KEY: env.PADDLE_API_KEY,
+    PADDLE_WEBHOOK_SECRET: env.PADDLE_WEBHOOK_SECRET,
+    NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN,
+    NEXT_PUBLIC_PADDLE_ENVIRONMENT: env.NEXT_PUBLIC_PADDLE_ENVIRONMENT,
+  })).toMatchObject({ NEXT_PUBLIC_PADDLE_ENVIRONMENT: "sandbox" });
+});

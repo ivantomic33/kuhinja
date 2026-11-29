@@ -1,4 +1,12 @@
-export type PlanKey = "free" | "starter" | "pro" | "advanced";
+export const billingPlans = ["free", "starter", "pro", "team", "business"] as const;
+export type PlanKey = typeof billingPlans[number];
+
+/** Normalize legacy input at DB, checkout and Paddle boundaries; reject unknown plans. */
+export function normalizeBillingPlan(value: unknown): PlanKey | null {
+  if (value === "advanced") return "business";
+  return typeof value === "string" && billingPlans.some((plan) => plan === value)
+    ? value as PlanKey : null;
+}
 export const subscriptionStatuses = [
   "trialing",
   "active",
@@ -12,11 +20,12 @@ export const subscriptionStatuses = [
 export type SubscriptionStatus = typeof subscriptionStatuses[number];
 
 export function effectivePlan(
-  plan: PlanKey | null,
+  inputPlan: string | null,
   status: SubscriptionStatus | null,
   periodEnd: number | null,
   now = Date.now(),
 ): { plan: PlanKey; grace: boolean } {
+  const plan = normalizeBillingPlan(inputPlan);
   if (!plan || plan === "free") return { plan: "free", grace: false };
   if (status === "active" || status === "trialing") {
     return { plan, grace: false };

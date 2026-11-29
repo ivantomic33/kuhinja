@@ -25,11 +25,15 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/faq": "public",
   "/pravila-koriscenja": "public",
   "/privatnost": "public",
+  "/privacy": "public",
+  "/terms": "public",
   "/povracaj-novca": "public",
   "/auth/callback": "public",
   "/api/webhooks/paddle": "public",
+  "/api/account/delete": "public", // The route verifies the fresh bearer token.
   "/api/billing/transaction": "public",
   "/api/billing/portal": "public",
+  "/api/billing/entitlements": "public",
   "/auth/legal-consent": "auth",
   "/robots.txt": "public",
   "/sitemap.xml": "public",
@@ -49,6 +53,8 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/settings/tim": "auth",
   "/shift": "auth",
   "/trebovanje": "auth",
+  "/uvoz": "auth",
+  "/normativi": "auth",
 };
 
 const PREFIX_ROUTES: Array<{ prefix: string; access: RouteAccess }> = [
@@ -146,6 +152,8 @@ export const ROBOTS_DISALLOW = [
   "/raspored",
   "/otpad",
   "/purchase-orders",
+  "/uvoz",
+  "/normativi",
   "/premium/",
   "/api/",
   "/auth/",

@@ -3,7 +3,22 @@
  * Aligns with Premium compare table / pricing design.
  */
 
-export type PlanId = "free" | "starter" | "pro" | "team" | "business";
+import { normalizeBillingPlan, type PlanKey } from "@/supabase/functions/_shared/entitlements";
+
+export type PlanId = PlanKey;
+
+export const FREE_MAX_MEMBERS = 1;
+export const STARTER_MAX_MEMBERS = 3;
+export const PRO_MAX_MEMBERS = 10;
+export const TEAM_MAX_MEMBERS = 15;
+export const BUSINESS_MAX_MEMBERS = 25;
+const MEMBER_LIMITS: Record<PlanId, number> = {
+  free: FREE_MAX_MEMBERS,
+  starter: STARTER_MAX_MEMBERS,
+  pro: PRO_MAX_MEMBERS,
+  team: TEAM_MAX_MEMBERS,
+  business: BUSINESS_MAX_MEMBERS,
+};
 
 export type BillingPeriod = "monthly" | "yearly";
 
@@ -38,6 +53,10 @@ export type PlanEntitlements = {
   maxShiftTemplates: number;
   maxTimers: number;
   maxLocations: number;
+  maxMembers: number;
+  allergens: boolean;
+  posImport: boolean;
+  accountingNorms: boolean;
   /** Cap on stock_levels rows (stavke sa stanjem). */
   maxStockItems: number;
   multiUser: boolean;
@@ -87,12 +106,7 @@ const RANK: Record<PlanId, number> = {
  * Old single “Premium” flag (`premium` | `pro`) → `pro`.
  */
 export function normalizePlanId(value: DbPlanValue): PlanId {
-  if (value === "starter") return "starter";
-  if (value === "team") return "team";
-  // Advanced checkout tier maps to business entitlements.
-  if (value === "business" || value === "advanced") return "business";
-  if (value === "pro" || value === "premium") return "pro";
-  return "free";
+  return normalizeBillingPlan(value === "premium" ? "pro" : value) ?? "free";
 }
 
 export function planRank(plan: PlanId): number {
@@ -120,13 +134,17 @@ export function getEntitlements(plan: PlanId): PlanEntitlements {
         ? STARTER_MAX_TEMPLATES
         : FREE_MAX_TEMPLATES,
     maxTimers: proPlus ? UNLIMITED : FREE_MAX_PARALLEL_TIMERS,
-    maxLocations: teamPlus ? UNLIMITED : 1,
+    maxLocations: business ? UNLIMITED : 1,
+    maxMembers: MEMBER_LIMITS[plan],
+    allergens: starterPlus,
+    posImport: proPlus,
+    accountingNorms: proPlus,
     maxStockItems: proPlus
       ? UNLIMITED
       : plan === "starter"
         ? STARTER_MAX_STOCK_ITEMS
         : FREE_MAX_STOCK_ITEMS,
-    multiUser: teamPlus,
+    multiUser: starterPlus,
     roles: teamPlus,
     foodCostCalculator: true,
     priceHistory: proPlus,

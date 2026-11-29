@@ -73,6 +73,22 @@ it("verifies HTML and preserves refreshed cookie attributes on redirects", async
   expect(updateSession).toHaveBeenCalledOnce();
 });
 
+it("keeps direct loopback redirects on the host that owns the session cookie", async () => {
+  const response = await middleware(new NextRequest("http://localhost:3000/settings/billing", {
+    headers: { host: "127.0.0.1:3000", "x-forwarded-host": "127.0.0.1:3000", accept: "text/html" },
+  }));
+  expect(response.headers.get("location")).toBe("http://127.0.0.1:3000/login?next=%2Fsettings%2Fbilling");
+});
+
+it("keeps a verified session and its dashboard redirect on the configured public tunnel", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://kitchen-tunnel.example");
+  updateSession.mockResolvedValue({ supabaseResponse: NextResponse.next(), user: { id: "user-1" } });
+  const response = await middleware(new NextRequest("https://localhost:3000/login", {
+    headers: { host: "localhost:3000", "x-forwarded-host": "kitchen-tunnel.example", cookie, accept: "text/html" },
+  }));
+  expect(response.headers.get("location")).toBe("https://kitchen-tunnel.example/dashboard");
+});
+
 it("redirects a protected document when its session cookie fails verification", async () => {
   updateSession.mockResolvedValue({ supabaseResponse: NextResponse.next(), user: null });
   const response = await middleware(request("/dashboard", { headers: { cookie, "sec-fetch-dest": "document" } }));
@@ -119,14 +135,11 @@ it.each([
   expect(updateSession).not.toHaveBeenCalled();
 });
 
-it("advertises the configured Supabase project only from a staging deployment", async () => {
+it("does not advertise the environment or Supabase project on /login", async () => {
   const project = "abcdefghijklmnopqrst";
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", `https://${project}.supabase.co`);
-  vi.stubEnv("TREUPLATE_DEPLOYMENT", "production");
-  expect((await middleware(request("/login"))).headers.has("x-treuplate-environment")).toBe(false);
-
   vi.stubEnv("TREUPLATE_DEPLOYMENT", "staging");
   const headers = (await middleware(request("/login"))).headers;
-  expect(headers.get("x-treuplate-environment")).toBe("staging");
-  expect(headers.get("x-treuplate-supabase-project")).toBe(project);
+  expect(headers.has("x-treuplate-environment")).toBe(false);
+  expect(headers.has("x-treuplate-supabase-project")).toBe(false);
 });

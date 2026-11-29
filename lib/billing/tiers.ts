@@ -1,12 +1,12 @@
 import { configuredPrice, type PaidPlan } from "@/supabase/functions/_shared/billing-prices";
-import { STARTER_MAX_STOCK_ITEMS } from "@/lib/plan/entitlements";
+import { sr } from "@/lib/i18n/sr";
 
 /**
  * Editable paid tiers for the pricing page + Paddle Checkout.
  * Price IDs come from env (never hard-coded).
  */
 
-export type TierName = "Starter" | "Pro" | "Advanced";
+export type TierName = "Starter" | "Pro" | "Team" | "Business";
 
 export type TierInterval = "month" | "year";
 
@@ -31,14 +31,8 @@ export const TIER_DEFINITIONS: ReadonlyArray<
   {
     key: "starter",
     name: "Starter",
-    description: "Za svakodnevno vođenje jedne kuhinje.",
-    features: [
-      "Neograničeni recepti i sastojci",
-      `Trebovanje do ${STARTER_MAX_STOCK_ITEMS} stavki, otpis i dopuna`,
-      "Raspored smena",
-      "Food cost posle prodaje",
-      "1 lokacija",
-    ],
+    description: sr.billingTiers.starter.description,
+    features: [...sr.billingTiers.starter.features],
     priceEnv: {
       month: "PADDLE_PRICE_STARTER_MONTHLY_ID",
       year: "PADDLE_PRICE_STARTER_YEARLY_ID",
@@ -47,31 +41,32 @@ export const TIER_DEFINITIONS: ReadonlyArray<
   {
     key: "pro",
     name: "Pro",
-    description: "Za detaljnije praćenje troškova i zaliha.",
+    description: sr.billingTiers.pro.description,
     featured: true,
-    features: [
-      "Sve iz Starter paketa",
-      "Istorija cena sastojaka",
-      "Trebovanje bez limita · inventura",
-      "Pregled odstupanja troškova",
-      "Više tajmera odjednom",
-    ],
+    features: [...sr.billingTiers.pro.features],
     priceEnv: {
       month: "PADDLE_PRICE_PRO_MONTHLY_ID",
       year: "PADDLE_PRICE_PRO_YEARLY_ID",
     },
   },
   {
-    key: "advanced",
-    name: "Advanced",
-    description: "Paket za više lokacija.",
-    features: [
-      "Sve iz Pro paketa",
-      "Više lokacija",
-    ],
+    key: "team",
+    name: "Team",
+    description: sr.billingTiers.team.description,
+    features: [...sr.billingTiers.team.features],
     priceEnv: {
-      month: "PADDLE_PRICE_ADVANCED_MONTHLY_ID",
-      year: "PADDLE_PRICE_ADVANCED_YEARLY_ID",
+      month: "PADDLE_PRICE_TEAM_MONTHLY_ID",
+      year: "PADDLE_PRICE_TEAM_YEARLY_ID",
+    },
+  },
+  {
+    key: "business",
+    name: "Business",
+    description: sr.billingTiers.business.description,
+    features: [...sr.billingTiers.business.features],
+    priceEnv: {
+      month: "PADDLE_PRICE_BUSINESS_MONTHLY_ID",
+      year: "PADDLE_PRICE_BUSINESS_YEARLY_ID",
     },
   },
 ] as const;

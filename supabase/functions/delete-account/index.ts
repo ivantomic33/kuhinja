@@ -3,16 +3,14 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 import { paddleApi } from "../_shared/paddle.ts";
-import { cancelPendingTransaction, customerSubscriptions, pendingSignupTransactions } from "../_shared/paddle-checkout.ts";
+import { cancelCustomerBilling } from "../_shared/paddle-checkout.ts";
 import { z } from "https://esm.sh/zod@3.25.76";
 import {
   BillingBusyError,
-  createBillingAdmin,
   withBillingLock,
 } from "../_shared/billing-lock.ts";
 
-const confirmationSchema = z.object({ confirmation: z.literal("OBRIŠI") })
-  .strict();
+const confirmationSchema = z.object({ confirmation: z.literal("OBRIŠI") }).strict();
 const sessionSchema = z.object({ session_id: z.string().uuid() });
 
 const corsHeaders: Record<string, string> = {
@@ -24,6 +22,20 @@ const corsHeaders: Record<string, string> = {
 
 function json(body: object, status = 200) {
   return Response.json(body, { status, headers: corsHeaders });
+}
+
+/** Decode JWT payload (base64url) and read session_id without trusting unverified claims alone. */
+function readSessionId(token: string): string | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const b64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    const parsed = sessionSchema.safeParse(JSON.parse(atob(b64 + pad)));
+    return parsed.success ? parsed.data.session_id : null;
+  } catch {
+    return null;
+  }
 }
 
 Deno.serve(async (req) => {
@@ -41,11 +53,11 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      console.error("delete-account missing env");
       return json({ error: "DELETE_FAILED" }, 500);
     }
 
-    const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)
-      ?.[1];
+    const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
     if (!token) {
       return json({ error: "UNAUTHORIZED" }, 401);
     }
@@ -68,47 +80,56 @@ Deno.serve(async (req) => {
       return json({ error: "UNAUTHORIZED" }, 401);
     }
 
-    // Read the session ID only from the token verified by Auth above.
-    const payload = token.split(".")[1];
-    const session = sessionSchema.safeParse(
-      JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))),
-    );
-    if (!session.success) {
+    // session_id only from the token already verified by Auth above.
+    const sessionId = readSessionId(token);
+    if (!sessionId) {
       return json({ error: "RECENT_SIGN_IN_REQUIRED" }, 403);
     }
 
-    const admin = createBillingAdmin(supabaseUrl, serviceRoleKey);
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     return await withBillingLock(
       admin,
       `customer:${user.id}`,
-      async (token) => {
+      async (lockToken) => {
         const params = {
           p_user_id: user.id,
-          p_session_id: session.data.session_id,
-          p_token: token,
+          p_session_id: sessionId,
+          p_token: lockToken,
         };
         const preflight = await admin.rpc(
           "authorize_billing_account_deletion",
           params,
         );
-        if (preflight.error) return json({ error: "DELETE_FAILED" }, 500);
+        if (preflight.error) {
+          console.error("authorize_billing_account_deletion", preflight.error.code);
+          return json({ error: "DELETE_FAILED" }, 500);
+        }
         if (preflight.data !== true) {
           return json({ error: "RECENT_SIGN_IN_REQUIRED" }, 403);
         }
 
-        const profile = await admin.from("profiles").select(
-          "paddle_customer_id",
-        ).eq("id", user.id).maybeSingle();
-        if (profile.error) return json({ error: "DELETE_FAILED" }, 500);
+        const profile = await admin
+          .from("profiles")
+          .select("paddle_customer_id")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (profile.error) {
+          console.error("delete-account profile", profile.error.code);
+          return json({ error: "DELETE_FAILED" }, 500);
+        }
+
         const customerId = profile.data?.paddle_customer_id;
         if (customerId) {
-          const api = paddleApi((key) => Deno.env.get(key));
-          for await (const checkout of pendingSignupTransactions(api, customerId)) {
-            await cancelPendingTransaction(api, checkout);
-          }
-          for await (const subscription of customerSubscriptions(api, customerId)) {
-            if (subscription.status === "canceled") continue;
-            await api.post(`/subscriptions/${subscription.id}/cancel`, { effective_from: "immediately" });
+          try {
+            await cancelCustomerBilling(paddleApi((key) => Deno.env.get(key)), customerId);
+          } catch (paddleError) {
+            console.error(
+              "delete-account paddle cancel failed",
+              paddleError instanceof Error ? paddleError.message : "unknown",
+            );
+            return json({ error: "DELETE_FAILED" }, 500);
           }
         }
 
@@ -131,6 +152,10 @@ Deno.serve(async (req) => {
     if (error instanceof BillingBusyError) {
       return json({ error: "BILLING_BUSY" }, 409);
     }
+    console.error(
+      "delete-account unhandled",
+      error instanceof Error ? error.message : "unknown",
+    );
     return json({ error: "DELETE_FAILED" }, 500);
   }
 });

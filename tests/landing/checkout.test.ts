@@ -59,3 +59,23 @@ it("rejects invalid plan selection before checkout", async () => {
   await expect(createCheckoutSession(form("free"))).rejects.toThrow("/#cenovnik");
   expect(transact).not.toHaveBeenCalled();
 });
+
+it("returns the checkout error code on the payment page", async () => {
+  const user = { id: "user" };
+  getServerUser.mockResolvedValue(user);
+  getUser.mockResolvedValue({ data: { user }, error: null });
+  transact.mockResolvedValue({ status: 503, error: "PRICE_UNAVAILABLE" });
+  await expect(createCheckoutSession(form())).rejects.toThrow(
+    "/checkout?plan_key=starter&interval=yearly&error=PRICE_UNAVAILABLE",
+  );
+});
+
+it("sends unauthenticated checkout back to login", async () => {
+  const user = { id: "user" };
+  getServerUser.mockResolvedValue(user);
+  getUser.mockResolvedValue({ data: { user }, error: null });
+  transact.mockResolvedValue({ status: 401, error: "UNAUTHORIZED" });
+  await expect(createCheckoutSession(form())).rejects.toThrow(
+    `/login?next=${encodeURIComponent("/checkout?plan_key=starter&interval=yearly")}`,
+  );
+});

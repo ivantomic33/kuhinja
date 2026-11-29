@@ -22,9 +22,9 @@ export type BillingSubscription = {
   paddle_subscription_id: string;
   price_id: string;
   paddle_event_at: string | null;
-  paid_access_plan: "starter" | "pro" | "advanced" | null;
+  paid_access_plan: "starter" | "pro" | "team" | "business" | null;
   paid_access_until: string | null;
-  plan_key: "free" | "starter" | "pro" | "advanced";
+  plan_key: "free" | "starter" | "pro" | "team" | "business";
   status: "trialing" | "active" | "past_due" | "canceled" | "paused";
   canceled_at: string | null;
   current_period_start: string | null;
@@ -40,6 +40,12 @@ export type IngredientUnit = "g" | "kg" | "ml" | "l" | "kom" | "pak";
 export type Database = {
   public: {
     Tables: {
+      legal_consents: {
+        Row: { id: string; user_id: string; document: string; version: string; accepted_at: string };
+        Insert: { id?: string; user_id: string; document: string; version: string; accepted_at?: string };
+        Update: { id?: string; user_id?: string; document?: string; version?: string; accepted_at?: string };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -47,6 +53,7 @@ export type Database = {
           plan: Plan;
           paddle_customer_id: string | null;
           plan_expires_at: string | null;
+          pilot_requested_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -559,11 +566,23 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      plan_member_limit: {
+        Args: { p_plan: string };
+        Returns: number;
+      };
       apply_paddle_subscription: {
         Args: { p_event_id: string; p_occurred_at: string; p_transaction_id: string | null; p_subscription: Json; p_event_type?: string };
         Returns: string;
       };
       claim_billing_lock: { Args: { p_key: string; p_token: string }; Returns: boolean };
+      authorize_billing_account_deletion: {
+        Args: { p_user_id: string; p_session_id: string; p_token: string };
+        Returns: boolean;
+      };
+      delete_billing_account: {
+        Args: { p_user_id: string; p_session_id: string; p_token: string };
+        Returns: boolean;
+      };
       release_billing_lock: { Args: { p_key: string; p_token: string }; Returns: undefined };
       record_stock_adjustment: {
         Args: { p_venue_id: string; p_type: string; p_lines: Json };

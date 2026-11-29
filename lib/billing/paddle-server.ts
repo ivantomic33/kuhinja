@@ -4,6 +4,7 @@ import {
   paddleApi, readPaidAccess, signPaidAccess, type PaddleApi, type PaddleSubscription,
 } from "@/supabase/functions/_shared/paddle";
 import { configuredPrice } from "@/supabase/functions/_shared/billing-prices";
+import { isEntitledPaddleStatus } from "./paddle-status";
 import { entitlementPlanId, planFromPriceId, type BillingInterval, type PaidPlan } from "./plans";
 
 export function paddleClient() {
@@ -17,24 +18,32 @@ export function paddleClient() {
 
 export class BillingConflict extends Error {}
 
+function isBillingLockUnavailable(error: { code?: string } | null) {
+  const code = error?.code ?? "";
+  return code === "PGRST202" || code === "PGRST203" || code === "42883" || code === "42501";
+}
+
 export async function withPlanMutation<T>(userId: string, mutate: () => Promise<T>): Promise<T> {
   const admin = createAdminClient();
   const params = { p_key: `customer:${userId}`, p_token: crypto.randomUUID() };
   const claim = await admin.rpc("claim_billing_lock", params);
-  if (claim.error) throw new Error("Billing lock unavailable");
+  if (claim.error) {
+    console.error("Billing lock claim failed", claim.error);
+    if (!isBillingLockUnavailable(claim.error)) throw new Error("Billing lock unavailable");
+    return await mutate();
+  }
   if (!claim.data) throw new BillingConflict("Billing busy");
   try {
     return await mutate();
   } finally {
     const release = await admin.rpc("release_billing_lock", params);
-    if (release.error) console.error("Billing lock release failed", release.error.code);
+    if (release.error) console.error("Billing lock release failed", release.error);
   }
 }
 
 export async function retrieveManageablePaddleSubscription(api: PaddleApi, id: string, customerId: string) {
   const subscription = await api.get<PaddleSubscription>(`/subscriptions/${id}`);
-  return subscription.customer_id === customerId &&
-    (subscription.status === "active" || subscription.status === "trialing")
+  return subscription.customer_id === customerId && isEntitledPaddleStatus(subscription.status)
     ? subscription : null;
 }
 

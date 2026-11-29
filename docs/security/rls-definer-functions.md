@@ -19,7 +19,7 @@ koje koriste prazan `search_path` i kvalifikovana imena zadržale su tu postavku
 | `public.authorize_billing_account_deletion(p_user_id uuid, p_session_id uuid, p_token uuid)` | Zaključavanje naloga i sveža Auth sesija ciljnog korisnika. Poziv servisa. | `service_role` |
 | `public.check_food_cost_alert(p_recipe_id uuid)` | Chef u radnom prostoru recepta za korisnički poziv. | `authenticated`, `service_role` |
 | `public.check_low_stock_alert(p_ingredient_id uuid)` | Chef u radnom prostoru sastojka za korisnički poziv kroz podešavanje zaliha. Interno izvršavanje. | `service_role` |
-| `public.claim_billing_lock(p_key text, p_token uuid)` | Zaključavanje naplate. Poziv servisa. | `service_role` |
+| `public.claim_billing_lock(p_key text, p_token text)` | Zaključavanje naplate. Poziv servisa. | `service_role` |
 | `public.create_workspace(p_name text)` | Zahteva auth.uid() i upisuje samo članstvo kreiranog radnog prostora. | `authenticated`, `service_role` |
 | `public.delete_account(p_user_id uuid, p_session_id uuid)` | Nalog i sveža Auth sesija ciljnog korisnika. Poziv servisa. | `service_role` |
 | `public.delete_billing_account(p_user_id uuid, p_session_id uuid, p_token uuid)` | Odobreno zaključavanje i Auth sesija ciljnog korisnika. Poziv servisa. | `service_role` |
@@ -40,7 +40,7 @@ koje koriste prazan `search_path` i kvalifikovana imena zadržale su tu postavku
 | `public.published_recipe_allergens(p_recipe_id uuid)` | Javni pristup samo za izričito objavljene alergene uz odgovarajući plan. | `anon`, `authenticated`, `service_role` |
 | `public.receive_purchase_order(p_order_id uuid, p_lines jsonb)` | Chef u radnom prostoru narudžbenice. Sastojci moraju biti iz istog radnog prostora. | `authenticated`, `service_role` |
 | `public.refresh_recipe_cost_snapshot(p_recipe_id uuid)` | Cook ili viša uloga u radnom prostoru recepta za korisnički poziv. | `authenticated`, `service_role` |
-| `public.release_billing_lock(p_key text, p_token uuid)` | Token zaključavanja naplate. Poziv servisa. | `service_role` |
+| `public.release_billing_lock(p_key text, p_token text)` | Token zaključavanja naplate. Poziv servisa. | `service_role` |
 | `public.revert_purchase_order_sent(p_order_id uuid)` | Chef u radnom prostoru narudžbenice. | `authenticated`, `service_role` |
 | `public.schedule_command(p_action text, p_location uuid, p_week date, p_payload jsonb)` | Vlasništvo ili aktivno zaposlenje proverava schedule_scope. Zaposleni može da pošalje zahtev. | `authenticated`, `service_role` |
 | `public.schedule_load(p_location uuid, p_week date)` | Vlasništvo ili aktivno zaposlenje proverava schedule_scope. | `authenticated`, `service_role` |

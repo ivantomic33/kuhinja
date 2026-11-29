@@ -1,10 +1,15 @@
 import { z } from "zod";
 import { requireManageableSubscription } from "@/lib/billing/guard";
 import { retrieveManageablePaddleSubscription, setPaddleCancellation, paddleClient, withPlanMutation, BillingConflict } from "@/lib/billing/paddle-server";
+import { assertAppOrigin } from "@/lib/security/origin";
 
 const cancellationSchema = z.object({ cancelAtPeriodEnd: z.boolean() }).strict();
 
 export async function POST(request: Request) {
+  if (!assertAppOrigin(request)) {
+    return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
+  }
+
   const parsed = cancellationSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: { code: "VALIDATION_ERROR" } }, { status: 400 });
 

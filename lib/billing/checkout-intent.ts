@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { normalizeBillingPlan } from "@/supabase/functions/_shared/entitlements";
 import { billingIntervals, paidPlans } from "@/supabase/functions/_shared/billing-prices";
 
 export const checkoutIntent = z.object({
-  plan_key: z.enum(paidPlans),
+  plan_key: z.preprocess((value) => normalizeBillingPlan(value) ?? value, z.enum(paidPlans)),
   interval: z.enum(billingIntervals),
 });
 

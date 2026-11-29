@@ -11,7 +11,8 @@ function emptyCatalog(): BillingCatalog {
   return {
     starter: { monthly: null, yearly: null },
     pro: { monthly: null, yearly: null },
-    advanced: { monthly: null, yearly: null },
+    team: { monthly: null, yearly: null },
+    business: { monthly: null, yearly: null },
   };
 }
 

@@ -2,14 +2,19 @@ import { z } from "zod";
 import { requireManageableSubscription } from "@/lib/billing/guard";
 import { priceIdFor } from "@/lib/billing/plans";
 import { changePaddlePlan, retrieveManageablePaddleSubscription, paddleClient, withPlanMutation, BillingConflict } from "@/lib/billing/paddle-server";
-import { paidPlans } from "@/supabase/functions/_shared/billing-prices";
+import { checkoutIntent } from "@/lib/billing/checkout-intent";
+import { assertAppOrigin } from "@/lib/security/origin";
 
 const changePlanSchema = z.object({
-  planKey: z.enum(paidPlans),
+  planKey: checkoutIntent.shape.plan_key,
   interval: z.enum(["monthly", "yearly"]),
 }).strict();
 
 export async function POST(request: Request) {
+  if (!assertAppOrigin(request)) {
+    return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
+  }
+
   const parsed = changePlanSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: { code: "VALIDATION_ERROR" } }, { status: 400 });
 

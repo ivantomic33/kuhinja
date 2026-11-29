@@ -1,0 +1,199 @@
+import {
+  BUSINESS_MAX_MEMBERS,
+  getEntitlements,
+  isUnlimited,
+  type PlanEntitlements,
+  type PlanId,
+} from "@/lib/plan/entitlements";
+
+export type PlanKey = PlanId;
+
+export type CompareRow = {
+  label: string;
+  values: Record<PlanKey, string | boolean>;
+  badge?: string;
+  note?: string;
+};
+
+export type CompareGroup = {
+  title: string;
+  rows: CompareRow[];
+};
+
+const PLANS = ["free", "starter", "pro", "team", "business"] as const;
+
+const FLAGS = {
+  free: getEntitlements("free"),
+  starter: getEntitlements("starter"),
+  pro: getEntitlements("pro"),
+  team: getEntitlements("team"),
+  business: getEntitlements("business"),
+} as const satisfies Record<PlanKey, PlanEntitlements>;
+
+function cells(
+  pick: (flags: PlanEntitlements, plan: PlanKey) => string | boolean,
+): Record<PlanKey, string | boolean> {
+  return {
+    free: pick(FLAGS.free, "free"),
+    starter: pick(FLAGS.starter, "starter"),
+    pro: pick(FLAGS.pro, "pro"),
+    team: pick(FLAGS.team, "team"),
+    business: pick(FLAGS.business, "business"),
+  };
+}
+
+function capLabel(value: number) {
+  return isUnlimited(value) ? "∞" : String(value);
+}
+
+function wasteExportLabel(flags: PlanEntitlements) {
+  if (flags.wasteExportPdfXlsx) return "PDF/Excel";
+  if (flags.wasteExportCsv) return "CSV";
+  return false;
+}
+
+const SUPPORT: Record<PlanKey, string> = {
+  free: "Česta pitanja",
+  starter: "E-pošta",
+  pro: "E-pošta, brži odgovor",
+  team: "Prioritetna",
+  business: "Lično uvođenje",
+};
+
+/** Starter+ schedule, matching `PLANS[plan].features.schedule`. */
+function hasSchedule(plan: PlanKey) {
+  return plan !== "free";
+}
+
+export const COMPARE_GROUPS: CompareGroup[] = [
+  {
+    title: "Recepti i food cost",
+    rows: [
+      { label: "Recepti", values: cells((flags) => capLabel(flags.maxRecipes)) },
+      { label: "Sastojci", values: cells((flags) => capLabel(flags.maxIngredients)) },
+      {
+        label: "Kalkulator troška porcije i skaliranje",
+        values: cells((flags) => flags.foodCostCalculator),
+      },
+      {
+        label: "Upozorenja o food cost-u",
+        values: cells((flags) => flags.foodCostAlarm),
+      },
+      {
+        label: "Istorija cena i odstupanje troškova",
+        values: cells((flags) => flags.priceHistory && flags.foodCostVariance),
+      },
+      { label: "Alergeni sa PDF-om", values: cells((flags) => flags.allergens) },
+      {
+        label: "Normativi za knjigovođu (PDF/Excel)",
+        values: cells((flags) => flags.accountingNorms),
+        badge: "Novo",
+        note: "Pro+",
+      },
+    ],
+  },
+  {
+    title: "Zalihe i trebovanje",
+    rows: [
+      {
+        label: "Stavke u trebovanju",
+        values: cells((flags) => capLabel(flags.maxStockItems)),
+      },
+      {
+        label: "Otpis i dopuna sa cenom",
+        values: cells((flags) => flags.stockWriteOff && flags.stockRestock),
+      },
+      { label: "Inventura", values: cells((flags) => flags.stockInventory) },
+      {
+        label: "Narudžbenice sa PDF-om",
+        values: cells((flags) => flags.purchaseOrders),
+      },
+      { label: "Izvoz otpada", values: cells(wasteExportLabel) },
+    ],
+  },
+  {
+    title: "Prodaja i izveštaji",
+    rows: [
+      {
+        label: "Food cost posle prodaje",
+        values: cells((_flags, plan) => hasSchedule(plan)),
+      },
+      {
+        label: "Uvoz prodaje iz kase (CSV/Excel)",
+        values: cells((flags) => flags.posImport),
+        badge: "Novo",
+        note: "Pro+",
+      },
+      {
+        label: "Zbirni mesečni izveštaji (PDF/Excel)",
+        values: cells((flags) => flags.pdfExcelReports),
+      },
+    ],
+  },
+  {
+    title: "Raspored",
+    rows: [
+      {
+        label: "Nedeljni raspored i link za radnike",
+        values: cells((_flags, plan) => hasSchedule(plan)),
+      },
+      {
+        label: "Šabloni pripreme smene",
+        values: cells((flags) => capLabel(flags.maxShiftTemplates)),
+      },
+      {
+        label: "Tajmeri odjednom",
+        values: cells((flags) => capLabel(flags.maxTimers)),
+      },
+      {
+        label: "Zaposleni vide svoje smene, zahtevi i zamene",
+        values: cells((flags) => flags.multiUser),
+      },
+      {
+        label: "Izveštaj sati za knjigovođu",
+        values: cells((_flags, plan) => plan === "business"),
+      },
+    ],
+  },
+  {
+    title: "Tim i pristup",
+    rows: [
+      {
+        label: "Korisnici",
+        values: cells((flags) =>
+          flags.planId === "business" ? `${BUSINESS_MAX_MEMBERS}+` : String(flags.maxMembers),
+        ),
+      },
+      {
+        label: "Lokali",
+        values: cells((flags) => (isUnlimited(flags.maxLocations) ? "Više" : String(flags.maxLocations))),
+      },
+      {
+        label: "Uloge i evidencija izmena zaliha",
+        values: cells((flags) => flags.roles && flags.stockMoveAudit),
+      },
+    ],
+  },
+  {
+    title: "Podrška",
+    rows: [
+      {
+        label: "Rad bez interneta",
+        values: cells((flags) => flags.offlineCachedRecipes),
+      },
+      { label: "Podrška", values: cells((_flags, plan) => SUPPORT[plan]) },
+    ],
+  },
+];
+
+export function getCompareValues(plan: PlanKey): Record<string, string | boolean> {
+  const result: Record<string, string | boolean> = {};
+  for (const group of COMPARE_GROUPS) {
+    for (const row of group.rows) {
+      result[row.label] = row.values[plan];
+    }
+  }
+  return result;
+}
+
+export const COMPARE_PLAN_KEYS = PLANS;

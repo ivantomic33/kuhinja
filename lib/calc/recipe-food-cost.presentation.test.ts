@@ -8,6 +8,7 @@ import { getRecipeFoodCost } from "./recipe-food-cost";
 const recipe = {
   id: "pljeskavica",
   name: "Pljeskavica",
+  description: null,
   venue_id: "venue",
   selling_price: 600,
   portions: 1,

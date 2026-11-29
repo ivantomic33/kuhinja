@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
+import { authOrigin } from "@/lib/auth/origin";
 import { classifyRoute, isHtmlNavigation } from "@/lib/auth/routes";
 import {
   buildCsp,
@@ -33,10 +34,8 @@ function copySessionCookies(
 }
 
 function loginRedirectUrl(request: NextRequest) {
-  const url = request.nextUrl.clone();
+  const url = new URL("/login", authOrigin(request.headers, request.nextUrl.origin));
   const next = safeRedirectPath(`${request.nextUrl.pathname}${request.nextUrl.search}`);
-  url.pathname = "/login";
-  url.search = "";
   url.searchParams.set("next", next);
   return url;
 }
@@ -63,15 +62,6 @@ export async function middleware(request: NextRequest) {
 
   const finish = (response: NextResponse) => {
     applySecurityHeaders(response.headers, cspValue);
-    if (pathname === "/login" && process.env.TREUPLATE_DEPLOYMENT === "staging") {
-      const project = process.env.NEXT_PUBLIC_SUPABASE_URL?.match(
-        /^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/,
-      )?.[1];
-      if (project) {
-        response.headers.set("X-TreuPlate-Environment", "staging");
-        response.headers.set("X-TreuPlate-Supabase-Project", project);
-      }
-    }
     return response;
   };
 
@@ -112,9 +102,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && access === "guest") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    url.search = "";
+    const url = new URL("/dashboard", authOrigin(request.headers, request.nextUrl.origin));
     return finish(copySessionCookies(NextResponse.redirect(url), supabaseResponse));
   }
 

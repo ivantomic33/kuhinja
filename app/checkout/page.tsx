@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PaddleCheckout } from "@/components/billing/PaddleCheckout";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { APP_NAME } from "@/lib/config/app";
+import { checkoutErrorMessage } from "@/lib/billing/checkout-errors";
 import { checkoutHref, checkoutIntent } from "@/lib/billing/checkout-intent";
 import { PLANS } from "@/lib/billing/plans";
 import { sr } from "@/lib/i18n/sr";
@@ -31,13 +32,14 @@ export default async function CheckoutPage({ searchParams }: {
     await requireCheckoutUser(href);
 
     const copy = sr.marketing.landing;
+    const errorCode = Array.isArray(params.error) ? params.error[0] : params.error;
     return (
       <main className="page-gutter mx-auto flex min-h-[70dvh] max-w-lg flex-col items-center justify-center gap-5 py-16 text-center">
         <LogoMark className="size-12" />
         <h1 className="text-2xl font-semibold">{copy.checkoutTitle(PLANS[plan_key].name)}</h1>
         <p className="text-text-2">{interval === "monthly" ? copy.monthly : copy.yearly}</p>
-        {plan_key !== "advanced" && <p className="text-sm text-text-2">{copy.trialEligibility}</p>}
-        {params.error === "1" && <p role="alert" className="text-danger-text">{copy.checkoutError}</p>}
+        {(plan_key === "starter" || plan_key === "pro") && <p className="text-sm text-text-2">{copy.trialEligibility}</p>}
+        {errorCode && <p role="alert" className="text-danger-text">{checkoutErrorMessage(errorCode)}</p>}
         <form action={createCheckoutSession}>
           <input type="hidden" name="plan_key" value={plan_key} />
           <input type="hidden" name="interval" value={interval} />

@@ -13,7 +13,11 @@ import { registerAction } from "@/lib/auth/actions";
 import { registerSchema } from "@/lib/schemas/auth";
 import { sr } from "@/lib/i18n/sr";
 
-export function RegisterForm({ checkout }: { checkout?: string }) {
+export function RegisterForm({ checkout, pilot = false, googleEnabled }: {
+  checkout?: string;
+  pilot?: boolean;
+  googleEnabled: boolean;
+}) {
   const loginHref = checkout ? `/login?next=${encodeURIComponent(checkout)}` : "/login";
   const [fullName, setFullName] = useState("");
   const [venueName, setVenueName] = useState("");
@@ -58,7 +62,7 @@ export function RegisterForm({ checkout }: { checkout?: string }) {
     setLoading(true);
 
     try {
-      const result = await registerAction(parsed.data, checkout);
+      const result = await registerAction(parsed.data, checkout, pilot);
 
       if (!result.success) {
         setFieldErrors(result.fieldErrors ?? {});
@@ -166,11 +170,15 @@ export function RegisterForm({ checkout }: { checkout?: string }) {
         </PrimaryButton>
       </form>
 
-      <AuthDivider />
-      <div className="space-y-1">
-        <GoogleButton nextPath={checkout ?? "/dashboard"} />
-        <p className="text-center text-sm text-muted">{sr.auth.googleConsentHint}</p>
-      </div>
+      {googleEnabled ? (
+        <>
+          <AuthDivider />
+          <div className="space-y-1">
+            <GoogleButton nextPath={checkout ?? "/dashboard"} />
+            <p className="text-center text-sm text-muted">{sr.auth.googleConsentHint}</p>
+          </div>
+        </>
+      ) : null}
 
       <EmptyState className="!gap-1 !p-0" title={sr.auth.hasAccount} action={
         <Link

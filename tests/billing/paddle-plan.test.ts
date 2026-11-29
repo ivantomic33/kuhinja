@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { changePaddlePlan, setPaddleCancellation } from "@/lib/billing/paddle-server";
 import { readPaidAccess, signPaidAccess, type PaddleApi, type PaddleSubscription } from "@/supabase/functions/_shared/paddle";
@@ -115,4 +116,26 @@ it("cancels at the next renewal and can remove the cancellation", async () => {
   expect(api.post).toHaveBeenCalledWith("/subscriptions/sub_test/cancel", { effective_from: "next_billing_period" });
   await expect(setPaddleCancellation(api, cancellation, false)).resolves.toEqual({ cancelAtPeriodEnd: false, periodEnd: end });
   expect(api.patch).toHaveBeenCalledWith("/subscriptions/sub_test", { scheduled_change: null });
+});
+
+it("restores legacy signed Business access using the originally paid price without charging again", async () => {
+  const api = client();
+  const legacyPrice = `pri_${"a".repeat(26)}`;
+  const newPrice = `pri_${"b".repeat(26)}`;
+  vi.stubEnv("PADDLE_PRICE_ADVANCED_YEARLY_ID", legacyPrice);
+  vi.stubEnv("PADDLE_PRICE_BUSINESS_YEARLY_ID", newPrice);
+  api.patch.mockResolvedValue({ immediate_transaction: null, next_billed_at: end });
+  const current = subscription(starter);
+  const access = { plan: "advanced", interval: "year", priceId: legacyPrice, until: end };
+  const signature = createHmac("sha256", "access-test")
+    .update(JSON.stringify([current.id, access.plan, access.interval, access.priceId, access.until])).digest("hex");
+  current.custom_data = { keep: true, treuplate_paid_access: { ...access, signature } };
+
+  await expect(changePaddlePlan(api, current, "business", "yearly", newPrice)).resolves.toEqual({ effective: "now" });
+  expect(api.patch).toHaveBeenLastCalledWith("/subscriptions/sub_test", {
+    items: [{ price_id: legacyPrice, quantity: 1 }],
+    proration_billing_mode: "do_not_bill",
+    next_billed_at: end,
+    custom_data: { keep: true, treuplate_paid_access: null },
+  });
 });

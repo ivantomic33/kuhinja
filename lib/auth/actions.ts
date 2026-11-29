@@ -4,8 +4,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sr } from "@/lib/i18n/sr";
 import { authErrorMessage, zodFieldErrors } from "@/lib/auth/errors";
+import { authOrigin } from "@/lib/auth/origin";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
+import { signupMetadataForPilot } from "@/lib/billing/pilot";
 import { currentConsent, persistPendingLegalConsent } from "@/lib/legal/consent";
 import {
   forgotPasswordSchema,
@@ -47,18 +49,6 @@ function logAuthFailure(scope: string, error: { message?: string; status?: numbe
   });
 }
 
-async function getOrigin() {
-  const headerStore = await headers();
-  const origin = headerStore.get("origin");
-  if (origin) return origin;
-
-  const host = headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
-  if (host) return `${proto}://${host}`;
-
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "https://dlztt72p-3000.euw.devtunnels.ms/";
-}
-
 export async function loginAction(
   input: LoginInput
 ): Promise<AuthActionResult> {
@@ -90,7 +80,12 @@ export async function loginAction(
     };
   }
 
-  if (data.user && !(await persistPendingLegalConsent(supabase, data.user))) {
+  if (!data.user || !data.session) {
+    logAuthFailure("login", { message: "Password sign-in returned no user or session" });
+    return { success: false, message: sr.auth.errors.generic };
+  }
+
+  if (!(await persistPendingLegalConsent(supabase, data.user))) {
     await supabase.auth.signOut({ scope: "local" });
     return { success: false, message: sr.auth.errors.legalConsentFailed };
   }
@@ -101,6 +96,7 @@ export async function loginAction(
 export async function registerAction(
   input: RegisterInput,
   checkout?: string,
+  pilot = false,
 ): Promise<AuthActionResult> {
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
@@ -114,10 +110,11 @@ export async function registerAction(
     };
   }
 
-  const origin = await getOrigin();
+  const origin = authOrigin(await headers());
   const supabase = await createClient();
   const consent = currentConsent(parsed.data.marketingOptIn);
   const checkoutPath = checkoutReturnPath(checkout);
+  const pilotMeta = signupMetadataForPilot(pilot);
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -136,6 +133,8 @@ export async function registerAction(
         ...(consent.marketing
           ? { legal_marketing_version: consent.marketing }
           : {}),
+        // Request flag only — grant is manual, never automatic.
+        ...pilotMeta,
       },
     },
   });
@@ -177,7 +176,7 @@ export async function registerAction(
     const recorded = await persistPendingLegalConsent(supabase, data.user);
     await supabase.auth.signOut({ scope: "local" });
     if (!recorded) {
-      return { success: false, message: sr.auth.errors.legalConsentFailed };
+      return { success: true, needsEmailConfirmation: false, message: sr.auth.errors.legalConsentRetryLogin };
     }
   }
 
@@ -203,7 +202,7 @@ export async function forgotPasswordAction(
     };
   }
 
-  const origin = await getOrigin();
+  const origin = authOrigin(await headers());
   const supabase = await createClient();
 
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
@@ -293,7 +292,7 @@ export async function getGoogleOAuthUrl(
     };
   }
 
-  const origin = await getOrigin();
+  const origin = authOrigin(await headers());
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signInWithOAuth({

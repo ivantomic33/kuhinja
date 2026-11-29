@@ -1,11 +1,15 @@
 import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { ManageSubscription } from "@/components/billing/ManageSubscription";
-import { BentoCard } from "@/components/ui/BentoCard";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StateLink } from "@/components/ui/RouteStates";
 import { getBillingCatalog } from "@/lib/billing/catalog";
 import { requireManageableSubscription } from "@/lib/billing/guard";
+import { sr } from "@/lib/i18n/sr";
 
-export const metadata = { title: "Upravljanje pretplatom", robots: { index: false, follow: false } };
+const copy = sr.billing.management;
+
+export const metadata = { title: copy.title, robots: { index: false, follow: false } };
 
 export default async function ManagePremiumPage() {
   const access = await requireManageableSubscription();
@@ -18,17 +22,24 @@ export default async function ManagePremiumPage() {
   const subscription = access.subscription;
   const catalog = await getBillingCatalog();
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Upravljanje pretplatom" />
-      <BentoCard>
-        <ManageSubscription
-          catalog={catalog}
-          plan={subscription.plan_key}
-          periodEnd={subscription.current_period_end}
-          trialing={subscription.status === "trialing"}
-          cancelAtPeriodEnd={subscription.cancel_at_period_end}
-        />
-      </BentoCard>
+    <div className="mx-auto w-full max-w-5xl">
+      <PageHeader
+        title={copy.title}
+        description={copy.description}
+        action={
+          <StateLink href="/settings/billing" variant="ghost">
+            <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
+            {copy.backToBilling}
+          </StateLink>
+        }
+      />
+      <ManageSubscription
+        catalog={catalog}
+        plan={subscription.plan_key}
+        periodEnd={subscription.current_period_end}
+        trialing={subscription.status === "trialing"}
+        cancelAtPeriodEnd={subscription.cancel_at_period_end}
+      />
     </div>
   );
 }

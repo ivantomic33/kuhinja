@@ -1,14 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loginAction, registerAction } from "@/lib/auth/actions";
 import { LEGAL_VERSIONS } from "@/lib/legal/versions";
+import { sr } from "@/lib/i18n/sr";
 
-const { signUp, signInWithPassword, signOut, from, upsert, updateUser } = vi.hoisted(() => ({
+const { signUp, signInWithPassword, signOut, from, upsert, updateUser, getUser, adminUpsert, headers } = vi.hoisted(() => ({
   signUp: vi.fn(), signInWithPassword: vi.fn(), signOut: vi.fn(),
-  from: vi.fn(), upsert: vi.fn(), updateUser: vi.fn(),
+  from: vi.fn(), upsert: vi.fn(), updateUser: vi.fn(), getUser: vi.fn(), adminUpsert: vi.fn(), headers: vi.fn(),
 }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ headers }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { signUp, signInWithPassword, signOut, updateUser }, from }),
+  createClient: async () => ({ auth: { signUp, signInWithPassword, signOut, updateUser, getUser }, from }),
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ from: () => ({ upsert: adminUpsert }) }),
 }));
 
 const input = {
@@ -21,12 +25,16 @@ const user = { id: "user-1", user_metadata: { legal_consent: pending } };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  headers.mockResolvedValue(new Headers());
   signUp.mockResolvedValue({ data: { user, session: null }, error: null });
-  signInWithPassword.mockResolvedValue({ data: { user }, error: null });
+  signInWithPassword.mockResolvedValue({ data: { user, session: {} }, error: null });
   from.mockReturnValue({ upsert });
   upsert.mockResolvedValue({ error: null });
   updateUser.mockResolvedValue({ error: null });
+  getUser.mockResolvedValue({ data: { user }, error: null });
+  adminUpsert.mockResolvedValue({ error: null });
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("email registration consent", () => {
   it("rejects missing or unchecked consent before calling Auth", async () => {
@@ -51,6 +59,19 @@ describe("email registration consent", () => {
     expect(from).not.toHaveBeenCalled();
   });
 
+  it("sends a public confirmation URL to users registering through the HTTPS tunnel", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://kitchen-tunnel.example/");
+    headers.mockResolvedValue(new Headers({
+      origin: "http://localhost:3000",
+      host: "localhost:3000",
+      "x-forwarded-host": "kitchen-tunnel.example",
+      "x-forwarded-proto": "https",
+    }));
+    expect(await registerAction(input)).toMatchObject({ success: true });
+    expect(signUp.mock.calls[0]?.[0].options.emailRedirectTo)
+      .toBe("https://kitchen-tunnel.example/auth/callback?next=/login");
+  });
+
   it("stores both mandatory rows and opted-in marketing before signing out an immediate session", async () => {
     signUp.mockResolvedValueOnce({ data: {
       user: { ...user, user_metadata: { legal_consent: { ...pending, marketing: "marketing-version" } } },
@@ -66,6 +87,22 @@ describe("email registration consent", () => {
     expect(upsert.mock.invocationCallOrder[0]).toBeLessThan(signOut.mock.invocationCallOrder[0]);
   });
 
+  it("points to login when signup created an account but saving consent has to be retried", async () => {
+    signUp.mockResolvedValueOnce({ data: { user, session: {} }, error: null });
+    upsert.mockResolvedValueOnce({ error: { code: "test-error" } });
+    expect(await registerAction(input)).toMatchObject({
+      success: true, needsEmailConfirmation: false, message: sr.auth.errors.legalConsentRetryLogin,
+    });
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("does not report login success without an authenticated session", async () => {
+    signInWithPassword.mockResolvedValueOnce({ data: { user, session: null }, error: null });
+    expect(await loginAction(inputForLogin())).toMatchObject({ success: false });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it("retries with the accepted versions on password login and preserves pending metadata when storage fails", async () => {
     upsert.mockResolvedValueOnce({ error: { code: "test-error" } });
     expect(await loginAction(inputForLogin())).toMatchObject({ success: false });
@@ -74,6 +111,23 @@ describe("email registration consent", () => {
     expect(await loginAction(inputForLogin())).toMatchObject({ success: true });
     expect(upsert.mock.calls[1]).toEqual(upsert.mock.calls[0]);
     expect(updateUser).toHaveBeenCalledWith({ data: { legal_consent: null } });
+  });
+
+  it("completes login for a recreated account when the authenticated consent write is denied", async () => {
+    upsert.mockResolvedValueOnce({ error: { code: "42501" } });
+    expect(await loginAction(inputForLogin())).toMatchObject({ success: true });
+    expect(getUser).toHaveBeenCalledOnce();
+    expect(adminUpsert.mock.calls[0]).toEqual(upsert.mock.calls[0]);
+    expect(updateUser).toHaveBeenCalledWith({ data: { legal_consent: null } });
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("does not retry with server privileges when the current session belongs to another account", async () => {
+    upsert.mockResolvedValueOnce({ error: { code: "42501" } });
+    getUser.mockResolvedValueOnce({ data: { user: { ...user, id: "different-user" } }, error: null });
+    expect(await loginAction(inputForLogin())).toMatchObject({ success: false });
+    expect(adminUpsert).not.toHaveBeenCalled();
+    expect(updateUser).not.toHaveBeenCalled();
   });
 });
 

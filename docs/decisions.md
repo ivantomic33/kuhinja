@@ -18,7 +18,7 @@ twice, **contains wins over trace** (application + RPC dedupe).
 **workspace owner’s** active plan via `public.workspace_has_feature(workspace_id,
 'allergens')`. Owner is the earliest `workspace_members` row with `role =
 'owner'`. Plan comes from `billing_entitlement_row` (same source as
-`get_entitlements`). Pro and Advanced unlock the feature; Free and Starter do
+`get_entitlements`). Starter, Pro, Team and Business unlock the feature; Free does
 not.
 
 **Rationale:** Billing is per user (P3), allergens are workspace data. Locking

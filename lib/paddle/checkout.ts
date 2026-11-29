@@ -3,13 +3,14 @@ import type { z } from "zod";
 import { checkoutIntent } from "@/lib/billing/checkout-intent";
 import { hasPremium } from "@/lib/billing/entitlements-server";
 import { BillingConflict, paddleClient, withPlanMutation } from "@/lib/billing/paddle-server";
+import { isEntitledPaddleStatus } from "@/lib/billing/paddle-status";
 import { trialPriceIdFor, priceIdFor } from "@/lib/billing/plans";
+import { syncPaddleSubscriptionForUser } from "@/lib/billing/sync-subscription";
 import { hasRequiredConsents } from "@/lib/legal/consent";
 import type { ActionUserContext } from "@/lib/server/action";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { matchesPaddleInterval, matchingTrialPrice, type PaddlePrice, type PaddleTransaction } from "@/supabase/functions/_shared/paddle";
 import { cancelPendingTransaction, customerSubscriptions, pendingSignupTransactions } from "@/supabase/functions/_shared/paddle-checkout";
-import { paddleSdk } from "./sdk";
 
 type PaddleCustomer = { id: string; status: string; custom_data: ({ supabase_user_id?: string } & Record<string, unknown>) | null };
 type CheckoutResult = { transactionId: string } | { status: number; error: string };
@@ -68,21 +69,30 @@ export async function createCheckoutTransaction(
       let returning = false;
       for await (const subscription of customerSubscriptions(api, customerId)) {
         returning = true;
+        if (isEntitledPaddleStatus(subscription.status)) {
+          // Local row may be missing when the webhook lost a stale authorization.
+          await syncPaddleSubscriptionForUser(user.id).catch(() => false);
+          return { status: 409, error: "EXISTING_SUBSCRIPTION" };
+        }
         if (subscription.status !== "canceled") return { status: 409, error: "EXISTING_SUBSCRIPTION" };
       }
 
       const regularId = priceIdFor(plan, interval);
       if (!regularId) return { status: 503, error: "PRICE_UNAVAILABLE" };
       const regular = await api.get<PaddlePrice>(`/prices/${regularId}`);
-      if (!matchesPaddleInterval(regular, interval) || regular.trial_period) {
+      if (!matchesPaddleInterval(regular, interval)) {
         return { status: 503, error: "PRICE_UNAVAILABLE" };
       }
 
       let priceId = regularId;
-      const trialId = !returning && trialPriceIdFor(plan, interval);
-      if (trialId) {
-        const trial = await api.get<PaddlePrice>(`/prices/${trialId}`);
-        if (matchesPaddleInterval(trial, interval) && matchingTrialPrice(trial, regular)) priceId = trialId;
+      const trialId = !returning && (plan === "starter" || plan === "pro") && trialPriceIdFor(plan, interval);
+      if (trialId && trialId !== regularId) {
+        try {
+          const trial = await api.get<PaddlePrice>(`/prices/${trialId}`);
+          if (matchesPaddleInterval(trial, interval) && matchingTrialPrice(trial, regular)) priceId = trialId;
+        } catch (error) {
+          console.error("Paddle trial price skipped", error);
+        }
       }
 
       let reusable: PaddleTransaction | undefined;
@@ -95,11 +105,11 @@ export async function createCheckoutTransaction(
         }
       }
 
-      const transactionId = reusable?.id ?? (await paddleSdk().transactions.create({
-        items: [{ priceId, quantity: 1 }],
-        customerId,
-        collectionMode: "automatic",
-        customData: { treuplate_checkout: true, user_id: user.id },
+      const transactionId = reusable?.id ?? (await api.post<PaddleTransaction>("/transactions", {
+        items: [{ price_id: priceId, quantity: 1 }],
+        customer_id: customerId,
+        collection_mode: "automatic",
+        custom_data: { treuplate_checkout: true, user_id: user.id },
       })).id;
       if (!/^txn_[a-z\d]{26}$/.test(transactionId)) return { status: 503, error: "CHECKOUT_UNAVAILABLE" };
 
@@ -111,7 +121,19 @@ export async function createCheckoutTransaction(
     });
   } catch (error) {
     if (error instanceof BillingConflict) return { status: 409, error: "BILLING_BUSY" };
-    console.error("Paddle checkout failed");
+    console.error("Paddle checkout failed:", error);
+    const message = error instanceof Error ? error.message : "";
+    if (
+      message.includes("Billing lock unavailable") ||
+      message.includes("Invalid Paddle configuration") ||
+      message.includes("Missing Paddle API key") ||
+      message.includes("Paddle environment")
+    ) {
+      return { status: 503, error: "CHECKOUT_UNAVAILABLE" };
+    }
+    if (/\bPaddle (GET|POST|PATCH) 404\b/.test(message)) {
+      return { status: 503, error: "PRICE_UNAVAILABLE" };
+    }
     return { status: 502, error: "CHECKOUT_FAILED" };
   }
 }

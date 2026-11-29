@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { authOrigin } from "@/lib/auth/origin";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { persistPendingLegalConsent } from "@/lib/legal/consent";
 import { createClient } from "@/lib/supabase/server";
@@ -36,10 +37,15 @@ async function ensureVenueForUser(
 }
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = authOrigin(request.headers, request.nextUrl.origin);
   const code = z.string().trim().min(1).max(512).safeParse(searchParams.get("code")).data;
   const redirectPath = z.string().max(500).safeParse(searchParams.get("next")).data;
   const next = safeRedirectPath(redirectPath ?? null);
+  const login = new URL("/login", origin);
+  if (!["/dashboard", "/login", "/register", "/reset-password"].includes(next.split("?")[0])) {
+    login.searchParams.set("next", next);
+  }
 
   if (code) {
     const supabase = await createClient();
@@ -53,7 +59,8 @@ export async function GET(request: NextRequest) {
           return NextResponse.redirect(`${origin}${next}`);
         }
         await supabase.auth.signOut({ scope: "local" });
-        return NextResponse.redirect(`${origin}/login?consent=retry`);
+        login.searchParams.set("consent", "retry");
+        return NextResponse.redirect(login);
       }
 
       const meta = user.user_metadata ?? {};
@@ -76,5 +83,8 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/login`);
+  if (searchParams.has("code") || searchParams.has("error") || searchParams.has("error_code")) {
+    login.searchParams.set("callback", "retry");
+  }
+  return NextResponse.redirect(login);
 }

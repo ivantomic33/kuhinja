@@ -17,3 +17,13 @@ export async function cancelPendingTransaction(api: PaddleApi, transaction: Padd
   if (transaction.status === "paid") throw new Error("Paddle checkout is processing payment");
   await api.patch(`/transactions/${transaction.id}`, { status: "canceled" });
 }
+
+export async function cancelCustomerBilling(api: PaddleApi, customerId: string) {
+  for await (const checkout of pendingSignupTransactions(api, customerId)) {
+    await cancelPendingTransaction(api, checkout);
+  }
+  for await (const subscription of customerSubscriptions(api, customerId)) {
+    if (subscription.status === "canceled") continue;
+    await api.post(`/subscriptions/${subscription.id}/cancel`, { effective_from: "immediately" });
+  }
+}

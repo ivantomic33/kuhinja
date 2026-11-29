@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import type { ReactNode } from "react";
+import { PrimaryButton, type PrimaryButtonProps } from "@/components/ui/PrimaryButton";
 import { openCustomerPortal } from "@/lib/billing/invoke";
 import { sr } from "@/lib/i18n/sr";
 
 type PortalButtonProps = {
   disabled?: boolean;
+  label?: string;
+  variant?: PrimaryButtonProps["variant"];
+  rightIcon?: ReactNode;
 };
 
-export function PortalButton({ disabled = false }: PortalButtonProps) {
+export function PortalButton({ disabled = false, label = sr.billing.management.portalDefault, variant, rightIcon }: PortalButtonProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
@@ -34,9 +38,11 @@ export function PortalButton({ disabled = false }: PortalButtonProps) {
         fullWidth
         disabled={disabled}
         loading={loading}
+        variant={variant}
+        rightIcon={rightIcon}
         onClick={handleClick}
       >
-        Upravljaj pretplatom
+        {label}
       </PrimaryButton>
       {error ? (
         <p role="alert" className="text-sm text-danger">

@@ -3,7 +3,10 @@
 import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { PortalButton } from "@/components/billing/PortalButton";
+import { ArrowRight, CalendarClock, CheckCircle2, CircleAlert } from "lucide-react";
+import { BillingPlanCard, BillingPortalCard } from "@/components/billing/BillingCards";
+import { BentoCard } from "@/components/ui/BentoCard";
+import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { changeBillingPlan } from "@/lib/billing/invoke";
 import type { BillingCatalog } from "@/lib/billing/catalog";
@@ -11,6 +14,8 @@ import { PLANS, type BillingInterval, type PaidPlan } from "@/lib/billing/plans"
 import { ENTITLEMENTS_QUERY_KEY, useEntitlements } from "@/lib/hooks/useEntitlements";
 import { queryKeys } from "@/lib/query/keys";
 import { formatShortDate } from "@/lib/utils/format";
+import { sr } from "@/lib/i18n/sr";
+import { paidPlans, billingIntervals } from "@/supabase/functions/_shared/billing-prices";
 import { z } from "zod";
 
 const changeResult = z.object({
@@ -21,6 +26,21 @@ const cancellationResult = z.object({
   cancelAtPeriodEnd: z.boolean(),
   periodEnd: z.string(),
 });
+const copy = sr.billing.management;
+type BillingAction = "change" | "renewal";
+type Feedback = { action: BillingAction; tone: "success" | "error"; message: string };
+
+function ActionFeedback({ feedback }: { feedback: Feedback }) {
+  return feedback.tone === "success" ? (
+    <p role="status" className="flex items-start gap-2 rounded-[10px] border border-[var(--success-line)] bg-[var(--success-soft)] px-4 py-3 text-sm text-success">
+      <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {feedback.message}
+    </p>
+  ) : (
+    <p role="alert" className="flex items-start gap-2 rounded-[10px] border border-danger/30 bg-[var(--danger-soft)] px-4 py-3 text-sm text-danger-text">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {feedback.message}
+    </p>
+  );
+}
 
 type Props = {
   plan: PaidPlan;
@@ -39,17 +59,18 @@ export function ManageSubscription({ plan, periodEnd, trialing, cancelAtPeriodEn
   const [interval, setInterval] = useState<BillingInterval | "">("");
   const [cancellation, setCancellation] = useState<Props["cancelAtPeriodEnd"] | null>(null);
   const [end, setEnd] = useState(periodEnd);
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [pending, setPending] = useState<BillingAction | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const canceling = cancellation ?? cancelAtPeriodEnd;
+  const date = end ? formatShortDate(end) : null;
   const displayedPlan = entitlements?.plan ?? plan;
   const changeUnavailable = canceling
-    ? "Poništite zakazano otkazivanje da biste promenili paket."
+    ? copy.cancelFirst
     : !interval
-      ? "Izaberite period naplate da biste promenili paket."
+      ? copy.chooseInterval
       : !catalog[target][interval]
-        ? "Izaberite period naplate za koji je cena dostupna."
+        ? copy.chooseAvailable
         : undefined;
 
   function refresh() {
@@ -60,30 +81,29 @@ export function ManageSubscription({ plan, periodEnd, trialing, cancelAtPeriodEn
 
   async function submitChange(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!interval || pending) return;
-    setPending(true);
-    setError("");
-    setMessage("");
+    if (!interval || pending || changeUnavailable) return;
+    setPending("change");
+    setFeedback(null);
     try {
       const response = await changeBillingPlan(target, interval);
       if (!response.ok) throw new Error();
       const result = changeResult.parse(await response.json());
-      setMessage(result.effective === "period_end" && result.effectiveAt
-        ? `Promena je zakazana za ${formatShortDate(new Date(result.effectiveAt * 1000).toISOString())}.`
-        : "Promena je potvrđena. Prikaz paketa će se osvežiti po Paddle potvrdi.");
+      const message = result.effective === "period_end" && result.effectiveAt
+        ? copy.changeScheduled(formatShortDate(new Date(result.effectiveAt * 1000).toISOString()))
+        : copy.changeSaved;
+      setFeedback({ action: "change", tone: "success", message });
       refresh();
     } catch {
-      setError("Promena paketa nije uspela. Pokušajte ponovo ili otvorite Paddle portal.");
+      setFeedback({ action: "change", tone: "error", message: copy.changeError });
     } finally {
-      setPending(false);
+      setPending(null);
     }
   }
 
   async function toggleCancellation() {
     if (pending) return;
-    setPending(true);
-    setError("");
-    setMessage("");
+    setPending("renewal");
+    setFeedback(null);
     try {
       const response = await fetch("/api/billing/cancellation", {
         method: "POST",
@@ -94,72 +114,124 @@ export function ManageSubscription({ plan, periodEnd, trialing, cancelAtPeriodEn
       const result = cancellationResult.parse(await response.json());
       setCancellation(result.cancelAtPeriodEnd);
       setEnd(result.periodEnd);
-      setMessage(result.cancelAtPeriodEnd ? "Otkazivanje je zakazano." : "Pretplata će se obnoviti.");
+      setConfirmOpen(false);
+      setFeedback({ action: "renewal", tone: "success", message: result.cancelAtPeriodEnd ? copy.canceled : copy.resumed });
       refresh();
     } catch {
-      setError("Izmena otkazivanja nije uspela. Pokušajte ponovo ili otvorite Paddle portal.");
+      setFeedback({ action: "renewal", tone: "error", message: copy.renewalError });
     } finally {
-      setPending(false);
+      setPending(null);
     }
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-ui-lg font-semibold">{PLANS[displayedPlan].name}</h2>
-        <p className="text-text-2">
-          {canceling
-            ? end ? `Aktivno do ${formatShortDate(end)}` : "Otkazivanje je zakazano."
-            : trialing ? "Probni period" : "Aktivna pretplata"}
-        </p>
-      </div>
-      <form onSubmit={submitChange} className="flex flex-col items-start gap-3">
-        <label htmlFor={`${formId}-plan`} className="flex flex-col gap-1">
-          Paket
-          <select
-            id={`${formId}-plan`}
-            className="focus-ring rounded-lg border border-border bg-surface p-2"
-            value={target}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === "starter" || value === "pro" || value === "advanced") {
-                setTarget(value);
+    <>
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-4">
+          <BillingPlanCard
+            name={PLANS[displayedPlan].name}
+            status={canceling ? copy.cancellationScheduled : trialing ? copy.trial : copy.active}
+            tone={canceling ? "warning" : trialing ? "accent" : "success"}
+            dateLabel={canceling ? copy.accessUntil : copy.periodEnd}
+            dateValue={date ?? copy.dateUnavailable}
+          />
+          <BentoCard as="section" bodyClassName="gap-4 p-4 sm:p-6">
+            <div>
+              <h2 className="text-ui-lg font-semibold">{copy.changeTitle}</h2>
+              <p className="mt-1 text-sm text-text-2">{copy.changeDescription}</p>
+            </div>
+            <form onSubmit={submitChange} className="flex min-w-0 flex-col items-start gap-4">
+              <label className="flex w-full flex-col gap-2 text-sm font-medium">
+                {copy.planLabel}
+                <select
+                  className="focus-ring min-h-11 rounded-[10px] border border-border-strong bg-surface-2 px-3"
+                  value={target}
+                  disabled={Boolean(pending)}
+                  onChange={(event) => {
+                    const plan = paidPlans.find((key) => key === event.target.value);
+                    if (!plan) return;
+                    setTarget(plan);
+                    if (interval && !catalog[plan][interval]) setInterval("");
+                  }}
+                >
+                  {paidPlans.map((plan) => (
+                    <option key={plan} value={plan} disabled={plan !== target && !catalog[plan].monthly && !catalog[plan].yearly}>
+                      {PLANS[plan].name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <fieldset className="w-full min-w-0" disabled={Boolean(pending)} aria-describedby={changeUnavailable ? `${formId}-hint` : undefined}>
+                <legend className="mb-2 text-sm font-medium">{copy.interval}</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {billingIntervals.map((cycle) => {
+                    const price = catalog[target][cycle];
+                    return (
+                      <label key={cycle} className="min-w-0">
+                        <input
+                          type="radio"
+                          className="peer sr-only"
+                          name={`${formId}-interval`}
+                          value={cycle}
+                          checked={interval === cycle}
+                          disabled={!price}
+                          onChange={() => setInterval(cycle)}
+                        />
+                        <span className="flex h-full min-h-16 cursor-pointer flex-col justify-center gap-1 rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2 text-sm peer-checked:border-accent peer-checked:bg-[var(--accent-soft)] peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-disabled:cursor-not-allowed peer-disabled:text-text-2">
+                          <span>{copy[cycle]}</span>
+                          <span className="font-semibold tabular-nums">{price?.label ?? copy.unavailable}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              {changeUnavailable ? <p id={`${formId}-hint`} role="status" className="text-sm text-text-2">{changeUnavailable}</p> : null}
+              <PrimaryButton type="submit" disabled={Boolean(pending || changeUnavailable)} loading={pending === "change"} rightIcon={<ArrowRight aria-hidden="true" />}>
+                {copy.changeTitle}
+              </PrimaryButton>
+              {feedback?.action === "change" ? <ActionFeedback feedback={feedback} /> : null}
+            </form>
+          </BentoCard>
+        </div>
+        <div className="grid min-w-0 gap-4">
+          <BillingPortalCard />
+          <BentoCard as="section" bodyClassName="gap-4 p-4 sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-surface-2 text-text-2">
+                <CalendarClock className="size-5" aria-hidden="true" />
+              </span>
+              <h2 className="text-ui-lg font-semibold">{copy.renewal}</h2>
+            </div>
+            <p className="text-sm leading-relaxed text-text-2">
+              {canceling ? (date ? copy.keepAccess(date) : copy.cancellationScheduled) : copy.renewalDescription}
+            </p>
+            <PrimaryButton variant="secondary" fullWidth disabled={Boolean(pending)} loading={canceling && pending === "renewal"} onClick={() => {
+              if (canceling) {
+                void toggleCancellation();
+                return;
               }
-            }}
-          >
-            <option value="starter">{PLANS.starter.name}</option>
-            <option value="pro">{PLANS.pro.name}</option>
-            <option value="advanced">{PLANS.advanced.name}</option>
-          </select>
-        </label>
-        <label htmlFor={`${formId}-interval`} className="flex flex-col gap-1">
-          Period naplate
-          <select
-            id={`${formId}-interval`}
-            aria-describedby={changeUnavailable ? `${formId}-hint` : undefined}
-            className="focus-ring rounded-lg border border-border bg-surface p-2"
-            value={interval}
-            onChange={(event) => setInterval(event.target.value === "yearly" ? "yearly" : "monthly")}
-            required
-          >
-            <option value="" disabled>Izaberite period</option>
-            <option value="monthly" disabled={!catalog[target].monthly}>Mesečno · {catalog[target].monthly?.label ?? "Cena nije dostupna"}</option>
-            <option value="yearly" disabled={!catalog[target].yearly}>Godišnje · {catalog[target].yearly?.label ?? "Cena nije dostupna"}</option>
-          </select>
-        </label>
-        {changeUnavailable ? <p id={`${formId}-hint`} className="text-sm text-muted">{changeUnavailable}</p> : null}
-        <PrimaryButton type="submit" disabled={pending || Boolean(changeUnavailable)} aria-describedby={changeUnavailable ? `${formId}-hint` : undefined}>
-          Promeni paket
-        </PrimaryButton>
-      </form>
-      <div className="flex flex-wrap items-start gap-3">
-        <PrimaryButton type="button" variant="secondary" disabled={pending} onClick={toggleCancellation}>
-          {canceling ? "Poništi otkazivanje" : "Otkaži na kraju perioda"}
-        </PrimaryButton>
-        <PortalButton />
+              setFeedback(null);
+              setConfirmOpen(true);
+            }}>
+              {canceling ? copy.undo : copy.cancel}
+            </PrimaryButton>
+            {!confirmOpen && feedback?.action === "renewal" ? <ActionFeedback feedback={feedback} /> : null}
+          </BentoCard>
+        </div>
       </div>
-      {message ? <p role="status">{message}</p> : null}
-      {error ? <p role="alert" className="text-danger">{error}</p> : null}
-    </div>
+      <ConfirmSheet
+        open={confirmOpen}
+        onClose={() => { setConfirmOpen(false); setFeedback(null); }}
+        onConfirm={() => void toggleCancellation()}
+        title={copy.cancelTitle}
+        description={date ? copy.cancelDescription(date) : copy.renewalDescription}
+        confirmLabel={copy.cancelConfirm}
+        cancelLabel={sr.common.back}
+        loading={pending === "renewal"}
+        error={feedback?.action === "renewal" && feedback.tone === "error" ? feedback.message : undefined}
+        danger
+      />
+    </>
   );
 }

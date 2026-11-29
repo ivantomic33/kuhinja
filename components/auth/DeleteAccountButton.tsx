@@ -1,19 +1,26 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useId, useState } from "react";
+import { AuthField } from "@/components/auth/AuthField";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { authErrorMessage } from "@/lib/auth/errors";
 import { clearClientUserState } from "@/lib/auth/clear-client-state";
 import { createClient } from "@/lib/supabase/client";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
+type DeleteAccountBody = {
+  success?: boolean;
+  error?: string;
+};
+
 export function DeleteAccountButton() {
   const queryClient = useQueryClient();
   const confirmId = useId();
+  const passwordId = useId();
   const hintId = `${confirmId}-hint`;
   const errorId = `${confirmId}-error`;
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -21,14 +28,19 @@ export function DeleteAccountButton() {
   const [error, setError] = useState<string | undefined>();
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [confirmWord, setConfirmWord] = useState("");
+  const [password, setPassword] = useState("");
 
-  const canDelete = confirmWord === sr.settings.deleteConfirmWord && !needsSignIn;
+  const canDelete =
+    confirmWord === sr.settings.deleteConfirmWord &&
+    password.length > 0 &&
+    !needsSignIn;
 
   function openConfirm() {
     if (loading) return;
     setError(undefined);
     setNeedsSignIn(false);
     setConfirmWord("");
+    setPassword("");
     setConfirmOpen(true);
   }
 
@@ -36,6 +48,7 @@ export function DeleteAccountButton() {
     if (loading) return;
     setConfirmOpen(false);
     setConfirmWord("");
+    setPassword("");
   }
 
   async function confirmDelete() {
@@ -45,18 +58,67 @@ export function DeleteAccountButton() {
     setError(undefined);
 
     try {
-      const { data, error: invokeError } = await createClient().functions.invoke<{ success: boolean }>(
-        "delete-account",
-        { body: { confirmation: confirmWord } }
-      );
+      const supabase = createClient();
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+      const email = user?.email?.trim();
 
-      if (invokeError instanceof FunctionsHttpError &&
-          [401, 403].includes(invokeError.context.status)) {
+      if (userError || !email) {
         setNeedsSignIn(true);
         setError(sr.auth.deleteAccountSignIn);
         return;
       }
-      if (invokeError || data?.success !== true) {
+
+      // Fresh password sign-in creates a new session (required within 5 minutes).
+      const { data: reauth, error: reauthError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (reauthError) {
+        setError(authErrorMessage(reauthError.message));
+        return;
+      }
+
+      if (!reauth.session || reauth.user?.id !== user?.id) {
+        setNeedsSignIn(true);
+        setError(sr.auth.deleteAccountSignIn);
+        return;
+      }
+
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${reauth.session.access_token}`,
+        },
+        body: JSON.stringify({ confirmation: confirmWord }),
+      });
+      const data: DeleteAccountBody | null = await response.json().catch(() => null);
+      const code = data?.error;
+
+      if (
+        response.status === 401 ||
+        code === "UNAUTHORIZED" ||
+        code === "RECENT_SIGN_IN_REQUIRED"
+      ) {
+        setNeedsSignIn(true);
+        setError(sr.auth.deleteAccountSignIn);
+        return;
+      }
+
+      if (code === "BILLING_BUSY") {
+        setError(sr.auth.errors.deleteBusy);
+        return;
+      }
+
+      if (code === "BILLING_CANCEL_FAILED") {
+        setError(sr.auth.errors.deleteBillingFailed);
+        return;
+      }
+
+      if (!response.ok || data?.success !== true) {
         setError(sr.auth.errors.deleteFailed);
         return;
       }
@@ -116,9 +178,13 @@ export function DeleteAccountButton() {
         <div className="flex flex-col gap-3">
           <p className="text-base text-muted">{sr.auth.deleteAccountConfirm}</p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-text">
-            {sr.auth.deleteAccountData.map((item) => <li key={item}>{item}</li>)}
+            {sr.auth.deleteAccountData.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
-          <p id={hintId} className="text-sm text-muted">{sr.settings.deleteConfirmHint}</p>
+          <p id={hintId} className="text-sm text-muted">
+            {sr.settings.deleteConfirmHint}
+          </p>
           <label htmlFor={confirmId} className="flex flex-col gap-1">
             <span className="text-sm font-medium text-text">
               {sr.settings.deleteConfirmWord}
@@ -140,7 +206,21 @@ export function DeleteAccountButton() {
               )}
             />
           </label>
-          {error ? <p id={errorId} role="alert" className="text-sm text-danger">{error}</p> : null}
+          <AuthField
+            id={passwordId}
+            label={sr.auth.deleteAccountPassword}
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            disabled={loading || needsSignIn}
+            placeholder={sr.auth.deleteAccountPasswordHint}
+          />
+          {error ? (
+            <p id={errorId} role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
           {needsSignIn ? <SignOutButton /> : null}
         </div>
       </BottomSheet>

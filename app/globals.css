@@ -840,8 +840,19 @@ button.stock-tinted:hover {
 
 .premium-pro-card {
   border: 1px solid transparent;
-  background: var(--gradient-accent-panel) padding-box, var(--gradient-accent-border) border-box;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box,
+              var(--gradient-accent-border) border-box;
   box-shadow: var(--glow-pro);
+}
+
+.prem-hero {
+  text-wrap: balance;
+}
+
+.prem-hero h1 {
+  font-size: clamp(2.125rem, 4.6vw, 3.5rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
 }
 
 .premium-compare-table :is(th, td) {
