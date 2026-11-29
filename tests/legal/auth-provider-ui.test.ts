@@ -19,7 +19,7 @@ it.each([true, false])("offers Google only if Supabase enables it: %s", async (g
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-test");
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ external: { google } })));
 
-  for (const page of [await LoginPage(), await RegisterPage({ searchParams: Promise.resolve({}) })]) {
+  for (const page of [await LoginPage({ searchParams: Promise.resolve({}) }), await RegisterPage({ searchParams: Promise.resolve({}) })]) {
     const html = renderToStaticMarkup(page);
     expect(html).toContain('name="email"');
     expect(html).toContain('name="password"');

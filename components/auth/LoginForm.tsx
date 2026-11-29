@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthDivider } from "@/components/auth/AuthDivider";
 import { AuthError } from "@/components/auth/AuthError";
@@ -15,18 +15,22 @@ import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { loginSchema } from "@/lib/schemas/auth";
 import { sr } from "@/lib/i18n/sr";
 
-export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
+export function LoginForm({ googleEnabled, next, consent, callback }: {
+  googleEnabled: boolean;
+  next?: string;
+  consent?: string;
+  callback?: string;
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const nextPath = safeRedirectPath(searchParams.get("next"));
+  const nextPath = safeRedirectPath(next);
   const checkout = checkoutReturnPath(nextPath);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | undefined>(
-    searchParams.get("consent") === "retry" ? sr.auth.errors.legalConsentRetryLogin
-      : searchParams.get("callback") === "retry" ? sr.auth.errors.callbackRetryLogin
+    consent === "retry" ? sr.auth.errors.legalConsentRetryLogin
+      : callback === "retry" ? sr.auth.errors.callbackRetryLogin
         : undefined,
   );
   const [loading, setLoading] = useState(false);
