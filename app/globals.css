@@ -427,11 +427,6 @@ button:not(:disabled),
   box-shadow: 0 0 0 2px var(--ring-offset);
 }
 
-@keyframes dialog-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 input,
 select,
 textarea {
@@ -641,12 +636,8 @@ button.stock-tinted:hover {
   background: rgba(255, 255, 255, 0.018);
 }
 
-.app-table tbody tr {
-  transition: background 0.12s;
-}
-
 .app-table tbody tr:hover {
-  background: #1f1f23;
+  background: var(--surface-2);
 }
 
 .app-table .num {
@@ -755,7 +746,7 @@ button.stock-tinted:hover {
 }
 
 .data-table .app-table tbody tr:hover {
-  --table-row-bg: var(--surface);
+  --table-row-bg: var(--surface-2);
 }
 
 .data-table .app-table tbody tr[data-selected] {
@@ -916,6 +907,12 @@ button.stock-tinted:hover {
 
 .stock-table tbody tr:hover td {
   background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stock-table tbody td {
+    transition: background-color var(--duration-fast);
+  }
 }
 
 .stock-table :is(th, td).col-min:focus-within {
@@ -1513,12 +1510,6 @@ button.attention-chip:hover {
 
   .motion-card-list > :is(article, li):nth-of-type(-n + 6) {
     animation: card-enter 150ms var(--ease-out) var(--card-delay, 0ms) backwards;
-  }
-
-  @media (width < 48rem) {
-    .motion-card-list > tr:nth-child(-n + 6) {
-      animation: card-enter 150ms var(--ease-out) var(--card-delay, 0ms) backwards;
-    }
   }
 
   .motion-card-list > :nth-of-type(2) { --card-delay: 20ms; }

@@ -12,3 +12,8 @@ it("can find pending changes lost on logout and restrict matches by category", (
   expect(searchFaqItems("nesinhronizovane", "Offline i PWA").map(({ id }) => id)).toContain("sign-out-pending");
   expect(searchFaqItems("nesinhronizovane", "Paketi i cene")).toEqual([]);
 });
+
+it("includes the new landing questions in full FAQ search", () => {
+  expect(searchFaqItems("narudzbenicu", "Opšte").map(({ id }) => id)).toContain("purchase-orders");
+  expect(searchFaqItems("trošak porcije", "Tehnička pitanja").map(({ id }) => id)).toContain("portion-cost");
+});

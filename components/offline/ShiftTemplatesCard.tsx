@@ -31,6 +31,7 @@ export function ShiftTemplatesCard({ initialTemplates, count, onRequestCreate }:
 
   return (
     <DashboardPreviewCard
+      motionIndex={2}
       title={sr.dashboard.shiftPreview}
       count={online ? count : templates.length}
       href="/shift"

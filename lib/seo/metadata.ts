@@ -24,10 +24,16 @@ export function socialMetadata(title: string, description: string, path: string)
   };
 }
 
-export function publicPageMetadata(title: string, description: string, path: string): Metadata {
+export function publicPageMetadata(
+  title: string,
+  description: string,
+  path: string,
+  keywords: string[],
+): Metadata {
   return {
     title,
     description,
+    keywords,
     alternates: { canonical: path },
     ...socialMetadata(SITE_TITLE_TEMPLATE.replace("%s", title), description, path),
   };

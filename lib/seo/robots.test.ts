@@ -6,15 +6,20 @@ const origin = "https://treuplate.example";
 beforeEach(() => vi.stubEnv("NEXT_PUBLIC_SITE_URL", origin));
 afterEach(() => vi.unstubAllEnvs());
 
-it("disallows private app, api, and auth paths", () => {
+it("disallows app, account flow, and token paths while leaving public pricing crawlable", () => {
   const result = robots();
   const rules = Array.isArray(result.rules) ? result.rules[0] : result.rules;
   const disallow = rules?.disallow;
   const blocked = Array.isArray(disallow) ? disallow : disallow ? [disallow] : [];
 
-  for (const path of ["/dashboard", "/ingredients", "/recipes", "/settings", "/api/", "/auth/"]) {
-    expect(blocked).toContain(path);
-  }
+  expect(blocked).toEqual(expect.arrayContaining([
+    "/dashboard", "/recipes", "/ingredients", "/trebovanje", "/purchase-orders",
+    "/raspored", "/shift", "/scaler", "/settings", "/podesavanja", "/otpad",
+    "/uvoz", "/normativi", "/api/", "/auth/", "/login", "/register",
+    "/forgot-password", "/reset-password", "/premium/", "/invite/", "/r/",
+    "/checkout", "/welcome", "/~offline",
+  ]));
+  expect(blocked.some((rule) => "/premium".startsWith(rule))).toBe(false);
 });
 
 it("allows the site root", () => {
@@ -26,5 +31,5 @@ it("allows the site root", () => {
 it("points the sitemap entry at sitemap.xml under the site origin", () => {
   const result = robots();
   expect(result.sitemap).toBe(`${origin}/sitemap.xml`);
-  expect(String(result.sitemap).endsWith("/sitemap.xml")).toBe(true);
+  expect(result.host).toBe(origin);
 });

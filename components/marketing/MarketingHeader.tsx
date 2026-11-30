@@ -42,27 +42,27 @@ export function MarketingHeader({ variant = "landing" }: MarketingHeaderProps) {
 
   const navLinks = (
     <>
-      <Link href={variant === "premium" ? "/#funkcije" : "#funkcije"} className={navLinkClass} onClick={close}>
+      <Link href="/#funkcije" className={navLinkClass} onClick={close}>
         Funkcije
       </Link>
-      <Link href={variant === "premium" ? "/#kako-poceti" : "#kako-poceti"} className={navLinkClass} onClick={close}>
+      <Link href="/kako-poceti" className={navLinkClass} onClick={close}>
         Kako početi
       </Link>
-      <Link href={variant === "premium" ? "#plans" : "/#paketi"} className={navLinkClass} onClick={close}>
+      <Link href={variant === "premium" ? "#plans" : "/premium"} className={navLinkClass} onClick={close}>
         Paketi
       </Link>
       <Link href="/faq" className={navLinkClass} onClick={close}>
-        FAQ
+        Česta pitanja
       </Link>
     </>
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-[rgba(11,11,14,0.92)] backdrop-blur-md">
-      <div className="page-gutter mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 md:h-16">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
+      <div className="page-gutter mx-auto flex h-16 max-w-app items-center justify-between gap-3">
         <Link
           href="/"
-          aria-label="TreuPlate početna"
+          aria-label={`${APP_NAME}, početna`}
           className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-md font-semibold text-text"
         >
           <LogoMark className="size-9" />
@@ -120,7 +120,7 @@ export function MarketingHeader({ variant = "landing" }: MarketingHeaderProps) {
           open ? "block" : "hidden",
         )}
       >
-        <nav className="page-gutter mx-auto flex max-w-7xl flex-col gap-1 py-4" aria-label="Mobilna navigacija">
+        <nav className="page-gutter mx-auto flex max-w-app flex-col gap-1 py-4" aria-label="Mobilna navigacija">
           {navLinks}
           <Link
             href="/login"

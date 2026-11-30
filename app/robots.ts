@@ -4,9 +4,7 @@ import { getSiteUrl } from "@/lib/seo/site";
 
 /**
  * /premium stays allowed: it is the public pricing page.
- * /premium/ blocks only signed-in children. Other protected prefixes are
- * disallowed. Login redirects for unlisted private routes remain crawlable
- * so a crawler can read noindex.
+ * /premium/ blocks its children without blocking the public pricing page.
  */
 export default function robots(): MetadataRoute.Robots {
   const base = getSiteUrl();
@@ -16,7 +14,19 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: [...ROBOTS_DISALLOW],
+        disallow: [
+          ...ROBOTS_DISALLOW,
+          "/podesavanja",
+          "/login",
+          "/register",
+          "/forgot-password",
+          "/reset-password",
+          "/invite/",
+          "/r/",
+          "/checkout",
+          "/welcome",
+          "/~offline",
+        ],
       },
     ],
     sitemap: `${base}/sitemap.xml`,

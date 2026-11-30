@@ -7,6 +7,7 @@ import { PageHeader } from "./PageHeader";
 import { Skeleton, TableSkeleton } from "./Skeleton";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
+import { MotionCard } from "./MotionPrimitives";
 
 const LINK_VARIANT = {
   primary: "bg-accent text-text-on-accent hover:bg-accent-hover",
@@ -100,14 +101,14 @@ export function RoutePicker({ title, description, href, rows, emptyLabel, icon, 
     <>
       <PageHeader title={title} description={description} />
       {rows.length === 0 ? <EmptyState icon={icon} title={emptyLabel} action={action} /> : (
-        <ul className={cn(pickerList, "motion-card-list")}>
-          {rows.map((row) => (
-            <li key={row.id}>
+        <ul className={pickerList}>
+          {rows.map((row, index) => (
+            <MotionCard as="li" index={index} key={row.id} className="rounded-xl shadow-[var(--shadow)]">
               <Link href={`${href}/${row.id}`} className="focus-ring flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-2 font-semibold hover:bg-surface-2">
                 <span className="min-w-0 wrap-break-word">{row.name}</span>
                 <ArrowRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
               </Link>
-            </li>
+            </MotionCard>
           ))}
         </ul>
       )}

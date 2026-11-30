@@ -152,9 +152,10 @@ export function DashboardClient({
           intro={<FirstRunChecklist steps={checklistSteps} />}
           kpis={
             <>
-              {metrics.map(({ label, count, icon: Icon, trend }) => (
+              {metrics.map(({ label, count, icon: Icon, trend }, index) => (
                 <KpiCard
                   key={label}
+                  motionIndex={index}
                   className={dashboardKpiHeight}
                   label={label}
                   value={count === null ? "—" : <BigNumber label={label} value={count} />}
@@ -163,6 +164,7 @@ export function DashboardClient({
                 />
               ))}
               <KpiCard
+                motionIndex={metrics.length}
                 className={dashboardKpiHeight}
                 label="Istorija cena"
                 value={<span className="text-4xl font-semibold text-text-2">—</span>}

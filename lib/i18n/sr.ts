@@ -1,4 +1,3 @@
-import { formatDin, LIST_PRICE_RSD } from "@/lib/billing/list-prices";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/config/app";
 import {
   BUSINESS_MAX_MEMBERS,
@@ -903,23 +902,18 @@ export const sr = {
   },
   marketing: {
     landing: {
-      heroLabel: "Za profesionalne kuhinje",
-      heroTitle: "Znaj tačno koliko košta svaka porcija.",
+      heroLabel: "Za vlasnike restorana i šefove kuhinje",
+      heroTitle: "Drži trošak porcije pod kontrolom.",
       heroSubtitle:
-        "Vodi sastojke, recepte, nabavne cene, zalihe i smene na jednom mestu. Kalkulator računa trošak porcije i skalira količine.",
+        "Izračunaj cenu porcije iz recepta i nabavnih cena. Na istom mestu prati zalihe, planiraj nabavku i organizuj smene.",
       primaryCta: "Započni besplatno",
       secondaryCta: "Kako da počneš",
       deviceLine: "Radi u pregledaču i na telefonu. Bez instalacije.",
       trialCta: "Započni besplatno",
       plansCta: "Pogledaj pakete",
-      exampleBadge: "Primer",
-      exampleTitle: "Pileća supa · 4 porcije",
-      exampleAria: "Primer troška porcije za pileću supu",
-      exampleTotalLabel: "Trošak porcije",
-      exampleMath: "600 din ÷ 4 porcije",
-      examplePortion: "150 din",
       previewCaption: "Primer obračuna u TreuPlate-u",
-      previewAlt: "Recept za pileću supu sa troškom porcije od 150 dinara",
+      previewCost: "200 din po porciji",
+      previewAlt: "Recept za pileću supu sa troškom porcije od 200 dinara",
       featuresTitle: "Šta dobijaš u kuhinji",
       features: [
         {
@@ -939,70 +933,31 @@ export const sr = {
           body: "Šabloni pripreme i raspored smena ostaju na jednom mestu. Ekipa vidi šta treba uraditi pre servisa.",
         },
       ],
-      howSteps: [
-        {
-          title: "Unesi sastojke",
-          body: "Dodaj naziv, jedinicu, nabavnu cenu i škart za svaki sastojak u lokalu.",
-        },
-        {
-          title: "Napravi recept",
-          body: "Složi sastojke i količine, pa sačuvaj broj porcija i prodajnu cenu.",
-        },
-        {
-          title: "Vidi trošak porcije",
-          body: "Kalkulator odmah pokaže ukupan trošak i cenu jedne porcije.",
-        },
-      ],
-      faq: [
-        {
-          question: "Koliko košta TreuPlate?",
-          answer: `Free je ${formatDin(0)} din zauvek, sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka. Starter je ${formatDin(LIST_PRICE_RSD.starter)} din/mes, Pro ${formatDin(LIST_PRICE_RSD.pro)} din/mes, Team ${formatDin(LIST_PRICE_RSD.team)} din/mes i Business ${formatDin(LIST_PRICE_RSD.business)} din/mes. Ako plaćaš godišnje, plaćaš 10 meseci, a 2 su gratis.`,
-        },
-        {
-          question: "Da li mi treba kartica za početak?",
-          answer:
-            "Ne. Free paket ne traži karticu. Karticu uneseš tek kad izabereš plaćeni paket. Plaćanje ide preko Paddle-a, a možeš da dobiješ i račun za firmu.",
-        },
-        {
-          question: "Mogu li da otkažem kad hoću?",
-          answer:
-            "Da. Otkazuješ u Podešavanjima, jednim klikom. Paket radi do kraja plaćenog perioda, a posle prelaziš na Free. Recepti i sastojci ostaju tvoji.",
-        },
-        {
-          question: "Da li radi na telefonu i bez interneta?",
-          answer:
-            "Radi u pregledaču na telefonu i tabletu, bez instalacije. Sačuvani recepti, sastojci i šabloni smene ostaju dostupni za čitanje i bez interneta, a ček-lista se šalje kad se veza vrati. Izmene cena traže internet.",
-        },
-        {
-          question: "Da li mi treba kasa?",
-          answer:
-            "Ne. Prodaju možeš da uneseš ručno. Ako imaš kasu, na Pro paketu uvoziš dnevni izveštaj kao CSV ili Excel, pa TreuPlate sam skine sastojke sa stanja.",
-        },
-        {
-          question: "Čiji su podaci?",
-          answer:
-            "Tvoji. Recepti, cene i zalihe vezani su za tvoj nalog i lokal. Javni link postoji samo tamo gde ga sam uključiš, na primer za deljeni raspored.",
-        },
-      ],
-      outcomesTitle: "Od nabavne cene do troška porcije",
-      outcomes: [
-        { title: "Nabavne cene se menjaju", body: "Recept može da ostane isti i kad sastojci poskupe." },
-        { title: "Trošak porcije se preračunava", body: "Kalkulator koristi cene i količine iz recepta." },
-        { title: "Jasnija slika o otpadu i marži", body: "Uračunaj škart i uporedi trošak porcije sa prodajnom cenom." },
-      ],
-      modulesTitle: "Alati za svaki deo smene",
+      modulesTitle: "Od recepta do sledeće smene",
       modules: [
-        { title: "Sastojci", body: "Vodi nabavne cene, jedinice mere i škart za svaki sastojak." },
-        { title: "Recepti", body: "Sačuvaj recepture i količine za planirani broj porcija." },
-        { title: "Kalkulator food cost-a", body: "Izračunaj trošak porcije i proceni prodajnu cenu." },
-        { title: "Trebovanje", body: "Proveri stanje zaliha i evidentiraj dopunu." },
-        { title: "Priprema smene", body: "Složi zadatke u šablone i označi ih kad ih završiš." },
-        { title: "Raspored", body: "Dodeli smene i podeli raspored sa ekipom." },
+        { title: "Recepti i cena porcije", body: "Vodi normative i skaliraj količine za različite serije. Trošak porcije se automatski preračunava kad se promene cene sastojaka." },
+        { title: "Magacin i trebovanje", body: "Prati stanje zaliha i kritične minimume. Evidentiraj otpis i brzo dopuni zalihe." },
+        { title: "Nabavka", body: "Pripremi narudžbenice za dobavljače i pregledaj količine i troškove pre naručivanja." },
+        { title: "Smene i ček-liste", body: "Podeli raspored sa timom i prati pripremu smene. Izmene ček-liste sačuvane bez interneta šalju se kad se veza vrati." },
       ],
-      steps: [
-        { title: "Unesi sastojke i nabavne cene", alt: "Ekran Sastojci sa nabavnim cenama mesa, šargarepe i rezanaca" },
-        { title: "Napravi recept i pogledaj cenu porcije" },
-        { title: "Planiraj smenu i nabavku", alt: "Kontrolna lista smene Jutarnja priprema sa proverom zaliha rezanaca" },
+      benefitsTitle: "Za vlasnike i tim u kuhinji",
+      benefits: [
+        {
+          title: "Za vlasnike i menadžere restorana",
+          items: [
+            "Vidi stvarni trošak svake porcije na osnovu količina, nabavnih cena i škarta.",
+            "Uporedi trošak sa prodajnom cenom da proveriš maržu.",
+            "Pregledaj zalihe i narudžbenice pre sledeće nabavke.",
+          ],
+        },
+        {
+          title: "Za šefove kuhinje i tim",
+          items: [
+            "Pripremi tačne količine iz normativa za planirani broj porcija.",
+            "Brže pripremi trebovanje pregledom trenutnih zaliha.",
+            "Podeli raspored i vodi ček-liste pripreme bez papira.",
+          ],
+        },
       ],
       offlineTitle: "Radi i bez interneta",
       offline: [
@@ -1021,7 +976,7 @@ export const sr = {
       selectPlan: (name: string) => `Izaberi ${name}`,
       socialProof: "Koriste je kuhinje",
       faqLink: "Sva česta pitanja",
-      closingTitle: "Spremni da znaš trošak svake porcije?",
+      closingTitle: "Izračunaj trošak svog prvog recepta",
       closingBody: "Otvori nalog i unesi prvi recept. Free plan ne traži karticu.",
       footerHow: "Kako početi",
       footerPremium: "Premium",
@@ -1033,17 +988,12 @@ export const sr = {
       pricingLead:
         "Free ostaje besplatan. Plaćene cene su prikazne u RSD; tačan iznos sa porezom vidiš na naplati.",
       compareLink: "Poredi sve funkcije",
-      showcaseTitle: "Kako izgleda u praksi",
-      pilotEyebrow: "Pilot program",
-      pilotTitle: "Probaj TreuPlate u svom lokalu",
-      pilotBody:
-        "Prijavi lokal za pilot. Dobijaš Pro pristup dok traje program, bez obaveze da ostaneš na plaćenom paketu posle.",
       pilotCta: "Prijavi lokal za pilot",
     },
-    metaTitle: "Food cost kalkulator za restorane",
+    metaTitle: "Kalkulator troška porcije za restorane",
     metaDescription:
       "TreuPlate prati sastojke, recepte, nabavne cene, zalihe i smene. Računaj trošak porcije, skaliraj recepte i organizuj pripremu kuhinje na jednom mestu.",
-    ogAlt: `${APP_NAME} — food cost kalkulator za restorane`,
+    ogAlt: `${APP_NAME} — recepti, troškovi i priprema smene za restorane`,
     ogTagline: "Recepti, troškovi i priprema smene za restorane.",
     navLogin: "Prijava",
     navRegister: "Registracija",

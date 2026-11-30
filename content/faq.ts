@@ -4,6 +4,7 @@
  */
 
 import { APP_NAME } from "@/lib/config/app";
+import { formatDin, LIST_PRICE_RSD } from "@/lib/billing/list-prices";
 import { TRIAL_DAYS_PRO, FREE_MAX_RECIPES, FREE_MAX_INGREDIENTS } from "@/lib/plan/entitlements";
 import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 import { getSelectedRefundOption } from "@/lib/legal/refund-options";
@@ -24,9 +25,7 @@ export type FaqItem = {
   category: FaqCategory;
   question: string;
   answer: string;
-  /** When true, item is highlighted on the marketing landing FAQ. */
-  featured?: boolean;
-  required?: boolean;
+  featuredOnLanding?: boolean;
 };
 
 const refund = getSelectedRefundOption();
@@ -36,15 +35,14 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: "no-card-free",
     category: "Paketi i cene",
     question: "Da li mogu bez kartice?",
-    answer: `Da. Free plan ne traži karticu. Možete voditi do ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka, kalkulator troška porcije i osnovne funkcije bez plaćanja.`,
-    featured: true,
+    answer: `Da. Na Free paketu možeš da vodiš do ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka i računaš trošak porcije bez kartice.`,
+    featuredOnLanding: true,
   },
   {
     id: "trial-card",
     category: "Paketi i cene",
     question: "Postoji li probni period i da li je potrebna kartica?",
     answer: `Free plan ne traži karticu. Plaćeni Paddle Checkout je podešen sa probnim periodom od ${TRIAL_DAYS_PRO} dana. Da li je za probni period potrebno uneti karticu [potvrditi za aktivni Paddle Checkout].`,
-    featured: true,
   },
   {
     id: "who-for",
@@ -52,7 +50,6 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     question: `Za koga je ${APP_NAME}?`,
     answer:
       "Za restorane, profesionalne kuhinje i male lokale kojima trebaju food cost, skaliranje recepata, smene, trebovanje i raspored na jednom mestu.",
-    featured: true,
   },
   {
     id: "offline",
@@ -60,7 +57,14 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     question: "Da li aplikacija radi bez interneta?",
     answer:
       "Delimično. Keširani recepti, sastojci i šabloni ostaju čitljivi offline. Pojedine izmene (npr. kontrolne liste smene) mogu ući u red i poslati se kad se mreža vrati. Live naplata, novi podaci sa servera i neke akcije zahtevaju vezu. Aplikaciju možete instalirati kao PWA.",
-    featured: true,
+  },
+  {
+    id: "checklist-offline",
+    category: "Offline i PWA",
+    question: "Mogu li da označavam zadatke smene bez interneta?",
+    answer:
+      "Da. Izmene ček-liste čuvaju se na uređaju i šalju se kad se veza vrati. Prethodno sačuvane recepte, sastojke i šablone smene možeš da čitaš bez interneta.",
+    featuredOnLanding: true,
   },
   {
     id: "cancel",
@@ -68,7 +72,6 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     question: "Kako se otkazuje pretplata?",
     answer:
       "U Podešavanjima izaberite „Upravljaj naplatom“. Ako imate Paddle nalog za naplatu, stranica prikazuje dugme za Paddle portal. Dostupnost otkazivanja i datum prestanka pretplate [potvrditi pre objave].",
-    featured: true,
   },
   {
     id: "after-expiry",
@@ -96,14 +99,52 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     question: "Koliko brzo se računa food cost?",
     answer:
       "Uživo u pregledaču, čim unesete ili izmenite sastojak i količine u receptu. Proračun ne čeka poseban server round-trip za osnovni food cost prikaz.",
-    featured: true,
+  },
+  {
+    id: "portion-cost",
+    category: "Tehnička pitanja",
+    question: "Kako se menja trošak porcije kad sastojak poskupi?",
+    answer:
+      "Kalkulator koristi trenutne nabavne cene, količine iz recepta i škart. Kad sačuvaš novu cenu sastojka, obračun recepta koristi tu cenu i deli ukupan trošak na broj porcija.",
+    featuredOnLanding: true,
+  },
+  {
+    id: "stock",
+    category: "Opšte",
+    question: "Kako da vidim šta treba da dopunim u magacinu?",
+    answer:
+      "U Trebovanju vidiš trenutno stanje i možeš da evidentiraš dopunu. Od Starter paketa dostupna su upozorenja za zalihe ispod podešenog minimuma i evidencija otpisa.",
+    featuredOnLanding: true,
+  },
+  {
+    id: "purchase-orders",
+    category: "Opšte",
+    question: "Mogu li da napravim narudžbenicu iz trebovanja?",
+    answer:
+      "Da, uz Pro ili viši paket. TreuPlate od stavki iz trebovanja pravi nacrte narudžbenica po dobavljaču, koje možeš da pregledaš pre slanja.",
+    featuredOnLanding: true,
+  },
+  {
+    id: "schedule-share",
+    category: "Opšte",
+    question: "Kako da podelim raspored smena sa timom?",
+    answer:
+      "Od Starter paketa možeš da napraviš raspored i podeliš ga putem linka. Članovi tima mogu da otvore deljeni raspored u pregledaču bez prijave.",
+    featuredOnLanding: true,
+  },
+  {
+    id: "list-prices",
+    category: "Paketi i cene",
+    question: "Koliko košta TreuPlate?",
+    answer: `Free je ${formatDin(0)} din zauvek, sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka. Starter je ${formatDin(LIST_PRICE_RSD.starter)} din/mes, Pro ${formatDin(LIST_PRICE_RSD.pro)} din/mes, Team ${formatDin(LIST_PRICE_RSD.team)} din/mes i Business ${formatDin(LIST_PRICE_RSD.business)} din/mes. Ako plaćaš godišnje, plaćaš 10 meseci, a 2 su gratis. Ovo su prikazne cene u RSD. Kupovina plaćenog paketa, uključujući Team i Business, dostupna je kada je za izabrani period podešena cena za naplatu.`,
+    featuredOnLanding: true,
   },
   {
     id: "packages",
     category: "Paketi i cene",
     question: "Koja je razlika između Free, Starter i Pro?",
     answer:
-      "Free: ograničen broj recepata i sastojaka, osnovni kalkulator i jedan šablon smene. Starter: više kapaciteta, raspored i trebovanje sa limitom stavki. Pro: istorija nabavnih cena, naprednije zalihe/trebovanje, više šablona i tajmera i ostale Pro stavke sa stranice Premium. Team/Business mogu biti na listi čekanja.",
+      "Free: ograničen broj recepata i sastojaka, osnovni kalkulator i jedan šablon smene. Starter: više kapaciteta, raspored i trebovanje sa limitom stavki. Pro: istorija nabavnih cena, naprednije zalihe/trebovanje, više šablona i tajmera i ostale Pro stavke sa stranice Premium.",
   },
   {
     id: "data-ownership",
@@ -153,15 +194,18 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
 ] as const;
 
-/** Landing / compact FAQ: featured items only, stable order. */
-export function getFeaturedFaqItems(): FaqItem[] {
-  return FAQ_ITEMS.filter((item) => item.featured);
-}
+export const LANDING_FAQ_ITEMS = FAQ_ITEMS.filter(({ featuredOnLanding }) => featuredOnLanding);
 
-export function getLandingFaqItems(): FaqItem[] {
-  const publishable = FAQ_ITEMS.filter(({ answer }) => !/\[(?:popuniti|potvrditi|nakon odobrenja)/i.test(answer));
-  const required = publishable.filter((item) => item.required);
-  return [...required, ...publishable.filter((item) => !item.required)].slice(0, 4);
+export function faqPageSchema(items: readonly FaqItem[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
 }
 
 export function getFaqByCategory(category: FaqCategory | "all"): FaqItem[] {

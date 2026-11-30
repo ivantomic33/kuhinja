@@ -1,13 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import nextConfig from "@/next.config";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
-import { metadata as home } from "@/app/(marketing)/page";
+import MarketingPage, { metadata as home } from "@/app/(marketing)/page";
 import { metadata as premium } from "@/app/premium/page";
-import { LandingFaq } from "@/components/marketing/LandingFaq";
+import { LANDING_FAQ_ITEMS } from "@/content/faq";
 import { featuresForSurface, PLANS } from "@/components/marketing/PlanCard";
 import { TIER_DEFINITIONS } from "@/lib/billing/tiers";
 import { posImportSr } from "@/lib/i18n/pos-import";
@@ -75,8 +74,8 @@ it("next.config keeps tunnel origins in development and does not no-store public
 });
 
 it("landing FAQ lists 0 / 990 / 1.990 / 3.990 / 5.990 and the yearly rule", () => {
-  const html = renderToStaticMarkup(createElement(LandingFaq));
-  const answer = sr.marketing.landing.faq.find((item) => item.question === "Koliko košta TreuPlate?")!.answer;
+  const html = renderToStaticMarkup(MarketingPage());
+  const answer = LANDING_FAQ_ITEMS.find((item) => item.question === "Koliko košta TreuPlate?")!.answer;
   expect(html).toContain(answer);
   expect(answer).toContain("0");
   expect(answer).toContain("990");

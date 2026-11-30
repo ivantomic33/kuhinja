@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import KakoPocetiPage from "@/app/(marketing)/kako-poceti/page";
+import { LANDING_FAQ_ITEMS } from "@/content/faq";
 import { sr } from "@/lib/i18n/sr";
 
 it("renders the public guide with steps, glossary, landing FAQ, and FAQPage JSON-LD", () => {
@@ -38,11 +39,15 @@ it("renders the public guide with steps, glossary, landing FAQ, and FAQPage JSON
     expect(html).toContain(entry.definition);
   }
 
-  for (const { question, answer } of sr.marketing.landing.faq) {
+  for (const { question, answer } of LANDING_FAQ_ITEMS) {
     expect(html).toContain(question);
     expect(html).toContain(answer);
   }
 
-  expect(html).toContain('"@type":"FAQPage"');
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)![1]);
+  expect(schema["@type"]).toBe("FAQPage");
+  expect(schema.mainEntity.map((item: { name: string; acceptedAnswer: { text: string } }) => [
+    item.name, item.acceptedAnswer.text,
+  ])).toEqual(LANDING_FAQ_ITEMS.map(({ question, answer }) => [question, answer]));
   expect(html).not.toMatch(/\b(Supabase|PWA|API|sinhronizacija|cache|server)\b/i);
 });

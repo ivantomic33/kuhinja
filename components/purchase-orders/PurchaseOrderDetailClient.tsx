@@ -193,7 +193,7 @@ export function PurchaseOrderDetailClient({
           </thead>
           <tbody>
             {lines.map((line, index) => (
-              <tr key={line.itemId} className="border-t border-border/70">
+              <tr key={line.itemId} className="border-t border-border/70 hover:bg-surface-2 motion-safe:transition-colors motion-safe:duration-150">
                 <td className="px-3 py-2">
                   {line.name}{" "}
                   <span className="text-text-muted">({line.unit})</span>

@@ -63,20 +63,22 @@ export default async function ProtectedAppShell({ children }: { children: ReactN
       {process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === "production" && (
         <PaddleCheckout customerId={planDetails.paddleCustomerId} />
       )}
-      <AppShell
-        email={user.email}
-        displayName={displayName ?? user.email ?? sr.app.name}
-        isPremium={premium}
-        initialPlan={initialPlan}
-        footer={<SiteFooterLinks />}
-        recipeUsage={premium ? null : (
-          <Suspense fallback={<RecipeUsage />}>
-            <LoadedRecipeUsage />
-          </Suspense>
-        )}
-      >
-        <MotionProvider>{children}</MotionProvider>
-      </AppShell>
+      <MotionProvider>
+        <AppShell
+          email={user.email}
+          displayName={displayName ?? user.email ?? sr.app.name}
+          isPremium={premium}
+          initialPlan={initialPlan}
+          footer={<SiteFooterLinks />}
+          recipeUsage={premium ? null : (
+            <Suspense fallback={<RecipeUsage />}>
+              <LoadedRecipeUsage />
+            </Suspense>
+          )}
+        >
+          {children}
+        </AppShell>
+      </MotionProvider>
     </AppQueryProvider>
   );
 }

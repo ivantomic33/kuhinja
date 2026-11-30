@@ -7,7 +7,7 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import TermsPage, { metadata as terms } from "@/app/(legal)/pravila-koriscenja/page";
 import PrivacyPage, { metadata as privacy } from "@/app/(legal)/privatnost/page";
 import RefundPage, { metadata as refund } from "@/app/(legal)/povracaj-novca/page";
-import { metadata as home } from "@/app/(marketing)/page";
+import MarketingPage, { metadata as home } from "@/app/(marketing)/page";
 import { metadata as kakoPoceti } from "@/app/(marketing)/kako-poceti/page";
 import { metadata as faq } from "@/app/faq/page";
 import { metadata as premium } from "@/app/premium/page";
@@ -15,8 +15,15 @@ import { metadata as login } from "@/app/(auth)/login/page";
 import { metadata as register } from "@/app/(auth)/register/page";
 import { metadata as resetPassword } from "@/app/(auth)/reset-password/page";
 import { metadata as sharedSchedule } from "@/app/r/[token]/page";
+import { metadata as invite } from "@/app/invite/[token]/page";
+import { metadata as authShell } from "@/app/(auth)/layout";
+import { metadata as checkout } from "@/app/checkout/page";
+import { metadata as welcome } from "@/app/welcome/page";
+import { metadata as offline } from "@/app/~offline/page";
+import { metadata as paymentSuccess } from "@/app/premium/success/page";
+import { metadata as legacyPrivacy } from "@/app/privacy/page";
+import { metadata as legacyTerms } from "@/app/terms/page";
 import { metadata as appShell } from "@/app/(app)/layout";
-import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import {
   authRoutesMissingRobotsRule,
@@ -76,9 +83,12 @@ it("gives each public page distinct metadata and a self-canonical URL", () => {
       expect(metadata.description!.length).toBeGreaterThanOrEqual(120);
     }
     descriptions.add(metadata.description!);
+    expect(metadata.keywords).toEqual(expect.arrayContaining([expect.any(String)]));
     expect(metadata.alternates?.canonical).toBe(path);
     expect(metadata.openGraph).toMatchObject({ type: "website", locale: "sr_RS", siteName: "TreuPlate", url: path, title, description: metadata.description });
     expect(metadata.twitter).toMatchObject({ card: "summary_large_image", title, description: metadata.description });
+    expect(metadata.openGraph?.images).toMatchObject([{ url: "/opengraph-image" }]);
+    expect(metadata.twitter?.images).toMatchObject([{ url: "/twitter-image" }]);
   }
   expect(titles.size).toBe(pages.length);
   expect(descriptions.size).toBe(pages.length);
@@ -102,17 +112,6 @@ it("lists core public routes in the sitemap and blocks private paths in robots",
     return pathname === "/" || pathname === "";
   });
   expect(homeEntry?.priority).toBe(1);
-  expect(robots()).toEqual({
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: [...ROBOTS_DISALLOW],
-      },
-    ],
-    sitemap: origin + "/sitemap.xml",
-    host: origin,
-  });
   expect(ROBOTS_DISALLOW).toEqual(expect.arrayContaining([
     "/dashboard",
     "/otpad",
@@ -126,8 +125,8 @@ it("lists core public routes in the sitemap and blocks private paths in robots",
   expect(isRobotsDisallowed("/premium/ponuda")).toBe(true);
   expect(isRobotsDisallowed("/premium/upravljanje")).toBe(true);
   expect(authRoutesMissingRobotsRule()).toEqual([]);
-  for (const metadata of [login, register, resetPassword, sharedSchedule, appShell]) {
-    expect(metadata.robots).toMatchObject({ index: false, follow: false });
+  for (const metadata of [login, register, resetPassword, authShell, appShell, invite, sharedSchedule, checkout, welcome, offline, paymentSuccess]) {
+    expect(metadata?.robots).toMatchObject({ index: false, follow: false });
   }
   vi.stubEnv("PADDLE_API_KEY", "fixture");
   vi.stubEnv("PADDLE_WEBHOOK_SECRET", "fixture");
@@ -151,6 +150,14 @@ it("lists core public routes in the sitemap and blocks private paths in robots",
   );
 });
 
+it.each([
+  ["/privatnost", legacyPrivacy],
+  ["/pravila-koriscenja", legacyTerms],
+] as const)("keeps the legacy legal page out of search and points to %s", (canonical, metadata) => {
+  expect(metadata.robots).toEqual({ index: false, follow: true });
+  expect(metadata.alternates?.canonical).toBe(canonical);
+});
+
 it("uses ti-form meta descriptions on / and /premium", () => {
   expect(home.description).toMatch(/Računaj |skaliraj |organizuj /);
   expect(home.description).not.toMatch(/Računajte|skalirajte|organizujte|vašoj kuhinji/);
@@ -162,6 +169,15 @@ function structuredData(html: string) {
   return [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)]
     .map((match) => JSON.parse(match[1]));
 }
+
+it("renders one organization schema and one FAQ schema on the landing page itself", () => {
+  const html = renderToStaticMarkup(MarketingPage());
+  expect(structuredData(html)).toEqual([expect.objectContaining({
+    "@type": "Organization",
+    name: "TreuPlate",
+    url: origin + "/",
+  }), expect.objectContaining({ "@type": "FAQPage" })]);
+});
 
 it("escapes angle brackets while preserving JSON-LD values", () => {
   const data = { text: "</script><script>bad()</script> & tekst" };

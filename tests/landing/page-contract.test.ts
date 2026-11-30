@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import MarketingPage from "@/app/(marketing)/page";
 import { PLANS } from "@/components/marketing/PlanCard";
 
 const root = process.cwd();
@@ -17,14 +19,21 @@ describe("landing page contract", () => {
   const header = read("components/marketing/MarketingHeader.tsx");
   const finalCta = read("components/marketing/LandingFinalCta.tsx");
   const mobile = read("components/marketing/MobileCta.tsx");
-  const steps = read("components/marketing/LandingSteps.tsx");
-  const modules = read("components/marketing/LandingModules.tsx");
+  const html = renderToStaticMarkup(MarketingPage());
 
   it("has exactly one h1 in the hero", () => {
-    expect(hero.match(/<h1[\s>]/g)?.length ?? 0).toBe(1);
-    expect(page.includes("<LandingHero")).toBe(true);
-    expect(hero).toContain("copy.heroTitle");
-    expect(hero).not.toContain("Znaj tačno ");
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).toMatch(/<h1 id="hero-title"[^>]*>.*trošak porcije/);
+  });
+
+  it("presents the six landing sections in order", () => {
+    expect([...html.matchAll(/<section\b[^>]*aria-labelledby="([^"]+)"/g)].map(([, id]) => id)).toEqual([
+      "hero-title", "modules-title", "benefits-title", "pricing-title", "faq-heading", "closing-title",
+    ]);
+    for (const label of ["Recepti i cena porcije", "Magacin i trebovanje", "Nabavka", "Smene i ček-liste",
+      "Za vlasnike i menadžere restorana", "Za šefove kuhinje i tim"]) {
+      expect(html).toMatch(new RegExp(`<h3[^>]*>${label}</h3>`));
+    }
   });
 
   it("all Započni besplatno entry points go to /register", () => {
@@ -68,17 +77,19 @@ describe("landing page contract", () => {
     expect(hero).not.toContain("Najpopularnije");
   });
 
-  it("in-page anchors use #funkcije and #kako-poceti", () => {
-    expect(steps).toContain('id="kako-poceti"');
-    expect(modules).toContain('id="funkcije"');
-    expect(modules).not.toContain('id="features"');
+  it("keeps landing and checkout anchors and links to the public guide", () => {
+    for (const id of ["funkcije", "paketi", "cenovnik"]) {
+      expect(html).toContain(`id="${id}"`);
+    }
     expect(header).toContain("#funkcije");
-    expect(header).toContain("#kako-poceti");
+    expect(header).toContain('href="/kako-poceti"');
+    expect(header).toContain("/premium");
+    expect(header).toContain('href="/faq"');
     expect(header).toContain("Kako početi");
     expect(header).not.toContain("#features");
     expect(hero).toContain('href="#paketi"');
     expect(hero).toContain("copy.plansCta");
-    expect(finalCta).toContain('href="#kako-poceti"');
+    expect(finalCta).toContain('href="/kako-poceti"');
     expect(mobile).toContain('href="#paketi"');
     expect(mobile).toContain("Paketi");
     expect(mobile).toContain("flex-1");

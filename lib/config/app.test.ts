@@ -39,7 +39,14 @@ it("uses the same brand in the title, Open Graph, and PWA manifest", async () =>
   expect(APP_DESCRIPTION.length).toBeGreaterThanOrEqual(150);
   expect(APP_DESCRIPTION.length).toBeLessThanOrEqual(160);
   expect(metadata.metadataBase?.origin).toBe("https://treuplate.example");
-  expect(metadata.keywords).toBeUndefined();
+  expect(metadata.keywords).toEqual(expect.arrayContaining([
+    "kuhinjski normativi", "cene recepata", "trebovanje", "raspored smena",
+  ]));
+  expect(metadata.alternates?.canonical).toBe("/");
+  expect(metadata.twitter).toMatchObject({
+    card: "summary_large_image",
+    images: [{ url: "/twitter-image" }],
+  });
   expect(metadata.openGraph).toMatchObject({
     siteName: APP_NAME,
     title: defaultTitle,
@@ -56,6 +63,26 @@ it("uses the same brand in the title, Open Graph, and PWA manifest", async () =>
   });
   expect(viewport.themeColor).toBe(manifest.theme_color);
   expect(renderToStaticMarkup(await layout.default({ children: null }))).toMatch(/^<html lang="sr"/);
+});
+
+it("renders one software schema and links directly to the canonical legal pages", async () => {
+  const html = renderToStaticMarkup(await layout.default({ children: null }));
+  const schemas = [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)]
+    .map(([, json]) => JSON.parse(json));
+  expect(schemas).toEqual([{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: APP_NAME,
+    url: "https://treuplate.example",
+    description: DEFAULT_DESCRIPTION,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    inLanguage: "sr-Latn",
+  }]);
+  const footer = html.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0];
+  expect([...footer!.matchAll(/href="([^"]+)"/g)].map(([, href]) => href)).toEqual([
+    "/pravila-koriscenja", "/privatnost", "/povracaj-novca",
+  ]);
 });
 
 it("renders the configured name in the sidebar, mobile header, and authentication layout", () => {

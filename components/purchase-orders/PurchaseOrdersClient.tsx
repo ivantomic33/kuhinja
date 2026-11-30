@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { MotionCard, useMobileCardEntrance } from "@/components/ui/MotionPrimitives";
 import { createPurchaseOrderDraft } from "@/lib/purchase-orders/actions";
 import { markAlertRead } from "@/lib/alerts/actions";
 
@@ -54,6 +55,7 @@ export function PurchaseOrdersClient({
     statusFilter === "all"
       ? orders
       : orders.filter((row) => row.status === statusFilter);
+  const cardRows = useMobileCardEntrance(isChef && filtered.length > 0);
 
   function createDraft(source: "alerts" | "trebovanje") {
     if (!workspaceId || !isChef) return;
@@ -129,7 +131,7 @@ export function PurchaseOrdersClient({
       ) : null}
 
       {canStockAlerts && alerts.length > 0 ? (
-        <section className="rounded-xl border border-border bg-surface p-4">
+        <MotionCard as="section" lift={false} className="rounded-xl border border-border bg-surface p-4">
           <h2 className="mb-3 text-sm font-semibold text-text">Niske zalihe</h2>
           <ul className="space-y-2">
             {alerts.map((alert) => (
@@ -152,7 +154,7 @@ export function PurchaseOrdersClient({
               </li>
             ))}
           </ul>
-        </section>
+        </MotionCard>
       ) : null}
 
       <div className="flex flex-wrap gap-2 text-sm">
@@ -173,26 +175,27 @@ export function PurchaseOrdersClient({
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-        <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-border text-text-muted">
-            <tr>
-              <th className="px-3 py-2 font-medium">Broj</th>
-              <th className="px-3 py-2 font-medium">Dobavljač</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 font-medium">Datum</th>
+        <table className="table-cards min-w-full text-left text-sm" role="table" aria-label="Narudžbenice">
+          <thead className="border-b border-border text-text-muted" role="rowgroup">
+            <tr role="row">
+              <th scope="col" className="px-3 py-2 font-medium">Broj</th>
+              <th scope="col" className="px-3 py-2 font-medium">Dobavljač</th>
+              <th scope="col" className="px-3 py-2 font-medium">Status</th>
+              <th scope="col" className="px-3 py-2 font-medium">Datum</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={cardRows} role="rowgroup">
             {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="px-3 py-6 text-text-muted">
+              <tr role="row">
+                <td role="cell" colSpan={4} className="px-3 py-6 text-text-muted">
                   Nema narudžbenica.
                 </td>
               </tr>
             ) : (
               filtered.map((row) => (
-                <tr key={row.id} className="border-t border-border/70">
-                  <td className="px-3 py-2">
+                <tr key={row.id} role="row" className="border-t border-border/70 hover:bg-surface-2 motion-safe:transition-colors motion-safe:duration-150">
+                  <td role="cell" className="px-3 py-2">
+                    <span className="card-field-label">Broj</span>
                     <Link
                       href={`/purchase-orders/${row.id}`}
                       className="font-semibold text-accent underline-offset-2 hover:underline"
@@ -200,11 +203,16 @@ export function PurchaseOrdersClient({
                       #{row.number}
                     </Link>
                   </td>
-                  <td className="px-3 py-2">
+                  <td role="cell" className="px-3 py-2">
+                    <span className="card-field-label">Dobavljač</span>
                     {row.supplier_name ?? "Bez dobavljača"}
                   </td>
-                  <td className="px-3 py-2">{row.status}</td>
-                  <td className="px-3 py-2 tabular-nums">
+                  <td role="cell" className="px-3 py-2">
+                    <span className="card-field-label">Status</span>
+                    {row.status}
+                  </td>
+                  <td role="cell" className="px-3 py-2 tabular-nums">
+                    <span className="card-field-label">Datum</span>
                     {new Date(row.created_at).toLocaleDateString("sr-Latn")}
                   </td>
                 </tr>

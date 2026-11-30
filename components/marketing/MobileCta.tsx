@@ -32,7 +32,7 @@ export function MobileCta({ label }: { label: string }) {
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden">
+    <div className="page-gutter fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pt-2 pb-[calc(var(--space-2)+env(safe-area-inset-bottom))] md:hidden">
       <div className="flex gap-2">
         <Link
           href="/register"

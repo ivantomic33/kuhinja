@@ -3,13 +3,22 @@
 import {
   useId,
   useRef,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { X } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
+import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
+import { motionEase } from "./MotionPrimitives";
 import { useDialogFocus } from "./useDialogFocus";
+
+const subscribeToHost = () => () => {};
+const getClientHost = () => document.body;
+const getServerHost = () => null;
 
 export type BottomSheetProps = {
   id?: string;
@@ -29,9 +38,16 @@ export type BottomSheetProps = {
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
-export function BottomSheet({
+export function BottomSheet({ open, ...props }: BottomSheetProps) {
+  return (
+    <AnimatePresence propagate>
+      {open && <SheetSurface {...props} />}
+    </AnimatePresence>
+  );
+}
+
+function SheetSurface({
   id,
-  open,
   onClose,
   title,
   description,
@@ -40,25 +56,38 @@ export function BottomSheet({
   size = "md",
   className,
   returnFocusRef,
-}: BottomSheetProps) {
+}: Omit<BottomSheetProps, "open">) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  useDialogFocus({ open, onClose, panelRef, returnFocusRef });
-  if (!open) return null;
+  const host = useSyncExternalStore(subscribeToHost, getClientHost, getServerHost);
+  const present = useIsPresent();
+  const reduced = usePrefersReducedMotion();
+  const backdropHidden = { opacity: 0 };
+  const panelHidden = { opacity: 0, scale: 0.96 };
+  useDialogFocus({ open: present && host !== null, onClose, panelRef, returnFocusRef });
 
-  return (
-    <div className="fixed inset-0 z-50" role="presentation">
-      <button
+  const sheet = (
+    <div className={cn("fixed inset-0 z-50", !present && "pointer-events-none")}
+      role="presentation" inert={!present || undefined} aria-hidden={!present || undefined}>
+      <motion.button
         data-motion-surface
         type="button"
         tabIndex={-1}
         aria-hidden="true"
-        className="absolute inset-0 border-0 bg-background/70 motion-safe:animate-[dialog-enter_150ms_ease-out] md:backdrop-blur-sm"
+        initial={reduced ? false : backdropHidden}
+        animate={{ opacity: 1 }}
+        exit={reduced ? undefined : backdropHidden}
+        transition={{ duration: reduced ? 0 : 0.18, ease: motionEase }}
+        className="absolute inset-0 border-0 bg-background/70 md:backdrop-blur-sm"
         onClick={onClose}
       />
 
-      <div
+      <motion.div
         data-motion-surface
+        initial={reduced ? false : panelHidden}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={reduced ? undefined : panelHidden}
+        transition={{ duration: reduced ? 0 : 0.2, ease: motionEase }}
         id={id}
         ref={panelRef}
         role="dialog"
@@ -67,7 +96,7 @@ export function BottomSheet({
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          "absolute flex flex-col motion-safe:animate-[dialog-enter_180ms_ease-out]",
+          "absolute flex flex-col",
           "border border-border bg-surface text-text shadow-2xl",
           "inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[var(--radius-xl)] border-b-0",
           "bottom-sheet-safe",
@@ -121,7 +150,10 @@ export function BottomSheet({
             {footer}
           </div>
         ) : null}
-      </div>
+      </motion.div>
     </div>
   );
+
+  // Portal past transformed cards and overflow containers, while preserving SSR markup.
+  return host ? createPortal(sheet, host) : sheet;
 }

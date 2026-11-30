@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { usePlanUiOptional } from "@/components/plan/PlanProvider";
 import { BentoCard } from "@/components/ui/BentoCard";
+import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { StateLink } from "@/components/ui/RouteStates";
@@ -357,20 +358,22 @@ export function ShiftChecklist({
         </div>
       </header>
 
-      <BentoCard className="items-center">
-        <ProgressRing done={doneCount} total={items.length} />
-        {allDone && !completed ? (
-          <p className="text-center text-sm font-medium text-success">
-            {sr.shift.allDone}
-          </p>
-        ) : null}
-        {completed ? (
-          <div className="flex items-center justify-center gap-1 text-success">
-            <CheckCircle2 className="size-5" aria-hidden="true" />
-            <span className="text-sm font-medium">{sr.shift.shiftCompleted}</span>
-          </div>
-        ) : null}
-      </BentoCard>
+      <MotionCard as="div" className="rounded-[var(--radius-card)]">
+        <BentoCard className="items-center">
+          <ProgressRing done={doneCount} total={items.length} />
+          {allDone && !completed ? (
+            <p className="text-center text-sm font-medium text-success">
+              {sr.shift.allDone}
+            </p>
+          ) : null}
+          {completed ? (
+            <div className="flex items-center justify-center gap-1 text-success">
+              <CheckCircle2 className="size-5" aria-hidden="true" />
+              <span className="text-sm font-medium">{sr.shift.shiftCompleted}</span>
+            </div>
+          ) : null}
+        </BentoCard>
+      </MotionCard>
 
       {timers.length > 0 ? (
         <BentoCard

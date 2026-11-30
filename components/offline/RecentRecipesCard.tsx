@@ -117,6 +117,7 @@ export function RecentRecipesCard({
   return (
     <>
       <DashboardPreviewCard
+        motionIndex={0}
         title={sr.dashboard.recentRecipes}
         count={count}
         href="/recipes"

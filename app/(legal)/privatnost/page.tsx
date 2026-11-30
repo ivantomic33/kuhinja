@@ -8,6 +8,7 @@ export const metadata: Metadata = publicPageMetadata(
   LEGAL_VERSIONS.privacy.title,
   "Saznajte koje podatke TreuPlate obrađuje, u koje svrhe i kako možete ostvariti svoja prava u vezi sa privatnošću.",
   LEGAL_VERSIONS.privacy.path,
+  ["TreuPlate privatnost", "obrada ličnih podataka", "prava korisnika"],
 );
 
 export default function PrivacyPolicyPage() {

@@ -6,6 +6,7 @@ import { CalendarDays, Check, Repeat2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { AnimatePresence } from "framer-motion";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import type { ScheduleAction } from "@/lib/schemas/schedule";
 import { analyzeWeek, assignmentHours, assignmentTime, dayLong, dayShort, formatHours, shifts, shortDate, weekDates, weekNumber } from "@/lib/schedule/math";
@@ -119,7 +120,9 @@ export function MySchedule({ data, employee, onRequest }: {
           </li>)}
         </ul> : <p className="r-empty">Još nema zahteva.</p>}
       </BentoCard>
-      {requestType ? <RequestSheet type={requestType} dates={dates} upcoming={upcoming} coworkers={data.coworkers} onSave={onRequest} onClose={() => setRequestType(null)} /> : null}
+      <AnimatePresence>
+        {requestType ? <RequestSheet type={requestType} dates={dates} upcoming={upcoming} coworkers={data.coworkers} onSave={onRequest} onClose={() => setRequestType(null)} /> : null}
+      </AnimatePresence>
     </div>
   );
 }

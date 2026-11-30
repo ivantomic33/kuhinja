@@ -8,6 +8,7 @@ export const metadata: Metadata = publicPageMetadata(
   LEGAL_VERSIONS.refund.title,
   "Pročitajte politiku povraćaja za TreuPlate pretplate i saznajte kako da zatražite pomoć oko naplate.",
   LEGAL_VERSIONS.refund.path,
+  ["TreuPlate povraćaj novca", "povraćaj pretplate", "pomoć oko naplate"],
 );
 
 export default function RefundPolicyPage() {

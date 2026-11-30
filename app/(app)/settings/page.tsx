@@ -3,6 +3,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 import { SettingsAccountForm } from "@/components/settings/SettingsAccountForm";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
+import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { LimitMeter } from "@/components/ui/LimitMeter";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StateLink } from "@/components/ui/RouteStates";
@@ -49,92 +50,98 @@ export default async function SettingsPage() {
       />
 
       {/* Prototype account block: Ime / Email / Valuta / Sačuvaj */}
-      <SettingsAccountForm
-        initialName={displayName}
-        email={user?.email ?? ""}
-        currencyLabel="RSD (din)"
-      />
+      <MotionCard as="div" lift={false}>
+        <SettingsAccountForm
+          initialName={displayName}
+          email={user?.email ?? ""}
+          currencyLabel="RSD (din)"
+        />
+      </MotionCard>
 
       {/* Plan & billing — keep existing controls */}
-      <BentoCard
-        header={
-          <div className="flex w-full items-center justify-between gap-2">
-            <h2 className="text-ui-md font-semibold text-text">
-              {sr.settings.planAndBilling}
-            </h2>
-            <Badge variant={premium ? "accent" : "neutral"}>
-              {premium ? sr.settings.planPremium : sr.settings.planFree}
-            </Badge>
-          </div>
-        }
-      >
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-3">
-            <div>
-              <p className="field-label mb-1">{sr.settings.renewalDate}</p>
-              <p className="text-ui-base text-text">
-                {premium
-                  ? formatShortDate(details.planExpiresAt)
-                  : sr.billing.noExpiration}
+      <MotionCard as="div" index={1} className="rounded-[var(--radius-card)]">
+        <BentoCard
+          header={
+            <div className="flex w-full items-center justify-between gap-2">
+              <h2 className="text-ui-md font-semibold text-text">
+                {sr.settings.planAndBilling}
+              </h2>
+              <Badge variant={premium ? "accent" : "neutral"}>
+                {premium ? sr.settings.planPremium : sr.settings.planFree}
+              </Badge>
+            </div>
+          }
+        >
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-3">
+              <div>
+                <p className="field-label mb-1">{sr.settings.renewalDate}</p>
+                <p className="text-ui-base text-text">
+                  {premium
+                    ? formatShortDate(details.planExpiresAt)
+                    : sr.billing.noExpiration}
+                </p>
+              </div>
+              <p className="text-ui-sm text-text-2">
+                {sr.settings.usage}
               </p>
+              <LimitMeter
+                label={sr.recipes.title}
+                used={recipesCount}
+                max={FREE_MAX_RECIPES}
+                isPremium={premium}
+              />
+              <LimitMeter
+                label={sr.ingredients.title}
+                used={ingredientsCount}
+                max={FREE_MAX_INGREDIENTS}
+                isPremium={premium}
+              />
+              <LimitMeter
+                label={sr.shift.title}
+                used={templatesCount}
+                max={FREE_MAX_TEMPLATES}
+                isPremium={premium}
+              />
             </div>
-            <p className="text-ui-sm text-text-2">
-              {sr.settings.usage}
-            </p>
-            <LimitMeter
-              label={sr.recipes.title}
-              used={recipesCount}
-              max={FREE_MAX_RECIPES}
-              isPremium={premium}
-            />
-            <LimitMeter
-              label={sr.ingredients.title}
-              used={ingredientsCount}
-              max={FREE_MAX_INGREDIENTS}
-              isPremium={premium}
-            />
-            <LimitMeter
-              label={sr.shift.title}
-              used={templatesCount}
-              max={FREE_MAX_TEMPLATES}
-              isPremium={premium}
-            />
-          </div>
 
-          <div className="flex min-w-0 flex-col gap-2">
-            <StateLink href="/settings/billing" fullWidth variant="secondary">
-              {sr.settings.manageBilling}
-            </StateLink>
-            {!premium ? (
-              <StateLink href="/premium" fullWidth>{sr.settings.upgrade}</StateLink>
-            ) : null}
-            <div className="pt-2">
-              <SignOutButton />
+            <div className="flex min-w-0 flex-col gap-2">
+              <StateLink href="/settings/billing" fullWidth variant="secondary">
+                {sr.settings.manageBilling}
+              </StateLink>
+              {!premium ? (
+                <StateLink href="/premium" fullWidth>{sr.settings.upgrade}</StateLink>
+              ) : null}
+              <div className="pt-2">
+                <SignOutButton />
+              </div>
             </div>
           </div>
-        </div>
-      </BentoCard>
+        </BentoCard>
+      </MotionCard>
 
       {/* Security */}
-      <BentoCard
-        header={
-          <h2 className="text-ui-md font-semibold text-text">
-            {sr.settings.security}
-          </h2>
-        }
-      >
-        <p className="text-ui-sm text-text-2">
-          {sr.auth.resetPasswordHint}
-        </p>
-        <div className="max-w-xs">
-          <StateLink href="/forgot-password" fullWidth variant="ghost">
-            {sr.auth.forgotPassword}
-          </StateLink>
-        </div>
-      </BentoCard>
+      <MotionCard as="div" index={2} className="rounded-[var(--radius-card)]">
+        <BentoCard
+          header={
+            <h2 className="text-ui-md font-semibold text-text">
+              {sr.settings.security}
+            </h2>
+          }
+        >
+          <p className="text-ui-sm text-text-2">
+            {sr.auth.resetPasswordHint}
+          </p>
+          <div className="max-w-xs">
+            <StateLink href="/forgot-password" fullWidth variant="ghost">
+              {sr.auth.forgotPassword}
+            </StateLink>
+          </div>
+        </BentoCard>
+      </MotionCard>
 
       {/* Danger zone — isolated */}
-      <section className="mt-2 rounded-2xl border border-danger/40 bg-[var(--danger-soft)]/40 p-1">
+      <MotionCard as="section" index={3} lift={false} className="mt-2 rounded-2xl border border-danger/40 bg-[var(--danger-soft)]/40 p-1">
         <BentoCard
           className="border-danger/30 bg-transparent shadow-none"
           header={
@@ -145,7 +152,7 @@ export default async function SettingsPage() {
         >
           <DeleteAccountButton />
         </BentoCard>
-      </section>
+      </MotionCard>
     </div>
   );
 }

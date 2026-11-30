@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { WebVitals } from "@/components/analytics/WebVitals";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { APP_SHORT_NAME } from "@/lib/config/app";
 import icons from "@/lib/config/pwa-icons.json";
-import { openGraphCard, twitterCard } from "@/lib/seo/social-card";
+import { LEGAL_VERSIONS } from "@/lib/legal/versions";
+import { SITE_TITLE_TEMPLATE, socialMetadata } from "@/lib/seo/metadata";
 import {
   DEFAULT_DESCRIPTION,
   getSiteUrl,
@@ -18,30 +20,32 @@ const inter = Inter({
   weight: ["400", "500", "600", "700"],
 });
 
-const defaultTitle = "TreuPlate: kalkulator troška porcije za kuhinju";
+const siteUrl = getSiteUrl();
+const defaultTitle = `${SITE_NAME}: kalkulator troška porcije za kuhinju`;
+const legalLinks = [LEGAL_VERSIONS.terms, LEGAL_VERSIONS.privacy, LEGAL_VERSIONS.refund];
+
+const softwareSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: SITE_NAME,
+  url: siteUrl,
+  description: DEFAULT_DESCRIPTION,
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  inLanguage: "sr-Latn",
+};
 
 export const metadata: Metadata = {
-  metadataBase: new URL(getSiteUrl()),
+  metadataBase: new URL(siteUrl),
   title: {
     default: defaultTitle,
-    template: "%s | TreuPlate",
+    template: SITE_TITLE_TEMPLATE,
   },
   description: DEFAULT_DESCRIPTION,
+  keywords: ["kuhinjski normativi", "cene recepata", "trošak porcije", "trebovanje", "raspored smena"],
+  alternates: { canonical: "/" },
   applicationName: SITE_NAME,
-  openGraph: {
-    type: "website",
-    locale: "sr_RS",
-    siteName: SITE_NAME,
-    title: defaultTitle,
-    description: DEFAULT_DESCRIPTION,
-    images: [openGraphCard],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: defaultTitle,
-    description: DEFAULT_DESCRIPTION,
-    images: [twitterCard],
-  },
+  ...socialMetadata(defaultTitle, DEFAULT_DESCRIPTION, "/"),
   robots: {
     index: true,
     follow: true,
@@ -90,12 +94,16 @@ export default function RootLayout({
   return (
     <html lang="sr" className={inter.variable} suppressHydrationWarning>
       <body className={`${inter.className} antialiased`}>
+        <JsonLd data={softwareSchema} />
         <WebVitals />
         {children}
         <footer className="text-center text-xs text-muted-foreground py-8 border-t">
-          <a href="/terms" className="hover:underline">Uslovi korišćenja</a>
-          {" · "}
-          <a href="/privacy" className="hover:underline">Politika privatnosti</a>
+          {legalLinks.map(({ path, title }, index) => (
+            <span key={path}>
+              {index > 0 && " · "}
+              <a href={path} className="hover:underline">{title}</a>
+            </span>
+          ))}
         </footer>
       </body>
     </html>

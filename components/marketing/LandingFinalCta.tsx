@@ -9,11 +9,11 @@ export function LandingFinalCta() {
   return (
     <div id="landing-end" className="space-y-10">
       <section aria-labelledby="closing-title">
-        <div className="flex flex-col gap-5 rounded-2xl border border-border-strong bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <div className="flex flex-col gap-5 rounded-2xl border border-border-strong bg-surface bg-[image:var(--gradient-accent-panel)] p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-12">
           <div className="min-w-0 max-w-xl">
             <h2
               id="closing-title"
-              className="text-ui-kpi font-semibold tracking-tight text-text"
+              className="text-balance text-ui-2xl sm:text-ui-3xl"
             >
               {copy.closingTitle}
             </h2>
@@ -36,7 +36,7 @@ export function LandingFinalCta() {
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <p className="text-sm font-semibold text-text">{sr.app.name}</p>
           <nav aria-label="Podnožje" className="flex flex-wrap gap-x-4 text-sm">
-            <Link href="#kako-poceti" className={textLinkClass}>
+            <Link href="/kako-poceti" className={textLinkClass}>
               {copy.footerHow}
             </Link>
             <Link href="/premium" className={textLinkClass}>

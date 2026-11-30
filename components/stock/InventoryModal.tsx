@@ -137,7 +137,7 @@ export function InventoryModal({
                   counted == null ? 0 : counted - row.qty;
                 const din = delta * (row.price || 0);
                 return (
-                  <tr key={row.ingredientId} className="border-b border-border/70">
+                  <tr key={row.ingredientId} className="border-b border-border/70 hover:bg-surface-2 motion-safe:transition-colors motion-safe:duration-150">
                     <th scope="row" className="px-2 py-3 font-medium text-text">
                       <label id={`${rowId}-label`} htmlFor={rowId}>{row.name}</label>
                     </th>

@@ -9,6 +9,7 @@ import {
   trialHref,
 } from "@/components/marketing/landing-links";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { publicPageMetadata } from "@/lib/seo/metadata";
 import { SITE_NAME } from "@/lib/seo/site";
 import { sr } from "@/lib/i18n/sr";
@@ -16,26 +17,13 @@ import { sr } from "@/lib/i18n/sr";
 export const revalidate = 300;
 
 const copy = sr.onboarding.guide;
-const faqItems = sr.marketing.landing.faq;
 
 export const metadata: Metadata = publicPageMetadata(
   copy.title,
   copy.description,
   "/kako-poceti",
+  ["vodič za TreuPlate", "unos sastojaka", "obračun troška recepta", "priprema smene"],
 );
-
-const faqSchema = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqItems.map(({ question, answer }) => ({
-    "@type": "Question",
-    name: question,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: answer,
-    },
-  })),
-};
 
 const sectionTitle = "mb-6 text-ui-kpi font-semibold tracking-tight text-text";
 const card = "rounded-xl border border-border bg-surface p-5";
@@ -44,7 +32,7 @@ const paragraph = "mt-2 text-sm leading-relaxed text-text-2";
 export default function KakoPocetiPage() {
   return (
     <>
-      <JsonLd data={faqSchema} />
+      <JsonLd data={faqPageSchema(LANDING_FAQ_ITEMS)} />
       <main className="page-gutter mx-auto flex w-full max-w-app flex-col gap-14 pb-10 pt-10 lg:gap-16 lg:pt-16">
         <section aria-labelledby="kako-poceti-title" className="max-w-2xl">
           <p className="mb-3 text-sm font-medium text-accent">{copy.eyebrow}</p>
@@ -113,9 +101,9 @@ export default function KakoPocetiPage() {
             {copy.faqTitle}
           </h2>
           <div className="flex flex-col gap-3">
-            {faqItems.map(({ question, answer }) => (
+            {LANDING_FAQ_ITEMS.map(({ id, question, answer }) => (
               <details
-                key={question}
+                key={id}
                 className="group rounded-xl border border-border bg-surface"
               >
                 <summary className="focus-ring flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 text-base font-semibold text-text [&::-webkit-details-marker]:hidden">

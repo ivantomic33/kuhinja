@@ -4,7 +4,7 @@
  * Missing or invalid values fall back to local dev — never throw.
  */
 
-export const SITE_NAME = "TreuPlate";
+export { APP_NAME as SITE_NAME } from "../config/app";
 
 /** Product blurb: ingredients, recipes, purchase prices, stock, shifts, portion cost. */
 export const DEFAULT_DESCRIPTION =

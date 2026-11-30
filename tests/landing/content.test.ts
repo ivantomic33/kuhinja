@@ -1,17 +1,78 @@
+/** @vitest-environment jsdom */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
-import { LandingFaq } from "@/components/marketing/LandingFaq";
+import { fireEvent, render, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import MarketingPage from "@/app/(marketing)/page";
 import { LandingPricing } from "@/components/marketing/LandingPricing";
+import { LandingHero } from "@/components/marketing/LandingHero";
 import { PricingTable, annualSavings } from "@/components/marketing/PricingTable";
 import { SocialProof } from "@/components/marketing/SocialProof";
+import { LANDING_FAQ_ITEMS } from "@/content/faq";
 import { formatDin, LIST_PRICE_RSD } from "@/lib/billing/list-prices";
 import { sr } from "@/lib/i18n/sr";
 
+vi.mock("@/components/marketing/Reveal", () => ({
+  Reveal: ({ children }: { children: ReactNode }) => children,
+}));
+
 const monthly = { label: "25,00 EUR", amount: "25.00", currency: "EUR" };
 const yearly = { label: "240,00 EUR", amount: "240.00", currency: "EUR" };
+
+it("matches every landing FAQ answer to the schema and connects the ARIA targets", () => {
+  const view = render(createElement(MarketingPage));
+  try {
+    const faq = view.getAllByRole("region").find((region) => region.getAttribute("aria-labelledby") === "faq-heading");
+    expect(faq).toBeDefined();
+    const buttons = within(faq!).getAllByRole("button");
+    expect(buttons.length).toBeGreaterThanOrEqual(6);
+    expect(buttons.length).toBeLessThanOrEqual(8);
+    const schemas = [...view.container.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => JSON.parse(script.textContent!));
+    const faqSchemas = schemas.filter((schema) => schema["@type"] === "FAQPage");
+    expect(faqSchemas).toHaveLength(1);
+
+    const items = buttons.map((button) => {
+      expect(button.closest("h3")).toBeTruthy();
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      const panel = document.getElementById(button.getAttribute("aria-controls")!);
+      expect(panel?.getAttribute("role")).toBe("region");
+      expect(panel?.getAttribute("aria-labelledby")).toBe(button.id);
+      fireEvent.click(button);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      return {
+        "@type": "Question",
+        name: button.textContent,
+        acceptedAnswer: { "@type": "Answer", text: panel!.textContent },
+      };
+    });
+    expect(faqSchemas[0].mainEntity).toEqual(items);
+
+    const first = buttons[0];
+    const last = buttons.at(-1)!;
+    first.focus();
+    for (const [from, key, to] of [
+      [first, "ArrowUp", last], [last, "ArrowDown", first],
+      [first, "End", last], [last, "Home", first],
+    ] as const) {
+      fireEvent.keyDown(from, { key });
+      expect(document.activeElement).toBe(to);
+    }
+    expect(last.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(last);
+    expect(last.getAttribute("aria-expanded")).toBe("false");
+  } finally {
+    view.unmount();
+  }
+});
+
+it("describes the actual recipe screenshot used in the hero", () => {
+  const html = renderToStaticMarkup(createElement(LandingHero));
+  expect(html).toContain('src="/landing/recipe.webp"');
+  expect(html).toContain('alt="Recept za pileću supu sa troškom porcije od 200 dinara"');
+});
 
 it("shows a positive annual saving and omits a loss, zero or a different currency", () => {
   expect(annualSavings(monthly, yearly)).toBe(20);
@@ -44,8 +105,8 @@ it("omits unapproved testimonials and hides the empty section", () => {
 });
 
 it("landing FAQ lists list prices and omits a popularity claim", () => {
-  const html = renderToStaticMarkup(createElement(LandingFaq));
-  const priceAnswer = sr.marketing.landing.faq.find(
+  const html = renderToStaticMarkup(createElement(MarketingPage));
+  const priceAnswer = LANDING_FAQ_ITEMS.find(
     (item) => item.question === "Koliko košta TreuPlate?",
   )!.answer;
   expect(html).toContain("Koliko košta TreuPlate?");

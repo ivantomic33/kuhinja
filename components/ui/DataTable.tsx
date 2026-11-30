@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefOb
 import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
+import { useMobileCardEntrance } from "./MotionPrimitives";
 
 export type DataTableColumn<T> = {
   id: string;
@@ -75,6 +76,7 @@ export function DataTable<T>({
   ]);
   const selection = selectedIds ?? internalSelection;
   const allIds = displayRows.map(rowKey);
+  const cardRows = useMobileCardEntrance(stacked && allIds.length > 0);
   const selectedCount = allIds.filter(id => selection.has(id)).length;
   const allSelected = allIds.length > 0 && selectedCount === allIds.length;
   const someSelected = selectedCount > 0 && !allSelected;
@@ -252,7 +254,7 @@ export function DataTable<T>({
               })}
             </tr>
           </thead>
-          <tbody role="rowgroup" className={stacked ? "motion-card-list" : undefined}>
+          <tbody role="rowgroup" ref={cardRows}>
             {displayRows.map(row => {
               const id = rowKey(row);
               const checked = selection.has(id);
@@ -261,7 +263,7 @@ export function DataTable<T>({
                   key={id}
                   role="row"
                   data-selected={checked || undefined}
-                  className={onRowClick ? "cursor-pointer" : undefined}
+                  className={cn("motion-safe:transition-colors motion-safe:duration-150", onRowClick && "cursor-pointer")}
                   onClick={onRowClick ? event => {
                     if (event.target instanceof Element && !event.target.closest("button, a, input, label, [role='dialog']")) onRowClick(row);
                   } : undefined}

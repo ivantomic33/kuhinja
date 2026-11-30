@@ -7,6 +7,7 @@ import { AlertTriangle, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cl
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { AnimatePresence } from "framer-motion";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -164,7 +165,7 @@ export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
       ]);
       if (!token || !preview) throw new Error("Link nije napravljen. Pokušaj ponovo.");
       const url = `${window.location.origin}${scheduleSharePath(preview.venueName, preview.monday, token)}`;
-      setExportDialog(<ScheduleShare open onClose={() => setExportDialog(null)} url={url} schedule={preview} />);
+      setExportDialog(<ScheduleShare key="share" open onClose={() => setExportDialog(null)} url={url} schedule={preview} />);
     });
   }
 
@@ -178,6 +179,7 @@ export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
       if ("error" in reportResult) throw new Error(reportResult.error.message);
       setExportDialog(
         <ScheduleReport
+          key="report"
           open
           onClose={() => setExportDialog(null)}
           venueName={data.venue.name}
@@ -293,11 +295,13 @@ export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
           {!business ? <Teaser title="Više lokala i izveštaj za knjigovođu" plan="Business" row={pro} text="Prebacuj se između lokala i izvezi mesečni zbir sati, noćnog rada, bolovanja i godišnjih za knjigovođu." pills={["Više lokala", "Mesečni izveštaj", "Izvoz"]} /> : null}
         </div>
       </>}
-      {dialog?.type === "templates" ? <BottomSheet open title="Šabloni smena" onClose={() => setDialog(null)}>
-        <div className="rp-tpls">{templates.map((code) => <div key={code} className={cn("r-cell", shifts[code].className)}>{shifts[code].name} <small>{shifts[code].time}</small></div>)}</div>
-      </BottomSheet> : dialog ? <ScheduleSetupSheet dialog={dialog} pro={pro} team={team} onClose={() => setDialog(null)}
-        onSave={async (action) => { const { id } = await mutate(action); if (action.type === "location" && id) move(data.monday, id); }} /> : null}
-      {exportDialog}
+      <AnimatePresence>
+        {dialog?.type === "templates" ? <BottomSheet key="templates" open title="Šabloni smena" onClose={() => setDialog(null)}>
+          <div className="rp-tpls">{templates.map((code) => <div key={code} className={cn("r-cell", shifts[code].className)}>{shifts[code].name} <small>{shifts[code].time}</small></div>)}</div>
+        </BottomSheet> : dialog ? <ScheduleSetupSheet key="setup" dialog={dialog} pro={pro} team={team} onClose={() => setDialog(null)}
+          onSave={async (action) => { const { id } = await mutate(action); if (action.type === "location" && id) move(data.monday, id); }} /> : null}
+      </AnimatePresence>
+      <AnimatePresence>{exportDialog}</AnimatePresence>
     </div>
   </section>;
 }

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 
 export const metadata: Metadata = {
   title: "Politika privatnosti",
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: true },
+  alternates: { canonical: LEGAL_VERSIONS.privacy.path },
 };
 
 export default function PrivacyPage() {

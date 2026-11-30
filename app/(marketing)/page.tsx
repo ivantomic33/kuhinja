@@ -1,36 +1,36 @@
 import type { Metadata } from "next";
+import { LandingBenefits } from "@/components/marketing/LandingBenefits";
 import { LandingFaq } from "@/components/marketing/LandingFaq";
 import { LandingFinalCta } from "@/components/marketing/LandingFinalCta";
 import { LandingHero } from "@/components/marketing/LandingHero";
 import { LandingModules } from "@/components/marketing/LandingModules";
-import { LandingPilot } from "@/components/marketing/LandingPilot";
 import { LandingPricing } from "@/components/marketing/LandingPricing";
-import { LandingProblem } from "@/components/marketing/LandingProblem";
-import { LandingShowcase } from "@/components/marketing/LandingShowcase";
-import { LandingSteps } from "@/components/marketing/LandingSteps";
 import { MarketingJsonLd } from "@/components/marketing/MarketingJsonLd";
 import { MobileCta } from "@/components/marketing/MobileCta";
-import { getBillingCatalog } from "@/lib/billing/catalog";
-import { getPricingPlans } from "@/lib/billing/plans";
+import { Reveal } from "@/components/marketing/Reveal";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { sr } from "@/lib/i18n/sr";
 import { publicPageMetadata } from "@/lib/seo/metadata";
 
-export const revalidate = 300;
+// The interactive landing needs the request's CSP nonce on Next.js scripts.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = publicPageMetadata(
   sr.marketing.metaTitle,
   sr.marketing.metaDescription,
   "/",
+  ["kalkulator troška porcije", "kuhinjski normativi", "cene recepata", "trebovanje", "raspored smena"],
 );
 
-export default async function MarketingPage() {
+export default function MarketingPage() {
   const copy = sr.marketing.landing;
-  const plans = getPricingPlans(await getBillingCatalog());
 
   return (
     <>
-      <MarketingJsonLd plans={plans} />
-      <main className="page-gutter mx-auto flex w-full max-w-app flex-col gap-16 pb-16 pt-10 sm:gap-20 lg:gap-24 lg:pt-16">
+      <MarketingJsonLd />
+      <JsonLd data={faqPageSchema(LANDING_FAQ_ITEMS)} />
+      <main className="page-gutter mx-auto flex w-full max-w-app flex-col gap-16 pb-12 pt-8 sm:gap-20 lg:gap-24 lg:pt-16">
         <p
           id="nalog-obrisan"
           role="status"
@@ -40,13 +40,10 @@ export default async function MarketingPage() {
         </p>
 
         <LandingHero />
-        <LandingProblem />
-        <LandingSteps />
-        <LandingModules />
-        <LandingShowcase />
-        <LandingPilot />
-        <LandingPricing />
-        <LandingFaq />
+        <Reveal><LandingModules /></Reveal>
+        <Reveal><LandingBenefits /></Reveal>
+        <Reveal><LandingPricing /></Reveal>
+        <Reveal><LandingFaq items={LANDING_FAQ_ITEMS} /></Reveal>
         <LandingFinalCta />
       </main>
       <MobileCta label={copy.primaryCta} />

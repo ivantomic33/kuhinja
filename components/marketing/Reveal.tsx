@@ -1,48 +1,24 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import type { ReactNode } from "react";
 
 type RevealProps = {
   children: ReactNode;
-  className?: string;
 };
 
-/**
- * Reveals children when they enter the viewport.
- * Without JavaScript, content stays visible (hide only after mount).
- */
-export function Reveal({ children, className = "" }: RevealProps) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.dataset.revealed = "true";
-      return;
-    }
-
-    // Only hide after JS mounts so no-JS users always see content.
-    el.dataset.motion = "pending";
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        el.dataset.revealed = "true";
-        el.removeAttribute("data-motion");
-        observer.disconnect();
-      },
-      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+export function Reveal({ children }: RevealProps) {
+  const reduced = useReducedMotion();
 
   return (
-    <div ref={ref} className={`landing-reveal ${className}`.trim()}>
+    <motion.div
+      data-motion-surface
+      initial={false}
+      whileInView={reduced ? undefined : { opacity: [0, 1], y: [14, 0] }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+    >
       {children}
-    </div>
+    </motion.div>
   );
 }

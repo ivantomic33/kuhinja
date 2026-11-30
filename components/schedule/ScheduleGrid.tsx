@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence } from "framer-motion";
 import { AlertTriangle, ChevronRight, Plus, Sun, Thermometer, X } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -413,8 +414,10 @@ function WeekGrid({
         {addEmployee}
       </div>
       {hint && !editor && <WarningTooltip hint={hint} />}
-      {overlay && <ScheduleEditor key={`${overlay.day}:${"employee" in overlay ? overlay.employee.id : overlay.gap}`} overlay={overlay}
-        onClose={() => setEditor(current => current === editor ? null : current)} onSave={saveAndWarn} />}
+      <AnimatePresence>
+        {overlay && <ScheduleEditor key={`${overlay.day}:${"employee" in overlay ? overlay.employee.id : overlay.gap}`} overlay={overlay}
+          onClose={() => setEditor(current => current === editor ? null : current)} onSave={saveAndWarn} />}
+      </AnimatePresence>
     </div>
   );
 }

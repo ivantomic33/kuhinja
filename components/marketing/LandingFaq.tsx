@@ -1,40 +1,100 @@
+"use client";
+
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
+import { useId, useState, type KeyboardEvent } from "react";
+import type { FaqItem } from "@/content/faq";
 import { sr } from "@/lib/i18n/sr";
+import { cn } from "@/lib/utils/cn";
 import { textLinkClass } from "./landing-links";
 
-const faq = sr.marketing.landing.faq;
-const copy = sr.marketing.landing;
+export function LandingFaq({ items }: { items: readonly FaqItem[] }) {
+  const baseId = useId();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const reduced = useReducedMotion();
+  const transition = { duration: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] as const };
 
-export function LandingFaq() {
+  function triggerId(id: string) {
+    return `${baseId}-trigger-${id}`;
+  }
+
+  function moveFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next: number;
+    switch (event.key) {
+      case "ArrowDown": next = (index + 1) % items.length; break;
+      case "ArrowUp": next = (index + items.length - 1) % items.length; break;
+      case "Home": next = 0; break;
+      case "End": next = items.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    document.getElementById(triggerId(items[next].id))?.focus();
+  }
+
   return (
-    <section aria-labelledby="faq-title" className="mx-auto w-full max-w-3xl">
-      <h2
-        id="faq-title"
-        className="mb-6 text-center text-balance text-ui-kpi font-semibold tracking-tight text-text"
-      >
+    <section aria-labelledby="faq-heading" className="grid gap-4 border-t border-border pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-12">
+      <h2 id="faq-heading" className="text-balance text-ui-2xl sm:text-ui-3xl">
         {sr.marketing.faqTitle}
       </h2>
-      <div className="flex flex-col gap-3">
-        {faq.map((item) => (
-          <details
-            key={item.question}
-            className="group rounded-xl border border-border bg-surface"
-          >
-            <summary className="focus-ring flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 text-base font-semibold text-text [&::-webkit-details-marker]:hidden">
-              {item.question}
-              <ChevronDown
-                className="size-4 shrink-0 text-muted group-open:rotate-180 motion-safe:transition-transform"
-                aria-hidden="true"
-              />
-            </summary>
-            <p className="px-5 pb-4 text-sm leading-relaxed text-text-2">{item.answer}</p>
-          </details>
-        ))}
+      <div className="min-w-0">
+        <div className="flex flex-col gap-3">
+          {items.map(({ id, question, answer }, index) => {
+            const isOpen = openId === id;
+            const buttonId = triggerId(id);
+            const panelId = `${baseId}-panel-${id}`;
+
+            return (
+              <article
+                key={id}
+                className={cn("rounded-xl border", isOpen ? "border-border-strong bg-surface-2" : "border-border bg-surface")}
+              >
+                <h3>
+                  <button
+                    id={buttonId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenId((current) => current === id ? null : id)}
+                    onKeyDown={(event) => moveFocus(event, index)}
+                    className="focus-ring flex min-h-[var(--tap)] w-full items-center justify-between gap-4 rounded-xl px-5 py-4 text-left text-ui-base font-semibold text-text hover:bg-surface-2"
+                  >
+                    {question}
+                    <motion.span
+                      aria-hidden="true"
+                      className="grid shrink-0 place-items-center text-accent"
+                      initial={false}
+                      animate={{ rotate: isOpen ? 180 : 0 }}
+                      transition={transition}
+                    >
+                      <ChevronDown className="size-5" />
+                    </motion.span>
+                  </button>
+                </h3>
+                <div id={panelId} role="region" aria-labelledby={buttonId} aria-hidden={!isOpen}>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        key={id}
+                        className="overflow-hidden"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={transition}
+                      >
+                        <div className="px-5 pb-5 text-ui-base leading-relaxed text-text-2">{answer}</div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        <Link href="/faq" className={`mt-3 ${textLinkClass}`}>
+          {sr.marketing.landing.faqLink}
+        </Link>
       </div>
-      <Link href="/faq" className={`mt-3 ${textLinkClass}`}>
-        {copy.faqLink}
-      </Link>
     </section>
   );
 }

@@ -31,6 +31,8 @@ import { usePlanUi } from "@/components/plan/PlanProvider";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { MotionCard } from "@/components/ui/MotionPrimitives";
+import { AnimatePresence } from "framer-motion";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -895,13 +897,13 @@ export function StockWorkspace({
               </table>
             </div>
           ) : (
-            <div className="motion-card-list grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleStock.map(({ row, status, soon, remainingShifts }) => {
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleStock.map(({ row, status, soon, remainingShifts }, index) => {
                 return (
-                  <article
+                  <MotionCard index={index}
                     key={row.ingredientId}
                     className={cn(
-                      "flex flex-col gap-3 rounded-[14px] border border-border bg-surface-2 p-4",
+                      "flex flex-col gap-3 rounded-[14px] border border-border bg-surface-2 p-4 shadow-[var(--shadow)]",
                       stockRail(canWarn, status)
                     )}
                   >
@@ -953,7 +955,7 @@ export function StockWorkspace({
                       </button>
                       {renderRemoveButton(row)}
                     </div>
-                  </article>
+                  </MotionCard>
                 );
               })}
             </div>
@@ -1071,42 +1073,44 @@ export function StockWorkspace({
         </Suspense>
       ) : null}
       <Suspense fallback={null}>
-        {modal === "restock" ? <RestockModal
-          open={modal === "restock"}
-          onClose={() => setModal(null)}
-          venueId={venueId}
-          rows={rows}
-          preferIngredientId={restockPrefer}
-          userId={entitlements.stockMoveAudit ? userId : null}
-          canSetPrice={entitlements.stockRestock}
-          maxStockItems={stockUnlimited ? undefined : maxStockItems}
-          stockItemCount={stockItemCount}
-          onLimitReached={openStockLimit}
-          onSaved={refresh}
-        /> : null}
-        {modal === "writeoff" ? <WriteOffModal
-          open={modal === "writeoff"}
-          onClose={() => setModal(null)}
-          venueId={venueId}
-          rows={rows.filter((row) => row.hasLevel)}
-          userId={entitlements.stockMoveAudit ? userId : null}
-          onSaved={() => refreshLiveStock.current()}
-        /> : null}
-        {modal === "inventory" ? <InventoryModal
-          open={modal === "inventory"}
-          onClose={() => setModal(null)}
-          venueId={venueId}
-          rows={rows}
-          userId={entitlements.stockMoveAudit ? userId : null}
-          onSaved={() => refreshLiveStock.current()}
-        /> : null}
-        {modal === "history" ? <HistorySheet
-          open={modal === "history"}
-          onClose={() => setModal(null)}
-          venueId={venueId}
-          ingredientId={historyIngredientId}
-          ingredientName={historyName}
-        /> : null}
+        <AnimatePresence>
+          {modal === "restock" ? <RestockModal key="restock"
+            open={modal === "restock"}
+            onClose={() => setModal(null)}
+            venueId={venueId}
+            rows={rows}
+            preferIngredientId={restockPrefer}
+            userId={entitlements.stockMoveAudit ? userId : null}
+            canSetPrice={entitlements.stockRestock}
+            maxStockItems={stockUnlimited ? undefined : maxStockItems}
+            stockItemCount={stockItemCount}
+            onLimitReached={openStockLimit}
+            onSaved={refresh}
+          /> : null}
+          {modal === "writeoff" ? <WriteOffModal key="writeoff"
+            open={modal === "writeoff"}
+            onClose={() => setModal(null)}
+            venueId={venueId}
+            rows={rows.filter((row) => row.hasLevel)}
+            userId={entitlements.stockMoveAudit ? userId : null}
+            onSaved={() => refreshLiveStock.current()}
+          /> : null}
+          {modal === "inventory" ? <InventoryModal key="inventory"
+            open={modal === "inventory"}
+            onClose={() => setModal(null)}
+            venueId={venueId}
+            rows={rows}
+            userId={entitlements.stockMoveAudit ? userId : null}
+            onSaved={() => refreshLiveStock.current()}
+          /> : null}
+          {modal === "history" ? <HistorySheet key="history"
+            open={modal === "history"}
+            onClose={() => setModal(null)}
+            venueId={venueId}
+            ingredientId={historyIngredientId}
+            ingredientName={historyName}
+          /> : null}
+        </AnimatePresence>
       </Suspense>
     </div>
   );

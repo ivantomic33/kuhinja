@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 
 export const metadata: Metadata = {
   title: "Uslovi korišćenja",
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: true },
+  alternates: { canonical: LEGAL_VERSIONS.terms.path },
 };
 
 export default function TermsPage() {

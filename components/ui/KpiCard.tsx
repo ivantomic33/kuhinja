@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { MotionCard } from "./MotionPrimitives";
 
 export type KpiCardProps = {
   label: string;
@@ -15,6 +16,7 @@ export type KpiCardProps = {
   lockedHref?: string;
   lockedLinkLabel?: string;
   className?: string;
+  motionIndex?: number;
 };
 
 export function KpiCard({
@@ -29,9 +31,10 @@ export function KpiCard({
   lockedHref = "/premium",
   lockedLinkLabel,
   className,
+  motionIndex,
 }: KpiCardProps) {
   return (
-    <article
+    <MotionCard index={motionIndex}
       className={cn(
         "flex min-h-[132px] flex-col gap-3 rounded-[14px] border border-border bg-surface p-5 shadow-[var(--shadow)]",
         className
@@ -87,6 +90,6 @@ export function KpiCard({
       ) : hint ? (
         <p className="text-ui-sm text-text-2">{hint}</p>
       ) : null}
-    </article>
+    </MotionCard>
   );
 }

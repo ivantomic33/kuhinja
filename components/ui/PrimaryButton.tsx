@@ -1,10 +1,13 @@
 "use client";
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { createContext, useContext, type ComponentPropsWithRef, type ComponentType, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
-export type PrimaryButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+export type NativeButtonProps = ComponentPropsWithRef<"button">;
+export const PressableButtonContext = createContext<ComponentType<NativeButtonProps> | null>(null);
+
+export type PrimaryButtonProps = NativeButtonProps & {
   loading?: boolean;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
@@ -34,30 +37,31 @@ export function PrimaryButton({
   ...rest
 }: PrimaryButtonProps) {
   const isDisabled = disabled || loading;
+  const Button = useContext(PressableButtonContext) ?? "button";
 
   return (
-    <button
+    <Button
       {...rest}
       type={type}
       disabled={isDisabled}
       aria-busy={loading || rest["aria-busy"]}
       aria-disabled={isDisabled || rest["aria-disabled"]}
       className={cn(
-        "focus-ring relative inline-flex items-center justify-center whitespace-nowrap",
-        "rounded-[10px] font-semibold transition-[background,border-color,color] duration-150 outline-none",
-        "[&_svg]:size-5",
-        size === "sm" &&
-          "min-h-9 px-3 text-ui-sm [&_svg]:size-4",
-        size === "md" &&
-          "min-h-11 px-5 text-ui-base",
-        size === "lg" &&
-          "min-h-[52px] px-5 text-ui-md",
-        fullWidth && "w-full",
-        isDisabled && !loading
-          ? "border border-border bg-surface-2 text-text-2"
-          : VARIANT[variant],
-        isDisabled && "cursor-not-allowed",
-        className
+          "focus-ring relative inline-flex items-center justify-center whitespace-nowrap",
+          "rounded-[10px] font-semibold transition-[background,border-color,color] duration-150 outline-none",
+          "[&_svg]:size-5",
+          size === "sm" &&
+            "min-h-9 px-3 text-ui-sm [&_svg]:size-4",
+          size === "md" &&
+            "min-h-11 px-5 text-ui-base",
+          size === "lg" &&
+            "min-h-[52px] px-5 text-ui-md",
+          fullWidth && "w-full",
+          isDisabled && !loading
+            ? "border border-border bg-surface-2 text-text-2"
+            : VARIANT[variant],
+          isDisabled && "cursor-not-allowed",
+          className
       )}
     >
       <span className="inline-flex items-center justify-center gap-2">
@@ -67,6 +71,6 @@ export function PrimaryButton({
         <span>{loading ? "Sačekajte…" : children}</span>
         {!loading && rightIcon ? <span className="shrink-0">{rightIcon}</span> : null}
       </span>
-    </button>
+    </Button>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PLANS, planPrice } from "@/components/marketing/PlanCard";
+import { LANDING_FAQ_ITEMS } from "@/content/faq";
 import {
   formatDin,
   LIST_PRICE_RSD,
@@ -24,7 +25,7 @@ describe("marketing pricing", () => {
     expect(PLANS.filter((plan) => plan.popular).map((plan) => plan.id)).toEqual(["pro"]);
   });
 
-  it("cards and JSON-LD share the same RSD list prices", () => {
+  it("cards use the same RSD list prices for both billing periods", () => {
     expect(planPrice({ id: "pro", name: "Pro", priceMonthly: LIST_PRICE_RSD.pro }, false)).toBe(
       `${formatDin(LIST_PRICE_RSD.pro)} din/mes`,
     );
@@ -40,8 +41,7 @@ describe("marketing pricing", () => {
   });
 
   it("landing FAQ price answer uses list prices and free caps", () => {
-    expect(sr.marketing.landing.faq).toHaveLength(6);
-    const answer = sr.marketing.landing.faq.find(
+    const answer = LANDING_FAQ_ITEMS.find(
       (item) => item.question === "Koliko košta TreuPlate?",
     )?.answer;
     expect(answer).toContain(

@@ -24,6 +24,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { useHydratedData } from "@/lib/query/use-hydrated-data";
 import { formatMoney } from "@/lib/utils/format";
 import { TableMoney } from "@/components/ui/TableMoney";
+import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { cn } from "@/lib/utils/cn";
 
 type ViewMode = "table" | "cards";
@@ -283,11 +284,11 @@ export function IngredientsWorkspace({
                 stacked
               />
               {view === "cards" ? (
-                <ul className="motion-card-list hidden min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4 p-5 md:grid">
-                  {visible.map((item) => (
-                    <li
+                <ul className="hidden min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4 p-5 md:grid">
+                  {visible.map((item, index) => (
+                    <MotionCard as="li" index={index}
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-5 transition-colors hover:border-border-strong"
+                      className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-5 shadow-[var(--shadow)] transition-colors hover:border-border-strong"
                     >
                       <div className="flex items-start gap-3">
                         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-surface-3 text-text-2">
@@ -343,7 +344,7 @@ export function IngredientsWorkspace({
                           onDeleted={handleDeleted}
                         />
                       </div>
-                    </li>
+                    </MotionCard>
                   ))}
                 </ul>
               ) : null}

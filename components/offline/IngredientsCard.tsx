@@ -70,6 +70,7 @@ export function IngredientsCard({
   return (
     <>
       <DashboardPreviewCard
+        motionIndex={1}
         title={sr.ingredients.title}
         count={count}
         href="/ingredients"
