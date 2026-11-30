@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { WebVitals } from "@/components/analytics/WebVitals";
+import { StandaloneFooter } from "@/components/legal/StandaloneFooter";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { APP_SHORT_NAME } from "@/lib/config/app";
 import icons from "@/lib/config/pwa-icons.json";
-import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 import { SITE_TITLE_TEMPLATE, socialMetadata } from "@/lib/seo/metadata";
 import {
   DEFAULT_DESCRIPTION,
-  getSiteUrl,
+  getSeoSiteUrl,
   SITE_NAME,
 } from "@/lib/seo/site";
 import "./globals.css";
@@ -20,9 +20,8 @@ const inter = Inter({
   weight: ["400", "500", "600", "700"],
 });
 
-const siteUrl = getSiteUrl();
+const siteUrl = getSeoSiteUrl();
 const defaultTitle = `${SITE_NAME}: kalkulator troška porcije za kuhinju`;
-const legalLinks = [LEGAL_VERSIONS.terms, LEGAL_VERSIONS.privacy, LEGAL_VERSIONS.refund];
 
 const softwareSchema = {
   "@context": "https://schema.org",
@@ -97,14 +96,7 @@ export default function RootLayout({
         <JsonLd data={softwareSchema} />
         <WebVitals />
         {children}
-        <footer className="text-center text-xs text-muted-foreground py-8 border-t">
-          {legalLinks.map(({ path, title }, index) => (
-            <span key={path}>
-              {index > 0 && " · "}
-              <a href={path} className="hover:underline">{title}</a>
-            </span>
-          ))}
-        </footer>
+        <StandaloneFooter />
       </body>
     </html>
   );

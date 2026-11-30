@@ -187,7 +187,7 @@ function FilterChip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "focus-ring min-h-10 rounded-full border px-3 text-sm",
+        "focus-ring min-h-11 min-w-11 rounded-full border px-3 text-sm",
         active
           ? "border-accent bg-accent/15 font-semibold text-text"
           : "border-border bg-surface text-muted hover:text-text"

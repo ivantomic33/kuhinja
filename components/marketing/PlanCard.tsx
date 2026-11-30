@@ -127,13 +127,12 @@ export function PlanCard({
         </span>
       ) : null}
 
-      <div className={cn("mb-1 flex items-start justify-between gap-2", plan.popular && "pt-1")}>
-        <h3 className="text-xl font-semibold tracking-tight text-text">{plan.name}</h3>
-        {plan.popular ? <Badge variant="accent">Pro</Badge> : null}
-      </div>
+      <h3 className="mb-1 text-xl font-semibold tracking-tight text-text">
+        {plan.name}
+      </h3>
 
       <p className="mb-1 text-sm text-text-2">{plan.users}</p>
-      <p className="mb-4 text-sm text-text-2">{plan.description}</p>
+      <p className="mb-4 text-sm text-text-2 xl:min-h-10">{plan.description}</p>
 
       <div className="mb-1 text-3xl font-semibold tabular-nums tracking-tight text-text">
         {amount}

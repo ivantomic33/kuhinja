@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import MarketingPage from "@/app/(marketing)/page";
+import { AccountDeletionNotice, queueAccountDeletionNotice } from "@/components/auth/AccountDeletionNotice";
+import { LandingContact } from "@/components/marketing/LandingContact";
 import { LandingPricing } from "@/components/marketing/LandingPricing";
 import { LandingHero } from "@/components/marketing/LandingHero";
 import { PricingTable, annualSavings } from "@/components/marketing/PricingTable";
@@ -18,8 +20,48 @@ vi.mock("@/components/marketing/Reveal", () => ({
   Reveal: ({ children }: { children: ReactNode }) => children,
 }));
 
+vi.mock("@/content/landing-social-proof", () => ({
+  landingTestimonials: [],
+  partnerLogos: [],
+  pilotRestaurantCount: null,
+}));
+
 const monthly = { label: "25,00 EUR", amount: "25.00", currency: "EUR" };
 const yearly = { label: "240,00 EUR", amount: "240.00", currency: "EUR" };
+
+it("shows a queued account deletion notice once on the login surface", () => {
+  const notice = "Nalog je obrisan.";
+  const ordinaryVisit = render(createElement(AccountDeletionNotice));
+  expect(ordinaryVisit.queryByText(notice)).toBeNull();
+  ordinaryVisit.unmount();
+
+  queueAccountDeletionNotice();
+  const redirectedVisit = render(createElement(AccountDeletionNotice));
+  expect(redirectedVisit.getByRole("status").textContent).toBe(notice);
+  redirectedVisit.unmount();
+
+  const reload = render(createElement(AccountDeletionNotice));
+  expect(reload.queryByText(notice)).toBeNull();
+  reload.unmount();
+});
+
+it("requires the demo contact fields and enables them when a recipient is configured", () => {
+  const view = render(createElement(LandingContact));
+  const form = view.container.querySelector("form")!;
+  expect(view.getByRole("button").matches(":disabled")).toBe(true);
+
+  view.rerender(createElement(LandingContact, { email: "demo@example.test" }));
+  expect(form.getAttribute("action")).toBe("mailto:demo@example.test");
+  expect(form.checkValidity()).toBe(false);
+  for (const [label, value] of [["Ime", "Ana"], ["Naziv restorana", "Restoran"], ["Poruka", "Demo"]]) {
+    fireEvent.input(view.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.input(view.getByLabelText("Email"), { target: { value: "nije-email" } });
+  expect(form.checkValidity()).toBe(false);
+  fireEvent.input(view.getByLabelText("Email"), { target: { value: "ana@example.test" } });
+  expect(form.checkValidity()).toBe(true);
+  view.unmount();
+});
 
 it("matches every landing FAQ answer to the schema and connects the ARIA targets", () => {
   const view = render(createElement(MarketingPage));
@@ -71,7 +113,8 @@ it("matches every landing FAQ answer to the schema and connects the ARIA targets
 it("describes the actual recipe screenshot used in the hero", () => {
   const html = renderToStaticMarkup(createElement(LandingHero));
   expect(html).toContain('src="/landing/recipe.webp"');
-  expect(html).toContain('alt="Recept za pileću supu sa troškom porcije od 200 dinara"');
+  expect(html).toContain('alt="Primer obračuna u TreuPlate-u: 200 din po porciji za pileću supu"');
+  expect(html).toMatch(/<figcaption[^>]*>Primer obračuna u TreuPlate-u: 200 din po porciji za pileću supu<\/figcaption>/);
 });
 
 it("shows a positive annual saving and omits a loss, zero or a different currency", () => {
@@ -132,6 +175,8 @@ it("forbids Najpopularnije on / and uses Izaberi {Plan} guest CTAs", () => {
 
   const html = renderToStaticMarkup(createElement(LandingPricing));
   expect(html).not.toContain("Najpopularnije");
+  expect(html.match(/>Pro<\//g)).toHaveLength(1);
+  expect(html).toContain("Free plan je besplatan zauvek.");
   expect(html).toContain("Izaberi Starter");
   expect(html).toContain("Izaberi Pro");
   expect(html).toContain("Izaberi Team");

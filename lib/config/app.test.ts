@@ -6,7 +6,9 @@ import { beforeAll, expect, it, vi } from "vitest";
 import { tokens } from "@/lib/design/tokens";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LogoMark } from "@/components/brand/LogoMark";
+import { SiteFooter } from "@/components/legal/SiteFooter";
 import { AppShell } from "@/components/layout/AppShell";
+import { serviceProvider } from "@/content/service-provider";
 import { AppQueryProvider } from "@/lib/query/provider";
 import manifest from "@/public/manifest.json";
 import { DEFAULT_DESCRIPTION } from "@/lib/seo/site";
@@ -79,10 +81,12 @@ it("renders one software schema and links directly to the canonical legal pages"
     operatingSystem: "Web",
     inLanguage: "sr-Latn",
   }]);
-  const footer = html.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0];
-  expect([...footer!.matchAll(/href="([^"]+)"/g)].map(([, href]) => href)).toEqual([
-    "/pravila-koriscenja", "/privatnost", "/povracaj-novca",
+  expect(html).not.toContain("<footer");
+  const footer = renderToStaticMarkup(jsx(SiteFooter, {}));
+  expect([...footer.matchAll(/href="(\/[^"]+)"/g)].map(([, href]) => href)).toEqual([
+    "/kako-poceti", "/premium", "/login", "/pravila-koriscenja", "/privatnost", "/povracaj-novca", "/faq",
   ]);
+  expect(footer).toContain(serviceProvider.pib);
 });
 
 it("renders the configured name in the sidebar, mobile header, and authentication layout", () => {

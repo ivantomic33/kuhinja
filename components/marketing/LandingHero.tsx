@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Calculator, Smartphone } from "lucide-react";
+import { ArrowRight, Smartphone } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
 
@@ -18,6 +18,7 @@ export function LandingHero() {
           id="hero-title"
           className="max-w-[13em] text-balance text-[clamp(2rem,4.6vw,var(--fs-hero-wide))] leading-[1.08] text-text"
         >
+          {/* A/B alternative: „Znaj tačnu cenu svake porcije, pre nego što je poručiš.“ i „Od nabavne cene do tanjira, sve na jednom mestu.“ */}
           {copy.heroTitle}
         </h1>
         <p className="max-w-lg text-base leading-relaxed text-text-2 sm:text-lg">
@@ -44,23 +45,25 @@ export function LandingHero() {
         </p>
       </div>
 
-      <figure className="min-w-0 overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-mockup">
-        <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-surface-2 p-4 text-sm font-medium">
-          <span className="flex items-center gap-2 text-text-2">
-            <Calculator className="size-5 shrink-0 text-accent" aria-hidden="true" />
-            {copy.previewCaption}
-          </span>
-          <span className="tabular-nums text-text" aria-hidden="true">{copy.previewCost}</span>
+      <figure className="min-w-0">
+        <div className="overflow-hidden rounded-t-2xl border border-border-strong bg-surface-2 shadow-mockup">
+          <div className="grid h-6 place-items-center" aria-hidden="true">
+            <span className="size-1.5 rounded-full bg-text-3" />
+          </div>
+          <Image
+            src="/landing/recipe.webp"
+            alt={copy.previewCaption}
+            width={960}
+            height={430}
+            unoptimized
+            priority
+            className="h-auto w-full"
+          />
+        </div>
+        <div className="mx-auto h-2 rounded-b-2xl border border-t-0 border-border-strong bg-surface-3" aria-hidden="true" />
+        <figcaption className="mt-3 text-center text-sm text-text-2">
+          {copy.previewCaption}
         </figcaption>
-        <Image
-          src="/landing/recipe.webp"
-          alt={copy.previewAlt}
-          width={960}
-          height={430}
-          unoptimized
-          priority
-          className="h-auto w-full"
-        />
       </figure>
     </section>
   );

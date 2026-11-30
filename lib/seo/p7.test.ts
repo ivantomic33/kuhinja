@@ -33,7 +33,7 @@ import {
 } from "@/lib/auth/routes";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FAQ_ITEMS } from "@/content/faq";
-import { DEFAULT_DESCRIPTION, getSiteUrl, SITE_NAME } from "./site";
+import { DEFAULT_DESCRIPTION, getSeoSiteUrl, getSiteUrl, SITE_NAME } from "./site";
 
 const origin = "https://treuplate.example";
 const pages = [
@@ -92,6 +92,14 @@ it("gives each public page distinct metadata and a self-canonical URL", () => {
   }
   expect(titles.size).toBe(pages.length);
   expect(descriptions.size).toBe(pages.length);
+});
+
+it("uses Vercel's production address for SEO without overriding request origin settings", () => {
+  vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "kuhinja-tau.vercel.app");
+  expect(getSeoSiteUrl()).toBe(origin);
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", undefined);
+  expect(getSeoSiteUrl()).toBe("https://kuhinja-tau.vercel.app");
+  expect(getSiteUrl()).toBe("http://localhost:3000");
 });
 
 it("lists core public routes in the sitemap and blocks private paths in robots", async () => {
@@ -159,7 +167,7 @@ it.each([
 });
 
 it("uses ti-form meta descriptions on / and /premium", () => {
-  expect(home.description).toMatch(/Računaj |skaliraj |organizuj /);
+  expect(home.description).toMatch(/Izračunaj |Prati /);
   expect(home.description).not.toMatch(/Računajte|skalirajte|organizujte|vašoj kuhinji/);
   expect(premium.description).toMatch(/Izaberi |tvojoj/);
   expect(premium.description).not.toMatch(/Izaberite|vašoj kuhinji/);

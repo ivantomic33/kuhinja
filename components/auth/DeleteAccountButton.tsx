@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { queueAccountDeletionNotice } from "@/components/auth/AccountDeletionNotice";
 import { AuthField } from "@/components/auth/AuthField";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -124,7 +125,8 @@ export function DeleteAccountButton() {
       }
 
       await clearClientUserState(queryClient);
-      window.location.replace("/#nalog-obrisan");
+      queueAccountDeletionNotice();
+      window.location.replace("/login");
     } catch {
       setError(sr.auth.errors.deleteFailed);
     } finally {

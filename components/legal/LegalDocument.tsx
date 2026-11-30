@@ -4,7 +4,7 @@ import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 import { sr } from "@/lib/i18n/sr";
 import { LegalPageHeader } from "@/components/legal/LegalPageHeader";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { getSiteUrl } from "@/lib/seo/site";
+import { getSeoSiteUrl } from "@/lib/seo/site";
 
 type LegalDocumentProps = {
   doc: LegalPageContent;
@@ -12,7 +12,7 @@ type LegalDocumentProps = {
 
 export function LegalDocument({ doc }: LegalDocumentProps) {
   const page = LEGAL_VERSIONS[doc.id];
-  const origin = getSiteUrl();
+  const origin = getSeoSiteUrl();
   return (
     <article className="mx-auto w-full max-w-3xl">
       <JsonLd data={{

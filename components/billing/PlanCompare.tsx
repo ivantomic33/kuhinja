@@ -123,7 +123,7 @@ export function PlanCompareDesktop() {
       </div>
 
       <p className="mt-4 text-center text-sm text-text-2">
-        Free ostaje besplatan zauvek. Paket menjaš ili otkazuješ u Podešavanjima.
+        Free plan je besplatan zauvek. Paket menjaš ili otkazuješ u Podešavanjima.
         <a href="#plans" className="ml-3 font-semibold text-text underline-offset-2 hover:underline">
           Nazad na pakete
         </a>
@@ -255,7 +255,7 @@ export function PlanCompareMobile() {
       )}
 
       <p className="mt-6 text-center text-sm text-text-2">
-        Free ostaje besplatan zauvek.
+        Free plan je besplatan zauvek.
         <a href="#plans" className="ml-3 font-semibold text-text underline-offset-2 hover:underline">
           Nazad na pakete
         </a>

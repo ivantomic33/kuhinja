@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/brand/LogoMark";
-import { SiteFooterLinks } from "@/components/legal/SiteFooterLinks";
 import { AnalyticsConsentBanner } from "@/components/legal/AnalyticsConsentBanner";
+import { SiteFooter } from "@/components/legal/SiteFooter";
 import { sr } from "@/lib/i18n/sr";
 
 export function PublicLegalLayout({ children }: { children: ReactNode }) {
@@ -42,14 +42,7 @@ export function PublicLegalLayout({ children }: { children: ReactNode }) {
 
       <main className="page-gutter mx-auto max-w-app py-10">{children}</main>
 
-      <footer className="border-t border-border py-8">
-        <div className="page-gutter mx-auto flex max-w-app flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted">
-            © {new Date().getFullYear()} {sr.app.name}
-          </p>
-          <SiteFooterLinks />
-        </div>
-      </footer>
+      <SiteFooter />
       <AnalyticsConsentBanner />
     </div>
   );

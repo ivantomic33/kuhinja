@@ -98,14 +98,14 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Tehnička pitanja",
     question: "Koliko brzo se računa food cost?",
     answer:
-      "Uživo u pregledaču, čim unesete ili izmenite sastojak i količine u receptu. Proračun ne čeka poseban server round-trip za osnovni food cost prikaz.",
+      "Food cost je udeo troška namirnica u prodajnoj ceni jela. TreuPlate ga preračunava u pregledaču čim promeniš sastojak ili količinu u receptu.",
   },
   {
     id: "portion-cost",
     category: "Tehnička pitanja",
     question: "Kako se menja trošak porcije kad sastojak poskupi?",
     answer:
-      "Kalkulator koristi trenutne nabavne cene, količine iz recepta i škart. Kad sačuvaš novu cenu sastojka, obračun recepta koristi tu cenu i deli ukupan trošak na broj porcija.",
+      "Kalkulator koristi trenutne nabavne cene, količine iz recepta i škart, odnosno deo namirnice koji se baci pri pripremi. Kad sačuvaš novu cenu sastojka, kalkulator preračuna ukupan trošak recepta i podeli ga brojem porcija.",
     featuredOnLanding: true,
   },
   {
@@ -136,7 +136,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: "list-prices",
     category: "Paketi i cene",
     question: "Koliko košta TreuPlate?",
-    answer: `Free je ${formatDin(0)} din zauvek, sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka. Starter je ${formatDin(LIST_PRICE_RSD.starter)} din/mes, Pro ${formatDin(LIST_PRICE_RSD.pro)} din/mes, Team ${formatDin(LIST_PRICE_RSD.team)} din/mes i Business ${formatDin(LIST_PRICE_RSD.business)} din/mes. Ako plaćaš godišnje, plaćaš 10 meseci, a 2 su gratis. Ovo su prikazne cene u RSD. Kupovina plaćenog paketa, uključujući Team i Business, dostupna je kada je za izabrani period podešena cena za naplatu.`,
+    answer: `Free plan je besplatan zauvek (${formatDin(0)} din), sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka. Starter je ${formatDin(LIST_PRICE_RSD.starter)} din/mes, Pro ${formatDin(LIST_PRICE_RSD.pro)} din/mes, Team ${formatDin(LIST_PRICE_RSD.team)} din/mes i Business ${formatDin(LIST_PRICE_RSD.business)} din/mes. Ako plaćaš godišnje, plaćaš 10 meseci, a 2 su gratis. Konačan iznos sa porezom vidiš pri naplati. Plaćeni paket možeš da izabereš kada je za taj period podešena naplata.`,
     featuredOnLanding: true,
   },
   {

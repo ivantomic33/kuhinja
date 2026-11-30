@@ -45,7 +45,7 @@ describe("marketing pricing", () => {
       (item) => item.question === "Koliko košta TreuPlate?",
     )?.answer;
     expect(answer).toContain(
-      `Free je ${formatDin(0)} din zauvek, sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka.`,
+      `Free plan je besplatan zauvek (${formatDin(0)} din), sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka.`,
     );
     expect(answer).toContain(`Starter je ${formatDin(LIST_PRICE_RSD.starter)} din/mes`);
     expect(answer).toContain(`Pro ${formatDin(LIST_PRICE_RSD.pro)} din/mes`);

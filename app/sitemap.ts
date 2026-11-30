@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITEMAP_PATHS } from "@/lib/auth/routes";
 import { LEGAL_LAST_UPDATED, PUBLIC_LEGAL_PAGES } from "@/lib/legal/versions";
-import { getSiteUrl } from "@/lib/seo/site";
+import { getSeoSiteUrl } from "@/lib/seo/site";
 
 /** Bump when home, pricing, or the getting-started guide changes. */
 const MARKETING_LAST_MODIFIED = "2026-11-24";
@@ -17,7 +17,7 @@ function lastModifiedFor(path: string): Date {
  * Public pages that are not auth screens and not protected app prefixes.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = getSiteUrl();
+  const base = getSeoSiteUrl();
 
   return SITEMAP_PATHS.map((path) => ({
     url: `${base}${path}`,

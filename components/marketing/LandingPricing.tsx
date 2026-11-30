@@ -4,11 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { sr } from "@/lib/i18n/sr";
+import { LandingContact } from "./LandingContact";
 import { LandingPilot } from "./LandingPilot";
-import { textLinkClass } from "./landing-links";
+import { secondaryCtaClass, textLinkClass } from "./landing-links";
 import { PlanCard, PLANS } from "./PlanCard";
 
-export function LandingPricing() {
+export function LandingPricing({ contactEmail }: { contactEmail?: string }) {
   const copy = sr.marketing.landing;
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const yearly = period === "yearly";
@@ -29,6 +30,7 @@ export function LandingPricing() {
         </div>
         <SegmentedControl
           ariaLabel="Period naplate"
+          className="[&_button]:min-h-11! [&_button]:min-w-11!"
           value={period}
           onChange={setPeriod}
           options={[
@@ -44,12 +46,16 @@ export function LandingPricing() {
         ))}
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-x-5">
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link href="/premium#poredjenje" className={textLinkClass}>
           {copy.compareLink}
         </Link>
-        <LandingPilot />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <LandingPilot />
+          <a href="#demo" className={secondaryCtaClass}>Zakaži demo</a>
+        </div>
       </div>
+      <LandingContact email={contactEmail} />
     </section>
   );
 }

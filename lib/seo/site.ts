@@ -11,32 +11,41 @@ export const DEFAULT_DESCRIPTION =
   "TreuPlate prati sastojke, recepte, nabavne cene, zalihe i smene i računa trošak porcije.";
 
 const FALLBACK_SITE_URL = "http://localhost:3000";
+const DEPLOYED_SITE_URL = "https://kuhinja-tau.vercel.app";
 
-/**
- * Absolute public origin without a trailing slash.
- * Prefer this helper when env may change (tests); SITE_URL is the same value at import time.
- */
-export function getSiteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return FALLBACK_SITE_URL;
+function parseOrigin(raw: string | undefined): string | null {
+  if (!raw?.trim()) return null;
 
   try {
-    const normalized = raw.replace(/\/+$/, "");
+    const normalized = raw.trim().replace(/\/+$/, "");
     const url = new URL(normalized);
     if (url.protocol !== "http:" && url.protocol !== "https:") {
-      return FALLBACK_SITE_URL;
+      return null;
     }
     if (url.username || url.password || url.search || url.hash) {
-      return FALLBACK_SITE_URL;
+      return null;
     }
     // Origin only — reject paths like https://example.com/app
     if (url.pathname !== "/" && url.pathname !== "") {
-      return FALLBACK_SITE_URL;
+      return null;
     }
     return url.origin;
   } catch {
-    return FALLBACK_SITE_URL;
+    return null;
   }
+}
+
+/** Absolute configured origin used by request origin checks and local development. */
+export function getSiteUrl(): string {
+  return parseOrigin(process.env.NEXT_PUBLIC_SITE_URL) ?? FALLBACK_SITE_URL;
+}
+
+/** Public origin for crawler metadata and social cards on production builds. */
+export function getSeoSiteUrl(): string {
+  const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  return parseOrigin(process.env.NEXT_PUBLIC_SITE_URL)
+    ?? parseOrigin(vercelDomain ? `https://${vercelDomain}` : undefined)
+    ?? (process.env.NODE_ENV === "production" ? DEPLOYED_SITE_URL : FALLBACK_SITE_URL);
 }
 
 /** Absolute public origin without a trailing slash. */

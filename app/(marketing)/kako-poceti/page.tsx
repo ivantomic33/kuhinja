@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { SiteFooterLinks } from "@/components/legal/SiteFooterLinks";
 import {
   primaryCtaClass,
   secondaryCtaClass,
@@ -11,7 +10,6 @@ import {
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { publicPageMetadata } from "@/lib/seo/metadata";
-import { SITE_NAME } from "@/lib/seo/site";
 import { sr } from "@/lib/i18n/sr";
 
 export const revalidate = 300;
@@ -121,24 +119,6 @@ export default function KakoPocetiPage() {
             .
           </p>
         </section>
-
-        <footer className="border-t border-border pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-6">
-            <p className="text-sm font-semibold">{SITE_NAME}</p>
-            <nav aria-label={copy.footerNav} className="flex flex-wrap gap-x-4 text-sm">
-              <Link href="/" className={textLinkClass}>
-                {copy.footerHome}
-              </Link>
-              <Link href="/premium" className={textLinkClass}>
-                {copy.footerPremium}
-              </Link>
-              <Link href="/register" prefetch={false} className={textLinkClass}>
-                {copy.footerRegister}
-              </Link>
-            </nav>
-          </div>
-          <SiteFooterLinks />
-        </footer>
       </main>
     </>
   );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccountDeletionNotice } from "@/components/auth/AccountDeletionNotice";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled";
@@ -21,6 +22,7 @@ export default async function LoginPage({ searchParams }: {
   const [params, googleEnabled] = await Promise.all([searchParams, isGoogleSignInEnabled()]);
   return (
     <AuthShell title={sr.auth.signIn} subtitle={sr.auth.loginHint}>
+      <AccountDeletionNotice />
       <LoginForm
         googleEnabled={googleEnabled}
         next={firstParam(params.next)}

@@ -1,11 +1,18 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import MarketingPage from "@/app/(marketing)/page";
+import { SiteFooter } from "@/components/legal/SiteFooter";
 import { PLANS } from "@/components/marketing/PlanCard";
 
 const root = process.cwd();
+
+vi.mock("@/content/landing-social-proof", () => ({
+  landingTestimonials: [],
+  partnerLogos: [],
+  pilotRestaurantCount: null,
+}));
 
 function read(path: string) {
   return readFileSync(resolve(root, path), "utf8");
@@ -26,14 +33,16 @@ describe("landing page contract", () => {
     expect(html).toMatch(/<h1 id="hero-title"[^>]*>.*trošak porcije/);
   });
 
-  it("presents the six landing sections in order", () => {
+  it("presents the landing sections in order, hiding proof until there is content", () => {
     expect([...html.matchAll(/<section\b[^>]*aria-labelledby="([^"]+)"/g)].map(([, id]) => id)).toEqual([
-      "hero-title", "modules-title", "benefits-title", "pricing-title", "faq-heading", "closing-title",
+      "hero-title", "problem-title", "modules-title", "pricing-title", "faq-heading", "closing-title",
     ]);
-    for (const label of ["Recepti i cena porcije", "Magacin i trebovanje", "Nabavka", "Smene i ček-liste",
-      "Za vlasnike i menadžere restorana", "Za šefove kuhinje i tim"]) {
-      expect(html).toMatch(new RegExp(`<h3[^>]*>${label}</h3>`));
+    for (const label of ["Recepti i cena porcije", "Magacin", "Trebovanje", "Nabavka", "Smene i ček-liste"]) {
+      expect(html).toMatch(new RegExp(`<h3[^>]*>[^<]*(?:<svg[\\s\\S]*?</svg>)?${label}</h3>`));
     }
+    expect(html).not.toContain("Nalog je obrisan.");
+    expect(html).toContain('href="#demo"');
+    expect(html).toContain('id="demo"');
   });
 
   it("all Započni besplatno entry points go to /register", () => {
@@ -89,7 +98,7 @@ describe("landing page contract", () => {
     expect(header).not.toContain("#features");
     expect(hero).toContain('href="#paketi"');
     expect(hero).toContain("copy.plansCta");
-    expect(finalCta).toContain('href="/kako-poceti"');
+    expect(renderToStaticMarkup(SiteFooter())).toContain('href="/kako-poceti"');
     expect(mobile).toContain('href="#paketi"');
     expect(mobile).toContain("Paketi");
     expect(mobile).toContain("flex-1");

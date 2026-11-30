@@ -111,7 +111,7 @@ it("premium hero, flags, compare breakpoint, and Pro card stay on the approved c
 });
 
 it("/ and /premium meta descriptions use the ti form", () => {
-  expect(home.description).toMatch(/Računaj |skaliraj |organizuj /);
+  expect(home.description).toMatch(/Izračunaj |Prati /);
   expect(home.description).not.toMatch(/Računajte|skalirajte|organizujte|vašoj kuhinji/);
   expect(premium.description).toMatch(/Izaberi |tvojoj/);
   expect(premium.description).not.toMatch(/Izaberite|vašoj kuhinji/);

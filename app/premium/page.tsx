@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PremiumOffer } from "@/components/billing/PremiumPage";
+import { SiteFooter } from "@/components/legal/SiteFooter";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { APP_NAME } from "@/lib/config/app";
 import { publicPageMetadata } from "@/lib/seo/metadata";
@@ -18,6 +19,7 @@ export default function PricingPage() {
       <main className="page-gutter mx-auto max-w-7xl">
         <PremiumOffer guest />
       </main>
+      <SiteFooter />
     </div>
   );
 }
