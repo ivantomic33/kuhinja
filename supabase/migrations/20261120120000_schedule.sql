@@ -2,7 +2,7 @@ alter table public.profiles drop constraint if exists profiles_plan_check;
 alter table public.profiles add constraint profiles_plan_check
   check (plan in ('free','starter','pro','premium','team','business'));
 
-create table public.schedule_locations (
+create table if not exists public.schedule_locations (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references public.profiles (id) on delete cascade,
   name text not null check (length(trim(name)) between 1 and 120),
@@ -10,10 +10,10 @@ create table public.schedule_locations (
   created_at timestamptz not null default now()
 );
 
-create unique index schedule_default_location_idx on public.schedule_locations (owner_id) where is_default;
-create index schedule_locations_owner_idx on public.schedule_locations (owner_id, created_at);
+create unique index if not exists schedule_default_location_idx on public.schedule_locations (owner_id) where is_default;
+create index if not exists schedule_locations_owner_idx on public.schedule_locations (owner_id, created_at);
 
-create table public.schedule_employees (
+create table if not exists public.schedule_employees (
   id uuid primary key default gen_random_uuid(),
   location_id uuid not null references public.schedule_locations (id) on delete cascade,
   full_name text not null check (length(trim(full_name)) between 1 and 120),
@@ -28,9 +28,9 @@ create table public.schedule_employees (
   unique (location_id, user_id)
 );
 
-create index schedule_employees_user_idx on public.schedule_employees (user_id) where active;
+create index if not exists schedule_employees_user_idx on public.schedule_employees (user_id) where active;
 
-create table public.schedule_assignments (
+create table if not exists public.schedule_assignments (
   location_id uuid not null,
   employee_id uuid not null,
   date date not null check (isfinite(date)),
@@ -46,7 +46,7 @@ create table public.schedule_assignments (
     else custom_start is null and custom_end is null end)
 );
 
-create table public.schedule_publications (
+create table if not exists public.schedule_publications (
   location_id uuid not null references public.schedule_locations (id) on delete cascade,
   monday date not null check (extract(isodow from monday) = 1),
   assignments jsonb not null,
@@ -55,7 +55,7 @@ create table public.schedule_publications (
   primary key (location_id, monday)
 );
 
-create table public.schedule_requests (
+create table if not exists public.schedule_requests (
   id uuid primary key default gen_random_uuid(),
   location_id uuid not null,
   employee_id uuid not null,
@@ -76,10 +76,10 @@ create table public.schedule_requests (
   check ((type = 'promena') = (to_template_code is not null))
 );
 
-create index schedule_requests_week_idx on public.schedule_requests (location_id, date, created_at desc);
-create unique index schedule_pending_requests_idx on public.schedule_requests (location_id, date, employee_id) where status = 'novo';
+create index if not exists schedule_requests_week_idx on public.schedule_requests (location_id, date, created_at desc);
+create unique index if not exists schedule_pending_requests_idx on public.schedule_requests (location_id, date, employee_id) where status = 'novo';
 
-create table public.schedule_notifications (
+create table if not exists public.schedule_notifications (
   id uuid primary key default gen_random_uuid(),
   location_id uuid not null,
   employee_id uuid not null,
@@ -89,9 +89,9 @@ create table public.schedule_notifications (
   foreign key (location_id, employee_id) references public.schedule_employees (location_id, id) on delete cascade
 );
 
-create index schedule_notifications_member_idx on public.schedule_notifications (location_id, employee_id, created_at desc);
+create index if not exists schedule_notifications_member_idx on public.schedule_notifications (location_id, employee_id, created_at desc);
 
-create table public.schedule_share_links (
+create table if not exists public.schedule_share_links (
   token uuid primary key default gen_random_uuid(),
   location_id uuid not null references public.schedule_locations (id) on delete cascade,
   monday date not null check (extract(isodow from monday) = 1),
@@ -100,7 +100,7 @@ create table public.schedule_share_links (
   unique (location_id, monday)
 );
 
-create table public.schedule_copy_undos (
+create table if not exists public.schedule_copy_undos (
   token uuid primary key default gen_random_uuid(),
   location_id uuid not null references public.schedule_locations (id) on delete cascade,
   monday date not null,
@@ -123,6 +123,10 @@ revoke all on public.schedule_locations, public.schedule_employees, public.sched
   public.schedule_publications, public.schedule_requests, public.schedule_notifications,
   public.schedule_share_links, public.schedule_copy_undos from public, anon, authenticated;
 
+-- public_schedule_shares (created by a later migration) depends on schedule_rank;
+-- it is recreated by that migration, so drop it here to allow the drop.
+drop view if exists public.public_schedule_shares;
+drop function if exists public.schedule_rank(uuid);
 create function public.schedule_rank(p_owner uuid) returns integer
 language sql stable set search_path = '' as $$
   select coalesce((select case
@@ -134,6 +138,7 @@ language sql stable set search_path = '' as $$
     else 0 end from public.profiles p where p.id = p_owner), 0);
 $$;
 
+drop function if exists public.schedule_scope(uuid, boolean);
 create function public.schedule_scope(p_location uuid, p_initialize boolean)
 returns table (location_id uuid, account_id uuid, name text, plan_rank integer, member_id uuid)
 language plpgsql set search_path = '' as $$
@@ -187,6 +192,7 @@ begin
 end;
 $$;
 
+drop function if exists public.schedule_shifts(uuid, date, date, uuid[]);
 create function public.schedule_shifts(p_location uuid, p_from date, p_until date, p_employees uuid[])
 returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(to_jsonb(a) - 'location_id' order by a.date, a.employee_id), '[]'::jsonb)
@@ -195,12 +201,14 @@ returns jsonb language sql stable set search_path = '' as $$
     and (p_employees is null or a.employee_id = any(p_employees));
 $$;
 
+drop function if exists public.schedule_staff(uuid, integer);
 create function public.schedule_staff(p_location uuid, p_limit integer default null)
 returns setof public.schedule_employees language sql stable set search_path = '' as $$
   select e.* from public.schedule_employees e
   where e.location_id = p_location and e.active order by e.created_at, e.id limit p_limit;
 $$;
 
+drop function if exists public.schedule_preview(uuid, date);
 create function public.schedule_preview(p_location uuid, p_week date)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('venueName',l.name,'monday',p_week,
@@ -213,6 +221,7 @@ returns jsonb language sql stable set search_path = '' as $$
   from public.schedule_locations l where l.id=p_location;
 $$;
 
+drop function if exists public.schedule_load(uuid, date);
 create function public.schedule_load(p_location uuid default null, p_week date default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -281,6 +290,7 @@ begin
 end;
 $$;
 
+drop function if exists public.schedule_put(uuid, uuid, date, jsonb);
 create function public.schedule_put(p_location uuid, p_employee uuid, p_date date, p_data jsonb)
 returns void language plpgsql set search_path = '' as $$
 begin
@@ -296,6 +306,7 @@ begin
 end;
 $$;
 
+drop function if exists public.schedule_command(text, uuid, date, jsonb);
 create function public.schedule_command(p_action text, p_location uuid, p_week date, p_payload jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -483,6 +494,7 @@ begin
 end;
 $$;
 
+drop function if exists public.schedule_report(uuid, date);
 create function public.schedule_report(p_location uuid,p_month date)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -505,6 +517,7 @@ begin
 end;
 $$;
 
+drop function if exists public.schedule_public(uuid);
 create function public.schedule_public(p_token uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select s.preview
