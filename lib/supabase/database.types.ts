@@ -450,6 +450,7 @@ export type Database = {
           ingredient_id: string;
           qty: number;
           min_qty: number;
+          storage_location: string | null;
           used_today: number;
           used_on: string;
           created_at: string;
@@ -461,6 +462,7 @@ export type Database = {
           ingredient_id: string;
           qty?: number;
           min_qty?: number;
+          storage_location?: string | null;
           used_today?: number;
           used_on?: string;
           created_at?: string;
@@ -472,6 +474,7 @@ export type Database = {
           ingredient_id?: string;
           qty?: number;
           min_qty?: number;
+          storage_location?: string | null;
           used_today?: number;
           used_on?: string;
           created_at?: string;
@@ -603,6 +606,14 @@ export type Database = {
       upsert_shift_checklist_item: {
         Args: { p_run_id: string; p_item_id: string; p_checked: boolean };
         Returns: Database["public"]["Tables"]["shift_checklist_items"]["Row"];
+      };
+      record_manual_sale: {
+        Args: { p_venue_id: string; p_sale_id: string; p_lines: { recipe_id: string; portions: number }[] };
+        Returns: number;
+      };
+      undo_manual_sale: {
+        Args: { p_venue_id: string; p_sale_id: string };
+        Returns: number;
       };
     };
     Enums: {

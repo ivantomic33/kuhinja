@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "lint:secrets": "secretlint \"**/*\"",
+    "lint:secrets:staged": "node scripts/check-staged-secrets.mjs",
+    "prepare": "node scripts/install-git-hooks.mjs",
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
@@ -20,6 +23,7 @@
     "pkg:frozen": "pnpm install --frozen-lockfile",
     "perf:bench": "vitest run lib/perf/list-scale.bench.test.ts",
     "perf:seed": "node scripts/perf/seed.mjs",
+    "qa:seed": "node --env-file-if-exists=.env.qa.local scripts/qa/seed.mjs",
     "perf:browser": "node scripts/perf/browser-harness.mjs",
     "perf:k6:recipes": "k6 run load/recipes-concurrent.js",
     "perf:k6:realtime": "k6 run load/realtime.js",
@@ -51,6 +55,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@next/bundle-analyzer": "^16.4.6",
+    "@secretlint/secretlint-rule-pattern": "^13.1.0",
     "@tailwindcss/postcss": "^4.1.8",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
@@ -62,6 +67,7 @@
     "eslint": "^9.28.0",
     "eslint-config-next": "^15.5.29",
     "jsdom": "^26.1.0",
+    "secretlint": "^14.1.0",
     "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3",
     "vitest": "^4.1.12"

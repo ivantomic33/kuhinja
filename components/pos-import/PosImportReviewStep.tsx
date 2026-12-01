@@ -16,8 +16,8 @@ export type PosImportReviewStepProps = {
   onConfirm: () => void;
 };
 
-function money(value: number, digits = 0): string {
-  return `${formatMoney(value, { fractionDigits: digits })} ${t.din}`;
+function money(value: number): string {
+  return `${formatMoney(value)} ${t.din}`;
 }
 
 export function PosImportReviewStep({
@@ -60,7 +60,7 @@ export function PosImportReviewStep({
         />
         <Kpi
           label={t.kpiPosAmount}
-          value={posAmount == null ? "—" : money(posAmount, 2)}
+          value={posAmount == null ? "—" : money(posAmount)}
         />
         <Kpi
           label={t.kpiFoodCost}
@@ -71,7 +71,7 @@ export function PosImportReviewStep({
         />
         <Kpi
           label={t.kpiDeductionValue}
-          value={money(stats.deductionValue, 0)}
+          value={money(stats.deductionValue)}
         />
         <Kpi label={t.kpiIngredients} value={String(stats.ingredientLines)} />
       </div>
@@ -182,7 +182,7 @@ export function PosImportReviewStep({
                         {dish.portions.toLocaleString("sr-Latn")}
                       </td>
                       <td className="px-3 py-2 tabular-nums text-text">
-                        {money(dish.cost, 0)}
+                        {money(dish.cost)}
                       </td>
                       <td className="px-3 py-2 tabular-nums text-text-2">
                         {dish.percent == null
@@ -198,7 +198,7 @@ export function PosImportReviewStep({
                       {t.kpiFoodCost}
                     </td>
                     <td className="px-3 py-2 tabular-nums text-text">
-                      {money(foodCost.cost, 0)}
+                      {money(foodCost.cost)}
                     </td>
                     <td
                       className={cn(

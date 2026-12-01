@@ -15,6 +15,8 @@ export type KpiCardProps = {
   lockedTitle?: string;
   lockedHref?: string;
   lockedLinkLabel?: string;
+  /** Value colour (mockup kpi2 tones). */
+  tone?: "default" | "ok" | "warn" | "bad" | "muted";
   className?: string;
   motionIndex?: number;
 };
@@ -30,65 +32,41 @@ export function KpiCard({
   lockedTitle,
   lockedHref = "/premium",
   lockedLinkLabel,
+  tone = "default",
   className,
   motionIndex,
 }: KpiCardProps) {
   return (
     <MotionCard index={motionIndex}
-      className={cn(
-        "flex min-h-[132px] flex-col gap-3 rounded-[14px] border border-border bg-surface p-5 shadow-[var(--shadow)]",
-        className
-      )}
+      className={cn("tp-kpi", tone !== "default" && `tp-kpi-${tone}`, highlight && "border-[var(--accent-line)]", className)}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-ui-sm font-medium text-text-2">
-          {label}
-        </p>
+      <p className="tp-kpi-l">
+        <span className="truncate">{label}</span>
         {locked ? (
-          <span
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-2 text-text-2"
-            aria-hidden="true"
-          >
-            <Lock className="size-4" />
-          </span>
+          <Lock className="size-4 shrink-0" aria-hidden="true" />
         ) : icon ? (
-          <span
-            className={cn(
-              "inline-flex size-9 shrink-0 items-center justify-center rounded-[10px]",
-              highlight
-                ? "bg-[var(--accent-soft)] text-accent"
-                : "bg-surface-2 text-text-2"
-            )}
-            aria-hidden="true"
-          >
+          <span className={cn("inline-flex shrink-0 [&_svg]:size-4", highlight ? "text-accent" : "text-text-3")} aria-hidden="true">
             {icon}
-          </span>
-        ) : null}
-      </div>
-
-      <p className="flex items-baseline text-ui-kpi font-semibold leading-none tracking-tight text-text tabular-nums">
-        {value}
-        {suffix ? (
-          <span className="ml-1 text-ui-base font-medium text-text-2">
-            {suffix}
           </span>
         ) : null}
       </p>
 
+      <p className="tp-kpi-v">
+        {value}
+        {suffix ? <small>{suffix}</small> : null}
+      </p>
+
       {locked ? (
-        <div className="flex flex-1 flex-col gap-2">
-          {lockedTitle ? <p className="text-ui-sm leading-snug text-text-2">{lockedTitle}</p> : null}
+        <div className="tp-kpi-h flex-col items-start">
+          {lockedTitle ? <span>{lockedTitle}</span> : null}
           {lockedLinkLabel ? (
-            <Link
-              href={lockedHref}
-              className="text-xs font-semibold text-accent hover:text-accent-hover"
-            >
+            <Link href={lockedHref} className="font-semibold text-text underline decoration-[var(--border-strong)] underline-offset-[3px]">
               {lockedLinkLabel}
             </Link>
           ) : null}
         </div>
       ) : hint ? (
-        <p className="text-ui-sm text-text-2">{hint}</p>
+        <div className="tp-kpi-h">{hint}</div>
       ) : null}
     </MotionCard>
   );

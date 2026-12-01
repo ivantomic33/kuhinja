@@ -40,6 +40,7 @@ import {
 } from "@/lib/offline/cache";
 import { ingredientUnitSchema } from "@/lib/schemas/domain";
 import { cn } from "@/lib/utils/cn";
+import { formatDin } from "@/lib/utils/format";
 
 export type CalculatorIngredient = {
   id: string;
@@ -112,10 +113,7 @@ function compatibleUnits(priceUnit: CalcUnit | null): CalcUnit[] {
 }
 
 function formatMoney(value: number): string {
-  return `${roundDisplay(value).toLocaleString("sr-Latn", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} ${sr.recipes.foodCost.currency}`;
+  return `${formatDin(roundDisplay(value))} ${sr.recipes.foodCost.currency}`;
 }
 
 export function FoodCostCalculator({
@@ -817,11 +815,8 @@ export function FoodCostCalculator({
                       {unitMismatch
                         ? sr.recipes.foodCost.noCompatibleUnit
                         : displayCost == null
-                          ? `0.00 ${sr.recipes.foodCost.currency}`
-                          : `${displayCost.toLocaleString("sr-Latn", {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })} ${sr.recipes.foodCost.currency}`}
+                          ? `0 ${sr.recipes.foodCost.currency}`
+                          : `${formatDin(displayCost)} ${sr.recipes.foodCost.currency}`}
                     </span>
                   </div>
                 </li>

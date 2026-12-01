@@ -79,6 +79,18 @@ export const createPurchaseOrderDraftSchema = z
     sourceTrebovanje: z.boolean().default(false),
     /** Optional explicit ingredient filter */
     ingredientIds: z.array(z.string().uuid()).max(200).optional(),
+    /** Trebovanje: quantities edited in the list (fallback = computed need). */
+    quantities: z
+      .array(
+        z.object({
+          ingredientId: z.string().uuid(),
+          qty: z.number().finite().min(0.001).max(100000),
+        }).strict(),
+      )
+      .max(200)
+      .optional(),
+    /** Trebovanje: selected pending stock_requests rows → status naruceno. */
+    requestIds: z.array(z.string().uuid()).max(200).optional(),
   })
   .strict()
   .refine((v) => v.sourceAlerts || v.sourceTrebovanje, {

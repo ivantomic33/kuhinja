@@ -17,6 +17,8 @@ export type DataTableColumn<T> = {
   /** Set to null when the header should be announced only in the desktop table. */
   mobileLabel?: string | null;
   price?: boolean;
+  /** ≤719 px card: "corner" pins the cell top right next to the name (e.g. icon actions). */
+  mobileSlot?: "corner";
 };
 
 export type DataTableSort = { column: string; direction: "ascending" | "descending" };
@@ -41,7 +43,7 @@ export type DataTableProps<T> = {
   selectedIds?: Set<string>;
   onToggleSelect?: (id: string) => void;
   onToggleSelectAll?: (ids: string[]) => void;
-  /** Initial density when there is no browser preference. */
+  /** Compact rows (mockup tables use the default 56 px rows). */
   dense?: boolean;
   stacked?: boolean;
   scrollRef?: RefObject<HTMLDivElement | null>;
@@ -51,19 +53,12 @@ export type DataTableProps<T> = {
   onRowClick?: (row: T) => void;
 };
 
-type Density = "compact" | "comfortable";
-const densityKey = "treuplate.table-density";
-const densities = [
-  { value: "compact", label: "Kompaktno" },
-  { value: "comfortable", label: "Udobno" },
-] as const;
-
 export function DataTable<T>({
   columns, rows, rowKey, rowLabel, label = "Tabela", empty, className, stickyFirst = true,
   selectable = false, selectedIds, onToggleSelect, onToggleSelectAll, dense = false,
   stacked = false, scrollRef, sort, onSortChange, onRowClick,
 }: DataTableProps<T>) {
-  const [density, setDensity] = useState<Density>(dense ? "compact" : "comfortable");
+  const density = dense ? "compact" : "comfortable";
   const [internalSort, setInternalSort] = useState<DataTableSort>();
   const [internalSelection, setInternalSelection] = useState<Set<string>>(() => new Set());
   const selectAllRef = useRef<HTMLInputElement>(null);
@@ -82,26 +77,8 @@ export function DataTable<T>({
   const someSelected = selectedCount > 0 && !allSelected;
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(densityKey);
-      if (stored === "compact" || stored === "comfortable") setDensity(stored);
-    } catch {
-      // The table still works when browser storage is unavailable.
-    }
-  }, []);
-
-  useEffect(() => {
     if (selectAllRef.current) selectAllRef.current.indeterminate = someSelected;
   }, [someSelected]);
-
-  function changeDensity(value: Density) {
-    setDensity(value);
-    try {
-      localStorage.setItem(densityKey, value);
-    } catch {
-      // The choice still applies to the current table.
-    }
-  }
 
   function changeSort(next?: DataTableSort) {
     range.current = null;
@@ -148,22 +125,10 @@ export function DataTable<T>({
   const sortableColumns = columns.filter(column => column.compare);
   return (
     <div className={cn("data-table min-w-0 [--table-check-width:5.5rem]", className)} data-density={density}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
-        <div role="group" aria-label="Gustina tabele" className="flex rounded-lg bg-background p-1">
-          {densities.map(option => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={density === option.value}
-              onClick={() => changeDensity(option.value)}
-              className={cn("focus-ring min-h-11 rounded-md px-2 text-ui-xs font-semibold md:min-h-9", density === option.value ? "bg-elevated text-text" : "text-text-2")}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        {stacked && sortableColumns.length > 0 ? (
-          <label htmlFor={`${tableId}-sort`} className="flex min-w-0 items-center gap-2 text-ui-sm md:hidden">
+      {/* App mockup: no density toolbar; only the ≤767 px card view keeps a sort select. */}
+      {stacked && sortableColumns.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-3.5 py-2 md:hidden">
+          <label htmlFor={`${tableId}-sort`} className="flex min-w-0 items-center gap-2 text-ui-sm">
             <span>Sortiranje</span>
             <select
               id={`${tableId}-sort`}
@@ -184,8 +149,8 @@ export function DataTable<T>({
               ])}
             </select>
           </label>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       <div ref={scrollRef} className={cn("data-table-scroll app-scroll", stacked && "data-table-stacked")} role="region" aria-label={label} tabIndex={0}>
         <table className={stacked ? "app-table table-cards" : "app-table"} role="table" aria-label={label}>
           <thead role="rowgroup">
@@ -227,6 +192,7 @@ export function DataTable<T>({
                     role="columnheader"
                     aria-sort={column.compare ? direction : undefined}
                     className={cn(
+                      "group/th",
                       column.align === "right" && "num",
                       column.align === "center" && "text-center",
                       column.hideOnMobile && "hidden md:table-cell",
@@ -238,13 +204,14 @@ export function DataTable<T>({
                       <button
                         type="button"
                         className={cn(
-                          "focus-ring inline-flex min-h-8 items-center gap-1 rounded-sm text-inherit hover:text-text",
-                          column.align === "right" ? "text-end" : "text-start"
+                          // Same 11 px uppercase label as the other headers (preflight resets text-transform on buttons).
+                          "focus-ring inline-flex min-h-8 items-center gap-1 rounded-sm text-[11px] font-semibold uppercase tracking-[0.06em] text-inherit hover:text-text",
+                          column.align === "right" ? "flex-row-reverse text-end" : "text-start"
                         )}
                         onClick={() => changeSort({ column: column.id, direction: direction === "ascending" ? "descending" : "ascending" })}
                       >
                         {column.header}
-                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                        <Icon className={cn("size-3 shrink-0", direction === "none" && "opacity-0 group-hover/th:opacity-100")} aria-hidden="true" />
                       </button>
                     ) : column.mobileLabel === null ? (
                       <span className="sr-only">{column.header}</span>
@@ -299,6 +266,7 @@ export function DataTable<T>({
                       key={column.id}
                       role="cell"
                       data-card-price={column.price || undefined}
+                      data-card-slot={column.mobileSlot}
                       className={cn(
                         column.align === "right" && "num",
                         column.align === "center" && "text-center",

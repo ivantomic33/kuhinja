@@ -12,6 +12,7 @@ import { formatBelgradeDateTime } from "@/lib/waste/period";
 import { reasonShares } from "@/lib/waste/math";
 import type { WasteEntryRow } from "@/lib/waste/actions";
 import { getEntitlements, type PlanId } from "@/lib/plan/entitlements";
+import { formatDin } from "@/lib/utils/format";
 
 export type WasteWorkspaceProps = {
   workspaceId: string | null;
@@ -36,10 +37,7 @@ export type WasteWorkspaceProps = {
 };
 
 function money(value: number) {
-  return value.toLocaleString("sr-Latn", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return formatDin(value);
 }
 
 export function WasteWorkspace(props: WasteWorkspaceProps) {
@@ -121,15 +119,15 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
       <section className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-3">
         <div>
           <p className="text-ui-xs text-muted">Neto</p>
-          <p className="text-2xl font-semibold tabular-nums">{money(props.totalNet)} RSD</p>
+          <p className="text-2xl font-semibold tabular-nums">{money(props.totalNet)} din</p>
         </div>
         <div>
           <p className="text-ui-xs text-muted">Bruto</p>
-          <p className="text-xl font-semibold tabular-nums">{money(props.totalGross)} RSD</p>
+          <p className="text-xl font-semibold tabular-nums">{money(props.totalGross)} din</p>
         </div>
         <div>
           <p className="text-ui-xs text-muted">Ispravke</p>
-          <p className="text-xl font-semibold tabular-nums">{money(props.totalCorrections)} RSD</p>
+          <p className="text-xl font-semibold tabular-nums">{money(props.totalCorrections)} din</p>
         </div>
       </section>
 
@@ -224,7 +222,7 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
                   </p>
                 </div>
                 <p className="shrink-0 text-sm tabular-nums text-text">
-                  {row.quantity} {row.unit} · {money(row.costRsd)} RSD
+                  {row.quantity} {row.unit} · {money(row.costRsd)} din
                 </p>
               </li>
             ))}

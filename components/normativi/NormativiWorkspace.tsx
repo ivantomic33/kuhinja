@@ -1,16 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Download, FileSpreadsheet, Search } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
+import { normativiPageSr as N } from "@/lib/i18n/catalog-pages";
+import { minPlanFor } from "@/lib/plan/entitlements";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import {
   buildNormRecipe,
-  formatMoneyRsd,
   formatNormNumber,
   summarizeNorms,
   type NormRecipeInput,
@@ -23,7 +23,7 @@ import {
 } from "@/lib/normativi/period";
 import type { NormativiSalesMap, NormativiVenue } from "@/lib/normativi/read";
 import { normativiSr as t } from "@/lib/i18n/normativi";
-import { cn } from "@/lib/utils/cn";
+import { formatDin } from "@/lib/utils/format";
 
 export type NormativiWorkspaceProps = {
   workspaceId: string | null;
@@ -37,6 +37,18 @@ export type NormativiWorkspaceProps = {
 };
 
 type SelectState = "none" | "some" | "all";
+
+function defaultSelection(
+  recipes: readonly NormRecipeInput[],
+  sales: NormativiSalesMap,
+  includeSales: boolean,
+): Set<string> {
+  const next = new Set<string>();
+  for (const recipe of recipes) {
+    if (!includeSales || (sales[recipe.id] ?? 0) > 0) next.add(recipe.id);
+  }
+  return next;
+}
 
 function isoValid(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -63,8 +75,10 @@ export function NormativiWorkspace({
   );
   const [includeSales, setIncludeSales] = useState(true);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(() => defaultSelection(initialRecipes, initialSales, true));
+  const [previewId, setPreviewId] = useState<string | null>(
+    () => defaultSelection(initialRecipes, initialSales, true).values().next().value ?? initialRecipes[0]?.id ?? null,
+  );
   const [recipes, setRecipes] = useState(initialRecipes);
   const [sales, setSales] = useState(initialSales);
   const [loading, setLoading] = useState(false);
@@ -72,11 +86,7 @@ export function NormativiWorkspace({
 
   // Default selection: dishes with sales > 0, or all when sales toggle is off.
   useEffect(() => {
-    const next = new Set<string>();
-    for (const recipe of recipes) {
-      const sold = sales[recipe.id] ?? 0;
-      if (!includeSales || sold > 0) next.add(recipe.id);
-    }
+    const next = defaultSelection(recipes, sales, includeSales);
     setSelected(next);
     setPreviewId((prev) => {
       if (prev && next.has(prev)) return prev;
@@ -276,7 +286,7 @@ export function NormativiWorkspace({
   if (!workspaceId) {
     return (
       <div className="grid gap-4">
-        <PageHeader title={t.title} description={t.subtitle} />
+        <PageHeader title={N.title} lead={[N.lead, N.leadFormats]} />
         <p className="text-sm text-text-2">{t.noWorkspace}</p>
       </div>
     );
@@ -285,20 +295,14 @@ export function NormativiWorkspace({
   if (locked) {
     return (
       <div className="grid gap-4">
-        <PageHeader title={t.title} description={t.subtitle} />
-        <div className="rounded-[var(--radius-card)] border border-border bg-surface p-6">
-          <h2 className="text-ui-lg font-semibold text-text">{t.lockedTitle}</h2>
-          <p className="mt-2 max-w-xl text-ui-sm text-text-2">{t.lockedBody}</p>
-          <Link
-            href="/premium#plan-pro"
-            className={cn(
-              "focus-ring mt-4 inline-flex h-11 items-center justify-center rounded-[10px] px-4",
-              "bg-accent text-ui-sm font-semibold text-text-on-accent hover:bg-accent-hover",
-            )}
-          >
-            {t.lockedCta}
-          </Link>
-        </div>
+        <PageHeader title={N.title} lead={[N.lead, N.leadFormats]} />
+        <LockPanel
+          title={N.lockTitle}
+          text={N.lockText}
+          bullets={[...N.lockBullets]}
+          unlockPlan={minPlanFor("accountingNorms") ?? "pro"}
+          preview={<LockGhostTable columns={[t.colIngredient, t.colUnit, t.colNet, t.colWaste, t.colGross]} />}
+        />
       </div>
     );
   }
@@ -306,315 +310,14 @@ export function NormativiWorkspace({
   const periodInvalid = !isoValid(from) || !isoValid(to) || from > to;
 
   return (
-    <div className="grid gap-5">
-      <PageHeader title={t.title} description={t.subtitle} />
-
-      {/* Toolbar */}
-      <section className="grid gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-4">
-        <SegmentedControl
-          ariaLabel={t.periodAria}
-          size="sm"
-          value={preset === "custom" ? "last_month" : preset}
-          onChange={(value) => applyPreset(value)}
-          options={[
-            { value: "this_month", label: t.thisMonth },
-            { value: "last_month", label: t.lastMonth },
-            { value: "quarter", label: t.quarter },
-          ]}
-        />
-
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-ui-sm text-text-2">
-            {t.from}
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => onFromChange(e.target.value)}
-              className="focus-ring h-11 rounded-[10px] border border-border-strong bg-background px-3 text-ui-sm text-text"
-            />
-          </label>
-          <label className="grid gap-1 text-ui-sm text-text-2">
-            {t.to}
-            <input
-              type="date"
-              value={to}
-              min={from}
-              onChange={(e) => onToChange(e.target.value)}
-              className="focus-ring h-11 rounded-[10px] border border-border-strong bg-background px-3 text-ui-sm text-text"
-            />
-          </label>
-          <label className="grid min-w-[12rem] flex-1 gap-1 text-ui-sm text-text-2">
-            {t.venue}
-            <select
-              value={venueId}
-              disabled={singleVenue}
-              onChange={(e) => setVenueId(e.target.value)}
-              className="focus-ring h-11 rounded-[10px] border border-border-strong bg-background px-3 text-ui-sm text-text disabled:opacity-70"
-            >
-              {venues.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex h-11 items-center gap-2 rounded-[10px] border border-border bg-background px-3 text-ui-sm text-text">
-            <input
-              type="checkbox"
-              checked={includeSales}
-              onChange={(e) => {
-                setIncludeSales(e.target.checked);
-              }}
-              className="size-4 accent-[var(--accent)]"
-            />
-            <span>{t.includeSales}</span>
-          </label>
-        </div>
-        {periodInvalid ? (
-          <p className="text-ui-sm text-danger">Od mora biti pre ili jednak Do.</p>
-        ) : null}
-        {loading ? (
-          <p className="text-ui-sm text-text-2">Učitavam…</p>
-        ) : null}
-      </section>
-
-      {/* Summary */}
-      <div
-        className={cn(
-          "grid gap-3",
-          includeSales
-            ? "sm:grid-cols-3"
-            : "sm:grid-cols-1 max-w-sm",
-        )}
-      >
-        <KpiCard label={t.cardDishes} value={String(summary.dishCount)} />
-        {includeSales ? (
-          <>
-            <KpiCard
-              label={t.cardPortions}
-              value={formatMoneyRsd(summary.portionCount).replace(",00", "")}
-            />
-            <KpiCard
-              label={t.cardValue}
-              value={formatMoneyRsd(summary.usageValue)}
-              suffix={t.currency}
-            />
-          </>
-        ) : null}
-      </div>
-
-      {/* Main split */}
-      <div className="grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
-        {/* Left list */}
-        <section className="flex min-h-[28rem] flex-col rounded-[var(--radius-card)] border border-border bg-surface">
-          <div className="border-b border-border p-3">
-            <label className="relative block">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-3"
-                aria-hidden
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t.searchPlaceholder}
-                className="focus-ring h-11 w-full rounded-[10px] border border-border-strong bg-background py-2 pl-10 pr-3 text-ui-sm text-text"
-              />
-            </label>
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-ui-sm text-text">
-                <input
-                  type="checkbox"
-                  checked={selectState === "all"}
-                  ref={(el) => {
-                    if (el) el.indeterminate = selectState === "some";
-                  }}
-                  onChange={toggleAll}
-                  className="size-4 accent-[var(--accent)]"
-                  aria-label={
-                    selectState === "all" ? t.deselectAll : t.selectAll
-                  }
-                />
-                <span className="text-text-2">
-                  {selectState === "all" ? t.deselectAll : t.selectAll}
-                </span>
-              </label>
-              <span className="text-ui-xs text-text-3">
-                {t.selectedCount(selectedCount, recipes.length)}
-              </span>
-            </div>
-          </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto p-1" role="listbox">
-            {filtered.length === 0 ? (
-              <li className="px-3 py-6 text-center text-ui-sm text-text-2">
-                {recipes.length === 0 ? t.emptyList : t.emptySearch}
-              </li>
-            ) : (
-              filtered.map((recipe) => {
-                const active = previewId === recipe.id;
-                const checked = selected.has(recipe.id);
-                const sold = sales[recipe.id] ?? 0;
-                return (
-                  <li key={recipe.id}>
-                    <div
-                      role="option"
-                      aria-selected={checked}
-                      aria-current={active ? "true" : undefined}
-                      className={cn(
-                        "relative flex cursor-pointer items-center gap-2 rounded-[10px] px-2 py-2",
-                        active
-                          ? "bg-[var(--accent-soft)] text-accent"
-                          : "hover:bg-surface-2",
-                      )}
-                      onClick={() => setPreviewId(recipe.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setPreviewId(recipe.id);
-                        }
-                      }}
-                      tabIndex={0}
-                    >
-                      {active ? (
-                        <span
-                          aria-hidden
-                          className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-accent"
-                        />
-                      ) : null}
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleOne(recipe.id)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="size-4 shrink-0 accent-[var(--accent)]"
-                        aria-label={recipe.name}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-ui-sm font-medium text-text">
-                          {recipe.name}
-                        </p>
-                        {includeSales ? (
-                          <p className="text-ui-xs text-text-3">
-                            {t.portionsUnit(sold)}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })
-            )}
-          </ul>
-        </section>
-
-        {/* Right preview */}
-        <section className="min-h-[28rem] rounded-[var(--radius-card)] border border-border bg-surface p-5">
-          {!preview ? (
-            <p className="text-ui-sm text-text-2">{t.noPreview}</p>
-          ) : (
-            <article className="grid gap-4">
-              <div>
-                <p className="text-ui-xs font-medium uppercase tracking-wide text-text-3">
-                  {t.docLabel}
-                </p>
-                <h2 className="mt-1 text-ui-xl font-semibold text-text">
-                  {preview.name}
-                </h2>
-                <p className="mt-1 text-ui-sm text-text-2">
-                  {t.unitLine(venueName)}
-                </p>
-              </div>
-
-              <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-[10px] border border-border bg-background p-3">
-                  <dt className="text-ui-xs text-text-3">{t.metaPeriod}</dt>
-                  <dd className="mt-1 text-ui-sm font-medium text-text tabular-nums">
-                    {from} – {to}
-                  </dd>
-                </div>
-                {includeSales ? (
-                  <div className="rounded-[10px] border border-border bg-background p-3">
-                    <dt className="text-ui-xs text-text-3">{t.metaSold}</dt>
-                    <dd className="mt-1 text-ui-sm font-medium text-text tabular-nums">
-                      {t.portionsUnit(preview.sold)}
-                    </dd>
-                  </div>
-                ) : null}
-                <div className="rounded-[10px] border border-border bg-background p-3">
-                  <dt className="text-ui-xs text-text-3">{t.metaPortionCost}</dt>
-                  <dd className="mt-1 text-ui-sm font-medium text-text tabular-nums">
-                    {formatMoneyRsd(preview.portionCost)} {t.currency}
-                  </dd>
-                </div>
-                <div className="rounded-[10px] border border-border bg-background p-3">
-                  <dt className="text-ui-xs text-text-3">{t.metaSellPrice}</dt>
-                  <dd className="mt-1 text-ui-sm font-medium text-text tabular-nums">
-                    {formatMoneyRsd(preview.sellingPrice)} {t.currency}
-                  </dd>
-                </div>
-              </dl>
-
-              {preview.lines.length === 0 ? (
-                <p className="text-ui-sm text-text-2">{t.noIngredients}</p>
-              ) : (
-                <div className="overflow-x-auto rounded-[10px] border border-border">
-                  <table className="w-full min-w-[36rem] border-collapse text-left text-ui-sm">
-                    <thead className="bg-surface-2 text-text-2">
-                      <tr>
-                        <th className="px-3 py-2 font-medium">
-                          {t.colIngredient}
-                        </th>
-                        <th className="px-3 py-2 font-medium">{t.colUnit}</th>
-                        <th className="px-3 py-2 font-medium">{t.colNet}</th>
-                        <th className="px-3 py-2 font-medium">{t.colWaste}</th>
-                        <th className="px-3 py-2 font-medium">{t.colGross}</th>
-                        {includeSales ? (
-                          <th className="px-3 py-2 font-medium">
-                            {t.colUsage}
-                          </th>
-                        ) : null}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {preview.lines.map((line) => (
-                        <tr
-                          key={line.ingredientId}
-                          className="border-t border-border"
-                        >
-                          <td className="px-3 py-2 text-text">{line.name}</td>
-                          <td className="px-3 py-2 text-text-2">{line.unit}</td>
-                          <td className="px-3 py-2 tabular-nums text-text">
-                            {formatNormNumber(line.net, line.unit)}
-                          </td>
-                          <td className="px-3 py-2 tabular-nums text-text-2">
-                            {`${String(line.wastePercent).replace(".", ",")}%`}
-                          </td>
-                          <td className="px-3 py-2 tabular-nums text-text">
-                            {formatNormNumber(line.gross, line.unit)}
-                          </td>
-                          {includeSales ? (
-                            <td className="px-3 py-2 tabular-nums text-text">
-                              {formatNormNumber(line.usage, line.unit)}
-                            </td>
-                          ) : null}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </article>
-          )}
-        </section>
-      </div>
-
-      {/* Export bar */}
-      <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-xl text-ui-sm text-text-2">{t.exportHint}</p>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="grid gap-4">
+      <PageHeader
+        title={N.title}
+        lead={[N.lead, N.leadFormats]}
+        actions={
           <PrimaryButton
             type="button"
-            variant="secondary"
+            variant="outline"
             leftIcon={<FileSpreadsheet className="size-4" aria-hidden />}
             disabled={selectedCount === 0 || periodInvalid || exporting != null}
             loading={exporting === "xlsx"}
@@ -622,6 +325,8 @@ export function NormativiWorkspace({
           >
             {t.exportExcel}
           </PrimaryButton>
+        }
+        primary={
           <PrimaryButton
             type="button"
             leftIcon={<Download className="size-4" aria-hidden />}
@@ -631,8 +336,300 @@ export function NormativiWorkspace({
           >
             {t.exportPdf(selectedCount)}
           </PrimaryButton>
+        }
+      />
+
+      {/* Toolbar */}
+      <section className="tb-cd">
+        <div className="tp-norm-bar">
+          <div className="tp-fld">
+            <span id="norm-period">{t.period}</span>
+            <div className="tb-seg2" role="group" aria-labelledby="norm-period">
+              {(
+                [
+                  ["this_month", t.thisMonth],
+                  ["last_month", t.lastMonth],
+                  ["quarter", t.quarter],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="focus-ring"
+                  aria-pressed={preset === value}
+                  onClick={() => applyPreset(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="tp-fld">
+            <span>{t.from}</span>
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => onFromChange(e.target.value)}
+              className="focus-ring tp-norm-date"
+            />
+          </label>
+          <label className="tp-fld">
+            <span>{t.to}</span>
+            <input
+              type="date"
+              value={to}
+              min={from}
+              onChange={(e) => onToChange(e.target.value)}
+              className="focus-ring tp-norm-date"
+            />
+          </label>
+          {singleVenue ? null : (
+            <label className="tp-fld min-w-[12rem]">
+              <span>{t.venue}</span>
+              <select
+                value={venueId}
+                onChange={(e) => setVenueId(e.target.value)}
+                className="focus-ring tp-norm-date w-full"
+              >
+                {venues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className="tp-norm-sw">
+            <span>
+              <b id="norm-sales">{t.includeSales}</b>
+              <small>{t.includeSalesHint}</small>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              className="tp-sw focus-ring"
+              aria-checked={includeSales}
+              aria-labelledby="norm-sales"
+              onClick={() => setIncludeSales((value) => !value)}
+            />
+          </div>
+          {periodInvalid ? (
+            <p className="basis-full text-ui-sm text-danger">{t.periodInvalid}</p>
+          ) : null}
+          {loading ? (
+            <p className="basis-full text-ui-sm text-text-2">{t.loading}</p>
+          ) : null}
         </div>
       </section>
+
+      {/* Summary: 3 KPIs (§9.4) */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <KpiCard
+          label={t.cardDishes}
+          value={selectedCount}
+          suffix={N.kpiDishesOf.replace("{m}", String(recipes.length))}
+        />
+        <KpiCard
+          label={t.cardPortions}
+          value={includeSales ? formatDin(summary.portionCount) : "—"}
+        />
+        <KpiCard
+          label={t.cardValue}
+          value={includeSales ? formatDin(summary.usageValue) : "—"}
+          suffix={includeSales ? t.currency : undefined}
+          hint={N.kpiValueFoot.replace("{month}", monthGenitive(to))}
+        />
+      </div>
+
+      {/* Main split */}
+      <div className="tp-norm-split">
+        {/* Left list */}
+        <section className="tb-cd">
+          <div className="tb-cd-h">
+            <label className="flex items-center gap-2.5">
+              <input
+                type="checkbox"
+                checked={selectState === "all"}
+                ref={(el) => {
+                  if (el) el.indeterminate = selectState === "some";
+                }}
+                onChange={toggleAll}
+                className="tp-ck focus-ring"
+                aria-label={selectState === "all" ? t.deselectAll : t.selectAll}
+              />
+              <h2 className="tb-tl">{t.listTitle}</h2>
+            </label>
+            <span className="text-ui-sm text-text-3">{includeSales ? t.metaSold : null}</span>
+          </div>
+          {recipes.length > SEARCH_FROM ? (
+            <div className="border-b border-[var(--line)] px-4 py-3">
+              <label className="field-input">
+                <Search className="size-4" aria-hidden />
+                <span className="sr-only">{t.searchPlaceholder}</span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t.searchPlaceholder}
+                />
+              </label>
+            </div>
+          ) : null}
+          <ul className="tp-nlist">
+            {filtered.length === 0 ? (
+              <li className="px-4 py-6 text-center text-ui-sm text-text-2">
+                {recipes.length === 0 ? t.emptyList : t.emptySearch}
+              </li>
+            ) : (
+              filtered.map((recipe) => {
+                const active = previewId === recipe.id;
+                const checked = selected.has(recipe.id);
+                const sold = sales[recipe.id] ?? 0;
+                const norm = normById.get(recipe.id);
+                return (
+                  <li key={recipe.id} aria-current={active ? "true" : undefined}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleOne(recipe.id)}
+                      className="tp-ck focus-ring"
+                      aria-label={recipe.name}
+                    />
+                    <button
+                      type="button"
+                      className="focus-ring"
+                      aria-pressed={active}
+                      onClick={() => setPreviewId(recipe.id)}
+                    >
+                      <span className="tp-nlist-nm">
+                        <b>{recipe.name}</b>
+                        <small>
+                          {t.ingredientsCount(recipe.items.length)}
+                          {norm ? ` · ${formatDin(norm.portionCost)} ${t.currency}` : ""}
+                        </small>
+                      </span>
+                      {includeSales ? (
+                        <span className="text-ui-sm text-text-2">{t.portionsShort(sold)}</span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </section>
+
+        {/* Right preview */}
+        <section className="tb-cd">
+          {!preview ? (
+            <div className="tb-cd-b">
+              <p className="text-ui-sm text-text-2">{t.noPreview}</p>
+            </div>
+          ) : (
+            <>
+              <div className="tb-cd-h">
+                <h2 className="tb-tl">
+                  {preview.name}
+                  <span className="ml-2 text-ui-sm font-normal text-text-3">{t.unitLine(venueName)}</span>
+                </h2>
+              </div>
+              <div className="tb-cd-b pb-1">
+                <dl className="tb-kv tp-kv4">
+                  <div>
+                    <dt>{t.metaPeriod}</dt>
+                    <dd>{formatPeriod(from, to)}</dd>
+                  </div>
+                  {includeSales ? (
+                    <div>
+                      <dt>{t.metaSold}</dt>
+                      <dd>{t.portionsShort(preview.sold)}</dd>
+                    </div>
+                  ) : null}
+                  <div>
+                    <dt>{t.metaPortionCost}</dt>
+                    <dd>
+                      {formatDin(preview.portionCost)} {t.currency}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t.metaSellPrice}</dt>
+                    <dd>
+                      {formatDin(preview.sellingPrice)} {t.currency}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+              {preview.lines.length === 0 ? (
+                <div className="tb-cd-b">
+                  <p className="text-ui-sm text-text-2">{t.noIngredients}</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="app-table min-w-[36rem]">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t.colIngredient}</th>
+                        <th scope="col">{t.colUnit}</th>
+                        <th scope="col" className="text-right">{t.colNet}</th>
+                        <th scope="col" className="text-right">{t.colWaste}</th>
+                        <th scope="col" className="text-right">{t.colGross}</th>
+                        {includeSales ? (
+                          <th scope="col" className="text-right">{t.colUsage}</th>
+                        ) : null}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {preview.lines.map((line) => (
+                        <tr key={line.ingredientId}>
+                          <td className="font-semibold text-text">{line.name}</td>
+                          <td className="text-text-2">{line.unit}</td>
+                          <td className="text-right tabular-nums">
+                            {formatNormNumber(line.net, line.unit)}
+                          </td>
+                          <td className="text-right tabular-nums text-text-2">
+                            {`${String(line.wastePercent).replace(".", ",")}%`}
+                          </td>
+                          <td className="text-right font-semibold tabular-nums text-text">
+                            {formatNormNumber(line.gross, line.unit)}
+                          </td>
+                          {includeSales ? (
+                            <td className="text-right tabular-nums">
+                              {formatNormNumber(line.usage, line.unit)}{" "}
+                              <span className="text-text-3">{line.unit}</span>
+                            </td>
+                          ) : null}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+          <div className="tb-cd-f">
+            <span>{N.footer}</span>
+          </div>
+        </section>
+      </div>
     </div>
   );
+}
+
+/** Search box only once the list gets long; the mockup list has none. */
+const SEARCH_FROM = 12;
+
+function formatPeriod(from: string, to: string): string {
+  if (!isoValid(from) || !isoValid(to)) return `${from} – ${to}`;
+  const d = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+  return from.slice(0, 4) === to.slice(0, 4)
+    ? `${d(from)}–${d(to)}${to.slice(0, 4)}.`
+    : `${d(from)}${from.slice(0, 4)}. – ${d(to)}${to.slice(0, 4)}.`;
+}
+
+const MONTHS_GEN = ["januara", "februara", "marta", "aprila", "maja", "juna", "jula", "avgusta", "septembra", "oktobra", "novembra", "decembra"];
+
+/** "po nabavnim cenama iz {meseca}": month of the period end (yyyy-mm-dd). */
+function monthGenitive(iso: string): string {
+  const month = Number(iso.slice(5, 7));
+  return month >= 1 && month <= 12 ? MONTHS_GEN[month - 1] : "";
 }

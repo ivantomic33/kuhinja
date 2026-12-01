@@ -42,7 +42,7 @@ export function ScheduleShare({
     } catch {
       inputRef.current?.focus();
       inputRef.current?.select();
-      toast("Kopirajte označeni link.");
+      toast("Kopiraj označeni link.");
     }
   }
 

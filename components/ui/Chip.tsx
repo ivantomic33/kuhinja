@@ -45,13 +45,10 @@ export function Chip({
       aria-pressed={selectable ? selected : undefined}
       onClick={handleClick}
       className={cn(
-        "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] px-3",
-        "border text-sm font-medium transition-colors outline-none",
-        "focus-ring",
+        "tp-fc transition-colors outline-none focus-ring",
         "disabled:cursor-not-allowed disabled:border-dashed",
-        selected
-          ? "border-accent bg-accent text-text-on-accent enabled:hover:bg-accent-hover enabled:active:bg-accent-pressed"
-          : "border-border bg-surface-2 text-muted enabled:hover:text-text",
+        // Mockup `.fc`: neutral pill; selected = surface-3 + strong border (not orange).
+        selected && "border-border-strong bg-surface-3 text-text",
         className
       )}
       {...rest}
@@ -59,5 +56,27 @@ export function Chip({
       {icon ? <span className="shrink-0">{icon}</span> : null}
       <span>{children}</span>
     </button>
+  );
+}
+
+export type StatusTone = "neutral" | "ok" | "warn" | "bad" | "info";
+
+/** Read-only status chip (mockup `.chip` ok / warn / bad / info). */
+export function StatusChip({
+  tone = "neutral",
+  dot = false,
+  className,
+  children,
+}: {
+  tone?: StatusTone;
+  dot?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className={cn("tp-chip", className)} data-tone={tone === "neutral" ? undefined : tone}>
+      {dot ? <span className="tp-chip-dot" aria-hidden="true" /> : null}
+      {children}
+    </span>
   );
 }

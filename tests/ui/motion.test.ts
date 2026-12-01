@@ -40,7 +40,7 @@ it("applies the user motion policy and renders the reduced-motion card and butto
     fireEvent.pointerDown(trigger.current!);
     expect(card.style.transform).toMatch(/^(none)?$/);
     expect(trigger.current?.style.transform).toMatch(/^(none)?$/);
-    expect((view.getByRole("button", { name: "Sačekajte…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((view.getByRole("button", { name: "Sačekaj…" }) as HTMLButtonElement).disabled).toBe(true);
   } finally {
     view.unmount();
   }
@@ -102,7 +102,7 @@ it("keeps the confirm action disabled while saving", () => {
     open: true, onClose: vi.fn(), onConfirm: vi.fn(), title: "Potvrdi", loading: true,
   }));
   try {
-    const action = view.getByRole("button", { name: "Sačekajte…" }) as HTMLButtonElement;
+    const action = view.getByRole("button", { name: "Sačekaj…" }) as HTMLButtonElement;
     expect(action.disabled).toBe(true);
     expect(action.getAttribute("aria-busy")).toBe("true");
   } finally {

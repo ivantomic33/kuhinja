@@ -5,9 +5,10 @@ import {
   loadNormativiVenues,
 } from "@/lib/normativi/read";
 import { createClient } from "@/lib/supabase/server";
-import { resolveActiveWorkspace } from "@/lib/workspace/server";
+import { requirePageRole, resolveActiveWorkspace } from "@/lib/workspace/server";
 
 export default async function NormativiPage() {
+  await requirePageRole("chef");
   const supabase = await createClient();
   const workspace = await resolveActiveWorkspace();
   const workspaceId = workspace?.workspaceId ?? null;

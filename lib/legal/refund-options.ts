@@ -26,14 +26,14 @@ export const REFUND_OPTIONS = {
     ],
   },
   B: {
-    summary: "U roku od 14 dana od naplate možete zatražiti proporcionalni povraćaj za neiskorišćeni deo plaćenog perioda.",
+    summary: "U roku od 14 dana od naplate možeš zatražiti proporcionalni povraćaj za neiskorišćeni deo plaćenog perioda.",
     sections: [
       {
         id: "proporcionalni-povracaj",
         title: "Proporcionalni povraćaj u prvih 14 dana",
         paragraphs: [
-          "Ako otkažete pretplatu u roku od 14 dana od naplate, možete zatražiti povraćaj za preostali neiskorišćeni deo obračunskog perioda.",
-          "Zahtev pošaljite na kontakt adresu iz politike privatnosti. Po isteku 14 dana povraćaj se odobrava kada to nalaže važeći propis.",
+          "Ako otkažeš pretplatu u roku od 14 dana od naplate, možeš zatražiti povraćaj za preostali neiskorišćeni deo obračunskog perioda.",
+          "Zahtev pošalji na kontakt adresu iz politike privatnosti. Po isteku 14 dana povraćaj se odobrava kada to nalaže važeći propis.",
         ],
       },
     ],

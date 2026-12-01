@@ -146,7 +146,7 @@ it("lists core public routes in the sitemap and blocks private paths in robots",
   const headers = await config.headers?.();
   const noindex = headers?.filter(({ headers }) => headers.some(({ key, value }) => key === "X-Robots-Tag" && value === "noindex, nofollow"));
   expect(noindex?.map(({ source }) => source)).toEqual(expect.arrayContaining(
-    ["dashboard", "ingredients", "recipes", "scaler", "shift", "settings", "trebovanje", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi", "r"].map((prefix) => `/${prefix}/:path*`),
+    ["dashboard", "ingredients", "recipes", "scaler", "shift", "settings", "trebovanje", "skladiste", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi", "r"].map((prefix) => `/${prefix}/:path*`),
   ));
   expect(noindex?.some(({ source }) => source === "/premium/:path*")).toBe(false);
   const noStore = headers?.filter(({ headers: list }) =>

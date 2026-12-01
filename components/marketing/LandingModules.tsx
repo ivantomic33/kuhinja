@@ -28,24 +28,20 @@ export function LandingModules() {
           return (
             <article
               key={module.title}
-              className={`min-w-0 rounded-xl border border-border bg-surface p-5 ${screenshot ? "sm:col-span-2" : "sm:col-span-3"}`}
+              className={`min-w-0 rounded-xl border border-border bg-surface p-5 ${index < 3 ? "sm:col-span-2" : "sm:col-span-3"}`}
             >
               {screenshot ? (
                 <figure className="relative mb-5 overflow-hidden rounded-lg border border-border bg-background">
                   <Image
-                    src={`/landing/placeholder-${screenshot}.webp`}
-                    alt={`Mesto za snimak ekrana: ${screenshot}`}
-                    width={640}
-                    height={360}
+                    src={`/landing/${screenshot}.webp`}
+                    alt={`Snimak ekrana TreuPlate-a: ${module.title}`}
+                    width={1280}
+                    height={720}
+                    sizes="(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw"
                     loading="lazy"
                     unoptimized
                     className="h-auto w-full"
                   />
-                  <figcaption className="absolute inset-0 grid place-items-center p-2" aria-hidden="true">
-                    <span className="rounded-md bg-background px-2.5 py-1.5 text-center text-xs font-medium text-text-2">
-                      [SCREENSHOT: {screenshot}]
-                    </span>
-                  </figcaption>
                 </figure>
               ) : null}
               <h3 className="flex items-center gap-2.5 text-ui-xl">

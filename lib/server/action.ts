@@ -1,5 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { gateBlocks, getRequestGate } from "@/lib/admin/gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type ActionErrorCode =
@@ -10,7 +11,9 @@ export type ActionErrorCode =
   | "INTERNAL_ERROR"
   | "LIMIT_REACHED"
   | "UPGRADE_REQUIRED"
-  | "VERSION_CONFLICT";
+  | "VERSION_CONFLICT"
+  /** Admin: a fresh TOTP check (last 5 min) is needed before this action. */
+  | "STEP_UP_REQUIRED";
 
 export type ActionErrorBody = {
   code: ActionErrorCode;
@@ -42,10 +45,10 @@ export function actionData<T>(data: T): ActionSuccess<T> {
   return { data };
 }
 
-export function isActionError(
-  result: ActionResult<unknown>
+export function isActionError<T extends object>(
+  result: T | ActionError
 ): result is ActionError {
-  return "error" in result && result.error != null;
+  return "error" in result && (result as ActionError).error != null;
 }
 
 /** Parse input with a Zod schema; reject unknown fields via schema.strict(). */
@@ -84,6 +87,16 @@ export async function requireActionUser(): Promise<
 
   if (error || !user) {
     return actionError("UNAUTHORIZED", "Authentication required.");
+  }
+
+  // Admin panel gate: suspended accounts and (for non-admins) maintenance
+  // block every kitchen mutation/loader server-side, not only the UI.
+  const blocked = gateBlocks(await getRequestGate(supabase));
+  if (blocked === "suspended") {
+    return actionError("FORBIDDEN", "Nalog je suspendovan.");
+  }
+  if (blocked === "maintenance") {
+    return actionError("FORBIDDEN", "Aplikacija je trenutno u održavanju.");
   }
 
   return { user, supabase };

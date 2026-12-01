@@ -1,0 +1,70 @@
+import Link from "next/link";
+import { KeyRound } from "lucide-react";
+import { SignOutButton } from "@/components/auth/SignOutButton";
+import { SettingsAccountForm } from "@/components/settings/SettingsAccountForm";
+import { SignOutEverywhereButton } from "@/components/settings/SignOutEverywhereButton";
+import { StatusChip } from "@/components/ui/Chip";
+import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
+import { getServerUser } from "@/lib/supabase/server";
+
+const N = S.nalog;
+
+/**
+ * Moj nalog i bezbednost (all roles, §9.12): Profil, Bezbednost (lozinka,
+ * Google, Odjavi sa svih → scope global), footer local sign-out. "Obriši nalog"
+ * lives in Opasna zona (owner) — D13.
+ */
+export default async function MyAccountPage() {
+  const user = await getServerUser();
+  const displayName = (user?.user_metadata?.full_name as string | undefined) || "";
+  // Supabase keeps the linked sign-in providers in app_metadata (email, google…).
+  const meta = user?.app_metadata as { provider?: string; providers?: string[] } | undefined;
+  const providers = new Set(meta?.providers ?? (meta?.provider ? [meta.provider] : []));
+  const hasGoogle = providers.has("google");
+  const googleOnly = hasGoogle && !providers.has("email");
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <section className="tp-card st-card">
+        <h2 className="st-card-title">{N.profileTitle}</h2>
+        <SettingsAccountForm initialName={displayName} email={user?.email ?? ""} />
+      </section>
+
+      <section className="tb-cd" aria-labelledby="st-security-title">
+        <div className="tb-cd-h">
+          <h2 id="st-security-title">{N.securityTitle}</h2>
+        </div>
+        <ul className="tb-lst st-sec-list">
+          <li>
+            <span className="tb-nm">
+              <b>{N.password}</b>
+              <small>{googleOnly ? N.passwordGoogle : N.passwordHint}</small>
+            </span>
+            <span className="shrink-0">
+              <Link href="/reset-password" className="st-btn-sm focus-ring">
+                <KeyRound aria-hidden="true" />{N.changePassword}
+              </Link>
+            </span>
+          </li>
+          {hasGoogle ? (
+            <li>
+              <span className="tb-nm"><b>{N.google}</b></span>
+              <StatusChip tone="ok">{N.linked}</StatusChip>
+            </li>
+          ) : null}
+          <li>
+            <span className="tb-nm">
+              <b>{N.devices}</b>
+              <small>{N.devicesHint}</small>
+            </span>
+            <SignOutEverywhereButton />
+          </li>
+        </ul>
+        <div className="tb-cd-f">
+          <span className="text-ui-sm text-text-2">{N.footer}</span>
+          <SignOutButton label={N.signOut} variant="outline" compact />
+        </div>
+      </section>
+    </div>
+  );
+}

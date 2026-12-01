@@ -1,111 +1,106 @@
-import { PageHeader } from "@/components/layout/PageHeader";
-import {
-  PurchaseOrdersClient,
-  type LowStockAlert,
-  type PoListRow,
-} from "@/components/purchase-orders/PurchaseOrdersClient";
-import { createClient, getServerUser } from "@/lib/supabase/server";
+import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
+import { PurchaseOrdersClient } from "@/components/purchase-orders/PurchaseOrdersClient";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
+import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
+import { asPoStatus, parseStatusFilter, poAmount, poKpis, type PoLite } from "@/lib/purchase-orders/list-view";
+import { createClient } from "@/lib/supabase/server";
+import { getPlan } from "@/lib/supabase/plan-server";
+import { belgradeMonthBounds } from "@/lib/waste/period";
+import { requirePageRole } from "@/lib/workspace/server";
 
-function emailProviderConfigured() {
-  return Boolean(
-    process.env.RESEND_API_KEY ||
-      process.env.SMTP_URL ||
-      process.env.EMAIL_PROVIDER_URL,
-  );
-}
+type Props = { searchParams: Promise<{ status?: string; q?: string }> };
 
-export default async function PurchaseOrdersPage() {
-  const supabase = await createClient();
-  const user = await getServerUser();
+/** Narudžbenice (§9.8): Pro+ list with 3 KPIs (D15), status chips and search. */
+export default async function PurchaseOrdersPage({ searchParams }: Props) {
+  const [active, plan, sp] = await Promise.all([requirePageRole("chef"), getPlan(), searchParams]);
+  const workspaceId = active?.workspaceId ?? null;
 
-  const { data: membership } = await supabase
-    .from("workspace_members")
-    .select("workspace_id, role")
-    .eq("user_id", user?.id ?? "")
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  const workspaceId = (membership?.workspace_id as string | undefined) ?? null;
-  const role = (membership?.role as string | undefined) ?? "cook";
-  const isChef =
-    role === "chef" || role === "manager" || role === "owner";
-
-  let canStockAlerts = false;
-  let canPurchaseOrders = false;
-  if (workspaceId) {
-    const [alertsFeat, poFeat] = await Promise.all([
-      supabase.rpc("workspace_has_feature", {
-        p_workspace_id: workspaceId,
-        p_feature: "stockAlerts",
-      }),
-      supabase.rpc("workspace_has_feature", {
-        p_workspace_id: workspaceId,
-        p_feature: "purchaseOrders",
-      }),
-    ]);
-    canStockAlerts = Boolean(alertsFeat.data);
-    canPurchaseOrders = Boolean(poFeat.data);
+  if (!getEntitlements(plan).purchaseOrders) {
+    return (
+      <div className="grid gap-5">
+        <PageHeader title={P.title} lead={[P.lead1, P.lead2]} />
+        <LockPanel
+          title={P.lockTitle}
+          text={P.lockText}
+          bullets={[...P.lockBullets]}
+          unlockPlan={minPlanFor("purchaseOrders") ?? "pro"}
+          preview={<LockGhostTable columns={[P.colOrder, P.colItems, P.colAmount, P.colStatus]} />}
+        />
+      </div>
+    );
   }
 
-  let orders: PoListRow[] = [];
-  let alerts: LowStockAlert[] = [];
-
-  if (workspaceId && isChef && canStockAlerts) {
-    const { data: orderRows } = await supabase
-      .from("purchase_orders")
-      .select("id, number, status, created_at, suppliers ( name )")
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false })
-      .limit(100);
-
-    orders = (orderRows ?? []).map((row) => {
-      const supplier = Array.isArray(row.suppliers)
-        ? row.suppliers[0]
-        : row.suppliers;
+  const supabase = await createClient();
+  let orders: PoLite[] = [];
+  const prices = new Map<string, number>();
+  const ingredientInfo = new Map<string, { name: string; unit: string }>();
+  let loadError = false;
+  if (workspaceId) {
+    const [ordersRes, pricesRes] = await Promise.all([
+      supabase
+        .from("purchase_orders")
+        .select("id, number, status, created_at, sent_at, received_at, suppliers ( name ), purchase_order_items ( ingredient_id, qty_ordered, qty_received, unit_price_received )")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      supabase.from("ingredients").select("id, name, unit, price").eq("workspace_id" as "id", workspaceId).limit(2000),
+    ]);
+    loadError = Boolean(ordersRes.error);
+    for (const row of (pricesRes.data ?? []) as Array<{ id: string; name?: unknown; unit?: unknown; price: unknown }>) {
+      prices.set(String(row.id), Number(row.price) || 0);
+      ingredientInfo.set(String(row.id), { name: String(row.name ?? ""), unit: String(row.unit ?? "") });
+    }
+    orders = ((ordersRes.data ?? []) as Array<Record<string, unknown>>).map((row) => {
+      const supplierRaw = row.suppliers as { name?: string } | Array<{ name?: string }> | null;
+      const supplier = Array.isArray(supplierRaw) ? supplierRaw[0] : supplierRaw;
+      const items = (row.purchase_order_items ?? []) as Array<Record<string, unknown>>;
       return {
-        id: row.id as string,
+        id: String(row.id),
         number: Number(row.number) || 0,
-        status: row.status as string,
-        created_at: row.created_at as string,
-        supplier_name: (supplier as { name?: string } | null)?.name ?? null,
+        status: asPoStatus(row.status),
+        createdAt: String(row.created_at),
+        sentAt: (row.sent_at as string | null) ?? null,
+        receivedAt: (row.received_at as string | null) ?? null,
+        supplierName: supplier?.name ?? null,
+        items: items.map((item) => ({
+          ingredientId: (item.ingredient_id as string | null) ?? null,
+          qtyOrdered: Number(item.qty_ordered) || 0,
+          qtyReceived: item.qty_received == null ? null : Number(item.qty_received),
+          unitPriceReceived: item.unit_price_received == null ? null : Number(item.unit_price_received),
+        })),
       };
     });
-
-    if (canStockAlerts) {
-      const { data: alertRows } = await supabase
-        .from("alerts")
-        .select("id, subject_id, payload, created_at")
-        .eq("workspace_id", workspaceId)
-        .eq("kind", "low_stock")
-        .is("read_at", null)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      alerts = (alertRows ?? []).map((row) => ({
-        id: row.id as string,
-        subject_id: row.subject_id as string,
-        payload: (row.payload ?? {}) as LowStockAlert["payload"],
-        created_at: row.created_at as string,
-      }));
-    }
   }
 
+  const month = belgradeMonthBounds();
+  const kpis = poKpis(orders, prices, month);
   return (
-    <>
-      <PageHeader
-        title="Narudžbenice"
-        description="Upozorenja o zalihama, nacrti i prijem robe"
-      />
-      <PurchaseOrdersClient
-        workspaceId={workspaceId}
-        orders={orders}
-        alerts={alerts}
-        canStockAlerts={canStockAlerts}
-        canPurchaseOrders={canPurchaseOrders}
-        isChef={isChef}
-        emailEnabled={emailProviderConfigured()}
-      />
-    </>
+    <PurchaseOrdersClient
+      workspaceId={workspaceId}
+      rows={orders.map((order) => ({
+        id: order.id,
+        number: order.number,
+        status: order.status,
+        createdAt: order.createdAt,
+        sentAt: order.sentAt,
+        receivedAt: order.receivedAt,
+        supplierName: order.supplierName,
+        itemCount: order.items.length,
+        amount: poAmount(order, prices),
+        lines: order.items.map((item) => {
+          const info = item.ingredientId ? ingredientInfo.get(item.ingredientId) : undefined;
+          const received = order.status === "primljeno" && item.unitPriceReceived != null;
+          const qty = received ? item.qtyReceived ?? item.qtyOrdered : item.qtyOrdered;
+          const price = received ? item.unitPriceReceived ?? 0 : item.ingredientId ? prices.get(item.ingredientId) ?? 0 : 0;
+          return { name: info?.name ?? "—", unit: info?.unit ?? "", qty, price, amount: Math.round(qty * price) };
+        }),
+      }))}
+      kpis={kpis}
+      month={month.from}
+      initialStatus={parseStatusFilter(sp.status)}
+      initialQuery={typeof sp.q === "string" ? sp.q.slice(0, 80) : ""}
+      loadError={loadError}
+    />
   );
 }

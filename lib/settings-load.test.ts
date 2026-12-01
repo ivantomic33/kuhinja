@@ -1,53 +1,43 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
-import SettingsPage from "@/app/(app)/settings/page";
-import { FREE_MAX_INGREDIENTS, FREE_MAX_RECIPES, FREE_MAX_TEMPLATES } from "@/lib/plan/limits";
-import { resolvePlanDetails } from "@/lib/supabase/plan";
-import { getPlanDetails } from "@/lib/supabase/plan-server";
-import { createClient } from "@/lib/supabase/server";
+import { expect, it } from "vitest";
+import { getEntitlements } from "@/lib/plan/entitlements";
+import { loadPlanUsage, usageValue } from "@/lib/plan/usage-server";
 
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: vi.fn(),
-  getServerUser: async () => ({ id: "settings-user" }),
-}));
-vi.mock("@/lib/supabase/plan-server", () => ({ getPlanDetails: vi.fn() }));
-vi.mock("@/components/settings/SettingsAccountForm", () => ({ SettingsAccountForm: () => null }));
-vi.mock("@/components/auth/DeleteAccountButton", () => ({ DeleteAccountButton: () => null }));
-vi.mock("@/components/auth/SignOutButton", () => ({ SignOutButton: () => null }));
-
-it.each(["free", "starter", "pro"])("loads only the usage counts displayed on %s", async (plan) => {
-  const counts = new Map([
-    ["recipes", 2],
-    ["ingredients", 7],
-    ["checklist_templates", 1],
-  ]);
-  const requests: string[] = [];
-  const supabase = createSupabaseClient("https://settings.test", "test-key", {
+function countingClient(counts: Map<string, number>, requests: string[]) {
+  return createSupabaseClient("https://settings.test", "test-key", {
     auth: { persistSession: false },
     global: {
       fetch: async (input, init) => {
         const url = new URL(typeof input === "string" ? input : input.toString());
         const table = url.pathname.split("/").at(-1)!;
-        requests.push(`${init?.method} ${table}`);
+        requests.push(`${init?.method} ${table}${url.searchParams.get("venue_id") ? " venue" : ""}`);
         const count = counts.get(table);
         if (count === undefined) throw new Error(`Unexpected request ${url.pathname}`);
         return new Response(null, { headers: { "content-range": `0-0/${count}` } });
       },
     },
   });
-  vi.mocked(createClient).mockResolvedValue(supabase);
-  vi.mocked(getPlanDetails).mockResolvedValue(resolvePlanDetails(plan));
+}
 
-  const html = renderToStaticMarkup(await SettingsPage());
-
-  if (plan === "pro") {
-    expect(requests).toEqual([]);
-    expect(html.match(/Premium: bez limita/g)).toHaveLength(3);
-  } else {
-    expect(requests.sort()).toEqual(["HEAD checklist_templates", "HEAD ingredients", "HEAD recipes"]);
-    expect(html).toContain(`>2 od ${FREE_MAX_RECIPES}<`);
-    expect(html).toContain(`>7 od ${FREE_MAX_INGREDIENTS}<`);
-    expect(html).toContain(`>1 od ${FREE_MAX_TEMPLATES}<`);
-  }
+it.each(["free", "starter", "pro", "business"] as const)("counts only the capped usage rows on %s", async (plan) => {
+  const counts = new Map([["recipes", 2], ["ingredients", 7], ["stock_levels", 4], ["checklist_templates", 1]]);
+  const requests: string[] = [];
+  const rows = await loadPlanUsage({
+    supabase: countingClient(counts, requests),
+    plan,
+    venueId: "venue-1",
+    members: { used: 1, max: getEntitlements(plan).maxMembers },
+  });
+  const flags = getEntitlements(plan);
+  const capped = [
+    ["recipes", flags.maxRecipes],
+    ["ingredients", flags.maxIngredients],
+    ["stock_levels venue", flags.maxStockItems],
+    ["checklist_templates venue", flags.maxShiftTemplates],
+  ].filter(([, max]) => Number.isFinite(max)).map(([table]) => `HEAD ${table}`);
+  expect(requests.sort()).toEqual(capped.sort());
+  expect(rows.map((row) => row.key)).toEqual(["recipes", "ingredients", "stock", "templates", "members"]);
+  const recipes = rows[0]!;
+  expect(usageValue(recipes)).toBe(Number.isFinite(flags.maxRecipes) ? `2 / ${flags.maxRecipes}` : "bez limita");
+  expect(usageValue(rows[4]!)).toBe(`1 / ${flags.maxMembers}`);
 });

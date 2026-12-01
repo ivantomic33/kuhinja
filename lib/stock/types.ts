@@ -1,5 +1,15 @@
 import type { IngredientUnit } from "@/lib/supabase/database.types";
 
+/** Mesto u skladištu (stock_levels.storage_location, §6.1). */
+export const STORAGE_LOCATIONS = ["frizider", "magacin", "zamrzivac"] as const;
+export type StorageLocation = (typeof STORAGE_LOCATIONS)[number];
+
+export function toStorageLocation(value: unknown): StorageLocation | null {
+  return typeof value === "string" && (STORAGE_LOCATIONS as readonly string[]).includes(value)
+    ? (value as StorageLocation)
+    : null;
+}
+
 export type StockMoveType = "dopuna" | "prodaja" | "otpis" | "korekcija";
 
 export type StockStatus = "nestalo" | "nisko" | "ok" | "bez";
@@ -22,6 +32,9 @@ export type StockRow = {
   usedToday: number;
   usedOn: string;
   hasLevel: boolean;
+  /** Null = not assigned (shown under "Sve" only). */
+  location?: StorageLocation | null;
+  supplierName?: string | null;
 };
 
 export type StockMove = {

@@ -1,8 +1,15 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, Repeat2 } from "lucide-react";
+import { CalendarDays, Check, Clock3, Repeat2, UserRound } from "lucide-react";
+import { LockChip } from "@/components/plan/LockChip";
+import { StatusChip } from "@/components/ui/Chip";
+import { KpiCard } from "@/components/ui/KpiCard";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { useToast } from "@/components/ui/Toast";
+import { myShiftsSr } from "@/lib/i18n/people-pages";
+import { getEntitlements } from "@/lib/plan/entitlements";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -62,64 +69,101 @@ export function ScheduleRequests({ requests, dates, pending, onDecide }: {
   );
 }
 
-export function MySchedule({ data, employee, onRequest }: {
+const myStatusLabels = { novo: myShiftsSr.statusPending, odobreno: myShiftsSr.statusApproved, odbijeno: myShiftsSr.statusDenied };
+const myStatusTones = { novo: "warn", odobreno: "ok", odbijeno: "neutral" } as const;
+const publishedDate = new Intl.DateTimeFormat("sr-Latn-RS", { day: "2-digit", month: "2-digit", timeZone: "Europe/Belgrade" });
+
+/** Kuvar "Moje smene" (§9.6): own published shifts only; requests on Team+. */
+export function MySchedule({ data, employee, nav, onRequest }: {
   data: ScheduleWeek;
   employee?: Employee;
+  nav?: ReactNode;
   onRequest: (action: Extract<ScheduleAction, { type: "request" }>) => Promise<void>;
 }) {
+  const M = myShiftsSr;
+  const { toast } = useToast();
   const [requestType, setRequestType] = useState<keyof typeof requestActions | null>(null);
   const dates = weekDates(data.monday);
   const own = data.publication ? (data.publishedAssignments ?? data.assignments).filter((item) => item.employee_id === employee?.id) : [];
   const { hours, warnings } = analyzeWeek(employee ? [employee] : [], own, data.monday);
-  const upcoming = own.filter((item) => item.date >= data.today && assignmentHours(item) > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const working = own.filter((item) => assignmentHours(item) > 0);
+  const upcoming = working.filter((item) => item.date >= data.today).sort((a, b) => a.date.localeCompare(b.date));
   const next = upcoming[0];
   const mine = data.mode === "employee";
+  const canRequest = getEntitlements(data.plan).scheduleRequests;
+  const freeDays = dates.filter((date) => !working.some((item) => item.date === date));
+  const published = data.publication ? publishedDate.format(new Date(data.publication.publishedAt)).replaceAll(" ", "") : null;
+  const nextLabel = next
+    ? `${dayShort[dates.indexOf(next.date)]} ${assignmentTime(next) || shifts[next.code].time || ""}`.trim()
+    : M.kpiNextNone;
 
   return (
-    <div className="r-my">
-      <BentoCard header={<div className="r-panel-head"><h2>Moja nedelja <span className="count-pill">{formatHours(hours)} h</span></h2>
-        <p>Nedelja {weekNumber(data.monday)} · {shortDate(dates[0])}–{shortDate(dates[6])}{data.publication?.publisherName ? ` · objavio ${data.publication.publisherName}` : ""}</p></div>}>
-        <div className="r-myweek">
+    <div className="r-myshifts grid gap-5">
+      <PageHeader
+        title={M.title}
+        lead={[
+          employee ? `${employee.full_name}${employee.role ? ` · ${employee.role}` : ""}` : null,
+          `Nedelja ${weekNumber(data.monday)} · ${shortDate(dates[0])}–${shortDate(dates[6])}`,
+          published ? M.published.replace("{date}", published) : null,
+        ]}
+        actions={mine ? (canRequest
+          ? <PrimaryButton variant="outline" disabled={!upcoming.length || !data.coworkers.length} leftIcon={<Repeat2 />} onClick={() => setRequestType("zamena")}>{M.askSwap}</PrimaryButton>
+          : <PrimaryButton variant="outline" disabled leftIcon={<Repeat2 />}>{M.askSwap} <LockChip plan="team" /></PrimaryButton>) : undefined}
+        primary={mine ? (canRequest
+          ? <PrimaryButton disabled={!upcoming.length} leftIcon={<CalendarDays />} onClick={() => setRequestType("slobodan")}>{M.askDayOff}</PrimaryButton>
+          : <PrimaryButton variant="outline" disabled leftIcon={<CalendarDays />}>{M.askDayOff} <LockChip plan="team" /></PrimaryButton>) : undefined}
+      />
+      <div className="r-kpis r-kpis-3">
+        <KpiCard label={M.kpiHours} value={formatHours(hours)} suffix="h" icon={<Clock3 />} hint={M.kpiHoursHint.replace("{n}", String(working.length))} />
+        <KpiCard label={M.kpiNext} value={nextLabel} tone={next ? "default" : "muted"} icon={<CalendarDays />} hint={next ? shifts[next.code].name : undefined} />
+        <KpiCard label={M.kpiFree} value={freeDays.length} icon={<UserRound />} hint={freeDays.map((date) => dayShort[dates.indexOf(date)]).join(", ") || undefined} />
+      </div>
+      <section className="tp-card r-my-card" aria-label={`Nedelja ${weekNumber(data.monday)}`}>
+        {nav ?? <div className="r-panel-head r-my-head"><h2>Nedelja {weekNumber(data.monday)}</h2><span className="r-my-hint">{M.onlyMine}</span></div>}
+        <ol className="r-myweek r-myweek-7">
           {dates.map((date, day) => {
             const assignment = own.find((item) => item.date === date);
             const worked = assignment ? assignmentHours(assignment) : 0;
             const messages = warnings.filter((warning) => warning.employeeId === employee?.id)
               .flatMap((warning) => (warning.cellMessages ?? []).filter((message) => message.day === day)
                 .map((message) => ({ ...message, level: warning.level, id: warning.id })));
-            return <div className={cn("r-myday", date === data.today && "today")} key={date}>
-              <span><b>{dayLong[day]}</b><small>{date === data.today ? "· danas" : shortDate(date)}</small></span>
-              <span className={cn("r-cell", assignment ? shifts[assignment.code].className : "empty")}>{showShift(assignment)}</span>
-              <b>{worked ? `${formatHours(worked)} h` : "—"}</b>
+            const isToday = date === data.today;
+            return <li className={cn("r-myday", isToday && "today")} key={date} aria-current={isToday ? "date" : undefined}>
+              <span className="r-myday-h"><b>{dayShort[day]}{isToday ? ` ${M.today}` : ""}</b><span>{shortDate(date)}</span></span>
+              {assignment && worked > 0
+                ? <span className={cn("r-cell", shifts[assignment.code].className)}>
+                    <span className="n">{shifts[assignment.code].name}</span>
+                    {assignmentTime(assignment) ? <span className="t">{assignmentTime(assignment)}</span> : null}
+                    <span className="sr-only">{`${formatHours(worked)} h`}</span>
+                  </span>
+                : <span className="r-myday-off">{assignment ? showShift(assignment) : M.dayOff}</span>}
               {messages.map((message) => <small className={cn("r-mywarn", message.level)} key={message.id}>{message.text}</small>)}
-            </div>;
+            </li>;
           })}
-        </div>
-      </BentoCard>
-      <BentoCard>
-        <div className="r-next">
-          <h2>Sledeća smena</h2>
-          <strong>{next ? displayRequestDate(next.date, dates, true) : "Nema smena ove nedelje"}</strong>
-          {next ? <p>{showShift(next)} · {data.venue.name}</p> : null}
-        </div>
-        {mine ? <div className="r-myactions">
-          <PrimaryButton variant="secondary" disabled={!upcoming.length} leftIcon={<CalendarDays />} onClick={() => setRequestType("slobodan")}>{requestActions.slobodan}</PrimaryButton>
-          <PrimaryButton variant="secondary" disabled={!upcoming.length || !data.coworkers.length} leftIcon={<Repeat2 />} onClick={() => setRequestType("zamena")}>{requestActions.zamena}</PrimaryButton>
-        </div> : null}
-        {mine && data.notifications.length ? <ul className="r-notifications" aria-live="polite">
-          {data.notifications.map((item) => <li key={item.id}>
-            <Badge variant={item.kind === "odbijeno" ? "neutral" : "success"}>{item.kind === "published" ? "Raspored objavljen" : statusLabels[item.kind]}</Badge>
-            {item.monday !== data.monday ? <Link className="text-accent" href={`/raspored?${new URLSearchParams({ lokal: data.venue.id, nedelja: item.monday })}`}>Nedelja {weekNumber(item.monday)}</Link> : null}
-            <span>{new Intl.DateTimeFormat("sr-Latn-RS", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Belgrade" }).format(new Date(item.created_at))}</span>
-          </li>)}
-        </ul> : null}
-        <div className="r-panel-head"><h2>Moji zahtevi <span className="count-pill">{data.requests.length}</span></h2></div>
+        </ol>
+      </section>
+      {mine && !canRequest ? (
+        <section className="tp-upsell" aria-label={M.upsellTitle}>
+          <div className="tp-upsell-text"><b>{M.upsellTitle}<LockChip plan="team" /></b><small>{M.upsellText}</small></div>
+          <PrimaryButton variant="outline" onClick={() => toast(M.askBossToast)}>{M.askBoss}</PrimaryButton>
+        </section>
+      ) : null}
+      {mine && data.notifications.length ? <ul className="r-notifications" aria-live="polite">
+        {data.notifications.map((item) => <li key={item.id}>
+          <Badge variant={item.kind === "odbijeno" ? "neutral" : "success"}>{item.kind === "published" ? "Raspored objavljen" : myStatusLabels[item.kind]}</Badge>
+          {item.monday !== data.monday ? <Link className="text-accent" href={`/raspored?${new URLSearchParams({ lokal: data.venue.id, nedelja: item.monday })}`}>Nedelja {weekNumber(item.monday)}</Link> : null}
+          <span>{new Intl.DateTimeFormat("sr-Latn-RS", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Belgrade" }).format(new Date(item.created_at))}</span>
+        </li>)}
+      </ul> : null}
+      {canRequest ? <section className="tp-card">
+        <div className="r-panel-head"><h2>{M.myRequests} <span className="count-pill">{data.requests.length}</span></h2></div>
         {data.requests.length ? <ul className="r-panel-list">
           {data.requests.map((request) => <li className="r-myreq" key={request.id}>
-            <span><b>{requestLabels[request.type]} · {displayRequestDate(request.date, dates)}</b><small>poslato {shortDate(request.created_at.slice(0, 10))}</small></span>
-            <Badge variant={statusVariants[request.status]}>{statusLabels[request.status]}</Badge>
+            <span><b>{requestLabels[request.type]}{request.with_employee_name ? ` sa ${request.with_employee_name.split(/\s+/)[0]}` : ""} · {displayRequestDate(request.date, dates)}</b><small>Poslato {shortDate(request.created_at.slice(0, 10))}{request.note ? ` · ${request.note}` : ""}</small></span>
+            <StatusChip tone={myStatusTones[request.status]}>{myStatusLabels[request.status]}</StatusChip>
           </li>)}
-        </ul> : <p className="r-empty">Još nema zahteva.</p>}
-      </BentoCard>
+        </ul> : <p className="r-empty">{M.noRequests}</p>}
+      </section> : null}
       <AnimatePresence>
         {requestType ? <RequestSheet type={requestType} dates={dates} upcoming={upcoming} coworkers={data.coworkers} onSave={onRequest} onClose={() => setRequestType(null)} /> : null}
       </AnimatePresence>

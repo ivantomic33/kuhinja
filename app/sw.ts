@@ -45,7 +45,6 @@ const serwist = new Serwist({
         request.mode === "navigate" && PUBLIC_DOCUMENT_PATHS.has(url.pathname),
       handler: new NetworkFirst({
         cacheName: APP_RUNTIME_CACHE_NAMES[4],
-        networkTimeoutSeconds: 3,
         plugins: [
           {
             cacheWillUpdate: async ({ response }) =>

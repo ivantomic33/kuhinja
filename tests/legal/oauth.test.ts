@@ -35,7 +35,35 @@ it("writes the active versions as the authenticated Google user", async () => {
 });
 
 it("keeps a returning user's original records", async () => {
-  inDocuments.mockResolvedValue({ data: [{ document: "terms" }, { document: "privacy" }], error: null });
+  inDocuments.mockResolvedValue({
+    data: [
+      { document: "terms", version: LEGAL_VERSIONS.terms.version },
+      { document: "privacy", version: LEGAL_VERSIONS.privacy.version },
+    ],
+    error: null,
+  });
   expect(await recordLegalConsent({ acceptTerms: true, marketingOptIn: true })).toEqual({ data: null });
   expect(upsert).not.toHaveBeenCalled();
+});
+
+it("records the new versions when the user accepted only older ones", async () => {
+  inDocuments.mockResolvedValue({
+    data: [{ document: "terms", version: "0.2.0-draft" }, { document: "privacy", version: "0.2.0-draft" }],
+    error: null,
+  });
+  expect(await recordLegalConsent({ acceptTerms: true, marketingOptIn: false })).toEqual({ data: null });
+  expect(upsert.mock.calls[0]?.[0]).toEqual([
+    expect.objectContaining({ document: "terms", version: LEGAL_VERSIONS.terms.version }),
+    expect.objectContaining({ document: "privacy", version: LEGAL_VERSIONS.privacy.version }),
+  ]);
+});
+
+it("lets an email/password user re-accept too (not only Google)", async () => {
+  getUser.mockResolvedValue({ data: { user: { id: "email-user", app_metadata: { provider: "email" } } }, error: null });
+  inDocuments.mockResolvedValue({ data: [{ document: "terms", version: "0.2.0-draft" }], error: null });
+  expect(await recordLegalConsent({ acceptTerms: true, marketingOptIn: false })).toEqual({ data: null });
+  expect(upsert.mock.calls[0]?.[0]).toEqual([
+    expect.objectContaining({ user_id: "email-user", document: "terms", version: LEGAL_VERSIONS.terms.version }),
+    expect.objectContaining({ user_id: "email-user", document: "privacy", version: LEGAL_VERSIONS.privacy.version }),
+  ]);
 });

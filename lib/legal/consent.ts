@@ -13,7 +13,7 @@ type ConsentWriter = {
     upsert(
       rows: ConsentRow[],
       options: { onConflict: string; ignoreDuplicates: boolean },
-    ): PromiseLike<{ error: { code: string } | null }>;
+    ): PromiseLike<{ error: { code: string; message?: string } | null }>;
   };
 };
 
@@ -53,7 +53,9 @@ export async function persistPendingLegalConsent(supabase: Supabase, user: User)
 
   const parsed = pendingLegalConsentSchema.safeParse(pending);
   if (!parsed.success) {
-    console.error("Could not store registration consent", "INVALID_PENDING_CONSENT");
+    // Field paths + zod codes only, never the metadata values.
+    const fields = parsed.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}:${issue.code}`);
+    console.error("Could not store registration consent", "INVALID_PENDING_CONSENT", fields.join(","));
     return false;
   }
 
@@ -61,19 +63,28 @@ export async function persistPendingLegalConsent(supabase: Supabase, user: User)
   if (error?.code === "42501") {
     // Retry only for the Auth-verified session and its saved acceptance metadata.
     const { data, error: authError } = await supabase.auth.getUser();
-    if (!authError && data.user?.id === user.id) {
+    if (authError || data.user?.id !== user.id) {
+      console.error("Could not retry registration consent on the server", "AUTH_RECHECK_FAILED");
+    } else {
       const verified = pendingLegalConsentSchema.safeParse(data.user.user_metadata.legal_consent);
-      if (verified.success) {
+      if (!verified.success) {
+        console.error("Could not retry registration consent on the server", "INVALID_PENDING_CONSENT");
+      } else {
         try {
           error = await insertLegalConsent(createAdminClient(), data.user.id, verified.data);
-        } catch {
-          console.error("Could not retry registration consent on the server");
+        } catch (retryError) {
+          // e.g. "Missing Supabase admin environment variables." — never a key value.
+          console.error(
+            "Could not retry registration consent on the server",
+            retryError instanceof Error ? retryError.message : "UNKNOWN_ERROR",
+          );
         }
       }
     }
   }
   if (error) {
-    console.error("Could not store registration consent", error.code);
+    // Code + PostgREST message only (no row details), so the cause is visible in logs.
+    console.error("Could not store registration consent", error.code, error.message ?? "");
     return false;
   }
 
@@ -82,12 +93,29 @@ export async function persistPendingLegalConsent(supabase: Supabase, user: User)
   return true;
 }
 
-export async function hasRequiredConsents(supabase: Supabase, userId: string) {
+export type RequiredConsentStatus = {
+  /** Every required document is accepted at its current LEGAL_VERSIONS version. */
+  current: boolean;
+  /** Some required document was accepted at an older version (re-acceptance, not first acceptance). */
+  previous: boolean;
+};
+
+/** Compares the user's stored consent rows with the current required document versions. */
+export async function requiredConsentStatus(supabase: Supabase, userId: string): Promise<RequiredConsentStatus> {
   const { data, error } = await supabase
     .from("legal_consents")
-    .select("document")
+    .select("document, version")
     .eq("user_id", userId)
     .in("document", [...REQUIRED_CONSENT_DOCUMENTS]);
   if (error) throw new Error("Could not check required legal consents.");
-  return REQUIRED_CONSENT_DOCUMENTS.every((document) => data.some((row) => row.document === document));
+  const rows = data ?? [];
+  const current = REQUIRED_CONSENT_DOCUMENTS.every((document) =>
+    rows.some((row) => row.document === document && row.version === LEGAL_VERSIONS[document].version),
+  );
+  return { current, previous: !current && rows.length > 0 };
+}
+
+/** True when every required document is accepted at its current version (bumping a version re-prompts everyone). */
+export async function hasRequiredConsents(supabase: Supabase, userId: string) {
+  return (await requiredConsentStatus(supabase, userId)).current;
 }

@@ -18,8 +18,15 @@ export const normativiSr = {
   from: "Od",
   to: "Do",
   venue: "Lokal",
-  includeSales: "Dodaj utrošak po prodaji",
-  includeSalesHint: "Utrošak = bruto normativ × prodato u periodu.",
+  period: "Period",
+  periodInvalid: "Od mora biti pre ili jednak Do.",
+  loading: "Učitavam…",
+  includeSales: "Utrošak po prodaji",
+  includeSalesHint: "iz unete prodaje i uvoza iz kase",
+  listTitle: "Jela",
+  ingredientsCount: (n: number) =>
+    `${formatInt(n)} ${pluralSr(n, "sastojak", "sastojka", "sastojaka")}`,
+  portionsShort: (n: number) => `${formatInt(n)} porc.`,
 
   searchPlaceholder: "Pretraži jela…",
   selectAll: "Izaberi sva",
@@ -35,10 +42,10 @@ export const normativiSr = {
   metaPortionCost: "Trošak porcije",
   metaSellPrice: "Prodajna cena",
   colIngredient: "Sastojak",
-  colUnit: "Jedinica",
+  colUnit: "Jed.",
   colNet: "Neto",
   colWaste: "Škart",
-  colGross: "Normativ bruto",
+  colGross: "Bruto",
   colUsage: "Utrošak u periodu",
   noPreview: "Izaberi jelo sa leve strane da vidiš pregled.",
   noIngredients: "Ovo jelo nema sastojaka.",
@@ -58,7 +65,7 @@ export const normativiSr = {
   exportError: "Izvoz nije uspeo. Pokušaj ponovo.",
   exportEmpty: "Izaberi bar jedno jelo za izvoz.",
 
-  currency: "RSD",
+  currency: "din",
 } as const;
 
 function formatInt(value: number): string {

@@ -23,6 +23,8 @@ export type PermissionAction =
   | "manageShifts"
   | "manageSchedule"
   | "checklist"
+  /** Cook+: send a Trebovanje request (stock_requests). */
+  | "stock_request"
   | "inviteMembers"
   | "changeRole"
   | "removeMember"
@@ -36,6 +38,7 @@ const ALL_ACTIONS: PermissionAction[] = [
   "manageShifts",
   "manageSchedule",
   "checklist",
+  "stock_request",
   "inviteMembers",
   "changeRole",
   "removeMember",
@@ -56,8 +59,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly PermissionAction[]> = {
     "manageShifts",
     "manageSchedule",
     "checklist",
+    "stock_request",
   ],
-  cook: ["read", "checklist"],
+  cook: ["read", "checklist", "stock_request"],
 };
 
 export function isRole(value: unknown): value is Role {
@@ -76,11 +80,28 @@ export function can(role: Role, action: PermissionAction): boolean {
   return ROLE_PERMISSIONS[role].includes(action);
 }
 
+/**
+ * Šef (chef or higher) sees prices, costs and food cost. Use it to pick the
+ * šef vs kuvar view in page loaders; RLS and the cook RPCs are the real guard.
+ */
+export function canSeeCosts(role: Role): boolean {
+  return ROLE_RANK[role] >= ROLE_RANK.chef;
+}
+
+/** UI label per role (Podešavanja, sidebar user card). */
+export const ROLE_LABEL: Record<Role, string> = {
+  owner: "Vlasnik",
+  manager: "Menadžer",
+  chef: "Šef kuhinje",
+  cook: "Kuvar",
+};
+
 /** SQL policy minimum role for a given action (for alignment tests). */
 export function sqlMinRoleForAction(action: PermissionAction): Role | null {
   switch (action) {
     case "read":
     case "checklist":
+    case "stock_request":
       return "cook";
     case "manageRecipes":
     case "manageProcurement":

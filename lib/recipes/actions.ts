@@ -1,5 +1,7 @@
 "use server";
 
+import { VENUE_TARGET_COLUMNS, venueFoodCostTarget } from "@/lib/venues/food-cost-target";
+
 import { z } from "zod";
 import {
   RECIPE_LIST_MAX_PAGE_SIZE,
@@ -39,6 +41,8 @@ const listRecipesInputSchema = z
         direction: z.enum(["ascending", "descending"]),
       })
       .optional(),
+    /** §9.2 chip "Iznad cilja" (server-side, all pages). */
+    overTarget: z.boolean().optional().default(false),
   })
   .strict();
 
@@ -57,12 +61,12 @@ export async function listRecipesAction(
   const ctx = await requireActionUser();
   if ("error" in ctx) return ctx;
 
-  const { venueId, query, page, pageSize, sort } = parsed.data;
+  const { venueId, query, page, pageSize, sort, overTarget } = parsed.data;
 
   // Confirm venue is visible under RLS (membership / ownership).
   const { data: venue, error: venueError } = await ctx.supabase
     .from("venues")
-    .select("id")
+    .select(`id, ${VENUE_TARGET_COLUMNS}` as "id")
     .eq("id", venueId)
     .maybeSingle();
 
@@ -78,7 +82,14 @@ export async function listRecipesAction(
     const canSeeInsights = hasMinPlan(plan, "pro");
     const result = await fetchRecipeListPageWithCosts(
       ctx.supabase,
-      { venueId, query, page, pageSize, sort },
+      {
+        venueId,
+        query,
+        page,
+        pageSize,
+        sort,
+        overTargetPct: overTarget ? venueFoodCostTarget(venue as never).max : null,
+      },
       canSeeInsights,
     );
     return actionData(result);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   can,
+  canSeeCosts,
   canChangeMemberRole,
   canRemoveMember,
   ROLE_PERMISSIONS,
@@ -17,6 +18,7 @@ const ACTIONS: PermissionAction[] = [
   "manageShifts",
   "manageSchedule",
   "checklist",
+  "stock_request",
   "inviteMembers",
   "changeRole",
   "removeMember",
@@ -47,9 +49,21 @@ describe("permissions matrix", () => {
   });
 
   it("cook only reads and checks lists", () => {
-    expect(ROLE_PERMISSIONS.cook).toEqual(["read", "checklist"]);
+    expect(ROLE_PERMISSIONS.cook).toEqual(["read", "checklist", "stock_request"]);
     expect(can("cook", "manageProcurement")).toBe(false);
     expect(can("cook", "manageRecipes")).toBe(false);
+  });
+
+  it("lets every role send a Trebovanje request (SQL min role cook)", () => {
+    for (const role of ROLES) expect(can(role, "stock_request")).toBe(true);
+    expect(sqlMinRoleForAction("stock_request")).toBe("cook");
+  });
+
+  it("shows costs to chef and higher only", () => {
+    expect(canSeeCosts("cook")).toBe(false);
+    expect(canSeeCosts("chef")).toBe(true);
+    expect(canSeeCosts("manager")).toBe(true);
+    expect(canSeeCosts("owner")).toBe(true);
   });
 
   it("aligns can() with SQL min-role thresholds", () => {

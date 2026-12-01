@@ -12,7 +12,7 @@ export const createInviteSchema = z
     email: z
       .string()
       .trim()
-      .email("Unesite ispravan email")
+      .email("Unesi ispravan email")
       .transform((value) => value.toLowerCase()),
     role: inviteRoleSchema,
   })

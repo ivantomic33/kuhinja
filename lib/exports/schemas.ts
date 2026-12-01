@@ -22,7 +22,7 @@ export const kitchenExportSchema = z
     if (value.format === "pdf" && !value.recipeId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Izaberite recept za PDF karticu.",
+        message: "Izaberi recept za PDF karticu.",
         path: ["recipeId"],
       });
     }

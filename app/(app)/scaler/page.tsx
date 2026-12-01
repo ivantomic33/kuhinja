@@ -2,8 +2,10 @@ import { Scale } from "lucide-react";
 import { RoutePicker, StateLink } from "@/components/ui/RouteStates";
 import { sr } from "@/lib/i18n/sr";
 import { createClient } from "@/lib/supabase/server";
+import { requirePageRole } from "@/lib/workspace/server";
 
 export default async function ScalerIndex() {
+  await requirePageRole("chef");
   const supabase = await createClient();
   const { data, error } = await supabase.from("recipes").select("id, name").order("name");
   if (error) throw error;

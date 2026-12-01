@@ -68,7 +68,7 @@ export function PaymentConfirmation({ confirmed }: { confirmed: ConfirmedSubscri
         ) : delayed ? (
           <div className="mt-6 flex flex-col items-center gap-3">
             <PrimaryButton onClick={() => setAttempts(0)}>{copy.retry}</PrimaryButton>
-            <Link href="/settings/billing" className="focus-ring rounded-sm text-sm font-semibold text-accent underline">
+            <Link href="/settings/paket" className="focus-ring rounded-sm text-sm font-semibold text-accent underline">
               {copy.billing}
             </Link>
           </div>

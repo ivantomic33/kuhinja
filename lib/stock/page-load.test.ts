@@ -1,7 +1,7 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { ReactElement } from "react";
 import { expect, it, vi } from "vitest";
-import TrebovanjePage from "@/app/(app)/trebovanje/page";
+import SkladistePage from "@/app/(app)/skladiste/page";
 import type { StockWorkspaceProps } from "@/components/stock/StockWorkspace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,7 +38,7 @@ it("loads quantities and recipe items with their parent records for the stock pa
   });
   vi.mocked(createClient).mockResolvedValue(client);
 
-  const rendering = TrebovanjePage() as Promise<ReactElement<{ children: [ReactElement, ReactElement<StockWorkspaceProps>] }>>;
+  const rendering = SkladistePage() as Promise<ReactElement<{ children: [ReactElement, ReactElement<StockWorkspaceProps>] }>>;
   try {
     // Parent reads start together even though load metadata waits for recipes.
     await vi.waitFor(() => {

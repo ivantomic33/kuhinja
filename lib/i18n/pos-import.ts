@@ -11,16 +11,20 @@ export const posImportSr = {
   noWorkspace: "Nema aktivnog radnog prostora.",
 
   stepsAria: "Koraci uvoza",
-  stepUpload: "Unos",
+  stepUpload: "Izveštaj",
+  stepUploadSub: "CSV ili Excel iz kase",
+  stepMatchSub: "artikli i recepti",
+  stepReviewSub: "stanje i food cost",
   stepMatch: "Uparivanje",
   stepReview: "Pregled",
   stepDone: "Završeno",
 
-  dropTitle: "Prevuci CSV ili XLSX ovde",
+  dailyReport: "Dnevni izveštaj",
+  dropTitle: "Prevuci fajl ovde",
   dropHint: "ili",
   dropBrowse: "izaberi sa računara",
   dropKeyboard: "Pritisni Enter ili razmak da izabereš fajl.",
-  dropTypes: "CSV ili XLSX · do 5 MB",
+  dropTypes: "CSV ili XLSX do 5 MB",
   removeFile: "Ukloni fajl",
   parsing: "Čitam fajl…",
   parsedOk: "Fajl je pročitan.",
@@ -57,7 +61,7 @@ export const posImportSr = {
   recentEmpty: "Još nema uvoza.",
   recentCount: (n: number) =>
     `${n} ${pluralSr(n, "uvoz", "uvoza", "uvoza")}`,
-  recentApplied: "Primenjen",
+  recentApplied: "Skinuto sa stanja",
   recentUndone: "Poništen",
   recentUndo: "Poništi",
   recentUndoing: "Poništavam…",
@@ -134,7 +138,7 @@ export const posImportSr = {
     n <= 0
       ? ""
       : `${n} ${pluralSr(n, "sastojak nema", "sastojka nemaju", "sastojaka nema")} evidentirano stanje.`,
-  din: "RSD",
+  din: "din",
 
   // Errors
   errorUnreadable: "Fajl nije moguće pročitati.",

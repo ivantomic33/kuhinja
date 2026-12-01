@@ -91,10 +91,18 @@ it("renders one software schema and links directly to the canonical legal pages"
 
 it("renders the configured name in the sidebar, mobile header, and authentication layout", () => {
   const shell = renderToStaticMarkup(jsx(AppQueryProvider, {
-    children: jsx(AppShell, { displayName: "Test user", children: null }),
+    children: jsx(AppShell, {
+      shell: {
+        role: "owner", plan: "free", venueName: null, venueCount: 0, trebovanjeCount: null,
+        displayName: "Test user", roleLabel: "Vlasnik", initials: "TU", isAdmin: false,
+      },
+      children: null,
+    }),
   }));
-  expect(shell.match(/<div\b[^>]*role="complementary"[^>]*>[\s\S]*?(?=<nav\b)/)?.[0]).toContain(`>${APP_NAME}</span>`);
-  expect(shell.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]).toContain(`>${APP_NAME}</p>`);
+  expect(shell.match(/<aside\b[^>]*id="app-sidebar"[^>]*>[\s\S]*?(?=<nav\b)/)?.[0]).toContain(`>${APP_NAME}</span>`);
+  expect(shell.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]).toContain(`>${APP_NAME}</span>`);
+  expect(shell).toContain('href="#main"');
+  expect(shell).toContain('id="main"');
 
   const auth = renderToStaticMarkup(jsx(AuthShell, { title: "Prijava", children: null }));
   expect(auth).toContain(`>${APP_NAME}</span>`);

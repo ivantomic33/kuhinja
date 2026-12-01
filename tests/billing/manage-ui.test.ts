@@ -4,16 +4,25 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ManageSubscription } from "@/components/billing/ManageSubscription";
 import type { BillingCatalog } from "@/lib/billing/catalog";
-import BillingPage from "@/app/(app)/settings/billing/page";
+import BillingPage from "@/app/(app)/settings/paket/page";
 
-const { fetch, changeBillingPlan, invalidateQueries, refresh, getPlanDetails } = vi.hoisted(() => ({
+const { fetch, changeBillingPlan, invalidateQueries, refresh, getPlanDetails, loadBillingSummary } = vi.hoisted(() => ({
   fetch: vi.fn(), changeBillingPlan: vi.fn(), invalidateQueries: vi.fn(), refresh: vi.fn(), getPlanDetails: vi.fn(),
+  loadBillingSummary: vi.fn(),
+}));
+vi.mock("@/lib/billing/summary-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing/summary-server")>()),
+  loadBillingSummary,
 }));
 vi.mock("@/lib/billing/invoke", () => ({ changeBillingPlan, openCustomerPortal: vi.fn() }));
 vi.mock("@/lib/hooks/useEntitlements", () => ({ useEntitlements: () => ({}), ENTITLEMENTS_QUERY_KEY: [] }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/supabase/plan-server", () => ({ getPlanDetails }));
+vi.mock("@/lib/workspace/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/server")>()),
+  requirePageRole: async () => null,
+}));
 
 const monthly = { label: "20,00 EUR", amount: "20", currency: "EUR" };
 const catalog: BillingCatalog = {
@@ -46,9 +55,13 @@ it("shows receipts and payment methods separately from changing the package", ()
 });
 
 it.each([true, false])("shows the portal on Free only when there is a billing account: %s", async (hasCustomer) => {
-  getPlanDetails.mockResolvedValue({ plan: "free", paddleCustomerId: hasCustomer ? "ctm_previous" : null });
+  const details = { plan: "free", paddleCustomerId: hasCustomer ? "ctm_previous" : null };
+  getPlanDetails.mockResolvedValue(details);
+  loadBillingSummary.mockResolvedValue({
+    details, plan: "free", paid: false, canManage: true, renewalIso: null, priceLabel: null, usage: [],
+  });
   render(await BillingPage());
-  expect(screen.getByRole("heading", { name: "Naplata" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /Free/ })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Pogledaj pakete" })).toBeTruthy();
   expect(Boolean(screen.queryByRole("button", { name: "Otvori Paddle portal" }))).toBe(hasCustomer);
 });

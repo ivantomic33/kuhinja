@@ -66,6 +66,38 @@ koje koriste prazan `search_path` i kvalifikovana imena zadržale su tu postavku
 | `tenant_private.workspace_member_limit(p_workspace_id uuid)` | Interno. Pozivalac obavlja proveru autorizacije. | Samo vlasnik |
 | `tenant_private.workspace_member_seat_count(p_workspace_id uuid)` | Interno. Pozivalac obavlja proveru autorizacije. | Samo vlasnik |
 
+### Admin panel (20261227120000–20261227120300)
+
+Sve funkcije imaju `search_path = ''`. Admin RPC-ovi (`admin_*`) pozivaju
+`public.admin_require(uloga, step_up)`: red u `app_admins`, `aal2` iz JWT-a i,
+za opasne akcije, TOTP u `amr` mlađi od 300 s. Svaka izmena upisuje red u
+`admin_audit_log` (append-only, triger blokira UPDATE/DELETE/TRUNCATE i za
+`service_role`).
+
+| Funkcija | Provera pozivaoca ili pristupa | EXECUTE |
+| --- | --- | --- |
+| `public.admin_me()` | Vraća ulogu samo za red u `app_admins`; inače `role: null`. | `authenticated` |
+| `public.admin_overview()`, `public.admin_paketi()` | Čitalac ili viša uloga; Čitalac dobija samo zbirne brojeve (bez imena/emailova). | `authenticated` |
+| `public.admin_list_accounts(...)`, `public.admin_account_detail(uuid)`, `public.admin_list_audit(...)` | Podrška ili viša uloga, `aal2`. Pretraga escapuje `%`/`_`, limit ograničen. | `authenticated` |
+| `public.admin_grant_manual(...)`, `public.admin_suspend_account(...)` | Podrška ili viša, `aal2` + step-up, razlog obavezan. | `authenticated` |
+| `public.admin_lift_suspension(...)`, `public.admin_add_note(...)`, `public.admin_log_action(...)` | Podrška ili viša, `aal2`, razlog (beleška: tekst). `admin_log_action` prima samo dve poznate akcije. | `authenticated` |
+| `public.admin_set_access(...)`, `public.admin_set_maintenance(...)` | Vlasnik, `aal2`; step-up pri prelasku u opasno stanje; održavanje traži auto-isključenje. | `authenticated` |
+| `public.admin_save_maintenance_message(...)`, `public.admin_save_banner(...)`, `public.admin_end_banner(...)`, `public.admin_list_banners()` | Vlasnik, `aal2`. Link banera samo interna putanja. | `authenticated` |
+| `public.admin_create_invite(...)`, `public.admin_revoke_invite(...)`, `public.admin_set_role(...)`, `public.admin_remove(...)`, `public.admin_list_admins()` | Vlasnik, `aal2`, step-up za izmene; ne može sebi; poslednji vlasnik je zaštićen. | `authenticated` |
+| `public.admin_accept_invite(text)` | Sesija; heš tokena, rok i email pozvanog. | `authenticated` |
+| `public.app_public_settings()` | Bez ličnih podataka (prekidači i poruka održavanja). | `anon`, `authenticated`, `service_role` |
+| `public.app_request_gate(text)` | Za `auth.uid()`: održavanje, suspenzija, baneri za plan. | `authenticated` |
+| `public.dismiss_admin_banner(uuid)` | Za `auth.uid()`. | `authenticated` |
+| `public.auth_hook_before_user_created(jsonb)`, `public.auth_hook_custom_access_token(jsonb)` | Auth hookovi. | `supabase_auth_admin` |
+| `public.admin_require`, `public.admin_audit_write`, `public.admin_audit_system`, `public.app_settings_repair`, `public.is_user_suspended`, ostali `admin_*` pomoćnici | Interno. | Samo vlasnik / interno |
+
+`service_role` nema `EXECUTE` ni na jednoj admin funkciji iz ove tabele osim
+`app_public_settings()`, i nema `INSERT/UPDATE/DELETE/TRUNCATE` na admin
+tabelama (`app_admins`, `admin_invites`, `admin_audit_log`, `app_settings`,
+`admin_notes`, `account_suspensions`, `admin_banners`,
+`admin_banner_dismissals`, `manual_entitlements`).
+| `public.billing_entitlement_row(uuid)` | Ručni paket (`manual_entitlements`) ima prednost nad Paddle-om; `pilot_access` se više ne čita. | kao ranije |
+
 Funkcije prisutne samo u istoriji migracija:
 
 - `public.record_signup_legal_consents()` uklonjena je u `20261204121000_record_legal_consents_with_user_session.sql`.

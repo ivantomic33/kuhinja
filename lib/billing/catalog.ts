@@ -3,6 +3,7 @@ import { billingIntervals, paidPlans, type BillingInterval, type PaidPlan } from
 import { matchesPaddleInterval, matchingTrialPrice, type PaddlePrice } from "@/supabase/functions/_shared/paddle";
 import { paddleClient } from "./paddle-server";
 import { priceIdFor, trialPriceIdFor } from "./plans";
+import { formatDinLabel } from "@/lib/utils/format";
 
 type CatalogPrice = { label: string; amount: string; currency: string; trialAvailable?: boolean };
 export type BillingCatalog = Record<PaidPlan, Record<BillingInterval, CatalogPrice | null>>;
@@ -42,7 +43,9 @@ export const getBillingCatalog = cache(async (): Promise<BillingCatalog> => {
       const decimals = format.resolvedOptions().maximumFractionDigits ?? 2;
       const amount = (minor / 10 ** decimals).toFixed(decimals);
       catalog[plan][interval] = {
-        label: format.format(Number(amount)),
+        label: price.unit_price.currency_code === "RSD"
+          ? formatDinLabel(Number(amount))
+          : format.format(Number(amount)),
         amount,
         currency: price.unit_price.currency_code,
         trialAvailable: Boolean(trial && matchesPaddleInterval(trial, interval) && matchingTrialPrice(trial, price)),

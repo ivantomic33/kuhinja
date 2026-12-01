@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { PDFFont } from "pdf-lib";
 import { lineCost, type IngredientLineInput } from "@/lib/calc/foodcost";
+import { formatDin } from "@/lib/utils/format";
 
 export type IngredientExportRow = {
   name: string;
@@ -212,8 +213,8 @@ export async function buildRecipeCardPdf(
   drawText(recipe.name, 20);
   if (recipe.description) drawText(recipe.description, 10, muted);
   drawText(`Porcije: ${recipe.portions}`, 10);
-  drawText(`Prodajna cena: ${formatNumber(recipe.sellingPrice)} RSD`, 10);
-  drawText(`Trošak porcije: ${formatNumber(recipe.costPerPortion)} RSD`, 12);
+  drawText(`Prodajna cena: ${formatDin(recipe.sellingPrice)} din`, 10);
+  drawText(`Trošak porcije: ${formatDin(recipe.costPerPortion)} din`, 12);
   y -= 8;
   page.drawLine({
     start: { x: margin, y },
@@ -227,7 +228,7 @@ export async function buildRecipeCardPdf(
   for (const item of recipe.items) {
     const cost = lineCost(item);
     drawText(
-      `${item.name} · ${item.quantity} ${item.quantityUnit} · ${formatNumber(cost)} RSD`,
+      `${item.name} · ${item.quantity} ${item.quantityUnit} · ${formatDin(cost)} din`,
       9,
       black,
     );

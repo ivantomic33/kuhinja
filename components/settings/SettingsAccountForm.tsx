@@ -2,31 +2,33 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { SaveBar } from "@/components/settings/SaveBar";
 import { useToast } from "@/components/ui/Toast";
 import { updateProfileAction } from "@/lib/auth/profile-actions";
+import { settingsPagesSr } from "@/lib/i18n/settings-pages";
 import { cn } from "@/lib/utils/cn";
+
+const copy = settingsPagesSr.nalog;
 
 export type SettingsAccountFormProps = {
   initialName: string;
   email: string;
-  currencyLabel?: string;
 };
 
-export function SettingsAccountForm({
-  initialName,
-  email,
-  currencyLabel = "RSD (din)",
-}: SettingsAccountFormProps) {
+/** Card "Profil" (Moj nalog): Ime i prezime (editable) + Email read-only. Valuta moved to Restoran. */
+export function SettingsAccountForm({ initialName, email }: SettingsAccountFormProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const [saved, setSaved] = useState(initialName);
   const [name, setName] = useState(initialName);
+  const dirty = name.trim() !== saved;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [nameError, setNameError] = useState<string | undefined>();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!dirty) return;
     setError(undefined);
     setNameError(undefined);
     setLoading(true);
@@ -40,32 +42,27 @@ export function SettingsAccountForm({
           return;
         }
         setError(
-          result.error.code === "UNAUTHORIZED"
-            ? "Morate biti prijavljeni."
-            : "Čuvanje nije uspelo. Pokušajte ponovo."
+          result.error.code === "UNAUTHORIZED" ? copy.signedOutError : copy.saveError
         );
         return;
       }
 
       setName(result.data.full_name);
-      toast("Izmene su sačuvane", "success");
+      setSaved(result.data.full_name);
+      toast(settingsPagesSr.saveBar.saved, "success");
       router.refresh();
     } catch {
-      setError("Čuvanje nije uspelo. Pokušajte ponovo.");
+      setError(copy.saveError);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="grid max-w-[720px] gap-5 rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow)]"
-      noValidate
-    >
+    <form id="st-profile-form" onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
       <div>
         <label className="field-label" htmlFor="settings-name">
-          Ime
+          {copy.name}
         </label>
         <div className="field-input">
           <input
@@ -79,7 +76,7 @@ export function SettingsAccountForm({
             aria-invalid={nameError ? true : undefined}
             aria-describedby={nameError ? "settings-name-error" : undefined}
             autoComplete="name"
-            placeholder="Vaše ime"
+            placeholder={copy.namePlaceholder}
           />
         </div>
         {nameError ? (
@@ -91,7 +88,7 @@ export function SettingsAccountForm({
 
       <div>
         <label className="field-label" htmlFor="settings-email">
-          Email
+          {copy.email}
         </label>
         <div className={cn("field-input opacity-90")}>
           <input
@@ -101,23 +98,10 @@ export function SettingsAccountForm({
             value={email}
             readOnly
             aria-readonly="true"
+            aria-describedby="settings-email-hint"
           />
         </div>
-      </div>
-
-      <div>
-        <label className="field-label" htmlFor="settings-currency">
-          Valuta
-        </label>
-        <div className="field-input opacity-90">
-          <input
-            id="settings-currency"
-            name="currency"
-            value={currencyLabel}
-            readOnly
-            aria-readonly="true"
-          />
-        </div>
+        <p id="settings-email-hint" className="mt-1 text-ui-xs text-text-3">{copy.emailHint}</p>
       </div>
 
       {error ? (
@@ -126,11 +110,7 @@ export function SettingsAccountForm({
         </p>
       ) : null}
 
-      <div>
-        <PrimaryButton type="submit" loading={loading}>
-          Sačuvaj izmene
-        </PrimaryButton>
-      </div>
+      <SaveBar dirty={dirty} loading={loading} formId="st-profile-form" onDiscard={() => { setName(saved); setNameError(undefined); }} />
     </form>
   );
 }

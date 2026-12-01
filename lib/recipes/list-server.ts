@@ -27,6 +27,10 @@ export type RecipeListItemRow = {
   selling_price: number;
   updated_at?: string | null;
   foodCost?: RecipeFoodCost;
+  /** Redesign §9.2: "{n} sastojka" sub-line. */
+  ingredientCount?: number;
+  /** Allergen codes of the recipe's ingredients (shown on Starter+). */
+  allergens?: string[];
 };
 
 export type RecipeListPageResult = {
@@ -40,6 +44,7 @@ export type RecipeListPageResult = {
 };
 
 type RecipeIngredientJoin = {
+  id?: string;
   name: string;
   unit: string;
   price: number | string | null;
@@ -100,6 +105,30 @@ export async function fetchRecipeListPage(
   const pattern = recipeNameIlikePattern(normalized.query);
   const ascending = normalized.sort.direction === "ascending";
 
+  // "Iznad cilja" across all recipes: ids from recipe_cost_snapshot (chef+).
+  let onlyIds: string[] | null = null;
+  const overPct = params.overTargetPct;
+  if (overPct != null && Number.isFinite(overPct)) {
+    const { data: over, error: overError } = await supabase
+      .from("recipe_cost_snapshot")
+      .select("recipe_id")
+      .gt("food_cost_pct", overPct)
+      .limit(2000);
+    if (overError) throw new Error(overError.message || "Failed to load recipes.");
+    onlyIds = (over ?? []).map((row) => String(row.recipe_id));
+    if (onlyIds.length === 0) {
+      return {
+        rows: [],
+        totalCount: 0,
+        page: 0,
+        pageSize: normalized.pageSize,
+        pageCount: 1,
+        query: normalized.query,
+        sort: normalized.sort,
+      };
+    }
+  }
+
   const runQuery = async (page: number) => {
     const { from, to } = rangeForPage(page, normalized.pageSize);
     let q = supabase
@@ -114,6 +143,7 @@ export async function fetchRecipeListPage(
       // ESCAPE '\' matches escapeIlikePattern()
       q = q.ilike("name", pattern);
     }
+    if (onlyIds) q = q.in("id", onlyIds);
 
     return q.range(from, to);
   };
@@ -161,7 +191,7 @@ export async function attachRecipeFoodCosts(
   const { data, error } = await supabase
     .from("recipe_items")
     .select(
-      "id, recipe_id, quantity, ingredients ( name, unit, price, waste_percent )",
+      "id, recipe_id, quantity, ingredients ( id, name, unit, price, waste_percent )",
     )
     .in("recipe_id", ids)
     .limit(RECIPE_ITEMS_BATCH_CAP);
@@ -188,14 +218,43 @@ export async function attachRecipeFoodCosts(
     linesByRecipe.set(item.recipe_id, list);
   }
 
-  return rows.map((row) => ({
-    ...row,
-    foodCost: getRecipeFoodCost(
-      linesByRecipe.get(row.id) ?? [],
-      row.selling_price,
-      canSeeInsights,
-    ),
-  }));
+  // Allergens per recipe from ingredient_allergens (one batched read).
+  const ingredientIdsByRecipe = new Map<string, Set<string>>();
+  for (const item of (data ?? []) as RecipeItemJoinRow[]) {
+    const ing = Array.isArray(item.ingredients) ? item.ingredients[0] : item.ingredients;
+    if (!ing?.id) continue;
+    const set = ingredientIdsByRecipe.get(item.recipe_id) ?? new Set<string>();
+    set.add(ing.id);
+    ingredientIdsByRecipe.set(item.recipe_id, set);
+  }
+  const allIngredientIds = [...new Set([...ingredientIdsByRecipe.values()].flatMap((set) => [...set]))];
+  const allergensByIngredient = new Map<string, string[]>();
+  if (allIngredientIds.length > 0) {
+    const { data: allergenRows } = await supabase
+      .from("ingredient_allergens")
+      .select("ingredient_id, allergen_code")
+      .in("ingredient_id", allIngredientIds.slice(0, 1000));
+    for (const raw of (allergenRows ?? []) as unknown as Array<{ ingredient_id: string; allergen_code: string }>) {
+      const list = allergensByIngredient.get(raw.ingredient_id) ?? [];
+      list.push(raw.allergen_code);
+      allergensByIngredient.set(raw.ingredient_id, list);
+    }
+  }
+
+  return rows.map((row) => {
+    const ids = [...(ingredientIdsByRecipe.get(row.id) ?? [])];
+    const allergens = [...new Set(ids.flatMap((id) => allergensByIngredient.get(id) ?? []))].sort();
+    return {
+      ...row,
+      ingredientCount: (linesByRecipe.get(row.id) ?? []).length,
+      allergens,
+      foodCost: getRecipeFoodCost(
+        linesByRecipe.get(row.id) ?? [],
+        row.selling_price,
+        canSeeInsights,
+      ),
+    };
+  });
 }
 
 export async function fetchRecipeListPageWithCosts(

@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getRequestGate } from "@/lib/admin/gate";
+import { getPublicSettings } from "@/lib/admin/settings";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { authOrigin } from "@/lib/auth/origin";
 import { classifyRoute, isHtmlNavigation } from "@/lib/auth/routes";
@@ -49,6 +51,10 @@ function routeAccess(pathname: string) {
   return "auth" as const;
 }
 
+const MAINTENANCE_EXEMPT_PATHS = new Set([
+  "/odrzavanje", "/login", "/auth/callback", "/robots.txt", "/sitemap.xml",
+]);
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const access = routeAccess(pathname);
@@ -72,29 +78,46 @@ export async function middleware(request: NextRequest) {
       }),
     );
 
-  // First visits and crawlers have no session. Skip the Supabase round trip.
-  if (!hasSupabaseAuthCookie(request)) {
+  const hasSessionCookie = hasSupabaseAuthCookie(request);
+  const htmlNavigation = isHtmlNavigation(request);
+  const authCheck = htmlNavigation ? "user" : "claims";
+  let session: Awaited<ReturnType<typeof updateSession>> | undefined;
+
+  if (
+    (request.method === "GET" || request.method === "HEAD") &&
+    !pathname.startsWith("/api/") &&
+    !MAINTENANCE_EXEMPT_PATHS.has(pathname) &&
+    (await getPublicSettings()).maintenance.enabled
+  ) {
+    if (hasSessionCookie) {
+      session = await updateSession(request, requestHeaders, authCheck);
+    }
+    const gate = session?.user ? await getRequestGate(session.supabase) : null;
+    if (!gate?.isAdmin || gate.suspended) {
+      const url = new URL("/odrzavanje", authOrigin(request.headers, request.nextUrl.origin));
+      const response = NextResponse.redirect(url);
+      response.headers.set("Cache-Control", "private, no-store");
+      return finish(session ? copySessionCookies(response, session.supabaseResponse) : response);
+    }
+  }
+
+  if (!hasSessionCookie) {
     if (access === "public" || access === "guest") return next();
     return finish(NextResponse.redirect(loginRedirectUrl(request)));
   }
 
   // Premium has separate guest and account trees for both HTML and Flight.
   const premiumOffer = pathname === "/premium";
-  const htmlNavigation = isHtmlNavigation(request);
   // Public HTML, APIs, and Flight requests authorize themselves per request.
   if (
     pathname.startsWith("/api/") ||
     (access === "public" && !premiumOffer) ||
     (!premiumOffer && !htmlNavigation)
   ) {
-    return next();
+    return session ? finish(session.supabaseResponse) : next();
   }
 
-  const { supabaseResponse, user } = await updateSession(
-    request,
-    requestHeaders,
-    htmlNavigation ? "user" : "claims",
-  );
+  const { supabaseResponse, user } = session ?? await updateSession(request, requestHeaders, authCheck);
 
   // Default-deny: unclassified and auth HTML routes need a verified session.
   if (!user && access === "auth") {

@@ -7,7 +7,9 @@ import {
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
-import { BookOpen, Info, Plus, Search } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, BookOpen, Calculator, Flame, Plus, Scale, Search } from "lucide-react";
 import {
   CreateRecipeSheet,
   type CreatedRecipeSummary,
@@ -15,7 +17,9 @@ import {
 import { DeleteRecipeButton } from "@/components/recipes/DeleteRecipeButton";
 import { RecipeFoodCostDialog } from "@/components/recipes/RecipeFoodCostDialog";
 import { usePlanUi } from "@/components/plan/PlanProvider";
-import { Badge } from "@/components/ui/Badge";
+import { StatusChip } from "@/components/ui/Chip";
+import { FilterBar } from "@/components/ui/FilterBar";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -26,12 +30,12 @@ import RouteError from "@/components/ui/RouteError";
 import { useToast } from "@/components/ui/Toast";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { WorkspacePagination } from "@/components/ui/WorkspacePagination";
-import {
-  FOOD_COST_FAR_OVER,
-  FOOD_COST_TARGET_LABEL,
-  FOOD_COST_TARGET_MAX,
-  type RecipeFoodCost,
-} from "@/lib/calc/recipe-food-cost";
+import type { RecipeFoodCost } from "@/lib/calc/recipe-food-cost";
+import { allergenLabel, isAllergenCode } from "@/lib/allergens/catalog";
+import { recipesPageSr as P } from "@/lib/i18n/catalog-pages";
+import { minPlanFor } from "@/lib/plan/entitlements";
+import { suggestedPrice, type RecipeStats } from "@/lib/recipes/stats";
+import { formatDinPortion } from "@/lib/utils/format";
 import { usePlan } from "@/lib/hooks/usePlan";
 import { sr } from "@/lib/i18n/sr";
 import { FREE_MAX_RECIPES } from "@/lib/plan/limits";
@@ -44,9 +48,24 @@ import {
 } from "@/lib/recipes/list-params";
 import type { RecipeListPageResult } from "@/lib/recipes/list-server";
 import { TableMoney } from "@/components/ui/TableMoney";
-import { formatPortions } from "@/lib/utils/portions";
+import {
+  DEFAULT_VENUE_FOOD_COST_TARGET,
+  isOverVenueTarget,
+  isWithinVenueTarget,
+  venueTargetLabel,
+  type VenueFoodCostTarget,
+} from "@/lib/venues/food-cost-target";
 
 const RecipeFoodCostCell = memo(FoodCostCell);
+
+function formatDateSr(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  const parts = new Intl.DateTimeFormat("sr-Latn-RS", { timeZone: "Europe/Belgrade", day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("day")}.${get("month")}.${get("year")}.`;
+}
 const SEARCH_DEBOUNCE_MS = 300;
 
 export type RecipeListItem = {
@@ -58,6 +77,9 @@ export type RecipeListItem = {
   description: string | null;
   foodCost?: RecipeFoodCost;
   updatedLabel?: string | null;
+  updated_at?: string | null;
+  ingredientCount?: number;
+  allergens?: string[];
 };
 
 export type RecipesWorkspaceProps = {
@@ -66,6 +88,10 @@ export type RecipesWorkspaceProps = {
   loadError?: boolean;
   /** SSR dehydrated query key so the first paint reuses server data. */
   initialListKey?: QueryKey;
+  /** Venue food cost band (Settings → Ciljni food cost). */
+  target?: VenueFoodCostTarget;
+  /** KPIs over all recipes (recipe_cost_snapshot), §9.2. */
+  stats?: RecipeStats;
 };
 
 function sortFromTable(sort?: DataTableSort): RecipeListSort {
@@ -95,8 +121,11 @@ export function RecipesWorkspace({
   canSeeInsights,
   venueId = null,
   loadError = false,
+  target = DEFAULT_VENUE_FOOD_COST_TARGET,
+  stats,
 }: RecipesWorkspaceProps) {
-  const { isFree, isPremium } = usePlan();
+  const { isFree, isPremium, entitlements } = usePlan();
+  const router = useRouter();
   const { showFreeLimit } = usePlanUi();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -109,15 +138,19 @@ export function RecipesWorkspace({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [sort, setSort] = useState<DataTableSort>();
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+  const [chip, setChip] = useState<"all" | "over">("all");
+  const [allCount, setAllCount] = useState(0);
   const didShowAlert = useRef(false);
 
   const listSort = useMemo(() => sortFromTable(sort), [sort]);
-  const listKey = queryKeys.recipesList(venueId, {
+  const baseListKey = queryKeys.recipesList(venueId, {
     query: debouncedQuery,
     page,
     pageSize: RECIPE_LIST_PAGE_SIZE,
     sort: listSort,
   });
+  // Same key as the SSR payload for "Sve"; "Iznad cilja" is a server filter.
+  const listKey: QueryKey = chip === "over" ? [...baseListKey, "over"] : baseListKey;
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -141,6 +174,7 @@ export function RecipesWorkspace({
         page,
         pageSize: RECIPE_LIST_PAGE_SIZE,
         sort: listSort,
+        overTarget: chip === "over",
       });
       if ("error" in result) {
         throw new Error(result.error.message);
@@ -150,6 +184,11 @@ export function RecipesWorkspace({
   });
 
   const listPage = listQuery.data ?? emptyPage(listSort);
+  const unfilteredTotal = chip === "all" && !debouncedQuery && listQuery.data ? listQuery.data.totalCount : null;
+  const knownTotal = unfilteredTotal ?? allCount;
+  useEffect(() => {
+    if (unfilteredTotal != null) setAllCount(unfilteredTotal);
+  }, [unfilteredTotal]);
   const recipes = listPage.rows as RecipeListItem[];
   const totalCount = listPage.totalCount;
   const pageCount = listPage.pageCount;
@@ -159,7 +198,7 @@ export function RecipesWorkspace({
 
   useEffect(() => {
     if (didShowAlert.current) return;
-    const overTarget = recipes.filter((recipe) => (recipe.foodCost?.percent ?? 0) > FOOD_COST_TARGET_MAX);
+    const overTarget = recipes.filter((recipe) => isOverVenueTarget(recipe.foodCost?.percent ?? 0, target));
     const first = overTarget[0];
     if (!first) return;
 
@@ -177,7 +216,7 @@ export function RecipesWorkspace({
       tone: "danger",
       action: { label: "Pogledaj", onClick: () => setSelectedRecipeId(first.id) },
     });
-  }, [canSeeInsights, recipes, toast]);
+  }, [canSeeInsights, recipes, target, toast]);
 
   function goToPage(next: number) {
     scrollRef.current?.scrollTo({ top: 0 });
@@ -191,51 +230,37 @@ export function RecipesWorkspace({
   const columns: DataTableColumn<RecipeListItem>[] = [
     {
       id: "name",
-      header: "Recept",
+      header: P.colRecipe,
       compare: (a, b) => a.name.localeCompare(b.name, "sr-Latn"),
-      cell: recipe => {
-        const percent = recipe.foodCost?.percent ?? null;
-        return (
-          <div className="flex items-center gap-3">
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-surface-2 text-text-2">
-              <BookOpen className="size-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-semibold text-text md:line-clamp-1">{recipe.name}</p>
-              {recipe.updatedLabel || recipe.description ? (
-                <p className="text-ui-sm text-text-3 md:line-clamp-1">{recipe.updatedLabel ?? recipe.description}</p>
-              ) : null}
-              {percent !== null && percent > FOOD_COST_TARGET_MAX ? (
-                <div className="mt-1 flex flex-wrap gap-2">
-                  <Badge variant={percent >= FOOD_COST_FAR_OVER ? "danger" : "warning"}>
-                    {percent >= FOOD_COST_FAR_OVER ? "Znatno iznad cilja" : "Iznad cilja"}
-                  </Badge>
-                  {canSeeInsights ? null : <Badge variant="accent">Dostupno na Pro</Badge>}
-                </div>
-              ) : null}
+      cell: recipe => (
+        <div className="min-w-0">
+          <p className="font-semibold text-text md:line-clamp-1">{recipe.name}</p>
+          <p className="text-ui-sm text-text-3">
+            {P.ingredientCount.replace("{n}", String(recipe.ingredientCount ?? 0))}
+          </p>
+          {entitlements.allergens && recipe.allergens?.length ? (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {recipe.allergens.map((code) => (
+                <StatusChip key={code} tone="warn" className="text-[11px]">
+                  {isAllergenCode(code) ? allergenLabel(code) : code}
+                </StatusChip>
+              ))}
             </div>
-          </div>
-        );
-      },
+          ) : null}
+        </div>
+      ),
     },
     {
-      id: "portions",
-      header: "Porcije",
-      mobileLabel: "Porcije",
-      compare: (a, b) => a.portions - b.portions,
-      className: "whitespace-nowrap text-text-2",
-      cell: recipe => formatPortions(recipe.portions),
-    },
-    {
-      id: "cost",
-      header: "Food cost %",
-      mobileLabel: "Food cost %",
-      cell: recipe => <RecipeFoodCostCell percent={recipe.foodCost?.percent} cost={recipe.foodCost?.amount} className="max-md:flex-wrap" />,
+      id: "portion",
+      header: P.colPortion,
+      mobileLabel: P.colPortion,
+      align: "right",
+      cell: recipe => recipe.foodCost?.amount != null ? <TableMoney value={recipe.foodCost.amount} portion /> : "—",
     },
     {
       id: "price",
-      header: "Prodajna cena",
-      mobileLabel: "Prodajna cena",
+      header: P.colPrice,
+      mobileLabel: P.colPrice,
       compare: (a, b) => a.selling_price - b.selling_price,
       align: "right",
       price: true,
@@ -243,34 +268,60 @@ export function RecipesWorkspace({
       cell: recipe => <TableMoney value={recipe.selling_price} />,
     },
     {
-      id: "actions",
-      header: "Akcije",
-      mobileLabel: null,
+      id: "cost",
+      header: P.colFoodCost,
+      mobileLabel: P.colFoodCost,
       cell: recipe => {
-        const openRecipe = () => setSelectedRecipeId(recipe.id);
+        const percent = recipe.foodCost?.percent ?? null;
         return (
-          <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:justify-end">
-            <button
-              type="button"
-              className="icon-btn focus-ring size-11"
-              aria-label={`Food cost: ${recipe.name}`}
-              aria-haspopup="dialog"
-              onClick={openRecipe}
-            >
-              <Info className="size-4" aria-hidden="true" />
-            </button>
-            <PrimaryButton variant="secondary" size="sm" className="max-md:min-h-11 max-md:min-w-11" aria-haspopup="dialog" onClick={openRecipe}>
-              Otvori
-            </PrimaryButton>
-            <DeleteRecipeButton compact recipeId={recipe.id} recipeName={recipe.name} onDeleted={handleDeleted} />
+          <div>
+            <RecipeFoodCostCell percent={percent ?? undefined} cost={recipe.foodCost?.amount} target={target} className="max-md:flex-wrap" />
+            {isWithinVenueTarget(percent, target) ? <p className="text-ui-xs text-text-3">{P.inTarget}</p> : null}
           </div>
         );
       },
     },
+    {
+      id: "suggested",
+      header: P.colSuggested,
+      mobileLabel: P.colSuggestedMobile,
+      align: "right",
+      cell: recipe => {
+        const percent = recipe.foodCost?.percent ?? null;
+        const suggestion = isOverVenueTarget(percent, target) ? suggestedPrice(recipe.foodCost?.amount, target) : null;
+        return suggestion != null ? <TableMoney value={suggestion} /> : null;
+      },
+    },
+    {
+      id: "updated_at",
+      header: P.colUpdated,
+      className: "hide-m whitespace-nowrap text-text-2",
+      compare: (a, b) => String(a.updated_at ?? "").localeCompare(String(b.updated_at ?? "")),
+      cell: recipe => formatDateSr(recipe.updated_at),
+    },
+    {
+      id: "actions",
+      header: "Akcije",
+      mobileLabel: null,
+      mobileSlot: "corner",
+      cell: recipe => (
+        <div className="flex items-center gap-1 md:justify-end" onClick={(e) => e.stopPropagation()}>
+          <Link
+            href={`/scaler/${recipe.id}`}
+            className="icon-btn focus-ring size-11"
+            aria-label={P.scale}
+            title={P.scale}
+          >
+            <Scale className="size-4" aria-hidden="true" />
+          </Link>
+          <DeleteRecipeButton compact recipeId={recipe.id} recipeName={recipe.name} onDeleted={handleDeleted} />
+        </div>
+      ),
+    },
   ];
 
   function openCreate() {
-    if (isFree && totalCount >= FREE_MAX_RECIPES) {
+    if (isFree && knownTotal >= FREE_MAX_RECIPES) {
       showFreeLimit("FREE_LIMIT_RECIPES");
       return;
     }
@@ -311,75 +362,140 @@ export function RecipesWorkspace({
     invalidateLists();
   }
 
+  const visibleRecipes = recipes;
+  const rangeLabel = venueTargetLabel(target);
+  const mid = (target.min + target.max) / 2;
+  const avgPct = stats?.avgFoodCostPct ?? null;
+  const fmtPct = (value: number) => new Intl.NumberFormat("sr-Latn-RS", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+  const isEmpty = !showLoadError && totalCount === 0 && !hasQuery && chip === "all";
+  const recipeCount = chip === "all" && !hasQuery ? totalCount : allCount;
+
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
-        title={sr.recipes.title}
-        description={sr.listStates.recipes.description}
-        action={!showLoadError && totalCount > 0 ? (
+        title={P.title}
+        lead={isEmpty
+          ? [P.leadEmpty]
+          : [
+              P.leadCount.replace("{n}", String(recipeCount)),
+              avgPct != null ? P.leadAvg.replace("{x}", fmtPct(avgPct)) : null,
+              P.leadTarget.replace("{range}", rangeLabel),
+            ]}
+        /* Empty state: the one solid button lives in the empty card (M README). */
+        primary={!showLoadError && !isEmpty ? (
           <PrimaryButton
             type="button"
             leftIcon={<Plus className="size-4" aria-hidden="true" />}
             onClick={openCreate}
           >
-            {sr.create.recipe.add}
+            {P.newRecipe}
           </PrimaryButton>
         ) : undefined}
       />
 
-      {!showLoadError ? <UsageStrip
-        label={sr.recipes.title}
-        used={totalCount}
+      {!showLoadError && !isEmpty ? <UsageStrip
+        label={P.meterLabel}
+        title={P.upsellTitle}
+        text={P.upsellText}
+        used={knownTotal}
         max={FREE_MAX_RECIPES}
         isPremium={isPremium}
+        unlockPlan={minPlanFor("allergens") ?? "starter"}
       /> : null}
+
+      {!showLoadError ? (
+        <div className="stock-kpis">
+          <KpiCard
+            label={P.kpiCount}
+            icon={<BookOpen />}
+            value={recipeCount}
+            hint={isFree ? P.kpiCountFree : P.kpiCountUnlimited}
+          />
+          <KpiCard
+            label={P.kpiPortion}
+            icon={<Calculator />}
+            value={stats?.avgPortionCost != null ? formatDinPortion(stats.avgPortionCost) : "—"}
+            suffix={stats?.avgPortionCost != null ? "din" : undefined}
+            hint={P.kpiPortionFoot}
+          />
+          <KpiCard
+            label={P.kpiFoodCost}
+            icon={<Flame />}
+            value={avgPct != null ? `${fmtPct(avgPct)}%` : "—"}
+            tone={avgPct != null && isOverVenueTarget(avgPct, target) ? "warn" : undefined}
+            hint={P.kpiFoodCostFoot.replace("{range}", rangeLabel)}
+          />
+          <KpiCard
+            label={P.kpiOver}
+            icon={<AlertTriangle />}
+            value={stats?.overTarget ?? 0}
+            suffix={P.kpiOverUnit}
+            tone={(stats?.overTarget ?? 0) > 0 ? "warn" : undefined}
+            hint={P.kpiOverFoot}
+          />
+        </div>
+      ) : null}
 
       {showLoadError ? (
         <RouteError message={sr.listStates.recipes.error} />
       ) : (
-        <BentoCard
-          flush={recipes.length > 0}
-          bodyClassName="min-w-0"
-          header={
-            <div className="flex w-full min-w-0 flex-col gap-3">
-              <div className="w-full min-w-0 max-w-[480px] max-[900px]:max-w-none">
-                <label htmlFor={searchId} className="field-label">Pretraži recepte</label>
-                <div className="field-input">
-                  <Search className="size-4" aria-hidden="true" />
-                  <input
-                    id={searchId}
-                    ref={searchRef}
-                    type="search"
-                    defaultValue={queryInput}
-                    onChange={(event) => {
-                      setQueryInput(event.currentTarget.value);
-                    }}
-                    placeholder="Pretraži recepte..."
-                    aria-busy={listQuery.isFetching || undefined}
-                  />
-                </div>
-              </div>
-              <WorkspacePagination page={page} pageCount={pageCount} goToPage={goToPage} />
+        <>
+        <FilterBar
+          activeCount={chip === "over" ? 1 : 0}
+          search={
+            <div className="field-input">
+              <Search className="size-4" aria-hidden="true" />
+              <label htmlFor={searchId} className="sr-only">{P.search}</label>
+              <input
+                id={searchId}
+                ref={searchRef}
+                type="search"
+                defaultValue={queryInput}
+                onChange={(event) => {
+                  setQueryInput(event.currentTarget.value);
+                }}
+                placeholder={P.search}
+                aria-busy={listQuery.isFetching || undefined}
+              />
             </div>
           }
-          footer={
-            totalCount > 0 || hasQuery ? (
-              <>
-                <span>
-                  {recipes.length} od {totalCount} recepata
-                </span>
-                <span>Cilj food cost-a: {FOOD_COST_TARGET_LABEL}</span>
-              </>
-            ) : null
+          filters={
+            <>
+              <button type="button" className="tp-fc focus-ring" aria-pressed={chip === "all"} onClick={() => { setChip("all"); setPage(0); }}>
+                {P.chipAll}<span className="tp-fc-n">{knownTotal}</span>
+              </button>
+              <span className="tp-vsep" aria-hidden="true" />
+              <button type="button" className="tp-fc focus-ring" data-tone="warn" aria-pressed={chip === "over"} onClick={() => { setChip("over"); setPage(0); }}>
+                {P.chipOver}{stats?.overTarget ? <span className="tp-fc-n">{stats.overTarget}</span> : null}
+              </button>
+            </>
           }
+        />
+        <BentoCard
+          flush={visibleRecipes.length > 0}
+          bodyClassName="min-w-0"
+          footer={isEmpty ? undefined : (
+            <>
+              <span>{P.footer.replace("{mid}", new Intl.NumberFormat("sr-Latn-RS", { maximumFractionDigits: 1 }).format(mid))}</span>
+              <WorkspacePagination page={page} pageCount={pageCount} goToPage={goToPage} />
+            </>
+          )}
         >
-          {recipes.length === 0 ? (
+          {isEmpty ? (
             <EmptyState
               icon={<BookOpen className="size-7" aria-hidden="true" />}
-              title={hasQuery ? sr.listStates.noResults : sr.listStates.recipes.empty}
-              description={hasQuery ? undefined : sr.listStates.recipes.emptyDescription}
-              actionLabel={hasQuery ? sr.listStates.clearSearch : sr.listStates.recipes.emptyAction}
-              onAction={hasQuery ? () => {
+              title={P.emptyTitle}
+              description={P.emptyBody}
+              actionLabel={P.newRecipe}
+              onAction={openCreate}
+            />
+          ) : visibleRecipes.length === 0 ? (
+            <EmptyState
+              icon={<BookOpen className="size-7" aria-hidden="true" />}
+              title={chip === "over" && !hasQuery ? P.filterEmpty : sr.listStates.noResults}
+              actionLabel={sr.listStates.clearSearch}
+              onAction={() => {
+                setChip("all");
                 setQueryInput("");
                 setDebouncedQuery("");
                 setPage(0);
@@ -387,34 +503,34 @@ export function RecipesWorkspace({
                   searchRef.current.value = "";
                   searchRef.current.focus();
                 }
-              } : openCreate}
+              }}
             />
           ) : (
             <DataTable
               columns={columns}
-              rows={recipes}
+              rows={visibleRecipes}
               rowKey={recipe => recipe.id}
               rowLabel={recipe => recipe.name}
-              label={sr.recipes.title}
+              label={P.title}
               scrollRef={scrollRef}
               sort={sort}
               onSortChange={next => {
                 setSort(next);
                 setPage(0);
               }}
-              onRowClick={recipe => setSelectedRecipeId(recipe.id)}
-              selectable
+              onRowClick={recipe => router.push(`/recipes/${recipe.id}`)}
               stacked
             />
           )}
         </BentoCard>
+        </>
       )}
 
       <CreateRecipeSheet
         open={open}
         onClose={() => setOpen(false)}
         venueId={venueId}
-        currentCount={totalCount}
+        currentCount={knownTotal}
         onCreated={handleCreated}
       />
       <RecipeFoodCostDialog

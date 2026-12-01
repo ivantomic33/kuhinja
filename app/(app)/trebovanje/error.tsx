@@ -1,9 +1,8 @@
 "use client";
 
 import RouteError from "@/components/ui/RouteError";
-import { sr } from "@/lib/i18n/sr";
-import { stockSr } from "@/lib/i18n/stock";
+import { trebovanjeSr as t } from "@/lib/i18n/trebovanje";
 
 export default function Error({ reset }: { reset: () => void }) {
-  return <RouteError title={stockSr.title} description={stockSr.subtitle} message={sr.listStates.stock.error} reset={reset} />;
+  return <RouteError title={t.title} message={t.loadError} reset={reset} />;
 }

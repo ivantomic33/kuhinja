@@ -12,9 +12,7 @@ export async function recordLegalConsent(input: RegisterLegalConsentInput) {
   const auth = await requireActionUser();
   if ("error" in auth) return auth;
 
-  if (auth.user.app_metadata.provider !== "google") {
-    return actionError("FORBIDDEN", sr.auth.errors.generic);
-  }
+  // Any signed-in user may record the current versions (first Google acceptance or re-acceptance).
   if (await hasRequiredConsents(auth.supabase, auth.user.id)) return actionData(null);
 
   const error = await insertLegalConsent(

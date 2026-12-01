@@ -2,12 +2,17 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { LogOut } from "lucide-react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { clearClientUserState } from "@/lib/auth/clear-client-state";
 import { signOutAction } from "@/lib/auth/actions";
 import { sr } from "@/lib/i18n/sr";
 
-export function SignOutButton() {
+export function SignOutButton({
+  label = sr.auth.signOut,
+  variant = "ghost",
+  compact = false,
+}: { label?: string; variant?: "ghost" | "secondary" | "outline"; compact?: boolean } = {}) {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
 
@@ -25,12 +30,14 @@ export function SignOutButton() {
   return (
     <PrimaryButton
       type="button"
-      variant="ghost"
-      fullWidth
+      variant={variant}
+      fullWidth={!compact}
+      size={compact ? "sm" : undefined}
+      leftIcon={compact ? <LogOut aria-hidden="true" /> : undefined}
       loading={loading}
       onClick={handleSignOut}
     >
-      {sr.auth.signOut}
+      {label}
     </PrimaryButton>
   );
 }

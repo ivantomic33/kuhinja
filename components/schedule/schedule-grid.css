@@ -790,3 +790,65 @@ button.r-cell:not(:disabled):hover,
     justify-self: start;
   }
 }
+
+/* §9.6 coverage footer text + "Rupa" legend swatch */
+.r-covs.r-covt {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-xs, 12px);
+  color: var(--text-muted, var(--muted));
+}
+.r-sw.r-sw-gap {
+  background: repeating-linear-gradient(90deg, var(--danger) 0 3px, transparent 3px 5px);
+}
+
+/* Mockup alignment: centred coverage, left-aligned shift pills, quiet empty cells,
+   per-day coverage bars under the day header. */
+.r-covs.r-covt {
+  justify-items: center;
+  text-align: center;
+}
+.r-grid thead th.today .r-dh b {
+  color: var(--accent);
+}
+.r-dbars {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 6px;
+  min-height: 4px;
+}
+.r-dbars > i {
+  width: 30px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--shift);
+}
+.r-dbars > .r-dbar-gap {
+  background: repeating-linear-gradient(90deg, var(--danger) 0 3px, transparent 3px 5px);
+}
+.r-grid .r-cell {
+  align-items: flex-start;
+  min-height: 44px;
+  gap: 0;
+  padding: 5px 9px;
+  text-align: left;
+}
+.r-grid .r-cell.empty {
+  align-items: center;
+  border-color: transparent;
+}
+.r-grid .r-cell.empty > svg {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.r-grid tr:hover .r-cell.empty > svg,
+.r-grid .r-cell.empty:hover > svg,
+.r-grid .r-cell.empty:focus-visible > svg {
+  opacity: 1;
+}
+.r-grid .r-cell.empty:hover,
+.r-grid .r-cell.empty:focus-visible {
+  border: 1px dashed var(--border-strong);
+}

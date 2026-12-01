@@ -50,7 +50,7 @@ export const addWasteEntrySchema = z
     if (hasIng === hasRec) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Izaberite sastojak ili recept.",
+        message: "Izaberi sastojak ili recept.",
         path: ["ingredientId"],
       });
     }

@@ -314,7 +314,7 @@ export function WasteEntryForm({
             aria-invalid={quantityError || undefined}
             aria-describedby={quantityError ? `${id}-quantity-error` : undefined}
           />
-          {quantityError ? <p id={`${id}-quantity-error`} role="alert" className="text-sm text-danger-text">Unesite količinu veću od nule.</p> : null}
+          {quantityError ? <p id={`${id}-quantity-error`} role="alert" className="text-sm text-danger-text">Unesi količinu veću od nule.</p> : null}
           <NumericKeypad
             onKey={(key) =>
               updateQuantity((prev) => (prev + key).replace(/^0+(?=\d)/, ""))

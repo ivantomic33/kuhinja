@@ -51,7 +51,7 @@ export async function GET(
   });
   if (!memberOk) {
     return Response.json(
-      { error: { code: "FORBIDDEN", message: "Nemate pristup." } },
+      { error: { code: "FORBIDDEN", message: "Nemaš pristup." } },
       { status: 403 },
     );
   }

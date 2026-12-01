@@ -6,7 +6,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 import { requireUser } from "@/lib/auth/require-user";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { sr } from "@/lib/i18n/sr";
-import { hasRequiredConsents } from "@/lib/legal/consent";
+import { requiredConsentStatus } from "@/lib/legal/consent";
 import { createClient } from "@/lib/supabase/server";
 import { AppQueryProvider } from "@/lib/query/provider";
 
@@ -20,12 +20,11 @@ export default async function LegalConsentPage({ searchParams }: {
 }) {
   const next = checkoutReturnPath((await searchParams).next) ?? "/dashboard";
   const user = await requireUser();
-  if (user.app_metadata?.provider !== "google" || (await hasRequiredConsents(await createClient(), user.id))) {
-    redirect(next);
-  }
+  const status = await requiredConsentStatus(await createClient(), user.id);
+  if (status.current) redirect(next);
 
   return (
-    <AuthShell title={sr.auth.legalConsentTitle}>
+    <AuthShell title={sr.auth.legalConsentTitle} subtitle={status.previous ? sr.auth.legalConsentUpdated : undefined}>
       <LegalConsentForm next={next} />
       <AppQueryProvider><SignOutButton /></AppQueryProvider>
     </AuthShell>

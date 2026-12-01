@@ -9,6 +9,7 @@ import {
 } from "@/lib/pos-import/match";
 import type { PosImportRow } from "@/lib/pos-import/types";
 import { cn } from "@/lib/utils/cn";
+import { formatDin } from "@/lib/utils/format";
 
 export type MatchRecipeOption = {
   id: string;
@@ -119,10 +120,7 @@ export function buildMatchRows(
 
 function money(value: number | null): string {
   if (value == null) return "—";
-  return value.toLocaleString("sr-Latn", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return formatDin(value);
 }
 
 const FILTERS: MatchFilter[] = [

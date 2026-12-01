@@ -6,7 +6,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useMutation,
   useQuery,
@@ -14,19 +17,27 @@ import {
 } from "@tanstack/react-query";
 import {
   CheckCircle2,
+  ChevronRight,
   ClipboardList,
   CloudOff,
   Lock,
+  Printer,
+  Receipt,
   Wifi,
 } from "lucide-react";
+import { LockChip } from "@/components/plan/LockChip";
+import { StatusChip } from "@/components/ui/Chip";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { UsageStrip } from "@/components/ui/UsageStrip";
+import { shiftPageSr as S } from "@/lib/i18n/people-pages";
+import type { PlanId } from "@/lib/plan/entitlements";
+import { shifts } from "@/lib/schedule/math";
+import { belgradeTime, SHIFT_TEMPLATE_COOKIE } from "@/lib/shift/template-cookie";
+import type { CrewShift, ShiftCrew } from "@/lib/shift/today";
 import { usePlanUiOptional } from "@/components/plan/PlanProvider";
-import { BentoCard } from "@/components/ui/BentoCard";
-import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { StateLink } from "@/components/ui/RouteStates";
 import { ChecklistItemRow } from "@/components/shift/ChecklistItemRow";
-import { ProgressRing } from "@/components/shift/ProgressRing";
 import { TimerCard, type ActiveTimer } from "@/components/shift/TimerCard";
 import {
   completeChecklistRun,
@@ -37,11 +48,12 @@ import {
   loadChecklistRun,
   type RunSnapshot,
 } from "@/lib/offline/checklist-sync";
+import { cn } from "@/lib/utils/cn";
 import { sr } from "@/lib/i18n/sr";
 import type { ChecklistItemInput } from "@/lib/schemas/domain";
 import { signalTimerEnd } from "@/lib/shift/alerts";
 import { SHIFT_QUERY_KEYS } from "@/lib/shift/constants";
-import { cn } from "@/lib/utils/cn";
+import "./shift.css";
 
 export type ShiftChecklistProps = {
   templateId: string;
@@ -51,6 +63,27 @@ export type ShiftChecklistProps = {
   timerLimit: number | null;
   items: ChecklistItemInput[];
   initialRun: RunSnapshot | null;
+  /** item_id → checked_at ISO for the active run (D3). */
+  initialCheckedAt?: Record<string, string>;
+  templates?: Array<{ id: string; name: string }>;
+  todayLabel?: string;
+  isChef?: boolean;
+  canPrint?: boolean;
+  printPlan?: PlanId;
+  /** Free: meter "{n}/1 šablon" (§9.5 upsell); null when unlocked. */
+  templateLimit?: { used: number; max: number } | null;
+  myShift?: CrewShift | null;
+  crew?: ShiftCrew | null;
+  shortages?: ShiftShortage[];
+  headerExtra?: ReactNode;
+};
+
+export type ShiftShortage = {
+  ingredientId: string;
+  name: string;
+  unit: string;
+  qty: number;
+  status: "nestalo" | "nisko" | "zahtev";
 };
 
 type WakeLockSentinelLike = {
@@ -81,10 +114,29 @@ export function ShiftChecklist({
   timerLimit,
   items,
   initialRun,
+  initialCheckedAt = {},
+  templates = [],
+  todayLabel = "",
+  isChef = true,
+  canPrint = false,
+  printPlan = "starter",
+  templateLimit = null,
+  myShift = null,
+  crew = null,
+  shortages = [],
+  headerExtra,
 }: ShiftChecklistProps) {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const [checkedAt, setCheckedAt] = useState<Record<string, string>>(initialCheckedAt);
+
+  // Remember the last opened template for /shift (§8). Not sensitive.
+  useEffect(() => {
+    document.cookie = `${SHIFT_TEMPLATE_COOKIE}=${encodeURIComponent(templateId)}; path=/; max-age=31536000; samesite=lax`;
+  }, [templateId]);
   const [online, setOnline] = useState(
-    typeof navigator === "undefined" ? true : navigator.onLine
+    // Node 21+ has a global navigator without onLine; treat unknown as online.
+    typeof navigator === "undefined" || navigator.onLine !== false
   );
   const [queued, setQueued] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -282,7 +334,15 @@ export function ShiftChecklist({
   const groups = useMemo(() => groupItems(items), [items]);
 
   const toggleItem = (itemId: string) => {
-    if (!completed) saveProgress({ itemId });
+    if (completed) return;
+    const wasChecked = checkedSet.has(itemId);
+    setCheckedAt((prev) => {
+      const next = { ...prev };
+      if (wasChecked) delete next[itemId];
+      else next[itemId] = new Date().toISOString();
+      return next;
+    });
+    saveProgress({ itemId });
   };
 
   const startTimer = useCallback(
@@ -338,139 +398,202 @@ export function ShiftChecklist({
             : sr.shift.shiftActive
       : sr.shift.offline;
 
+  // The mockup has no status line; show it only when there is news.
+  const statusIdle = !completed && online && !syncing && !queued && !savingProgress;
+  const shiftChip = myShift ? `${shifts[myShift].name} ${shifts[myShift].time}` : null;
+  const startedAt = belgradeTime(run?.started_at);
+  const remaining = items.length - doneCount;
+  const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+  const crewCard = crew?.current ? (
+    <section className="tp-card sh-side">
+      <div className="sh-side-head">
+        <h2>{S.onShift} <span className="count-pill">{crew.current.people.length}</span></h2>
+        <Link className="sh-link" href="/raspored">{isChef ? S.scheduleLink : S.myShiftsLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
+      </div>
+      <ul className="sh-list">
+        {crew.current.people.map((person, index) => (
+          <li key={`${person.name}-${index}`}>
+            <span className="sh-avatar" aria-hidden="true">{initials(person.name)}</span>
+            <span className="sh-nm"><b>{person.name}</b><small>{person.role}</small></span>
+          </li>
+        ))}
+        {crew.next ? (
+          <li>
+            <span className="tb-code" data-code={crew.next.code} aria-hidden="true">{crew.next.code}</span>
+            <span className="sh-nm"><b>{shifts[crew.next.code].name} {shifts[crew.next.code].time}</b><small>{crew.next.names.join(", ")}</small></span>
+          </li>
+        ) : null}
+      </ul>
+    </section>
+  ) : null;
+  const shortageCard = shortages.length ? (
+    <section className="tp-card sh-side">
+      <div className="sh-side-head">
+        <h2>{S.shortages}</h2>
+        <Link className="sh-link" href="/trebovanje">{S.trebovanjeLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
+      </div>
+      <ul className="sh-list">
+        {shortages.map((row) => (
+          <li key={row.ingredientId}>
+            <span className="sh-nm"><b>{row.name}</b></span>
+            <StatusChip tone={row.status === "nestalo" ? "bad" : row.status === "zahtev" ? "info" : "warn"}>
+              {row.status === "nestalo" ? S.chipOut : row.status === "zahtev" ? S.chipRequested : S.chipLow}
+            </StatusChip>
+            <span className="sh-qty">{qtyFormat.format(row.qty)} {row.unit}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null;
+
   return (
-    <div className="relative flex min-h-[calc(100dvh-10rem)] flex-col gap-5">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-muted">{sr.shift.subtitle}</p>
-        <h1>
-          {templateName}
-        </h1>
-        <div className="flex flex-wrap items-center gap-1 text-xs text-muted">
-          {online ? (
-            <Wifi className="size-3.5" aria-hidden="true" />
+    <div className="sh-page grid gap-5">
+      <PageHeader
+        title={S.title}
+        titleAddon={shiftChip ? <StatusChip tone="info">{shiftChip}</StatusChip> : undefined}
+        lead={[todayLabel, templateName, startedAt ? S.startedAt.replace("{time}", startedAt) : null]}
+        actions={<>
+          {templates.length > 1 ? (
+            <label className="sh-picker">
+              <span className="sr-only">{S.templatePicker}</span>
+              <ClipboardList className="size-4" aria-hidden="true" />
+              <select
+                className="field-control"
+                value={templateId}
+                onChange={(event) => router.push(`/shift/${event.target.value}`)}
+              >
+                {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {canPrint ? (
+            <PrimaryButton variant="outline" leftIcon={<Printer aria-hidden="true" />} onClick={() => window.print()}>{S.print}</PrimaryButton>
           ) : (
-            <CloudOff className="size-3.5" aria-hidden="true" />
+            <PrimaryButton variant="outline" disabled leftIcon={<Printer aria-hidden="true" />}>{S.print} <LockChip plan={printPlan} /></PrimaryButton>
           )}
-          <span>{statusLabel}</span>
-          {run?.status === "active" ? (
-            <span className="text-muted">· {sr.shift.wakeLockOn}</span>
-          ) : null}
-        </div>
-      </header>
+          {headerExtra}
+        </>}
+      />
+      {templateLimit ? (
+        <UsageStrip
+          label={S.upsellMeter}
+          title={S.upsellTitle}
+          text={S.upsellText}
+          used={templateLimit.used}
+          max={templateLimit.max}
+          unlockPlan="starter"
+        />
+      ) : null}
 
-      <MotionCard as="div" className="rounded-[var(--radius-card)]">
-        <BentoCard className="items-center">
-          <ProgressRing done={doneCount} total={items.length} />
-          {allDone && !completed ? (
-            <p className="text-center text-sm font-medium text-success">
-              {sr.shift.allDone}
-            </p>
-          ) : null}
-          {completed ? (
-            <div className="flex items-center justify-center gap-1 text-success">
-              <CheckCircle2 className="size-5" aria-hidden="true" />
-              <span className="text-sm font-medium">{sr.shift.shiftCompleted}</span>
+      <div className={cn("sh-status", statusIdle && "sr-only")} role="status">
+        {online ? <Wifi className="size-3.5" aria-hidden="true" /> : <CloudOff className="size-3.5" aria-hidden="true" />}
+        <span>{statusLabel}</span>
+        {run?.status === "active" ? <span>· {sr.shift.wakeLockOn}</span> : null}
+      </div>
+
+      <div className="sh-grid">
+        <div className="grid gap-4">
+          <section className="tp-card sh-progress">
+            <div className="sh-progress-row">
+              <b>{S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}</b>
+              <span>{completed ? sr.shift.shiftCompleted : allDone ? sr.shift.allDone : S.remaining.replace("{n}", String(remaining))}</span>
             </div>
-          ) : null}
-        </BentoCard>
-      </MotionCard>
+            <div className="sh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={doneCount} aria-label={S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}>
+              <span style={{ width: `${pct}%` }} />
+            </div>
+          </section>
 
-      {timers.length > 0 ? (
-        <BentoCard
-          header={
-            <h2 className="text-base font-semibold">{sr.shift.activeTimers}</h2>
-          }
-        >
-          <div className="flex flex-col gap-2">
-            {timers.map((timer) => (
-              <TimerCard
-                key={timer.itemId}
-                timer={timer}
-                now={now}
-                onStop={stopTimer}
-              />
-            ))}
-          </div>
-        </BentoCard>
-      ) : null}
-
-      {timersAtLimit ? (
-        <div
-          className="flex items-start gap-2 rounded-[var(--radius-card)] border border-border bg-surface-2 p-2"
-          role="status"
-        >
-          <Lock className="mt-1 size-5 shrink-0 text-muted" aria-hidden="true" />
-          <div>
-            <p className="text-sm font-semibold text-text">
-              {sr.shift.lockedTimers}
-            </p>
-            <p className="text-sm text-muted">{sr.shift.lockedTimersHint}</p>
-            <PrimaryButton
-              type="button"
-              variant="ghost"
-              className="mt-1"
-              onClick={() => showFreeLimit("FREE_LIMIT_TIMERS")}
-            >
-              {sr.premium.ctaShort}
-            </PrimaryButton>
-          </div>
-        </div>
-      ) : null}
-
-      {items.length === 0 ? (
-        <BentoCard>
-          <EmptyState
-            icon={<ClipboardList className="size-7" aria-hidden="true" />}
-            title={sr.shift.emptyItemsHint}
-            action={<StateLink href="/shift">Izaberi drugi šablon</StateLink>}
-          />
-        </BentoCard>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {groups.map(([groupName, groupItems]) => (
-            <section key={groupName} className="flex flex-col gap-1">
-              <h2 className="px-1 text-sm font-semibold uppercase tracking-wide text-muted">
-                {groupName}
-              </h2>
-              <div className="flex flex-col gap-1">
-                {groupItems.map((item) => (
-                  <ChecklistItemRow
-                    key={item.id}
-                    item={item}
-                    checked={checkedSet.has(item.id)}
-                    timerActive={activeTimerIds.has(item.id)}
-                    timerLocked={timersAtLimit}
-                    onToggle={toggleItem}
-                    onStartTimer={startTimer}
-                  />
+          {timers.length > 0 ? (
+            <section className="tp-card sh-timers">
+              <h2 className="text-base font-semibold">{sr.shift.activeTimers}</h2>
+              <div className="flex flex-col gap-2">
+                {timers.map((timer) => (
+                  <TimerCard key={timer.itemId} timer={timer} now={now} onStop={stopTimer} />
                 ))}
               </div>
             </section>
-          ))}
-        </div>
-      )}
+          ) : null}
 
-      {items.length > 0 ? <div
-        className={cn(
-          "sticky bottom-[var(--mobile-nav-offset,0px)] z-30 mt-auto border-t border-border bg-surface/95 p-3 backdrop-blur-sm"
-        )}
-      >
-        <div className="mx-auto max-w-3xl">
-          <PrimaryButton
-            fullWidth
-            disabled={completed || items.length === 0 || savingProgress}
-            onClick={completeShift}
-            leftIcon={
-              completed ? (
-                <CheckCircle2 className="size-5" aria-hidden="true" />
-              ) : undefined
-            }
-          >
-            {completed ? sr.shift.shiftCompleted : sr.shift.completeShift}
-          </PrimaryButton>
-          {writeError ? <p role="alert" className="text-sm text-danger">{sr.common.error}</p> : null}
+          {timersAtLimit ? (
+            <div className="flex items-start gap-2 rounded-[var(--radius-card)] border border-border bg-surface-2 p-2" role="status">
+              <Lock className="mt-1 size-5 shrink-0 text-muted" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold text-text">{sr.shift.lockedTimers}</p>
+                <p className="text-sm text-muted">{sr.shift.lockedTimersHint}</p>
+                <PrimaryButton type="button" variant="ghost" className="mt-1" onClick={() => showFreeLimit("FREE_LIMIT_TIMERS")}>
+                  {sr.premium.ctaShort}
+                </PrimaryButton>
+              </div>
+            </div>
+          ) : null}
+
+          {items.length === 0 ? (
+            <section className="tp-card">
+              <EmptyState
+                icon={<ClipboardList className="size-7" aria-hidden="true" />}
+                title={sr.shift.emptyItemsHint}
+              />
+            </section>
+          ) : (
+            <section className="tp-card sh-groups">
+              {groups.map(([groupName, groupItems]) => (
+                <div key={groupName}>
+                  <div className="sh-group-head">
+                    <h2>{groupName}</h2>
+                    <span>{groupItems.filter((item) => checkedSet.has(item.id)).length}/{groupItems.length}</span>
+                  </div>
+                  <ul className="sh-items">
+                    {groupItems.map((item) => (
+                      <ChecklistItemRow
+                        key={item.id}
+                        item={item}
+                        checked={checkedSet.has(item.id)}
+                        checkedTime={belgradeTime(checkedAt[item.id])}
+                        timerActive={activeTimerIds.has(item.id)}
+                        timerLocked={timersAtLimit}
+                        onToggle={toggleItem}
+                        onStartTimer={startTimer}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          )}
         </div>
-      </div> : null}
+        {crewCard || shortageCard ? <div className="grid content-start gap-4">{crewCard}{shortageCard}</div> : null}
+      </div>
+
+      {items.length > 0 ? (
+        <section className="tp-card sh-end">
+          <div>
+            <b>{S.endTitle}</b>
+            <small>{isChef ? S.endChef : S.endCook}</small>
+          </div>
+          <div className="sh-end-actions">
+            <PrimaryButton
+              variant={isChef ? "secondary" : "primary"}
+              disabled={completed || savingProgress}
+              onClick={completeShift}
+              leftIcon={<CheckCircle2 className="size-5" aria-hidden="true" />}
+            >
+              {completed ? sr.shift.shiftCompleted : S.endButton}
+            </PrimaryButton>
+            {isChef ? (
+              <Link href="/uvoz" className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-accent px-5 font-semibold text-text-on-accent no-underline hover:bg-accent-hover">
+                <Receipt className="size-4" aria-hidden="true" />{S.enterSales}
+              </Link>
+            ) : null}
+          </div>
+          {writeError ? <p role="alert" className="text-sm text-danger">{sr.common.error}</p> : null}
+        </section>
+      ) : null}
     </div>
   );
+}
+
+const qtyFormat = new Intl.NumberFormat("sr-RS", { maximumFractionDigits: 2 });
+
+function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 }

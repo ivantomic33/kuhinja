@@ -33,6 +33,8 @@ export type RecipeListParams = {
   page?: number;
   pageSize?: number;
   sort?: RecipeListSort;
+  /** §9.2 "Iznad cilja": only recipes whose cost snapshot is above this food cost %. */
+  overTargetPct?: number | null;
 };
 
 export type NormalizedRecipeListParams = {

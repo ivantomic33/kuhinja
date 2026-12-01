@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import {
-  formatMoneyRsd,
   formatNormNumber,
   type NormRecipeResult,
 } from "./calc";
+import { formatDin } from "@/lib/utils/format";
 
 export type NormativiPdfInput = {
   venueName: string;
@@ -114,10 +114,10 @@ export async function buildNormativiPdf(
 
     const meta: string[] = [];
     if (input.includeSales) {
-      meta.push(`Prodato: ${formatMoneyRsd(recipe.sold).replace(",00", "")} por.`);
+      meta.push(`Prodato: ${formatDin(recipe.sold)} por.`);
     }
-    meta.push(`Trošak porcije: ${formatMoneyRsd(recipe.portionCost)} RSD`);
-    meta.push(`Prodajna cena: ${formatMoneyRsd(recipe.sellingPrice)} RSD`);
+    meta.push(`Trošak porcije: ${formatDin(recipe.portionCost)} din`);
+    meta.push(`Prodajna cena: ${formatDin(recipe.sellingPrice)} din`);
     page.drawText(meta.join("  ·  "), {
       x: margin,
       y,

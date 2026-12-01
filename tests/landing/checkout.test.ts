@@ -22,6 +22,8 @@ function form(plan = "starter", interval = "yearly") {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  // Terms/privacy accepted at the current versions unless a test says otherwise.
+  hasRequiredConsents.mockResolvedValue(true);
 });
 
 it("preserves the plan and interval through login before invoking checkout", async () => {
@@ -47,7 +49,7 @@ it("starts server checkout with an authenticated user and the chosen price inter
   });
 });
 
-it("carries the checkout intent through required Google consent", async () => {
+it("carries the checkout intent through required (re-)acceptance of the legal documents", async () => {
   getServerUser.mockResolvedValue({ id: "user", app_metadata: { provider: "google" } });
   hasRequiredConsents.mockResolvedValue(false);
   const next = encodeURIComponent("/checkout?plan_key=starter&interval=yearly");

@@ -96,9 +96,10 @@ it("shows removal for tracked stock and keeps a removed level out of the reloade
   });
   const html = renderWorkspace(createElement(StockWorkspace, { venueId: "venue", initialRows, recipes: Promise.resolve([]) }));
 
-  expect(html).toContain('aria-label="Obriši sa stanja: Crni luk"');
+  // Removal moved into the row "⋯" sheet (Otpis, Mesto, Istorija, Ukloni).
+  expect(html).toContain('aria-label="Otpis, minimum, istorija: Crni luk"');
   expect(html).not.toContain("Crvena paprika");
-  expect(html).toContain("1 od 1 stavki");
+  expect(html).toContain("1 stavki");
 });
 
 it("keeps the recipe and ingredient prices, details and actions in the responsive rows", () => {
@@ -122,13 +123,19 @@ it("keeps the recipe and ingredient prices, details and actions in the responsiv
   expect(recipe).toContain('class="app-table table-cards"');
   expect(recipe).toMatch(/<th[^>]*aria-sort="none"[^>]*><button[^>]*>Prodajna cena/);
   expect(recipe).toMatch(/data-card-price="true"[^>]*>.*Prodajna cena.*890/);
-  expect(recipe).toContain('aria-label="Izaberi: Hleb"');
   expect(recipe).toContain('aria-label="Obriši Hleb"');
   expect(ingredient).toContain('class="app-table table-cards"');
-  expect(ingredient).toMatch(/<th[^>]*aria-sort="none"[^>]*><button[^>]*>Trenutna cena/);
-  expect(ingredient).toMatch(/data-card-price="true"[^>]*>.*Trenutna cena.*240/);
-  expect(ingredient).toContain('aria-label="Izaberi: Brašno"');
+  expect(ingredient).toMatch(/<th[^>]*aria-sort="none"[^>]*><button[^>]*>Nabavna cena/);
+  // ≤719 px cards: short label "Cena", never price-first (name cell stays first); icon actions pinned top right.
+  expect(ingredient).toMatch(/data-card-price="true"[^>]*>.*Cena.*240/);
   expect(ingredient).toContain('aria-label="Obriši Brašno"');
+  for (const html of [recipe, ingredient]) {
+    expect(html).toContain('data-card-slot="corner"');
+    const firstCell = html.match(/<tbody[^>]*>\s*<tr[^>]*>\s*<td([^>]*)>/);
+    expect(firstCell).not.toBeNull();
+    expect(firstCell?.[1]).toContain("data-table-first");
+    expect(firstCell?.[1]).not.toContain("data-card-price");
+  }
 });
 
 it("offers a retry for failed recipe and ingredient requests", () => {
@@ -141,7 +148,7 @@ it("offers a retry for failed recipe and ingredient requests", () => {
 
   expect(recipe).toContain("Pokušaj ponovo");
   expect(ingredient).toContain("Pokušaj ponovo");
-  expect(recipe).not.toContain("Još nema recepata");
+  expect(recipe).not.toContain("Još nemaš nijedan recept");
   expect(ingredient).not.toContain("Još nema sastojaka");
 });
 
@@ -161,7 +168,8 @@ describe("server-paged recipe list fixtures", () => {
 
     expect(html).toContain("Sample item 025");
     expect(html).not.toContain("Sample item 026");
-    expect(html).toContain(`${RECIPE_LIST_PAGE_SIZE} od 51 recepata`);
+    expect(html).toContain("51 recepata");
+    expect(html).toContain('aria-label="Stranice rezultata"');
   });
 
   it("covers a middle page fixture without overlapping neighbors", () => {
@@ -185,7 +193,8 @@ describe("server-paged recipe list fixtures", () => {
     expect(html).toContain("Sample item 026");
     expect(html).toContain("Sample item 050");
     expect(html).not.toContain("Sample item 001");
-    expect(html).toContain(`${RECIPE_LIST_PAGE_SIZE} od 51 recepata`);
+    expect(html).toContain("51 recepata");
+    expect(html).toContain('aria-label="Stranice rezultata"');
   });
 
   it("covers the last partial page fixture", () => {
@@ -204,7 +213,8 @@ describe("server-paged recipe list fixtures", () => {
 
     expect(html).toContain("Sample item 051");
     expect(html).not.toContain("Sample item 050");
-    expect(html).toContain("1 od 51 recepata");
+    expect(html).toContain("51 recepata");
+    expect(html).toContain('aria-label="Stranice rezultata"');
   });
 
   it("covers an empty recipe list result", () => {
@@ -219,7 +229,7 @@ describe("server-paged recipe list fixtures", () => {
       dehydrateQuery(recipesListKey(empty), empty),
     );
 
-    expect(html).toContain("Još nema recepata");
+    expect(html).toContain("Još nemaš nijedan recept");
     expect(html).not.toContain("od 0 recepata");
   });
 });
@@ -237,7 +247,8 @@ describe("large workspace lists", () => {
       dehydrateQuery(queryKeys.ingredients(null), initialIngredients));
     expect(html).toContain("Sample item 050");
     expect(html).not.toContain("Sample item 051");
-    expect(html).toContain("51 od 51 sastojaka");
+    expect(html).toContain("51 sastojaka");
+    expect(html).toContain('aria-label="Stranice rezultata"');
 
     const shortList = renderWorkspace(createElement(IngredientsWorkspace),
       dehydrateQuery(queryKeys.ingredients(null), initialIngredients.slice(0, 50)));

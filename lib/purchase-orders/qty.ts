@@ -165,3 +165,23 @@ export function mergeOrderCandidates(
   }
   return out;
 }
+
+/**
+ * Trebovanje: replace the computed qty with the one the chef typed in the
+ * list (validated ≥ 0.001 by the schema); lines without an edit keep theirs.
+ */
+export function applyEditedQuantities(
+  lines: OrderLineDraft[],
+  edited: Map<string, number>,
+): OrderLineDraft[] {
+  return lines
+    .map((line) => {
+      const qty = edited.get(line.ingredientId);
+      return qty != null && Number.isFinite(qty) && qty > 0 ? { ...line, qty: roundQty3(qty) } : line;
+    })
+    .filter((line) => line.qty > 0);
+}
+
+function roundQty3(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}

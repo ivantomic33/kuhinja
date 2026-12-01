@@ -1,6 +1,7 @@
 /**
  * Legal document versions — bump when text changes after lawyer review.
  * Registration stores these version strings with each consent row.
+ * Bumping terms or privacy makes every signed-in user accept again (lib/legal/consent.ts).
  */
 
 export const LEGAL_DOCUMENTS = [
@@ -23,7 +24,9 @@ export type LegalVersionMeta = {
   status: "nacrt" | "odobreno";
 };
 
-export const LEGAL_LAST_UPDATED = "2026-11-24";
+export const LEGAL_LAST_UPDATED = "2026-12-01";
+/** Last edit of documents left untouched by the 2026-12-01 ti-form revision (marketing consent). */
+const PREVIOUS_LAST_UPDATED = "2026-11-24";
 
 /**
  * Single source of truth for public legal pages and consent recording.
@@ -31,21 +34,21 @@ export const LEGAL_LAST_UPDATED = "2026-11-24";
  */
 export const LEGAL_VERSIONS = {
   terms: {
-    version: "0.2.0-draft",
+    version: "0.3.0-draft",
     lastUpdated: LEGAL_LAST_UPDATED,
     status: "nacrt",
     path: "/pravila-koriscenja",
     title: "Uslovi korišćenja",
   },
   privacy: {
-    version: "0.2.0-draft",
+    version: "0.3.0-draft",
     lastUpdated: LEGAL_LAST_UPDATED,
     status: "nacrt",
     path: "/privatnost",
     title: "Politika privatnosti",
   },
   refund: {
-    version: "0.2.0-draft",
+    version: "0.3.0-draft",
     lastUpdated: LEGAL_LAST_UPDATED,
     status: "nacrt",
     path: "/povracaj-novca",
@@ -53,7 +56,7 @@ export const LEGAL_VERSIONS = {
   },
   marketing: {
     version: "0.2.0-draft",
-    lastUpdated: LEGAL_LAST_UPDATED,
+    lastUpdated: PREVIOUS_LAST_UPDATED,
     status: "nacrt",
     path: "/privatnost",
     title: "Marketing komunikacija",
@@ -62,7 +65,7 @@ export const LEGAL_VERSIONS = {
 
 export const FAQ_VERSION = {
   title: "Česta pitanja",
-  version: "0.2.0-draft",
+  version: "0.3.0-draft",
   lastUpdated: LEGAL_LAST_UPDATED,
   status: "nacrt",
   path: "/faq",

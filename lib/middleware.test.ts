@@ -4,8 +4,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { isPublicPath } from "@/lib/auth/routes";
 import { config, middleware } from "@/middleware";
 
-const { updateSession } = vi.hoisted(() => ({ updateSession: vi.fn() }));
+const { updateSession, getPublicSettings, getRequestGate } = vi.hoisted(() => ({
+  updateSession: vi.fn(),
+  getPublicSettings: vi.fn(),
+  getRequestGate: vi.fn(),
+}));
 vi.mock("@/lib/supabase/middleware", () => ({ updateSession }));
+vi.mock("@/lib/admin/settings", () => ({ getPublicSettings }));
+vi.mock("@/lib/admin/gate", () => ({ getRequestGate }));
 vi.mock("@/lib/security/csp", () => ({
   buildCsp: () => "csp-test",
   buildCspReportOnly: () => "csp-test",
@@ -18,7 +24,7 @@ vi.mock("@/lib/security/csp", () => ({
 const publicPaths = [
   "/", "/login", "/register", "/forgot-password", "/reset-password", "/auth/callback",
   "/r/", "/r/token", "/premium", "/faq", "/pravila-koriscenja", "/privatnost",
-  "/povracaj-novca", "/robots.txt", "/sitemap.xml",
+  "/povracaj-novca", "/robots.txt", "/sitemap.xml", "/odrzavanje",
 ];
 
 const protectedPaths = [
@@ -35,8 +41,44 @@ function request(path: string, init: ConstructorParameters<typeof NextRequest>[1
 
 const cookie = "sb-localhost-auth-token.0=session-value";
 
-beforeEach(() => updateSession.mockReset());
+beforeEach(() => {
+  updateSession.mockReset();
+  getPublicSettings.mockReset().mockResolvedValue({ maintenance: { enabled: false } });
+  getRequestGate.mockReset();
+});
 afterEach(() => vi.unstubAllEnvs());
+
+it.each(["/", "/faq", "/dashboard"])("sends anonymous visitors from %s to maintenance", async (path) => {
+  getPublicSettings.mockResolvedValue({ maintenance: { enabled: true } });
+  const response = await middleware(request(path, { headers: { accept: "text/html" } }));
+  expect(response.headers.get("location")).toBe("https://treuplate.test/odrzavanje");
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  expect(updateSession).not.toHaveBeenCalled();
+});
+
+it.each([false, true])("checks the administrator exception (%s) for client navigation", async (isAdmin) => {
+  getPublicSettings.mockResolvedValue({ maintenance: { enabled: true } });
+  const session = NextResponse.next();
+  session.cookies.set("sb-localhost-auth-token.0", "refreshed");
+  const supabase = {};
+  updateSession.mockResolvedValue({ supabase, supabaseResponse: session, user: { id: "user-1" } });
+  getRequestGate.mockResolvedValue({ isAdmin });
+
+  const response = await middleware(request("/recipes", { headers: { cookie, rsc: "1" } }));
+  expect(getRequestGate).toHaveBeenCalledWith(supabase);
+  expect(response.headers.get("location")).toBe(isAdmin ? null : "https://treuplate.test/odrzavanje");
+  expect(response.cookies.get("sb-localhost-auth-token.0")?.value).toBe("refreshed");
+});
+
+it.each(["/login", "/auth/callback", "/odrzavanje", "/api/webhooks/paddle"])(
+  "keeps %s reachable during maintenance",
+  async (path) => {
+    getPublicSettings.mockResolvedValue({ maintenance: { enabled: true } });
+    const response = await middleware(request(path, { headers: { accept: "text/html" } }));
+    expect(response.headers.get("location")).toBeNull();
+    expect(getPublicSettings).not.toHaveBeenCalled();
+  },
+);
 
 it.each(publicPaths)("allows %s anonymously without requesting Auth", async (path) => {
   expect(isPublicPath(path)).toBe(true);

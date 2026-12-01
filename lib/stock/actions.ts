@@ -9,6 +9,7 @@ import type {
   StockRow,
   WriteOffReason,
 } from "./types";
+import { toStorageLocation } from "./types";
 
 type LevelRow = {
   id: string;
@@ -125,7 +126,7 @@ async function refreshUsedTodayBatch(
 async function ensureLevels(
   venueId: string,
   ingredientIds: string[],
-  defaults?: Map<string, { min?: number; qty?: number }>
+  defaults?: Map<string, { min?: number; qty?: number; location?: string | null }>
 ): Promise<Map<string, LevelRow>> {
   const ids = uniqueIds(ingredientIds);
   const map = await loadLevelsMap(venueId, ids);
@@ -142,6 +143,9 @@ async function ensureLevels(
           ingredient_id: ingredientId,
           qty: defaults?.get(ingredientId)?.qty ?? 0,
           min_qty: defaults?.get(ingredientId)?.min ?? 0,
+          ...(toStorageLocation(defaults?.get(ingredientId)?.location)
+            ? { storage_location: toStorageLocation(defaults?.get(ingredientId)?.location) }
+            : {}),
           used_today: 0,
           used_on: today,
         }))
@@ -186,6 +190,8 @@ export type RestockLineInput = {
   qty: number;
   min?: number;
   unitCost?: number | null;
+  /** Storage location for a NEW stock item (ignored for existing rows). */
+  location?: string | null;
 };
 
 export async function applyRestock(options: {
@@ -242,10 +248,12 @@ export async function applyRestock(options: {
     }
   }
 
-  const defaults = new Map<string, { min?: number; qty?: number }>();
+  const defaults = new Map<string, { min?: number; qty?: number; location?: string | null }>();
   for (const line of lines) {
-    if (line.min != null && Number.isFinite(line.min)) {
-      defaults.set(line.ingredientId, { min: line.min });
+    const min = line.min != null && Number.isFinite(line.min) ? line.min : undefined;
+    const location = toStorageLocation(line.location);
+    if (min !== undefined || location) {
+      defaults.set(line.ingredientId, { ...(min !== undefined ? { min } : {}), ...(location ? { location } : {}) });
     }
   }
 
@@ -361,6 +369,68 @@ export async function applySale(options: {
   if (moveError) throw moveError;
 
   return { saleId };
+}
+
+/**
+ * Mirror a manual sale into recipe_sales (Tabla food cost source).
+ * Server derives price (selling_price_net) and the Belgrade date; the client
+ * only sends recipe ids + portions for an existing stock sale.
+ */
+export async function recordSaleRecipes(options: {
+  venueId: string;
+  saleId: string;
+  portions: Record<string, number>;
+}): Promise<number> {
+  const lines = Object.entries(options.portions)
+    .filter(([, count]) => Number.isFinite(count) && count > 0)
+    .map(([recipeId, count]) => ({ recipe_id: recipeId, portions: count }));
+  if (lines.length === 0) return 0;
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("record_manual_sale", {
+    p_venue_id: options.venueId,
+    p_sale_id: options.saleId,
+    p_lines: lines,
+  });
+  if (error) throw error;
+  return Number(data) || 0;
+}
+
+/** Flag manual recipe_sales rows of a sale as undone (POS rows untouched). */
+export async function undoSaleRecipes(options: {
+  venueId: string;
+  saleId: string;
+}): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("undo_manual_sale", {
+    p_venue_id: options.venueId,
+    p_sale_id: options.saleId,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Best-effort wrappers used after the stock sale / stock undo succeeded.
+ * They never throw (the stock change stands and must not be retried), but a
+ * failure is logged so it is visible in the browser console / log capture.
+ */
+export async function mirrorSaleRecipes(options: Parameters<typeof recordSaleRecipes>[0]): Promise<boolean> {
+  try {
+    await recordSaleRecipes(options);
+    return true;
+  } catch (error) {
+    console.error("[stock:sale] recipe_sales mirror failed", { saleId: options.saleId, error });
+    return false;
+  }
+}
+
+export async function unmirrorSaleRecipes(options: Parameters<typeof undoSaleRecipes>[0]): Promise<boolean> {
+  try {
+    await undoSaleRecipes(options);
+    return true;
+  } catch (error) {
+    console.error("[stock:sale-undo] recipe_sales undo failed", { saleId: options.saleId, error });
+    return false;
+  }
 }
 
 export async function undoSale(options: {
@@ -494,6 +564,7 @@ export function mergeStockRows(options: {
     name: string;
     unit: StockRow["unit"];
     price: number;
+    supplierName?: string | null;
   }>;
   levels: Array<{
     id: string;
@@ -503,6 +574,7 @@ export function mergeStockRows(options: {
     min_qty: number | string;
     used_today: number | string;
     used_on: string;
+    storage_location?: string | null;
   }>;
 }): StockRow[] {
   const byIngredient = new Map(
@@ -525,6 +597,8 @@ export function mergeStockRows(options: {
         usedToday: 0,
         usedOn: today,
         hasLevel: false,
+        location: null,
+        supplierName: ing.supplierName ?? null,
       };
     }
     return {
@@ -539,6 +613,8 @@ export function mergeStockRows(options: {
       usedToday: num(level.used_today),
       usedOn: level.used_on,
       hasLevel: true,
+      location: toStorageLocation(level.storage_location),
+      supplierName: ing.supplierName ?? null,
     };
   });
 }

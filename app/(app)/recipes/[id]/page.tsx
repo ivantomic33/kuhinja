@@ -16,6 +16,13 @@ import { BentoCard } from "@/components/ui/BentoCard";
 import type { CalcUnit } from "@/lib/calc/foodcost";
 import { sr } from "@/lib/i18n/sr";
 import { createClient } from "@/lib/supabase/server";
+import { CookRecipeDetail } from "@/components/recipes/CookRecipeDetail";
+import { PrintRecipeButton } from "@/components/recipes/CookRecipes";
+import { canSeeCosts } from "@/lib/auth/permissions";
+import { cookSr } from "@/lib/i18n/cook";
+import { loadCookRecipeDetail } from "@/lib/recipes/cook";
+import { resolveActiveWorkspace } from "@/lib/workspace/server";
+import { notFound } from "next/navigation";
 import type {
   Ingredient,
   IngredientUnit,
@@ -68,8 +75,28 @@ async function RecipePriceHistory({
   return <PriceHistory entries={entries} loadError={Boolean(error)} />;
 }
 
+/** Kuvar: full-screen read-only detail with the portion stepper; no money, no offline price cache. */
+async function CookRecipePage({ id }: { id: string }) {
+  const supabase = await createClient();
+  const recipe = await loadCookRecipeDetail(supabase, id);
+  if (!recipe) notFound();
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/recipes" className="focus-ring rounded-sm text-ui-sm text-text-2 no-underline hover:text-text">
+          ← {cookSr.recipes.back}
+        </Link>
+        <PrintRecipeButton />
+      </div>
+      <CookRecipeDetail recipe={recipe} />
+    </div>
+  );
+}
+
 export default async function RecipeFoodCostPage({ params }: RecipePageProps) {
   const { id } = await params;
+  const active = await resolveActiveWorkspace();
+  if (active && !canSeeCosts(active.role)) return <CookRecipePage id={id} />;
   const supabase = await createClient();
 
   const recipeRes = await supabase

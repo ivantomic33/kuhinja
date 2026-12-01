@@ -10,22 +10,29 @@ export function keepStockSnapshot(current: StockRow[], incoming: StockRow[]) {
     return row.id === next.id && row.venueId === next.venueId &&
       row.ingredientId === next.ingredientId && row.name === next.name && row.unit === next.unit &&
       row.qty === next.qty && row.min === next.min && row.price === next.price &&
-      row.usedToday === next.usedToday && row.usedOn === next.usedOn && row.hasLevel === next.hasLevel;
+      row.usedToday === next.usedToday && row.usedOn === next.usedOn && row.hasLevel === next.hasLevel &&
+      (row.location ?? null) === (next.location ?? null) && (row.supplierName ?? null) === (next.supplierName ?? null);
   });
   return unchanged ? current : incoming;
+}
+
+export function supplierNameOf(value: unknown): string | null {
+  const row = Array.isArray(value) ? value[0] : value;
+  const name = row && typeof row === "object" ? (row as { name?: unknown }).name : null;
+  return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 
 export async function fetchStockRows(venueId: string) {
   const supabase = createClient();
   const { data, error } = await supabase.from("ingredients")
-    .select("id, name, unit, price, stock_levels(id, venue_id, ingredient_id, qty, min_qty, used_today, used_on)")
+    .select("id, name, unit, price, supplier:suppliers(name), stock_levels(id, venue_id, ingredient_id, qty, min_qty, used_today, used_on, storage_location)")
     .eq("stock_levels.venue_id", venueId)
     .order("name")
     .limit(200);
   if (error) throw error;
   return mergeStockRows({
     venueId,
-    ingredients: data.map(({ id, name, unit, price }) => ({ id, name, unit, price: Number(price) || 0 })),
+    ingredients: data.map(({ id, name, unit, price, supplier }) => ({ id, name, unit, price: Number(price) || 0, supplierName: supplierNameOf(supplier) })),
     levels: data.flatMap((ingredient) => ingredient.stock_levels),
   });
 }

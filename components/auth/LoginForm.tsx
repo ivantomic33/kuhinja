@@ -15,11 +15,13 @@ import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { loginSchema } from "@/lib/schemas/auth";
 import { sr } from "@/lib/i18n/sr";
 
-export function LoginForm({ googleEnabled, next, consent, callback }: {
+export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
   googleEnabled: boolean;
   next?: string;
   consent?: string;
   callback?: string;
+  /** Set by /auth/callback when an admin-panel switch blocked the sign-in. */
+  blocked?: string;
 }) {
   const router = useRouter();
   const nextPath = safeRedirectPath(next);
@@ -31,7 +33,9 @@ export function LoginForm({ googleEnabled, next, consent, callback }: {
   const [formError, setFormError] = useState<string | undefined>(
     consent === "retry" ? sr.auth.errors.legalConsentRetryLogin
       : callback === "retry" ? sr.auth.errors.callbackRetryLogin
-        : undefined,
+        : blocked === "suspended" ? sr.auth.errors.accountSuspended
+          : blocked === "login" ? sr.auth.errors.loginDisabled
+            : undefined,
   );
   const [loading, setLoading] = useState(false);
 

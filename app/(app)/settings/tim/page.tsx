@@ -1,19 +1,19 @@
-import { PageHeader } from "@/components/ui/PageHeader";
+import { UsageStrip } from "@/components/ui/UsageStrip";
 import { TeamSettingsClient } from "@/components/workspace/TeamSettingsClient";
 import type { InviteRole, Role } from "@/lib/auth/permissions";
-import { isRole } from "@/lib/auth/permissions";
-import { sr } from "@/lib/i18n/sr";
-import {
-  getWorkspaceMemberLimit,
-  getWorkspaceSeatCount,
-  resolveActiveWorkspace,
-} from "@/lib/workspace/server";
+import { can, isRole } from "@/lib/auth/permissions";
+import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
+import { getEntitlements, planDisplayName } from "@/lib/plan/entitlements";
+import { teamPlan } from "@/lib/settings/venue-server";
+import { getPlanDetails } from "@/lib/supabase/plan-server";
+import { getWorkspaceMemberLimit, getWorkspaceSeatCount, requirePageRole, resolveActiveWorkspace } from "@/lib/workspace/server";
 import { requireActionUser } from "@/lib/server/action";
 import { redirect } from "next/navigation";
 
 export default async function TeamSettingsPage() {
+  await requirePageRole("chef");
   const active = await resolveActiveWorkspace();
-  if (!active) redirect("/settings");
+  if (!active) redirect("/settings/nalog");
 
   const auth = await requireActionUser();
   if ("error" in auth) redirect("/login");
@@ -61,14 +61,20 @@ export default async function TeamSettingsPage() {
       expiresAt: row.expires_at as string,
     }));
 
-  const [memberLimit, seatCount] = await Promise.all([
+  const [memberLimit, seatCount, details] = await Promise.all([
     getWorkspaceMemberLimit(auth, active.workspaceId),
     getWorkspaceSeatCount(auth, active.workspaceId),
+    getPlanDetails(),
   ]);
+  const canInvite = can(active.role, "inviteMembers");
+  const soloPlan = getEntitlements(details.plan).maxMembers <= 1;
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title={sr.workspace.teamTitle} description={sr.workspace.teamSubtitle} />
+    <div className="flex min-w-0 flex-col gap-4">
+      {!canInvite ? <p className="text-ui-sm text-text-2">{S.tim.readOnly}</p> : null}
+      {soloPlan ? (
+        <UsageStrip label={S.tim.freeTitle} title={S.tim.freeTitle} text={S.tim.freeText} unlockPlan={teamPlan()} showMeter={false} />
+      ) : null}
       <TeamSettingsClient
         workspaceId={active.workspaceId}
         actorRole={active.role}
@@ -77,7 +83,30 @@ export default async function TeamSettingsPage() {
         invites={invites}
         memberLimit={memberLimit}
         seatCount={seatCount}
+        seatsText={S.tim.seats(seatCount, memberLimit, planDisplayName(details.plan))}
+        showInvite={!soloPlan}
       />
+      <section className="tb-cd" aria-labelledby="st-roles-title">
+        <div className="tb-cd-h">
+          <h2 id="st-roles-title">{S.tim.rolesTitle}</h2>
+        </div>
+        <table className="app-table st-roles-table">
+          <thead>
+            <tr>
+              <th scope="col">{S.tim.colRole}</th>
+              <th scope="col">{S.tim.colSees}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {S.tim.roles.map((row) => (
+              <tr key={row.role}>
+                <td className="font-semibold text-text">{row.role}</td>
+                <td className="text-text-2">{row.text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

@@ -37,7 +37,7 @@ describe("price history presentation", () => {
       entries: [{ id: "real", ingredientName: "Dugačak naziv sastojka iz korisničke baze", price: 1234567.89, recordedAt: "2026-11-19T10:00:00Z" }],
     }));
     expect(html).toContain("Dugačak naziv sastojka iz korisničke baze");
-    expect(html).toContain("1.234.567,89");
+    expect(html).toContain("1.234.568 din");
     expect(html).not.toContain(sr.premium.priceHistoryEmpty);
   });
 });

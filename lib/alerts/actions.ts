@@ -28,7 +28,7 @@ export async function markAlertRead(
   if (error) {
     const message = error.message ?? "";
     if (error.code === "42501" || message.toLowerCase().includes("access denied")) {
-      return actionError("FORBIDDEN", "Nemate dozvolu za ovo upozorenje.");
+      return actionError("FORBIDDEN", "Nemaš dozvolu za ovo upozorenje.");
     }
     if (message.includes("INVALID_ALERT_ID") || error.code === "22023") {
       return actionError("VALIDATION_ERROR", "Neispravan identifikator upozorenja.");

@@ -48,7 +48,7 @@ function mapRpcError(error: {
     );
   }
   if (error.code === "42501" || message.toLowerCase().includes("access denied")) {
-    return actionError("FORBIDDEN", "Nemate dozvolu za ovu radnju.");
+    return actionError("FORBIDDEN", "Nemaš dozvolu za ovu radnju.");
   }
   if (message.includes("INGREDIENT_NOT_FOUND") || error.code === "P0002") {
     return actionError("NOT_FOUND", "Sastojak nije pronađen.");

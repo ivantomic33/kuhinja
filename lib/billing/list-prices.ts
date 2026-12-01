@@ -1,4 +1,5 @@
 import type { PaidPlan } from "@/supabase/functions/_shared/billing-prices";
+import { formatDin } from "@/lib/utils/format";
 
 /** Display-only RSD list prices. Checkout always uses the server's Paddle catalog. */
 export const LIST_PRICE_RSD = { starter: 990, pro: 1990, team: 3990, business: 5990 } as const satisfies Record<PaidPlan, number>;
@@ -18,11 +19,8 @@ export function monthlyEquivalentOfYearly(plan: PaidPlan): number {
   return Math.round(yearlyListPrice(plan) / 12);
 }
 
-const dinFormat = new Intl.NumberFormat("sr-Latn-RS", { maximumFractionDigits: 0 });
-
-export function formatDin(amount: number): string {
-  return dinFormat.format(amount);
-}
+/** Re-exported from the central display helper (lib/utils/format). */
+export { formatDin };
 
 function isYearly(interval: ListPriceInterval): boolean {
   return interval === "year" || interval === "yearly";

@@ -42,3 +42,20 @@ it("sends signed-in users away from guest auth entry pages", () => {
   expect(isAuthEntryPath("/forgot-password")).toBe(true);
   expect(isPublicPath("/login")).toBe(true);
 });
+
+it("keeps the admin panel and maintenance page behind sign-in and out of robots", async () => {
+  const { isRobotsDisallowed, SITEMAP_PATHS } = await import("./routes");
+  for (const route of ["/admin", "/admin/korisnici", "/admin/2fa", "/admin/pozivnica", "/admin/dnevnik/csv"]) {
+    expect(classifyRoute(route), route).toBe("auth");
+    expect(isPublicPath(route), route).toBe(false);
+    expect(isRobotsDisallowed(route), route).toBe(true);
+  }
+  expect((SITEMAP_PATHS as readonly string[]).some((p) => p.startsWith("/admin"))).toBe(false);
+});
+
+it("treats the redesign routes as authenticated and keeps them out of robots", () => {
+  for (const route of ["/skladiste", "/settings/restoran", "/settings/paket", "/settings/nalog", "/settings/opasna-zona"]) {
+    expect(classifyRoute(route), route).toBe("auth");
+    expect(isPublicPath(route), route).toBe(false);
+  }
+});

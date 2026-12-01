@@ -1,7 +1,8 @@
 import { cache } from "react";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Role } from "@/lib/auth/permissions";
-import { isRole } from "@/lib/auth/permissions";
+import { isRole, ROLE_RANK } from "@/lib/auth/permissions";
 import {
   actionError,
   requireActionUser,
@@ -79,6 +80,25 @@ export const resolveActiveWorkspace = cache(
   },
 );
 
+/** Where a role that may not open a page is sent (the mockup sends cooks to Smena). */
+export const PAGE_ROLE_FALLBACK = "/shift";
+
+/**
+ * Page guard for šef-only pages: resolves the active workspace and redirects
+ * (server-side, before any data is rendered) when the member's rank is lower
+ * than `min`. Users without a membership fall through; RLS returns no rows.
+ */
+export async function requirePageRole(
+  min: Role,
+  fallback: string = PAGE_ROLE_FALLBACK,
+): Promise<ActiveWorkspace | null> {
+  const active = await resolveActiveWorkspace();
+  if (active && ROLE_RANK[active.role] < ROLE_RANK[min]) {
+    redirect(fallback);
+  }
+  return active;
+}
+
 export async function requireWorkspaceMember(
   minRole: Role = "cook",
   workspaceIdInput?: string,
@@ -111,9 +131,8 @@ export async function requireWorkspaceMember(
       memberships[0]!;
   }
 
-  const { ROLE_RANK } = await import("@/lib/auth/permissions");
   if (ROLE_RANK[target.role] < ROLE_RANK[minRole]) {
-    return actionError("FORBIDDEN", "Nemate dozvolu za ovu akciju.");
+    return actionError("FORBIDDEN", "Nemaš dozvolu za ovu akciju.");
   }
 
   return { ...auth, ...target };

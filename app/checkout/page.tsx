@@ -63,8 +63,8 @@ export default async function CheckoutPage({ searchParams }: {
         <p className="app-eyebrow">{APP_NAME}</p>
         <h1 className="text-2xl font-semibold text-text">Paddle naplata</h1>
         <p className="text-ui-sm text-text-2">
-          Ako se checkout nije otvorio automatski, vratite se na pakete i
-          pokušajte ponovo.
+          Ako se checkout nije otvorio automatski, vrati se na pakete i
+          pokušaj ponovo.
         </p>
       </div>
       <PaddleCheckout customerId={paddleCustomerId} checkout />

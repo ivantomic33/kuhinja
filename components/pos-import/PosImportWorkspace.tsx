@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -19,6 +21,7 @@ import {
   type PosImportStepId,
 } from "@/components/pos-import/PosImportStepper";
 import { posImportSr as t } from "@/lib/i18n/pos-import";
+import { uvozPageSr } from "@/lib/i18n/uvoz-page";
 import { isLegacyXlsFile } from "@/lib/pos-import/file-kind";
 import {
   applyPosImport,
@@ -39,6 +42,7 @@ import type {
 } from "@/lib/pos-import/types";
 import type { RecipeForSale, StockRow } from "@/lib/stock/types";
 import { cn } from "@/lib/utils/cn";
+import { formatDin } from "@/lib/utils/format";
 
 export type PosImportWorkspaceProps = {
   workspaceId: string | null;
@@ -47,6 +51,8 @@ export type PosImportWorkspaceProps = {
   recipes: RecipeForSale[];
   stockRows: StockRow[];
   initialRecent?: PosImportListItem[];
+  /** Rendered inside /uvoz tabs (§9.10): the page owns the header and lock-panel. */
+  embedded?: boolean;
 };
 
 type ParsePayload = {
@@ -59,16 +65,14 @@ type ParsePayload = {
 
 function money(value: number | null): string {
   if (value == null) return "—";
-  return value.toLocaleString("sr-Latn", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return formatDin(value);
 }
 
 export function PosImportWorkspace({
   workspaceId,
   venueId,
   locked,
+  embedded = false,
   recipes,
   stockRows,
   initialRecent = [],
@@ -341,21 +345,28 @@ export function PosImportWorkspace({
   const canProceed = Boolean(parsed) && !busy && saleDateIso != null;
 
   return (
-    <div className="grid gap-6">
-      <PageHeader
-        title={t.title}
-        description={t.subtitle}
-        eyebrow={<PosImportStepper current={step} />}
-      />
+    <div className="grid gap-5">
+      {embedded ? <PosImportStepper current={step} /> : (
+        <PageHeader
+          title={t.title}
+          description={t.subtitle}
+          eyebrow={<PosImportStepper current={step} />}
+        />
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid gap-6">
           {step === 1 ? (
-            <section className="grid gap-5 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
+            <section className="tb-cd" aria-labelledby="pos-step1-title">
+              <div className="tb-cd-h">
+                <h2 id="pos-step1-title">{t.dailyReport}</h2>
+              </div>
+              <div className="tb-cd-b grid gap-4">
               <PosImportDropzone
                 file={file}
                 busy={busy}
                 error={error}
+                fileMeta={parsed ? `${t.rowsLabel(parsed.totals.rowCount)}${parsed.totals.amount != null ? ` · ${money(parsed.totals.amount)} din` : ""}` : null}
                 onFile={(f) => {
                   void onFile(f);
                 }}
@@ -387,7 +398,7 @@ export function PosImportWorkspace({
                   />
                   <span
                     id="pos-sale-date-hint"
-                    className="text-ui-xs text-text-3"
+                    className="sr-only"
                   >
                     {t.saleDateHint}
                   </span>
@@ -410,26 +421,18 @@ export function PosImportWorkspace({
                 </label>
               </div>
 
-              {parsed ? (
-                <div className="rounded-xl border border-border bg-surface-2 p-3 text-ui-sm text-text-2">
-                  <p className="font-medium text-text">{t.parsedOk}</p>
-                  <p className="mt-1">
-                    {t.rowsLabel(parsed.totals.rowCount)}
-                    {parsed.totals.amount != null
-                      ? ` · ${money(parsed.totals.amount)} RSD`
-                      : ""}
-                  </p>
-                  {parsed.totals.skippedRows > 0 ? (
-                    <p className="mt-1">
-                      {t.skippedRows(parsed.totals.skippedRows)}
-                    </p>
-                  ) : null}
-                </div>
+              {parsed && parsed.totals.skippedRows > 0 ? (
+                <p className="text-ui-sm text-text-2" role="status">
+                  {t.skippedRows(parsed.totals.skippedRows)}
+                </p>
               ) : null}
+              </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+              <div className="tb-cd-f">
+                <span className="text-ui-xs text-text-3">{uvozPageSr.kasaHint}</span>
                 <PrimaryButton
                   type="button"
+                  leftIcon={<ArrowRight aria-hidden="true" />}
                   disabled={!canProceed}
                   onClick={() => {
                     if (parsed && matchRows.length === 0) {

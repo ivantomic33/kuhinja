@@ -3,11 +3,12 @@ import { OfflineCacheSeeder } from "@/components/offline/OfflineCacheSeeder";
 import type { CachedIngredient } from "@/lib/offline/cache";
 import { getPlan } from "@/lib/supabase/plan-server";
 import { createClient, getServerUser } from "@/lib/supabase/server";
-import { resolveActiveWorkspace } from "@/lib/workspace/server";
+import { requirePageRole, resolveActiveWorkspace } from "@/lib/workspace/server";
 import { belgradeMonthBounds } from "@/lib/waste/period";
 import type { WasteEntryRow } from "@/lib/waste/actions";
 
 export default async function WastePage() {
+  await requirePageRole("chef");
   const supabase = await createClient();
   const [user, plan, workspace] = await Promise.all([
     getServerUser(),

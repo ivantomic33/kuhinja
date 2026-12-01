@@ -13,6 +13,7 @@ import { sr } from "@/lib/i18n/sr";
 import { getPlan } from "@/lib/supabase/plan-server";
 import { createClient } from "@/lib/supabase/server";
 import type { IngredientUnit } from "@/lib/supabase/database.types";
+import { requirePageRole } from "@/lib/workspace/server";
 
 type ScalerPageProps = {
   params: Promise<{ id: string }>;
@@ -61,6 +62,7 @@ function parseBaseTimeMinutes(description: string | null): number {
 }
 
 export default async function BatchScalerPage({ params }: ScalerPageProps) {
+  await requirePageRole("chef");
   const { id } = await params;
   const supabase = await createClient();
 

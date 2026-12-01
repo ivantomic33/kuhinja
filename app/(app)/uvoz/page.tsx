@@ -1,4 +1,12 @@
+import Link from "next/link";
+import { Banknote, FileSpreadsheet } from "lucide-react";
+import { LockChip } from "@/components/plan/LockChip";
+import { LockPanel } from "@/components/plan/PremiumLock";
 import { PosImportWorkspace } from "@/components/pos-import/PosImportWorkspace";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ExcelIngredientImport } from "@/components/uvoz/ExcelIngredientImport";
+import { uvozPageSr as U } from "@/lib/i18n/uvoz-page";
+import { minPlanFor } from "@/lib/plan/entitlements";
 import {
   listPosImports,
   type PosImportListItem,
@@ -13,7 +21,7 @@ import {
 import type { RecipeForSale, StockRow } from "@/lib/stock/types";
 import type { StockLevel } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { resolveActiveWorkspace } from "@/lib/workspace/server";
+import { requirePageRole, resolveActiveWorkspace } from "@/lib/workspace/server";
 
 type VenueRow = {
   id: string;
@@ -80,7 +88,25 @@ async function loadStock(
   };
 }
 
-export default async function PosImportPage() {
+type UvozProps = { searchParams: Promise<{ izvor?: string }> };
+
+function UvozTabs({ source, kasaLocked }: { source: "kasa" | "excel"; kasaLocked: boolean }) {
+  return (
+    <nav className="tp-fchips flex flex-wrap gap-1.5" aria-label={U.tabsAria}>
+      <Link href="/uvoz?izvor=kasa" className="tp-fc focus-ring no-underline" aria-current={source === "kasa" ? "page" : undefined} aria-pressed={source === "kasa"}>
+        <Banknote className="size-4" aria-hidden="true" />{U.tabKasa}{kasaLocked ? <LockChip plan={minPlanFor("posImport") ?? "pro"} /> : null}
+      </Link>
+      <Link href="/uvoz?izvor=excel" className="tp-fc focus-ring no-underline" aria-current={source === "excel" ? "page" : undefined} aria-pressed={source === "excel"}>
+        <FileSpreadsheet className="size-4" aria-hidden="true" />{U.tabExcel}
+      </Link>
+    </nav>
+  );
+}
+
+/** Uvoz (§9.10): tabs `?izvor=kasa|excel`; kasa locked below Pro opens Excel by default. */
+export default async function PosImportPage({ searchParams }: UvozProps) {
+  await requirePageRole("chef");
+  const { izvor } = await searchParams;
   const supabase = await createClient();
   const workspace = await resolveActiveWorkspace();
   const workspaceId = workspace?.workspaceId ?? null;
@@ -119,14 +145,41 @@ export default async function PosImportPage() {
     }
   }
 
+  const source: "kasa" | "excel" = izvor === "excel" || (izvor !== "kasa" && locked) ? "excel" : "kasa";
+  const tabs = <UvozTabs source={source} kasaLocked={locked} />;
+
+  if (source === "excel") {
+    return (
+      <div className="grid gap-5">
+        <PageHeader title={U.title} lead={[U.excelLead]} />
+        {tabs}
+        <ExcelIngredientImport />
+      </div>
+    );
+  }
+
   return (
-    <PosImportWorkspace
-      workspaceId={workspaceId}
-      venueId={venueId}
-      locked={locked}
-      recipes={recipes}
-      stockRows={stockRows}
-      initialRecent={initialRecent}
-    />
+    <div className="grid gap-5">
+      <PageHeader title={U.title} lead={[U.kasaLead1, U.kasaLead2]} />
+      {tabs}
+      {!workspaceId ? <p className="text-sm text-text-2">Nema aktivnog radnog prostora.</p> : locked ? (
+        <LockPanel
+          title={U.kasaLockTitle}
+          text={U.kasaLockText}
+          bullets={[...U.kasaLockBullets]}
+          unlockPlan={minPlanFor("posImport") ?? "pro"}
+        />
+      ) : (
+        <PosImportWorkspace
+          workspaceId={workspaceId}
+          venueId={venueId}
+          locked={locked}
+          embedded
+          recipes={recipes}
+          stockRows={stockRows}
+          initialRecent={initialRecent}
+        />
+      )}
+    </div>
   );
 }

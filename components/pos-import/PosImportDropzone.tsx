@@ -19,6 +19,8 @@ export type PosImportDropzoneProps = {
   busy?: boolean;
   error?: string | null;
   onFile: (file: File | null) => void;
+  /** Summary under the file name once it is parsed ("11 artikala · …"). */
+  fileMeta?: string | null;
   className?: string;
 };
 
@@ -32,6 +34,7 @@ export function PosImportDropzone({
   busy = false,
   error = null,
   onFile,
+  fileMeta = null,
   className,
 }: PosImportDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -100,23 +103,23 @@ export function PosImportDropzone({
         onDragEnter={onDragOver}
         onDragLeave={onDragLeave}
         className={cn(
-          "flex min-h-[160px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border border-dashed px-4 py-8 text-center transition-colors",
-          "focus-ring bg-surface",
+          "flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed px-4 py-6 text-center transition-colors",
+          "focus-ring bg-surface-2/40",
           dragging
             ? "border-accent bg-accent/5"
             : "border-border-strong hover:border-accent/60",
           (disabled || busy) && "pointer-events-none opacity-60",
         )}
       >
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-surface-2 text-text-2">
-          <Upload className="size-6" aria-hidden="true" />
+        <span className="flex size-10 items-center justify-center rounded-[10px] bg-surface-3 text-text">
+          <Upload className="size-5" aria-hidden="true" />
         </span>
         <p className="text-ui-md font-semibold text-text">{t.dropTitle}</p>
-        <p className="text-ui-sm text-text-2">
+        <p id={`${inputId}-hint`} className="text-ui-sm text-text-2">
           {t.dropHint}{" "}
           <button
             type="button"
-            className="font-semibold text-accent underline-offset-2 hover:underline"
+            className="text-text-2 underline-offset-2 hover:text-text hover:underline"
             onClick={(event) => {
               event.stopPropagation();
               openPicker();
@@ -125,9 +128,7 @@ export function PosImportDropzone({
           >
             {t.dropBrowse}
           </button>
-        </p>
-        <p id={`${inputId}-hint`} className="text-ui-xs text-text-3">
-          {t.dropTypes}
+          {" · "}{t.dropTypes}
           <span className="sr-only"> {t.dropKeyboard}</span>
         </p>
       </div>
@@ -144,14 +145,15 @@ export function PosImportDropzone({
       />
 
       {file ? (
-        <div className="flex items-center gap-2 rounded-full border border-border bg-surface-2 py-1.5 pl-3 pr-1.5">
-          <FileSpreadsheet className="size-4 shrink-0 text-text-2" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-ui-sm text-text">
-            {file.name}
+        <div className="flex items-center gap-3 rounded-[12px] border border-success/40 bg-success/10 py-2.5 pl-3.5 pr-2">
+          <FileSpreadsheet className="size-5 shrink-0 text-success" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-ui-sm font-semibold text-text">{file.name}</span>
+            {fileMeta ? <span className="block truncate text-ui-xs text-text-2">{fileMeta}</span> : null}
           </span>
           <button
             type="button"
-            className="inline-flex size-9 items-center justify-center rounded-full text-text-2 hover:bg-surface-3 hover:text-text focus-ring"
+            className="inline-flex size-11 items-center justify-center rounded-[10px] text-text-2 hover:bg-surface-3 hover:text-text focus-ring"
             aria-label={t.removeFile}
             disabled={busy}
             onClick={() => onFile(null)}

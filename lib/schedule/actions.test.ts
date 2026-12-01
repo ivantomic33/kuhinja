@@ -13,6 +13,13 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+// The admin request gate (maintenance/suspension) has its own tests; keep it
+// open here so `rpc` only sees schedule calls.
+vi.mock("@/lib/admin/gate", () => ({
+  getRequestGate: async () => ({ maintenance: false, loginEnabled: true, isAdmin: false, suspended: false, banners: [], available: false }),
+  gateBlocks: () => null,
+}));
+
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));

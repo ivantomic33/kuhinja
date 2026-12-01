@@ -6,6 +6,7 @@ import { BentoCard } from "@/components/ui/BentoCard";
 import { SectionCardHeader } from "@/components/ui/SectionCardHeader";
 import { reasonShares } from "@/lib/waste/math";
 import { cn } from "@/lib/utils/cn";
+import { formatDin } from "@/lib/utils/format";
 
 export type WasteSummaryWidgetProps = {
   totalNet: number;
@@ -19,10 +20,7 @@ export type WasteSummaryWidgetProps = {
 };
 
 function money(value: number): string {
-  return value.toLocaleString("sr-Latn", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return formatDin(value);
 }
 
 const REASON_LABEL: Record<string, string> = {
@@ -74,7 +72,7 @@ export function WasteSummaryWidget({
               Neto
             </span>
             <span className="text-xl font-semibold tabular-nums text-text">
-              {money(totalNet)} RSD
+              {money(totalNet)} din
             </span>
           </div>
           <p className="text-ui-xs text-muted">

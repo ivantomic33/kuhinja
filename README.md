@@ -140,6 +140,12 @@ samo podatke novog korisnika. [Ponašanje bez mreže](docs/offline.md)
 
 Test opterećenja je u `load/dashboard.js` i pokreće se na izdvojenom staging projektu. [K6 konfiguracija i rezultati](docs/k6-dashboard.md)
 
+### QA nalog sa podacima
+
+Za ručnu proveru pokrenite `npm run qa:seed` uz Node.js 22.18+, `psql` u PATH-u i pokrenut lokalni Supabase sa primenjenim migracijama. U `.env.qa.local` postavite lokalni `SUPABASE_SERVICE_ROLE_KEY`. API podrazumevano koristi `http://127.0.0.1:54321`, a PostgreSQL `postgresql://postgres:postgres@127.0.0.1:54322/postgres`. Za druge adrese postavite `NEXT_PUBLIC_SUPABASE_URL` i `SUPABASE_DB_URL` u istom fajlu. Za namenski staging projekat pokrenite `npm run qa:seed -- --staging`.
+
+Svako pokretanje ispisuje email, generisanu lozinku i broj upisanih redova za nov Business nalog. Nalog dobija 100 recepata i 500 sastojaka, kao i lager, istoriju cena i prodaje, dobavljače i porudžbine, trebovanja, otpad, šablone smena i raspored za tekuću nedelju. Prijavite se u aplikaciju povezanu sa istim projektom i otvorite te ekrane za ručnu proveru.
+
 ## CI
 
 [GitHub Actions](.github/workflows/ci.yml) pokreće **Quality checks** za svaki

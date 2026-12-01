@@ -60,7 +60,7 @@ export async function createInviteAction(input: unknown): Promise<CreateInviteRe
   if ("error" in access) return access;
 
   if (!can(access.role, "inviteMembers")) {
-    return actionError("FORBIDDEN", "Nemate dozvolu za pozivnice.");
+    return actionError("FORBIDDEN", "Nemaš dozvolu za pozivnice.");
   }
 
   const limit = await getWorkspaceMemberLimit(access, access.workspaceId);
@@ -84,7 +84,7 @@ export async function createInviteAction(input: unknown): Promise<CreateInviteRe
   if (!emailConfigured) {
     return actionError(
       "INTERNAL_ERROR",
-      "Slanje e-pošte nije konfigurisano. Podesite RESEND_API_KEY ili SMTP_URL.",
+      "Slanje e-pošte nije konfigurisano. Podesi RESEND_API_KEY ili SMTP_URL.",
     );
   }
 
@@ -134,7 +134,7 @@ export async function acceptInviteAction(
       return actionError("FORBIDDEN", "Pozivnica je namenjena drugoj e-pošti.");
     }
     if (msg.includes("ALREADY_MEMBER")) {
-      return actionError("FORBIDDEN", "Već ste član ovog workspace-a.");
+      return actionError("FORBIDDEN", "Već si član ovog workspace-a.");
     }
     if (msg.includes("MEMBER_LIMIT")) {
       return {

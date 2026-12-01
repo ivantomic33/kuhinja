@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { hasWorkspaceFeature } from "@/lib/billing/entitlements-server";
 import {
@@ -19,7 +20,7 @@ import {
   updateIngredientStockFieldsSchema,
   updatePurchaseOrderDraftItemsSchema,
 } from "./schemas";
-import { groupBySupplier, mergeOrderCandidates } from "./qty";
+import { applyEditedQuantities, groupBySupplier, mergeOrderCandidates } from "./qty";
 import { formatPurchaseOrderText, waMeLink } from "./text";
 
 const orderIdOnlySchema = z.object({ orderId: z.string().uuid() }).strict();
@@ -30,7 +31,7 @@ function mapRpcError(error: {
 }): ActionResult<never> {
   const message = error.message ?? "Request failed.";
   if (error.code === "42501" || message.toLowerCase().includes("access denied")) {
-    return actionError("FORBIDDEN", "Nemate dozvolu za ovu radnju.");
+    return actionError("FORBIDDEN", "Nemaš dozvolu za ovu radnju.");
   }
   if (message.includes("NEGATIVE_STOCK")) {
     return actionError("VALIDATION_ERROR", "Zaliha ne sme biti negativna.");
@@ -344,13 +345,45 @@ export async function createPurchaseOrderDraft(
     }
   }
 
-  const merged = mergeOrderCandidates(candidates);
+  // Trebovanje requests (§6.2): selected pending rows add their quantity.
+  const requestRows: Array<{ id: string; ingredient_id: string; qty: number }> = [];
+  if (parsed.data.sourceTrebovanje && parsed.data.requestIds?.length) {
+    const { data: reqs, error: reqError } = await auth.supabase
+      .from("stock_requests")
+      .select("id, ingredient_id, qty")
+      .eq("workspace_id", workspaceId)
+      .eq("status", "na_cekanju")
+      .in("id", parsed.data.requestIds);
+    if (reqError) return actionError("INTERNAL_ERROR", reqError.message);
+    const byId = new Map(list.map((row) => [row.id as string, row]));
+    const sums = new Map<string, number>();
+    for (const req of reqs ?? []) {
+      if (!byId.has(req.ingredient_id)) continue;
+      requestRows.push({ id: req.id, ingredient_id: req.ingredient_id, qty: Number(req.qty) || 0 });
+      sums.set(req.ingredient_id, (sums.get(req.ingredient_id) ?? 0) + (Number(req.qty) || 0));
+    }
+    for (const [ingredientId, need] of sums) {
+      const ing = byId.get(ingredientId)!;
+      candidates.push({
+        ingredientId,
+        name: ing.name as string,
+        unit: ing.unit as string,
+        supplierId: (ing.supplier_id as string | null) ?? null,
+        packSize: ing.pack_size == null ? null : Number(ing.pack_size),
+        trebovanjeNeed: need,
+      });
+    }
+  }
+
+  const edited = new Map((parsed.data.quantities ?? []).map((q) => [q.ingredientId, q.qty]));
+  const merged = applyEditedQuantities(mergeOrderCandidates(candidates), edited);
   if (merged.length === 0) {
     return actionError("VALIDATION_ERROR", "Nema stavki za narudžbenicu.");
   }
 
   const groups = groupBySupplier(merged);
   const orderIds: string[] = [];
+  const orderByIngredient = new Map<string, string>();
 
   for (const [supplierId, lines] of groups) {
     const { data: number, error: numError } = await auth.supabase.rpc(
@@ -391,7 +424,28 @@ export async function createPurchaseOrderDraft(
       );
     if (itemsError) return actionError("INTERNAL_ERROR", itemsError.message);
     orderIds.push(order.id as string);
+    for (const line of lines) orderByIngredient.set(line.ingredientId, order.id as string);
   }
+
+  // Mark the included requests as ordered and link them to their draft.
+  const decidedAt = new Date().toISOString();
+  for (const req of requestRows) {
+    const orderId = orderByIngredient.get(req.ingredient_id);
+    if (!orderId) continue;
+    const { error: reqUpdateError } = await auth.supabase
+      .from("stock_requests")
+      .update({
+        status: "naruceno",
+        purchase_order_id: orderId,
+        decided_by: auth.user.id,
+        decided_at: decidedAt,
+      })
+      .eq("id", req.id)
+      .eq("workspace_id", workspaceId)
+      .eq("status", "na_cekanju");
+    if (reqUpdateError) return actionError("INTERNAL_ERROR", reqUpdateError.message);
+  }
+  if (requestRows.length > 0) revalidatePath("/trebovanje");
 
   return actionData({ orderIds, count: orderIds.length });
 }
@@ -514,6 +568,15 @@ export async function markPurchaseOrderCopied(
 
   if (error) return mapRpcError(error);
   const row = data as { id?: string; status?: string } | null;
+  // Linked trebovanje requests are received with the order (§6.2).
+  if ((row?.status ?? "primljeno") === "primljeno") {
+    await auth.supabase
+      .from("stock_requests")
+      .update({ status: "primljeno" })
+      .eq("purchase_order_id", parsed.data.orderId)
+      .eq("status", "naruceno");
+    revalidatePath("/trebovanje");
+  }
   return actionData({
     orderId: row?.id ?? parsed.data.orderId,
     status: row?.status ?? "poslato",
@@ -542,6 +605,15 @@ export async function receivePurchaseOrder(
 
   if (error) return mapRpcError(error);
   const row = data as { id?: string; status?: string } | null;
+  // Linked trebovanje requests are received with the order (§6.2).
+  if ((row?.status ?? "primljeno") === "primljeno") {
+    await auth.supabase
+      .from("stock_requests")
+      .update({ status: "primljeno" })
+      .eq("purchase_order_id", parsed.data.orderId)
+      .eq("status", "naruceno");
+    revalidatePath("/trebovanje");
+  }
   return actionData({
     orderId: row?.id ?? parsed.data.orderId,
     status: row?.status ?? "primljeno",

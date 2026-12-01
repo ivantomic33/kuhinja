@@ -6,6 +6,7 @@ import { queueAccountDeletionNotice } from "@/components/auth/AccountDeletionNot
 import { AuthField } from "@/components/auth/AuthField";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Trash2 } from "lucide-react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { clearClientUserState } from "@/lib/auth/clear-client-state";
@@ -18,7 +19,7 @@ type DeleteAccountBody = {
   error?: string;
 };
 
-export function DeleteAccountButton() {
+export function DeleteAccountButton({ showHint = true }: { showHint?: boolean } = {}) {
   const queryClient = useQueryClient();
   const confirmId = useId();
   const passwordId = useId();
@@ -136,12 +137,13 @@ export function DeleteAccountButton() {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted">{sr.auth.deleteAccountHint}</p>
+      {showHint ? <p className="text-sm text-muted">{sr.auth.deleteAccountHint}</p> : null}
       <div className="max-w-xs">
         <PrimaryButton
           type="button"
-          variant="danger"
-          fullWidth
+          variant="outline-danger"
+          size="sm"
+          leftIcon={<Trash2 aria-hidden="true" />}
           loading={loading}
           onClick={openConfirm}
         >

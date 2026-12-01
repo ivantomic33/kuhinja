@@ -50,11 +50,21 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/scaler": "auth",
   "/settings": "auth",
   "/settings/billing": "auth",
+  "/settings/nalog": "auth",
+  "/settings/opasna-zona": "auth",
+  "/settings/paket": "auth",
+  "/settings/restoran": "auth",
   "/settings/tim": "auth",
   "/shift": "auth",
+  "/skladiste": "auth",
   "/trebovanje": "auth",
   "/uvoz": "auth",
   "/normativi": "auth",
+  // Internal admin panel: signed-in only here; app_admins + aal2 are checked
+  // in the (admin) layout, every page and every action (never only here).
+  "/admin": "auth",
+  // Also serves signed-out visitors during maintenance.
+  "/odrzavanje": "public",
 };
 
 const PREFIX_ROUTES: Array<{ prefix: string; access: RouteAccess }> = [
@@ -66,6 +76,7 @@ const PREFIX_ROUTES: Array<{ prefix: string; access: RouteAccess }> = [
   { prefix: "/shift/", access: "auth" },
   { prefix: "/settings/", access: "auth" },
   { prefix: "/premium/", access: "auth" },
+  { prefix: "/admin/", access: "auth" },
   { prefix: "/api/", access: "auth" },
 ];
 
@@ -149,11 +160,14 @@ export const ROBOTS_DISALLOW = [
   "/scaler",
   "/shift",
   "/trebovanje",
+  "/skladiste",
   "/raspored",
   "/otpad",
   "/purchase-orders",
   "/uvoz",
   "/normativi",
+  "/admin",
+  "/odrzavanje",
   "/premium/",
   "/api/",
   "/auth/",

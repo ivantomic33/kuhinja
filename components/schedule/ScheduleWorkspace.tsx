@@ -1,20 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AlertTriangle, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Copy, CreditCard, FileText, Lock, MapPin, MoreHorizontal, Percent, Plus, Printer, Send, Share2, UserRound, Users } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
-import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { AnimatePresence } from "framer-motion";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { LockChip } from "@/components/plan/LockChip";
+import { StatusChip } from "@/components/ui/Chip";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { UsageStrip } from "@/components/ui/UsageStrip";
+import { myShiftsSr, schedulePageSr } from "@/lib/i18n/people-pages";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import { sr } from "@/lib/i18n/sr";
-import { hasMinPlan, planDisplayName, type PlanId } from "@/lib/plan/entitlements";
+import { getEntitlements, hasMinPlan, planDisplayName, type PlanId } from "@/lib/plan/entitlements";
 import { loadScheduleReport, updateSchedule } from "@/lib/schedule/actions";
 import type { ScheduleAction } from "@/lib/schemas/schedule";
 import { scheduleSharePath } from "@/lib/schedule/exports-preview";
@@ -22,13 +24,15 @@ import { printSchedule } from "@/lib/schedule/exports-print";
 import { addDays, analyzeWeek, formatHours, shifts, shortDate, weekNumber, weekStart, type ScheduleWarning } from "@/lib/schedule/math";
 import type { Assignment, Employee, ScheduleWeek } from "@/lib/schedule/types";
 import { cn } from "@/lib/utils/cn";
-import { ScheduleGrid } from "./ScheduleGrid";
+import { ScheduleGrid, ScheduleLegend } from "./ScheduleGrid";
 import { MySchedule, ScheduleRequests } from "./ScheduleTeam";
 import "./schedule-workspace.css";
+import { formatDin } from "@/lib/utils/format";
 
 const todayTime = new Intl.DateTimeFormat("sr-Latn-RS", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Belgrade" });
 const publishDate = new Intl.DateTimeFormat("sr-Latn-RS", { day: "2-digit", month: "2-digit", timeZone: "Europe/Belgrade" });
 const avgHours = new Intl.NumberFormat("sr-RS", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct1 = new Intl.NumberFormat("sr-RS", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const templates = ["J", "P", "N", "D"] as const;
 const copy = sr.listStates.schedule;
 
@@ -36,19 +40,6 @@ type Dialog = { type: "employee"; employee?: Employee } | { type: "location" } |
 
 function scheduleHref(location: string, week: string) {
   return `/raspored?${new URLSearchParams({ lokal: location, nedelja: week })}`;
-}
-
-function PlanLink() {
-  return <Link className="r-outline-link" href="/premium">Pogledaj planove</Link>;
-}
-
-function Teaser({ title, plan, text, pills, row }: { title: string; plan: string; text: string; pills: string[]; row?: boolean }) {
-  return <div className={cn("lock-teaser r-teaser", row && "r-row")}>
-    <span className="r-teaser-icon"><Lock size={18} aria-hidden="true" /></span>
-    <div className="r-teaser-copy"><h2>{title} <Badge variant="accent">{plan}</Badge></h2><p>{text}</p>
-      <div className="r-pills">{pills.map((pill) => <Badge variant="neutral" key={pill}>{pill}</Badge>)}</div></div>
-    <PlanLink />
-  </div>;
 }
 
 function ScheduleMenu({ label, icon, children }: { label: ReactNode; icon: ReactNode; children: ReactNode }) {
@@ -71,7 +62,6 @@ function WeekNavigation({ data, move, mine, showMine }: {
   mine: boolean; showMine: (mine: boolean) => void;
 }) {
   const current = weekStart(data.today);
-  const publication = data.publication && new Date(data.publication.publishedAt);
   return <div className="r-toolbar">
     <div className="r-weeknav">
       <button type="button" className="icon-btn bordered" aria-label="Prethodna nedelja" onClick={() => move(addDays(data.monday, -7))}>
@@ -84,17 +74,17 @@ function WeekNavigation({ data, move, mine, showMine }: {
       <PrimaryButton variant="ghost" size="sm" disabled={data.monday === current} onClick={() => move(current)}>Danas</PrimaryButton>
     </div>
     <div className="r-tool-right">
-      {!mine ? <Badge variant={publication ? "success" : "neutral"}>{publication ? `✓ Objavljeno ${publishDate.format(publication).replaceAll(" ", "")} u ${todayTime.format(publication)}` : "Nacrt · nije objavljen"}</Badge> : null}
-      {data.mode === "owner" ? <SegmentedControl ariaLabel="Prikaz rasporeda" value={mine ? "mine" : "boss"} onChange={(mode) => showMine(mode === "mine")}
+      {!mine ? <ScheduleLegend /> : <span className="r-my-hint">{myShiftsSr.onlyMine}</span>}
+      {data.mode === "owner" && mine ? <SegmentedControl ariaLabel="Prikaz rasporeda" value={mine ? "mine" : "boss"} onChange={(mode) => showMine(mode === "mine")}
         options={[
           { value: "boss", label: "Šef", icon: <Users size={16} aria-hidden="true" /> },
-          { value: "mine", label: "Moje smene", icon: hasMinPlan(data.plan, "team") ? <UserRound size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" /> },
+          { value: "mine", label: "Moje smene", icon: getEntitlements(data.plan).scheduleRequests ? <UserRound size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" /> },
         ]} /> : null}
     </div>
   </div>;
 }
 
-export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
+export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWeek; weekSales?: number | null }) {
   const router = useRouter();
   const { toast } = useToast();
   const [preview, setPreview] = useState(false);
@@ -104,8 +94,9 @@ export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
   const [focus, setFocus] = useState<{ day: number; employeeId?: string; gap?: "j" | "p"; stamp: number }>();
   const [busy, setBusy] = useState(false);
   const [exportDialog, setExportDialog] = useState<ReactNode>(null);
-  const pro = hasMinPlan(data.plan, "pro");
-  const team = hasMinPlan(data.plan, "team");
+  const flags = getEntitlements(data.plan);
+  const pro = flags.scheduleInsights;
+  const team = flags.scheduleRequests;
   const business = hasMinPlan(data.plan, "business");
   const month = `${data.today.slice(0, 7)}-01`;
   const mine = data.mode === "employee" || (preview && team);
@@ -113,7 +104,6 @@ export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
   const analysis = useMemo(() => mine ? null : analyzeWeek(data.employees, data.assignments, data.monday, pro),
     [mine, data.employees, data.assignments, data.monday, pro]);
   const warningCount = analysis?.warnings.length ?? 0;
-  const chips = analysis?.warnings.filter((warning) => warning.chip);
 
   async function mutate(action: ScheduleAction) {
     const result = await updateSchedule(data.venue.id, data.monday, action);
@@ -144,7 +134,7 @@ export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
   function copyWeek() {
     void run(async () => {
       const { token } = await mutate({ type: "copy" });
-      toast(`Kopirana nedelja ${weekNumber(addDays(data.monday, -7))} u nedelju ${weekNumber(data.monday)}`, {
+      toast(schedulePageSr.copied, {
         action: token ? { label: "Poništi", onClick: () => void run(async () => { await mutate({ type: "undo", token }); }) } : undefined,
       });
     });
@@ -208,72 +198,89 @@ export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
       custom_start: assignment?.custom_start?.slice(0, 5) ?? null, custom_end: assignment?.custom_end?.slice(0, 5) ?? null });
   }
 
-  const weekNav = <WeekNavigation data={data} move={move} mine={mine} showMine={(show) => {
-    if (show && !team) upsell("Pogled zaposlenog", "team"); else setPreview(show);
-  }} />;
+  function showMine(show: boolean) {
+    if (show && !team) upsell(schedulePageSr.employeeView, "team"); else setPreview(show);
+  }
+  const publication = data.publication ? new Date(data.publication.publishedAt) : null;
+  const weekNav = <WeekNavigation data={data} move={move} mine={mine} showMine={showMine} />;
+
+  const P = schedulePageSr;
+  const weekLead = P.lead
+    .replace("{w}", String(weekNumber(data.monday)))
+    .replace("{from}", shortDate(data.monday))
+    .replace("{to}", `${shortDate(addDays(data.monday, 6))}${data.monday.slice(0, 4)}.`);
+  const gapCount = analysis?.warnings.filter((warning) => warning.tag === "Rupa").length ?? 0;
+  const restCount = analysis?.warnings.filter((warning) => warning.tag === "Odmor < 11 h").length ?? 0;
+  const laborShare = pro && analysis && weekSales && weekSales > 0 ? (analysis.cost / weekSales) * 100 : null;
+  const warningsRef = useRef<HTMLDetailsElement>(null);
 
   return <section className="screen r-screen" id="s-raspored">
     <div id="rRoot">
-      <header className="page-head r-header">
-        <div><h1>{mine ? "Moje smene" : copy.title}</h1>
-          {mine ? <p>{[employee?.full_name, employee?.role, data.venue.name].filter(Boolean).join(" · ")}</p>
-            : <p>{copy.description}<span className="r-sub-desk"> {copy.editHint}</span></p>}
-        </div>
-        {!mine ? <div className="actions r-actions">
+      {!mine ? <PageHeader
+        title={P.title}
+        lead={data.employees.length ? [weekLead, P.employees.replace("{n}", String(data.employees.length))] : [P.emptyLead]}
+        actions={<>
           {business ? <div className="r-loc-btn"><ScheduleMenu label={<>{data.venue.name}<ChevronDown size={15} aria-hidden="true" /></>} icon={<MapPin size={17} aria-hidden="true" />}>
             {data.locations.map((location) => <button type="button" key={location.id} onClick={() => {
               move(data.monday, location.id); toast(`Lokal: ${location.name}`);
             }}><MapPin size={15} aria-hidden="true" /><span>{location.name}<small>{location.employeeCount} zap.</small></span>{location.id === data.venue.id ? "✓" : null}</button>)}
             <hr /><button type="button" onClick={() => setDialog({ type: "location" })}><Plus size={16} /> Dodaj lokal</button>
           </ScheduleMenu></div> : null}
-          <ScheduleMenu label="Više" icon={<MoreHorizontal size={18} aria-hidden="true" />}>
-            <button type="button" disabled={busy} onClick={copyWeek}><Copy size={16} /> Kopiraj prošlu nedelju</button>
-            <button type="button" onClick={printWeek}><Printer size={16} /> Štampaj / PDF</button>
-            <hr /><button type="button" disabled={busy} onClick={openReport}><FileText size={16} /> Mesečni izveštaj sati {!business ? <Locked plan="Business" /> : null}</button>
-            <button type="button" onClick={() => setDialog({ type: "templates" })}><Clock3 size={16} /> Šabloni smena</button>
-          </ScheduleMenu>
+          <PrimaryButton variant="outline" className="hide-m" leftIcon={<Copy aria-hidden="true" />} disabled={busy} onClick={copyWeek}>{P.copyWeek}</PrimaryButton>
           <PrimaryButton
-            variant="secondary"
-            aria-label="Podeli"
+            variant="outline"
+            aria-label={P.share}
             aria-disabled={busy || undefined}
             leftIcon={<Share2 aria-hidden="true" />}
             onClick={() => { if (!busy) openShare(); }}
           >
-            <span className="r-share-label">Podeli</span>
+            <span className="r-share-label">{P.share}</span>
           </PrimaryButton>
-          <PrimaryButton className="r-publish" leftIcon={<Send aria-hidden="true" />} disabled={busy} onClick={publish}>Objavi raspored</PrimaryButton>
-        </div> : null}
-      </header>
+          <ScheduleMenu label={P.more} icon={<MoreHorizontal size={18} aria-hidden="true" />}>
+            <button type="button" onClick={printWeek}><Printer size={16} /> Štampaj / PDF</button>
+            <hr /><button type="button" disabled={busy} onClick={openReport}><FileText size={16} /> Mesečni izveštaj sati {!business ? <Locked plan="Business" /> : null}</button>
+            <button type="button" onClick={() => setDialog({ type: "templates" })}><Clock3 size={16} /> Šabloni smena</button>
+            {data.mode === "owner" ? <button type="button" onClick={() => showMine(true)}>{team ? <UserRound size={16} /> : <Lock size={16} />} {P.employeeView}</button> : null}
+          </ScheduleMenu>
+          {data.employees.length ? publication
+            ? <span className="r-pub-chip"><StatusChip tone="ok">{P.published.replace("{date}", publishDate.format(publication).replaceAll(" ", "")).replace("{time}", todayTime.format(publication))}</StatusChip></span>
+            : <span className="r-pub-chip"><StatusChip tone="warn" dot>{P.draft}</StatusChip></span> : null}
+        </>}
+        /* No team yet: the empty card's "Dodaj zaposlenog" is the one solid button (M README). */
+        primary={data.employees.length ? <PrimaryButton className="r-publish" leftIcon={<Send aria-hidden="true" />} disabled={busy} onClick={publish}>{P.publish}</PrimaryButton> : undefined}
+      /> : null}
 
       {!analysis ? <>
-        {weekNav}
         {preview && data.mode === "owner" && data.employees.length > 1 ? <label htmlFor={previewEmployeeFieldId} className="r-preview-select">Zaposleni <select id={previewEmployeeFieldId} className="field-control" value={employee?.id} onChange={(event) => setPreviewEmployeeId(event.target.value)}>
           {data.employees.map((person) => <option key={person.id} value={person.id}>{person.full_name}</option>)}
         </select></label> : null}
-        <MySchedule key={`${employee?.id}:${data.monday}`} data={data.mode === "employee" ? data : { ...data, requests: data.requests.filter((item) => item.employee_id === employee?.id) }} employee={employee} onRequest={async (action) => { await mutate(action); toast("Zahtev poslat šefu"); }} />
+        <MySchedule key={`${employee?.id}:${data.monday}`} data={data.mode === "employee" ? data : { ...data, requests: data.requests.filter((item) => item.employee_id === employee?.id) }} employee={employee} nav={weekNav} onRequest={async (action) => { await mutate(action); toast(myShiftsSr.sent); }} />
       </> : <>
-        <div className="usage-strip r-usage">
-          <Badge variant="accent">{planDisplayName(data.plan)}</Badge>
-          <span>Zaposleni: <b>{data.employees.length} · bez limita</b></span>
-          {business ? <span>{data.locations.length} lokala</span> : null}
-        </div>
-        {chips?.length ? <div className="chips r-chips"><b className="attn-label">Zahteva pažnju</b>
-          {chips.map((warning) => <button type="button" key={warning.id} className={cn("chip", warning.level)} onClick={() => focusWarning(warning)}><span className="dot" aria-hidden="true" />{warning.chip}</button>)}
-        </div> : null}
-
-        <div className="r-kpi-slot">{pro ? <div className="r-kpis">
-          <KpiCard label="Sati ove nedelje" value={formatHours(analysis.hours)} suffix="h" icon={<Clock3 />} hint={`${data.employees.length} zaposlenih · prosek ${avgHours.format(data.employees.length ? analysis.hours / data.employees.length : 0)} h`} />
-          <KpiCard label="Trošak rada" value={formatHours(analysis.cost)} suffix="din" icon={<CreditCard />} hint="satnica × sati" />
-          <KpiCard label="Rad u prometu" value="—" icon={<Percent />} hint={<span className="r-fcpair">Food cost <b>—</b> · Zajedno <b>—</b></span>} />
-          <KpiCard label="Upozorenja" value={warningCount} icon={<AlertTriangle />} hint={warningCount ? "objavljivanje nije blokirano" : "sve u redu"} className={warningCount ? "kpi-warnc" : undefined} />
-        </div> : <Teaser title="Trošak rada i upozorenja" plan="Pro" row text="Trošak rada uz food cost i upozorenja za rupe, preklapanja i odmor kraći od 11 h." pills={["Trošak rada", "Upozorenja"]} />}</div>
+        {/* KPI strip stays in the empty state too (Ivan, 01.12.: same card layout without data). */}
+        <div className="r-kpi-slot"><div className="r-kpis">
+          <KpiCard label={P.kpiHours} value={formatHours(analysis.hours)} suffix="h" icon={<Clock3 />} hint={P.kpiHoursHint.replace("{n}", String(data.employees.length)).replace("{x}", avgHours.format(data.employees.length ? analysis.hours / data.employees.length : 0))} />
+          {pro
+            ? <KpiCard label={P.kpiCost} value={formatDin(analysis.cost)} suffix="din" icon={<CreditCard />} hint={P.kpiCostHint} />
+            : <KpiCard label={P.kpiCost} value={P.kpiCostLocked} tone="muted" icon={<CreditCard />} hint={<LockChip plan="pro" />} />}
+          {pro
+            ? laborShare != null
+              ? <KpiCard label={P.kpiShare} value={pct1.format(laborShare)} suffix="%" icon={<Percent />} hint={P.kpiShareHint} />
+              : <KpiCard label={P.kpiShare} value={P.kpiShareNoSales} tone="muted" icon={<Percent />} />
+            : <KpiCard label={P.kpiShare} value={P.kpiShareLocked} tone="muted" icon={<Percent />} hint={<LockChip plan="pro" />} />}
+          {pro
+            ? <KpiCard label={P.kpiWarnings} value={warningCount} tone={warningCount ? "warn" : "default"} icon={<AlertTriangle />}
+                hint={<>{P.kpiWarningsHint.replace("{a}", String(gapCount)).replace("{b}", String(restCount))}{warningCount ? <> · <button type="button" className="r-hl" onClick={() => {
+                  const el = warningsRef.current; if (!el) return; el.open = true; el.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}>{P.kpiWarningsShow}</button></> : null}</>} />
+            : <KpiCard label={P.kpiWarnings} value={P.kpiWarningsLocked} tone="muted" icon={<AlertTriangle />} hint={<LockChip plan="pro" />} />}
+        </div></div>
 
         <div className="r-week-card">
           {weekNav}
-          {!data.employees.length ? <EmptyState icon={<Users />} title={copy.noEmployees}
-            actionLabel={copy.addEmployee} onAction={() => setDialog({ type: "employee" })} />
+          {!data.employees.length ? <EmptyState icon={<Users />} title={P.emptyTitle} description={P.emptyText}
+            actionLabel={P.addEmployee} onAction={() => setDialog({ type: "employee" })} />
             : !data.assignments.length ? <EmptyState icon={<CalendarDays />} title={copy.emptyWeek}
-                action={<PrimaryButton disabled={busy} onClick={copyWeek}>{copy.copyWeek}</PrimaryButton>} />
+                action={<PrimaryButton variant="outline" disabled={busy} onClick={copyWeek}>{copy.copyWeek}</PrimaryButton>} />
             : null}
           {data.employees.length > 0 ? <ScheduleGrid monday={data.monday} today={data.today} employees={data.employees} assignments={data.assignments} analysis={analysis} showPro={pro}
             onAddEmployee={() => setDialog({ type: "employee" })} onEditEmployee={(employee) => setDialog({ type: "employee", employee })}
@@ -281,18 +288,20 @@ export function ScheduleWorkspace({ data }: { data: ScheduleWeek }) {
         </div>
 
         <div className="r-bottom">
-          {pro ? <BentoCard header={<div className="r-panel-head"><h2>Upozorenja <span className="count-pill">{warningCount}</span></h2><p>Rupe, preklapanja, odmor i slobodni dani</p></div>}>
+          {pro && data.employees.length ? <details className="tp-card r-warns" ref={warningsRef}>
+            <summary><h2><AlertTriangle size={18} aria-hidden="true" /> {P.warningsTitle} <span className="count-pill">{warningCount}</span></h2><span className="r-warns-note">{P.warningsNote}<ChevronDown size={16} aria-hidden="true" /></span></summary>
             {warningCount ? <ul className="r-panel-list">{analysis.warnings.map((warning) => <li key={warning.id}>
               <button type="button" className={cn("r-witem", warning.level)} onClick={() => focusWarning(warning)}>
-                <AlertTriangle size={19} aria-hidden="true" /><span><b>{warning.title}</b><small>{warning.text}</small></span><Badge variant={warning.level === "danger" ? "danger" : "warning"}>{warning.tag}</Badge>
-              </button></li>)}</ul> : <p className="r-empty">Nema upozorenja za ovu nedelju.</p>}
-            <p className="r-wnote">ⓘ Upozorenja ne blokiraju objavu. Ti odlučuješ.</p>
-          </BentoCard> : null}
+                <AlertTriangle size={19} aria-hidden="true" /><span><b>{warning.title}</b><small>{warning.text}</small></span><StatusChip tone={warning.level === "danger" ? "bad" : "warn"}>{warning.tag}</StatusChip>
+              </button></li>)}</ul> : <p className="r-empty">{P.warningsNone}</p>}
+          </details> : null}
           {team ? <ScheduleRequests requests={data.requests} dates={Array.from({ length: 7 }, (_, day) => addDays(data.monday, day))} pending={busy}
             onDecide={(request, status) => void run(async () => { await mutate({ type: "decide", id: request.id, status });
               toast(`${status === "odobreno" ? "Odobreno" : "Odbijeno"} · ${request.employee_name.split(/\s+/)[0]} je obavešten`); })} />
-            : <Teaser title="Zahtevi i zamene" plan="Team" text="Zaposleni vide svoje smene na telefonu, traže slobodan dan ili zamenu, a ti odobriš jednim klikom." pills={["Moje smene", "Zamene", "Odobri jednim klikom"]} />}
-          {!business ? <Teaser title="Više lokala i izveštaj za knjigovođu" plan="Business" row={pro} text="Prebacuj se između lokala i izvezi mesečni zbir sati, noćnog rada, bolovanja i godišnjih za knjigovođu." pills={["Više lokala", "Mesečni izveštaj", "Izvoz"]} /> : null}
+            : !data.employees.length ? null
+            : pro
+              ? <UsageStrip label={P.upsellTeamTitle} title={P.upsellTeamTitle} text={P.upsellTeamText} unlockPlan="team" showMeter={false} />
+              : <UsageStrip label={P.upsellProTitle} title={P.upsellProTitle} text={P.upsellProText} unlockPlan="pro" showMeter={false} />}
         </div>
       </>}
       <AnimatePresence>

@@ -30,9 +30,10 @@ export function BentoCard({
   return (
     <Comp
       className={cn(
-        "flex flex-col overflow-hidden rounded-[14px]",
-        "border border-border bg-surface text-text",
-        "min-w-0 shadow-[var(--shadow)]",
+        // App mockup `.cd`: #16161a, 1px #26262c, radius 12, no shadow.
+        "flex flex-col overflow-hidden rounded-[12px]",
+        "border border-[var(--line)] bg-[var(--card)] text-text",
+        "min-w-0",
         className
       )}
       {...rest}
@@ -40,8 +41,8 @@ export function BentoCard({
       {header ? (
         <div
           className={cn(
-            "flex items-center justify-between gap-3 border-b border-border",
-            dense ? "px-4 py-3" : "px-5 py-4",
+            "flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-[18px] py-3",
+            "max-[719px]:px-3.5",
             headerClassName
           )}
         >
@@ -56,8 +57,8 @@ export function BentoCard({
             flush
               ? "gap-0 p-0"
               : dense
-                ? "gap-3 p-4"
-                : "gap-4 p-5",
+                ? "gap-3 px-[18px] py-4 max-[719px]:px-3.5"
+                : "gap-4 px-[18px] py-4 max-[719px]:px-3.5",
             bodyClassName
           )}
         >
@@ -68,8 +69,8 @@ export function BentoCard({
       {footer ? (
         <div
           className={cn(
-            "flex items-center justify-between gap-3 border-t border-border text-ui-sm text-text-3",
-            dense ? "px-4 py-3" : "px-5 py-4",
+            "flex min-h-14 flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] px-[18px] py-2.5 text-ui-sm text-text-2",
+            "max-[719px]:px-3.5",
             footerClassName
           )}
         >

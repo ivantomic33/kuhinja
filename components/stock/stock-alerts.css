@@ -104,3 +104,57 @@ article:is(.stock-crit, .stock-warn) {
   color: var(--stock-tint, var(--warning));
   font-size: var(--fs-xs);
 }
+
+/* Row "⋯" sheet: Otpis, Mesto, Istorija, Ukloni (§9.9) */
+.stock-actions-list { display: grid; gap: 4px; }
+.stock-actions-list > button {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--text);
+  font: inherit; font-size: var(--fs-sm); font-weight: 600; text-align: left; cursor: pointer;
+}
+.stock-actions-list > button:hover, .stock-actions-list > button:focus-visible { background: var(--surface-2); }
+.stock-actions-list > button.danger { color: var(--danger); }
+.stock-actions-list > button > svg { color: var(--text-3); flex-shrink: 0; }
+.stock-actions-list > button.danger > svg { color: var(--danger); }
+
+/* Mockup §9.9: on-hand reads as one compact bold value ("0,9 kg"), colored by state. */
+.stock-table td.num .stock-qty,
+.stock-table td.num .stock-qty-unit { font-size: var(--fs-sm); font-weight: 700; color: inherit; }
+.stock-table td.num .stock-qty-unit { margin-left: 3px; }
+.stock-table tbody td { padding-block: 8px; }
+
+/* Level + "Dovoljno za" hide only on the cramped tablet range; phones get the card layout below. */
+@media (min-width: 640px) and (max-width: 1050px) {
+  .stock-table-scroll .stock-table .stk-wide { display: none; }
+}
+
+/* Phones (shot 39): each ingredient is a card — name + "Mesto · Dobavljač",
+   a 2×2 label/value grid (Na stanju, Min, Nivo, Dovoljno), then Dopuni + ⋯. */
+@media (max-width: 639px) {
+  .stock-table-scroll { max-height: none; overflow: visible; }
+  .stock-table-scroll .stock-table { display: block; min-width: 0; width: 100%; }
+  .stock-table-scroll .stock-table thead { display: none; }
+  .stock-table-scroll .stock-table tbody { display: block; }
+  .stock-table-scroll .stock-table tbody tr {
+    display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 6px;
+    padding: 14px 16px; border-bottom: 1px solid var(--border); box-shadow: none;
+  }
+  .stock-table-scroll .stock-table tbody td {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-width: 0 !important; height: auto; min-height: 0; padding: 0; border: 0; white-space: normal;
+    text-align: right; background: none; box-shadow: none !important;
+  }
+  .stock-table-scroll .stock-table tbody td[data-label] { justify-content: flex-end; }
+  .stock-table-scroll .stock-table tbody td[data-label]::before { margin-right: auto; padding-right: 8px; }
+  .stock-table-scroll .stock-table tbody td.stk-on { gap: 0; }
+  .stock-table-scroll .stock-table tbody td[data-label]::before {
+    content: attr(data-label); color: var(--text-2); font-size: var(--fs-sm); font-weight: 400; text-align: left;
+  }
+  .stock-table-scroll .stock-table tbody td:first-child { grid-column: 1 / -1; display: block; text-align: left; margin-bottom: 2px; }
+  .stock-table-scroll .stock-table tbody td.stk-wide { display: flex; }
+  .stock-table-scroll .stock-table tbody td.stk-wide > * { flex: 1; max-width: 70%; }
+  .stock-table-scroll .stock-table tbody td.stk-status { display: none; }
+  .stock-table-scroll .stock-table tbody td.stk-act { grid-column: 1 / -1; justify-content: flex-end; margin-top: 8px; }
+  .stock-table-scroll .stock-table tbody td.stk-act .stock-restock { min-height: 44px; }
+  .stock-table-scroll .stock-table tbody td.stk-act .icon-btn { width: 44px; height: 44px; }
+}

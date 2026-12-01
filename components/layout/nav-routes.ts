@@ -1,0 +1,156 @@
+import {
+  BookOpen,
+  CalendarDays,
+  Carrot,
+  ClipboardList,
+  Crown,
+  Droplets,
+  FileText,
+  Inbox,
+  LayoutDashboard,
+  Settings2,
+  Truck,
+  Upload,
+  type LucideIcon,
+} from "lucide-react";
+import type { Role } from "@/lib/auth/permissions";
+import { canSeeCosts } from "@/lib/auth/permissions";
+import { appShellSr } from "@/lib/i18n/app-shell";
+import {
+  getEntitlements,
+  minPlanFor,
+  type EntitlementFlag,
+  type PlanId,
+} from "@/lib/plan/entitlements";
+
+/**
+ * One source of truth for the app menu (sidebar, bottom nav, Još sheet).
+ * Mirrors the approved mockup `ROUTES` (core.js). The menu depends on role on
+ * every plan (decision 2); plan only adds lock chips.
+ */
+export const NAV_GROUP_IDS = ["kuhinja", "ljudi", "magacin", "nalog"] as const;
+export type NavGroupId = (typeof NAV_GROUP_IDS)[number];
+
+export type NavKey =
+  | "tabla"
+  | "recepti"
+  | "sastojci"
+  | "normativi"
+  | "smena"
+  | "raspored"
+  | "trebovanje"
+  | "narudzbenice"
+  | "skladiste"
+  | "uvoz"
+  | "premium"
+  | "podesavanja";
+
+export type NavRoute = {
+  key: NavKey;
+  href: string;
+  label: string;
+  /** Label for the cook (kuvar) when it differs. */
+  cookLabel?: string;
+  icon: LucideIcon;
+  group: NavGroupId;
+  /** Visible to the cook (kuvar). */
+  cook: boolean;
+  /** Entitlement needed for full use; missing → lock chip with the lowest plan. */
+  lockFlag?: EntitlementFlag;
+};
+
+const R = appShellSr.routes;
+
+/** Moj nalog / Podešavanja entry for the cook. */
+export const MY_ACCOUNT_HREF = "/settings/nalog";
+
+export const NAV_ROUTES: readonly NavRoute[] = [
+  { key: "tabla", href: "/dashboard", label: R.tabla, icon: LayoutDashboard, group: "kuhinja", cook: false },
+  { key: "recepti", href: "/recipes", label: R.recepti, icon: BookOpen, group: "kuhinja", cook: true },
+  { key: "sastojci", href: "/ingredients", label: R.sastojci, icon: Carrot, group: "kuhinja", cook: false },
+  { key: "normativi", href: "/normativi", label: R.normativi, icon: FileText, group: "kuhinja", cook: false, lockFlag: "accountingNorms" },
+  { key: "smena", href: "/shift", label: R.smena, icon: ClipboardList, group: "ljudi", cook: true },
+  { key: "raspored", href: "/raspored", label: R.raspored, cookLabel: R.rasporedCook, icon: CalendarDays, group: "ljudi", cook: true, lockFlag: "scheduling" },
+  { key: "trebovanje", href: "/trebovanje", label: R.trebovanje, icon: Inbox, group: "magacin", cook: true },
+  { key: "narudzbenice", href: "/purchase-orders", label: R.narudzbenice, icon: Truck, group: "magacin", cook: false, lockFlag: "purchaseOrders" },
+  { key: "skladiste", href: "/skladiste", label: R.skladiste, icon: Droplets, group: "magacin", cook: false },
+  { key: "uvoz", href: "/uvoz", label: R.uvoz, icon: Upload, group: "magacin", cook: false },
+  { key: "premium", href: "/premium/ponuda", label: R.premium, icon: Crown, group: "nalog", cook: false },
+  { key: "podesavanja", href: "/settings", label: R.podesavanja, cookLabel: R.podesavanjaCook, icon: Settings2, group: "nalog", cook: true },
+];
+
+export const BOTTOM_NAV_SEF: readonly NavKey[] = ["tabla", "recepti", "smena", "skladiste"];
+export const BOTTOM_NAV_COOK: readonly NavKey[] = ["smena", "raspored", "recepti", "trebovanje"];
+
+export function isCookRole(role: Role): boolean {
+  return !canSeeCosts(role);
+}
+
+/** Href for a route as seen by this role (the cook's settings entry is Moj nalog). */
+export function navHref(route: NavRoute, role: Role): string {
+  return route.key === "podesavanja" && isCookRole(role) ? MY_ACCOUNT_HREF : route.href;
+}
+
+export function navLabel(route: NavRoute, role: Role): string {
+  return isCookRole(role) && route.cookLabel ? route.cookLabel : route.label;
+}
+
+export function navRoutesForRole(role: Role): NavRoute[] {
+  const cook = isCookRole(role);
+  return NAV_ROUTES.filter((route) => !cook || route.cook);
+}
+
+export function navRoute(key: NavKey): NavRoute {
+  return NAV_ROUTES.find((route) => route.key === key)!;
+}
+
+/**
+ * Lowest plan that unlocks the route, or null when the route is usable.
+ * Only šef sees lock chips; the cook view of a route is never plan-locked here.
+ */
+export function navLockPlan(route: NavRoute, plan: PlanId, role: Role): PlanId | null {
+  if (!route.lockFlag || isCookRole(role)) return null;
+  if (getEntitlements(plan)[route.lockFlag]) return null;
+  return minPlanFor(route.lockFlag);
+}
+
+export function bottomNavRoutes(role: Role): NavRoute[] {
+  return (isCookRole(role) ? BOTTOM_NAV_COOK : BOTTOM_NAV_SEF).map(navRoute);
+}
+
+/** Još sheet (šef only): every šef route not in the bottom nav, grouped. */
+export function moreSheetGroups(role: Role): Array<{ group: NavGroupId; routes: NavRoute[] }> {
+  if (isCookRole(role)) return [];
+  const inBottom = new Set<NavKey>(BOTTOM_NAV_SEF);
+  return NAV_GROUP_IDS.map((group) => ({
+    group,
+    routes: navRoutesForRole(role).filter((route) => route.group === group && !inBottom.has(route.key)),
+  })).filter((entry) => entry.routes.length > 0);
+}
+
+export function groupedNavRoutes(role: Role): Array<{ group: NavGroupId; routes: NavRoute[] }> {
+  const routes = navRoutesForRole(role);
+  return NAV_GROUP_IDS.map((group) => ({
+    group,
+    routes: routes.filter((route) => route.group === group),
+  })).filter((entry) => entry.routes.length > 0);
+}
+
+export function matchesNavPath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Active route key for a pathname (settings sub-routes count as podešavanja). */
+export function activeNavKey(pathname: string, role: Role): NavKey | null {
+  for (const route of navRoutesForRole(role)) {
+    if (matchesNavPath(pathname, route.href) || matchesNavPath(pathname, navHref(route, role))) return route.key;
+  }
+  if (matchesNavPath(pathname, "/premium")) return "premium";
+  if (matchesNavPath(pathname, "/scaler")) return "recepti";
+  return null;
+}
+
+export function formatBadge(count: number | null | undefined): string | null {
+  if (!count || count <= 0) return null;
+  return count > 99 ? "99+" : String(count);
+}

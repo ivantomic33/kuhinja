@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
 import {
   getPurchaseOrderText,
   markPurchaseOrderCopied,
@@ -103,7 +104,7 @@ export function PurchaseOrderDetailClient({
     setMessage(null);
     if (overReceive) {
       const ok = window.confirm(
-        "Neke količine su veće od naručenih. Potvrdite višak.",
+        "Neke količine su veće od naručenih. Potvrdi višak.",
       );
       if (!ok) return;
     }
@@ -132,48 +133,6 @@ export function PurchaseOrderDetailClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <PrimaryButton disabled={pending} loading={pending} onClick={() => copyText(false)}>
-          Kopiraj tekst
-        </PrimaryButton>
-        {status === "nacrt" ? (
-          <PrimaryButton
-            variant="secondary"
-            disabled={pending}
-            loading={pending}
-            onClick={() => copyText(true)}
-          >
-            Kopiraj i označi poslato
-          </PrimaryButton>
-        ) : null}
-        <a
-          className="inline-flex h-10 items-center rounded-lg border border-border px-3 text-sm font-medium"
-          href={`/api/purchase-orders/${orderId}/pdf`}
-        >
-          Preuzmi PDF
-        </a>
-        <PrimaryButton
-          variant="secondary"
-          disabled
-          title={
-            emailEnabled
-              ? supplierEmail
-                ? undefined
-                : "Dobavljač nema e-poštu"
-              : "Servis za e-poštu nije podešen"
-          }
-        >
-          {emailEnabled && supplierEmail
-            ? "Pošalji e-poštom"
-            : "E-pošta nedostupna"}
-        </PrimaryButton>
-      </div>
-
-      <p className="text-sm text-text-muted">
-        #{number} · {supplierName ?? "Bez dobavljača"} · {status}
-        {immutable ? " · zaključano" : ""}
-      </p>
-
       {error ? (
         <p role="alert" className="text-sm text-danger-text">
           {error}
@@ -278,6 +237,25 @@ export function PurchaseOrderDetailClient({
           Potvrdi prijem
         </PrimaryButton>
       ) : null}
+
+      <section className="tp-card flex flex-wrap items-center justify-between gap-3 p-4">
+        <small className="text-text-muted">{immutable ? `#${number} · ${supplierName ?? P.noSupplier}` : P.detailFooter}</small>
+        <div className="flex flex-wrap gap-2">
+          <a
+            className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border-strong px-4 font-semibold text-text no-underline hover:bg-surface-2"
+            href={`/api/purchase-orders/${orderId}/pdf`}
+          >
+            {P.pdf}
+          </a>
+          <PrimaryButton variant="secondary" disabled={pending} onClick={() => copyText(false)}>{P.copyText}</PrimaryButton>
+          {status === "nacrt" ? (
+            <PrimaryButton disabled={pending} loading={pending} onClick={() => copyText(true)}>{P.copyAndSend}</PrimaryButton>
+          ) : null}
+          {emailEnabled && supplierEmail ? null : (
+            <span className="sr-only">{emailEnabled ? "Dobavljač nema e-poštu" : "Servis za e-poštu nije podešen"}</span>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

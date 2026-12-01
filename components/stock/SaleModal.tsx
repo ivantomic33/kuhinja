@@ -12,7 +12,7 @@ import { usePlan } from "@/lib/hooks/usePlan";
 import { sr } from "@/lib/i18n/sr";
 import { stockSr as t } from "@/lib/i18n/stock";
 import { planDisplayName } from "@/lib/plan/entitlements";
-import { applySale, undoSale } from "@/lib/stock/actions";
+import { applySale, mirrorSaleRecipes, undoSale, unmirrorSaleRecipes } from "@/lib/stock/actions";
 import { belgradeToday, formatQty, previewSaleDeductions, selectSaleRecipes } from "@/lib/stock/math";
 import type { summarizeSaleFoodCost } from "@/lib/stock/saleFoodCost";
 import { loadSaleReport } from "@/lib/stock/sale-report-action";
@@ -243,6 +243,10 @@ export function SaleModal({
         userId,
         allowNegative,
       });
+      // Tabla reads sold portions from recipe_sales. The stock sale is already
+      // saved, so a failed mirror is logged (not shown, not retried) to never
+      // deduct stock twice.
+      await mirrorSaleRecipes({ venueId, saleId, portions });
       const foodCost = canSeeFoodCost ? await loadSaleReport({ venueId, portions }).catch(() => null) : null;
       activeResultId.current = saleId;
       setResult({ id: saleId, date: saleDate, foodCost, lines });
@@ -291,6 +295,8 @@ export function SaleModal({
     }
     try {
       await undoSale({ venueId, saleId });
+      // Order matters: undo_manual_sale refuses while the stock sale is live.
+      await unmirrorSaleRecipes({ venueId, saleId });
       toast(t.saleUndone);
       onSaved();
       if (activeResultId.current === saleId) closeResult();

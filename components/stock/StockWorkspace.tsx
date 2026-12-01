@@ -4,34 +4,24 @@ import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AlertTriangle,
-  Apple,
-  Beef,
-  Bell,
   Boxes,
-  Carrot,
-  ChartNoAxesCombined,
-  Copy,
   History,
-  LayoutGrid,
+  MapPin,
+  MoreHorizontal,
   Minus,
   Package,
-  PackagePlus,
   Plus,
   Scale,
   Search,
-  Sandwich,
-  Table2,
   Trash2,
-  Utensils,
-  Vegan,
   Wallet,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { usePlanUi } from "@/components/plan/PlanProvider";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { AnimatePresence } from "framer-motion";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -41,32 +31,37 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import RouteError from "@/components/ui/RouteError";
 import { FormSkeleton, StateLink } from "@/components/ui/RouteStates";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import { UsageStrip } from "@/components/ui/UsageStrip";
+import { FilterBar } from "@/components/ui/FilterBar";
+import { LockChip } from "@/components/plan/LockChip";
 import { StockMinimum } from "@/components/stock/StockMinimum";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { stockAlertsSr as alertsText } from "@/lib/i18n/stock-alerts";
 import { stockSr as t } from "@/lib/i18n/stock";
 import { sr } from "@/lib/i18n/sr";
 import {
   canAddStockItem,
   hasMinPlan,
   isUnlimited,
+  minPlanFor,
   planDisplayName,
 } from "@/lib/plan/entitlements";
 import { classifyStockAlert, type StockAlertStatus } from "@/lib/stock/alerts";
 import { removeStockLevel } from "@/lib/stock/actions";
 import {
-  buildBuyList,
   effectiveUsedToday,
-  formatBuyListClipboard,
   formatQty,
   stockLevelPercent,
   stockValue,
-  usedTodayValue,
 } from "@/lib/stock/math";
-import type { RecipeForSale, StockRow } from "@/lib/stock/types";
+import {
+  STORAGE_LOCATIONS,
+  toStorageLocation,
+  type RecipeForSale,
+  type StockRow,
+  type StorageLocation,
+} from "@/lib/stock/types";
+import { updateStockLocation } from "@/lib/stock/location-actions";
 import { subscribeWorkspaceChannel } from "@/lib/realtime/workspace-channel";
 import { createClient } from "@/lib/supabase/client";
 import { fetchStockRows, keepStockSnapshot } from "@/lib/stock/read";
@@ -81,7 +76,6 @@ const SaleModal = dynamic(() => import("./SaleModal").then((module) => module.Sa
 const WriteOffModal = dynamic(() => import("./WriteOffModal").then((module) => module.WriteOffModal));
 const stockPageSize = 25;
 
-type ViewMode = "table" | "cards";
 type ModalKind =
   | null
   | "sale"
@@ -156,10 +150,12 @@ function StockLevel({
 
 const alertRank = { crit: 0, warn: 1, bez: 2, ok: 3 };
 
-function shiftEta(shifts: number, prefix = "još ") {
-  return shifts < 1
-    ? alertsText.shortEta
-    : `${prefix}${alertsText.shiftCount(Math.round(shifts))}`;
+const shiftFormat = new Intl.NumberFormat("sr-Latn-RS", { maximumFractionDigits: 1 });
+
+/** "još 0,4 smene" / "još 2,5 smene" (P §9.9, M shot 10). */
+function shiftEta(shifts: number) {
+  const shown = shiftFormat.format(Math.max(0.1, shifts));
+  return `još ${shown} ${shown === "1" ? "smena" : "smene"}`;
 }
 
 export function StockWorkspace({
@@ -173,17 +169,32 @@ export function StockWorkspace({
 }: StockWorkspaceProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const { entitlements, isLoading: isPlanLoading, plan } = usePlan();
+  const { entitlements, plan } = usePlan();
   const { showFreeLimit } = usePlanUi();
   const [rows, setRows] = useState(initialRows);
   const [query, setQuery] = useState("");
   const searchId = useId();
   const [page, setPage] = useState(0);
-  const [view, setView] = useState<ViewMode>("table");
-  const [focusMinRequested, setFocusMinRequested] = useState(false);
   const [onlyRunout, setOnlyRunout] = useState(false);
+  const [locationFilter, setLocationFilter] = useState<StorageLocation | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StockStatusFilter | null>(null);
+  const [locationRow, setLocationRow] = useState<StockRow | null>(null);
+  const [actionsRow, setActionsRow] = useState<StockRow | null>(null);
+  const locationReturnRef = useRef<HTMLElement | null>(null);
+
   const [modal, setModal] = useState<ModalKind>(null);
   const [saleMounted, setSaleMounted] = useState(false);
+  useEffect(() => {
+    // ?mesto=&status= deep links (§6.1); read once on mount, no router dependency.
+    const params = new URLSearchParams(window.location.search);
+    setLocationFilter(toStorageLocation(params.get("mesto")));
+    setStatusFilter(toStatusFilter(params.get("status")));
+    // Tabla "Unesi prodaju" opens the sale sheet here (?prodaja=1); the header has no sale button (P §9.9).
+    if (params.get("prodaja") === "1") {
+      setSaleMounted(true);
+      setModal("sale");
+    }
+  }, []);
   const refreshLiveStock = useRef<() => void>(() => {});
   const saleTrigger = useRef<HTMLButtonElement>(null);
   const stockVersion = useRef(0);
@@ -257,19 +268,36 @@ export function StockWorkspace({
     };
   }, [venueId]);
 
-  useEffect(() => {
-    if (!focusMinRequested) return;
-    const section = document.getElementById("stock-levels");
-    const target = section?.querySelector<HTMLElement>(".col-min .btn-set-min")
-      ?? section?.querySelector<HTMLElement>("th.col-min")
-      ?? section;
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    setFocusMinRequested(false);
-  }, [focusMinRequested]);
-
   const canWarn = hasMinPlan(plan, "starter");
-  const canPush = hasMinPlan(plan, "pro");
+
+  function setUrlFilters(next: { mesto?: StorageLocation | null; status?: StockStatusFilter | null }) {
+    const mesto = next.mesto !== undefined ? next.mesto : locationFilter;
+    const status = next.status !== undefined ? next.status : statusFilter;
+    setLocationFilter(mesto);
+    setStatusFilter(status);
+    setPage(0);
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (mesto) url.searchParams.set("mesto", mesto);
+    else url.searchParams.delete("mesto");
+    if (status) url.searchParams.set("status", status);
+    else url.searchParams.delete("status");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }
+
+  async function saveLocation(row: StockRow, location: StorageLocation | null) {
+    if (!venueId || !row.hasLevel) return;
+    const previous = row.location ?? null;
+    setRows((current) => current.map((item) => item.id === row.id ? { ...item, location } : item));
+    setLocationRow(null);
+    const result = await updateStockLocation({ venueId, levelId: row.id, location }).catch(() => null);
+    if (!result || "error" in result) {
+      setRows((current) => current.map((item) => item.id === row.id ? { ...item, location: previous } : item));
+      toast(t.locationError, "danger");
+      return;
+    }
+    toast(t.locationSaved);
+  }
   const filterRunout = canWarn && onlyRunout;
   const stock = useMemo(() => {
     return rows
@@ -280,37 +308,26 @@ export function StockWorkspace({
         a.row.name.localeCompare(b.row.name, "sr")
       );
   }, [rows, plan]);
-  const runoutSoon = stock.filter((item) => item.soon).sort(
-    (a, b) => a.remainingShifts - b.remainingShifts
-  );
-  const gone = stock.filter((item) => item.gone);
-  const leadAlert = runoutSoon[0] ?? gone[0];
-  const soonNames = runoutSoon.map(
-    ({ row, remainingShifts }) => `${row.name} (${shiftEta(remainingShifts)})`
-  );
-  const goneNames = gone.map(({ row }) => row.name);
-  const notifications = [...soonNames, ...goneNames.map((name) => `${name} (${alertsText.goneEta})`)];
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return stock.filter(
       ({ row, soon }) =>
         (!filterRunout || soon) &&
+        (!locationFilter || row.location === locationFilter) &&
+        (!statusFilter || stockFilterStatus(row) === statusFilter) &&
         (row.name.toLowerCase().includes(q) || row.unit.toLowerCase().includes(q))
     );
-  }, [stock, query, filterRunout]);
+  }, [stock, query, filterRunout, locationFilter, statusFilter]);
+  const outCount = stock.filter(({ row }) => stockFilterStatus(row) === "nestalo").length;
+  const lowCount = stock.filter(({ row }) => stockFilterStatus(row) === "nisko").length;
+  const activeFilterCount = (locationFilter ? 1 : 0) + (statusFilter ? 1 : 0);
   const pageCount = filtered.length > 50 ? Math.ceil(filtered.length / stockPageSize) : 1;
   const currentPage = Math.min(page, pageCount - 1);
   const start = pageCount === 1 ? 0 : currentPage * stockPageSize;
   const visibleStock = pageCount === 1 ? filtered : filtered.slice(start, start + stockPageSize);
-  const critical = stock.filter((item) => item.status === "crit").length;
-  const warnings = stock.filter((item) => item.status === "warn").length;
   const belowMin = canWarn ? rows.filter((row) => row.hasLevel && row.qty > 0 && row.qty < row.min).length : 0;
   const stockItemCount = stock.length;
-  const noLevel = rows.length - stockItemCount;
-  const statusById = new Map(stock.map(({ row, status }) => [row.ingredientId, status]));
-  const buyList = useMemo(() => buildBuyList(rows), [rows]);
   const value = useMemo(() => stockValue(rows), [rows]);
-  const usedValue = useMemo(() => usedTodayValue(rows), [rows]);
   const maxStockItems = entitlements.maxStockItems;
   const stockUnlimited = isUnlimited(maxStockItems);
   const overStockLimit = !stockUnlimited && stockItemCount > maxStockItems;
@@ -325,25 +342,6 @@ export function StockWorkspace({
     document.getElementById("stock-levels")?.scrollIntoView({ block: "start" });
   }
 
-  function showRunoutRows() {
-    setQuery("");
-    setPage(0);
-    setOnlyRunout(true);
-    setView("table");
-    const table = document.getElementById("stock-levels");
-    table?.focus({ preventScroll: true });
-    table?.scrollIntoView({ block: "start" });
-  }
-
-  function focusSetMins() {
-    setQuery("");
-    const firstUnset = stock.findIndex(({ row }) => row.min <= 0);
-    setPage(Math.max(0, Math.floor(firstUnset / stockPageSize)));
-    setOnlyRunout(false);
-    setView("table");
-    setFocusMinRequested(true);
-    toast(t.minFocusHint);
-  }
 
   function openStockLimit() {
     showFreeLimit("FREE_LIMIT_STOCK_ITEMS");
@@ -392,24 +390,6 @@ export function StockWorkspace({
     setModal("history");
   }
 
-  function renderRemoveButton(row: StockRow) {
-    const label = `${t.remove}: ${row.name}`;
-    return (
-      <button
-        type="button"
-        className="icon-btn danger shrink-0"
-        aria-label={label}
-        title={label}
-        onClick={() => {
-          setRemoveError(undefined);
-          setRemoveTarget(row);
-        }}
-      >
-        <Trash2 className="size-[18px]" aria-hidden="true" />
-      </button>
-    );
-  }
-
   async function confirmRemove() {
     if (!removeTarget || removing) return;
     setRemoving(true);
@@ -432,22 +412,13 @@ export function StockWorkspace({
     }
   }
 
-  async function copyBuyList() {
-    const text = formatBuyListClipboard(buyList);
-    try {
-      await navigator.clipboard.writeText(text);
-      toast(t.buyCopied);
-    } catch {
-      toast(t.buyCopied, "default");
-    }
-  }
 
   const historyName =
     rows.find((r) => r.ingredientId === historyIngredientId)?.name ?? null;
 
   const stockCountHint = stockUnlimited
-    ? `${stockItemCount} · ${t.kpiUnlimited}`
-    : `${stockItemCount} od ${maxStockItems} na ${planDisplayName(plan)} planu`;
+    ? t.kpiUnlimited
+    : `od ${maxStockItems} na ${planDisplayName(plan)} planu`;
 
   if (!venueId || loadError) {
     return (
@@ -465,64 +436,43 @@ export function StockWorkspace({
     <div className="stock-page">
       <PageHeader
         title={t.title}
-        description={t.subtitle}
+        lead={stockItemCount === 0
+          ? [t.emptyLead]
+          : [t.leadItems.replace("{n}", String(stockItemCount)), t.leadValue.replace("{value}", formatMoney(value))]}
         className="mb-5 [&>div:last-child]:max-w-full"
-        action={stockItemCount > 0 ? (
+        actions={stockItemCount > 0 ? (
           <>
-            {canPush ? (
-              <button
-                id="btnStockBell"
-                type="button"
-                className="icon-btn bordered stock-bell"
-                disabled={notifications.length === 0}
-                onClick={() =>
-                  toast(notifications.join(", "), {
-                    tone: "warning",
-                    durationMs: 6000,
-                  })
-                }
-              >
-                <Bell className="size-5" aria-hidden="true" />
-                <span className="sr-only">{alertsText.notifications}</span>
-                {notifications.length > 0 ? (
-                  <span className="stock-bell-count">
-                    {notifications.length}
-                  </span>
-                ) : null}
-              </button>
-            ) : null}
             <PrimaryButton
-              variant="secondary"
+              variant="outline"
+              className="hide-m"
               leftIcon={<Minus aria-hidden="true" />}
               onClick={openWriteOff}
             >
               {t.writeOff}
+              {!entitlements.stockWriteOff && minPlanFor("stockWriteOff") ? (
+                <LockChip plan={minPlanFor("stockWriteOff")!} />
+              ) : null}
             </PrimaryButton>
             <PrimaryButton
-              variant="secondary"
+              variant="outline"
+              className="hide-m"
               leftIcon={<Scale aria-hidden="true" />}
               onClick={openInventory}
             >
               {t.inventory}
-            </PrimaryButton>
-            <PrimaryButton
-              variant="secondary"
-              leftIcon={<Utensils aria-hidden="true" />}
-              onClick={(event) => {
-                saleTrigger.current = event.currentTarget;
-                setSaleMounted(true);
-                setModal("sale");
-              }}
-            >
-              {t.sale}
-            </PrimaryButton>
-            <PrimaryButton
-              leftIcon={<Plus aria-hidden="true" />}
-              onClick={() => openRestock()}
-            >
-              {t.restockPrimary}
+              {!entitlements.stockInventory && minPlanFor("stockInventory") ? (
+                <LockChip plan={minPlanFor("stockInventory")!} />
+              ) : null}
             </PrimaryButton>
           </>
+        ) : undefined}
+        primary={stockItemCount > 0 ? (
+          <PrimaryButton
+            leftIcon={<Plus aria-hidden="true" />}
+            onClick={() => openRestock()}
+          >
+            {t.restockPrimary}
+          </PrimaryButton>
         ) : undefined}
       />
 
@@ -563,90 +513,6 @@ export function StockWorkspace({
         </p>
       ) : null}
 
-      {!isPlanLoading && leadAlert ? (
-        <div className="grid gap-3">
-          <section
-            id="stockRunoutStrip"
-            className={cn("alert-strip", !leadAlert.soon && "danger")}
-            aria-labelledby="stock-runout-heading"
-          >
-            <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <h2 id="stock-runout-heading" className="font-semibold">
-                {leadAlert.soon
-                  ? alertsText.soonTitle(runoutSoon.length)
-                  : alertsText.goneTitle(gone.length)}
-              </h2>
-              <p className="text-text-2">
-                {leadAlert.soon ? soonNames.join(", ") : `${goneNames.join(", ")} — ${alertsText.stockZero}`}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {leadAlert.soon ? (
-                <PrimaryButton size="sm" variant="secondary" onClick={showRunoutRows}>
-                  {alertsText.filter}
-                </PrimaryButton>
-              ) : null}
-              <a href="#stock-buy-list" className="stock-buy-link">
-                {t.buyTitle}
-              </a>
-            </div>
-          </section>
-          {canPush ? (
-            <aside id="stockPushBanner" className="push-banner" aria-label={alertsText.notifications}>
-              <span className="stock-push-icon">
-                <Bell className="size-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="stock-push-label">{alertsText.pushLabel}</p>
-                <p className="font-semibold text-text">
-                  {leadAlert.soon
-                    ? alertsText.pushSoon(leadAlert.row.name, shiftEta(leadAlert.remainingShifts, ""))
-                    : alertsText.pushGone(leadAlert.row.name)}
-                </p>
-                <p className="text-text-2">
-                  {notifications.length > 1 ? notifications.slice(1).join(", ") : alertsText.projection}
-                </p>
-              </div>
-              <span className="self-start text-text-3">{alertsText.pushTime}</span>
-            </aside>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="attention-row">
-        <span className="attention-label">{t.attention}</span>
-        {critical > 0 ? (
-          <span className="attention-chip" data-stock-status="crit">
-            <span className="dot" aria-hidden="true" />
-            {critical} {canWarn ? alertsText.critical.toLowerCase() : t.chipOut}
-          </span>
-        ) : null}
-        {warnings > 0 ? (
-          <span className="attention-chip" data-stock-status="warn">
-            <span className="dot" aria-hidden="true" />
-            {warnings} {t.chipLow}
-          </span>
-        ) : null}
-        {noLevel > 0 ? (
-          <button
-            type="button"
-            className="attention-chip"
-            data-stock-status="bez"
-            onClick={() => openRestock()}
-          >
-            <span className="dot" aria-hidden="true" />
-            {noLevel} {t.chipNoStock}
-          </button>
-        ) : null}
-        {critical === 0 && warnings === 0 && noLevel === 0 ? (
-          <span className="attention-chip" data-stock-status="ok">
-            <span className="dot" aria-hidden="true" />
-            {t.chipOk}
-          </span>
-        ) : null}
-      </div>
-
       <div id="stockKpis" className="stock-kpis">
         <KpiCard
           label={t.kpiItems}
@@ -655,110 +521,97 @@ export function StockWorkspace({
           icon={<Boxes className="size-5" />}
         />
         <KpiCard
-          label={t.kpiLow}
-          value={critical + warnings}
-          hint={
-            critical > 0 ? (
-              <>
-                <span className="font-bold text-danger">
-                  {critical} {t.chipOut}
-                </span>
-                {warnings > 0 ? ` · ${warnings} ${t.kpiLowFoot}` : null}
-              </>
-            ) : belowMin > 0 ? (
-              `${belowMin} ${t.kpiBelowMinShort}`
-            ) : (
-              t.kpiAllInStock
-            )
-          }
+          label={t.kpiLowShort}
+          value={lowCount}
+          tone={lowCount > 0 ? "warn" : undefined}
+          hint={belowMin > 0 || lowCount > 0 ? t.kpiBelowMin : t.kpiAllInStock}
           icon={<AlertTriangle className="size-5" />}
         />
         <KpiCard
-          label={t.kpiUsedToday}
-          value={formatMoney(usedValue)}
-          suffix={t.din}
-          hint={t.kpiUsedTodayFoot}
-          highlight
-          icon={<ChartNoAxesCombined className="size-5" />}
+          label={t.kpiOut}
+          value={outCount}
+          tone={outCount > 0 ? "bad" : undefined}
+          hint={outCount > 0 ? stock.filter(({ row }) => stockFilterStatus(row) === "nestalo").map(({ row }) => row.name).slice(0, 3).join(", ") : t.kpiAllInStock}
+          icon={<X className="size-5" />}
         />
         <KpiCard
           label={t.kpiValue}
           value={formatMoney(value)}
           suffix={t.din}
           hint={t.kpiValueFoot}
-          highlight
           icon={<Wallet className="size-5" />}
         />
       </div>
+
+      <FilterBar
+        activeCount={activeFilterCount}
+        search={
+          <div className="field-input">
+            <Search className="size-4" aria-hidden="true" />
+            <label className="sr-only" htmlFor={searchId}>{t.searchPlaceholder}</label>
+            <input
+              id={searchId}
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(0);
+              }}
+              placeholder={t.searchPlaceholder}
+            />
+          </div>
+        }
+        filters={
+          <>
+            <span className="sr-only">{t.locationLabel}</span>
+            {([null, ...STORAGE_LOCATIONS] as const).map((loc) => {
+              const count = loc ? stock.filter(({ row }) => row.location === loc).length : stockItemCount;
+              return (
+                <button
+                  key={loc ?? "all"}
+                  type="button"
+                  className="tp-fc focus-ring"
+                  aria-pressed={locationFilter === loc}
+                  onClick={() => setUrlFilters({ mesto: loc })}
+                >
+                  {loc ? t.locations[loc] : t.locationAll}
+                  {count > 0 ? <span className="tp-fc-n">{count}</span> : null}
+                </button>
+              );
+            })}
+            <span className="tp-vsep" aria-hidden="true" />
+            <span className="sr-only">{t.statusFilterLabel}</span>
+            {([null, "nisko", "nestalo"] as const).map((st) => (
+              <button
+                key={st ?? "all-status"}
+                type="button"
+                className="tp-fc focus-ring"
+                data-tone={st === "nisko" ? "warn" : st === "nestalo" ? "bad" : undefined}
+                aria-pressed={statusFilter === st}
+                onClick={() => setUrlFilters({ status: st })}
+              >
+                {st === "nisko" ? t.statusFilterLow : st === "nestalo" ? t.statusFilterOut : t.statusFilterAll}
+                {st === "nisko" && lowCount > 0 ? <span className="tp-fc-n">{lowCount}</span> : null}
+                {st === "nestalo" && outCount > 0 ? <span className="tp-fc-n">{outCount}</span> : null}
+              </button>
+            ))}
+          </>
+        }
+      />
 
         <BentoCard
           id="stock-levels"
           className="scroll-mt-24"
           tabIndex={-1}
-          flush={filtered.length > 0 && view === "table"}
-          bodyClassName={
-            filtered.length === 0
-              ? undefined
-              : view === "cards"
-                ? "p-5"
-                : undefined
-          }
-          header={
-            <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-3">
-              <h2 className="sr-only">{t.kpiItems}</h2>
-              <div className="grid w-full gap-1 md:w-[46%] md:max-w-[480px]">
-                <label className="text-sm text-text-2" htmlFor={searchId}>Pretraga sastojaka</label>
-                <div className="field-input">
-                  <Search className="size-4" aria-hidden="true" />
-                  <input
-                    id={searchId}
-                    type="search"
-                    value={query}
-                    onChange={(e) => {
-                      setQuery(e.target.value);
-                      setPage(0);
-                    }}
-                    placeholder={t.searchPlaceholder}
-                  />
-                </div>
-              </div>
-              <SegmentedControl
-                ariaLabel={t.viewTable}
-                size="sm"
-                value={view}
-                onChange={setView}
-                options={[
-                  {
-                    value: "table",
-                    label: t.viewTable,
-                    icon: <Table2 className="size-4" aria-hidden="true" />,
-                  },
-                  {
-                    value: "cards",
-                    label: t.viewCards,
-                    icon: <LayoutGrid className="size-4" aria-hidden="true" />,
-                  },
-                ]}
-              />
-              {filterRunout ? (
-                <PrimaryButton size="sm" variant="secondary" onClick={() => setOnlyRunout(false)}>
-                  {alertsText.clearFilter}
-                </PrimaryButton>
-              ) : null}
-              <span className="ml-auto text-ui-sm text-text-3">
-                {t.sortHint}
-              </span>
-            </div>
-          }
+          flush={filtered.length > 0}
           footer={
             <>
-              <span>
-                {pageCount > 1 ? `${start + 1}–${start + visibleStock.length}` : filtered.length} {t.footerShown} {pageCount > 1 ? filtered.length : stockItemCount} {t.footerItems}
-              </span>
+              <span>{t.tableFooter}</span>
               {pageCount > 1 ? (
-                <div className="flex gap-2">
-                  <PrimaryButton size="sm" variant="secondary" disabled={currentPage === 0} onClick={() => changeStockPage(currentPage - 1)}>Prethodna</PrimaryButton>
-                  <PrimaryButton size="sm" variant="secondary" disabled={currentPage + 1 === pageCount} onClick={() => changeStockPage(currentPage + 1)}>Sledeća</PrimaryButton>
+                <div className="flex items-center gap-2">
+                  <span className="tabular-nums">{`${start + 1}–${start + visibleStock.length} / ${filtered.length}`}</span>
+                  <PrimaryButton size="sm" variant="outline" disabled={currentPage === 0} onClick={() => changeStockPage(currentPage - 1)}>Prethodna</PrimaryButton>
+                  <PrimaryButton size="sm" variant="outline" disabled={currentPage + 1 === pageCount} onClick={() => changeStockPage(currentPage + 1)}>Sledeća</PrimaryButton>
                 </div>
               ) : null}
             </>
@@ -767,6 +620,25 @@ export function StockWorkspace({
           {rows.length === 0 ? (
             <EmptyState icon={<Package />} title={sr.listStates.stock.noIngredients}
               action={<StateLink href="/ingredients">{sr.listStates.openIngredients}</StateLink>} />
+          ) : filtered.length === 0 && activeFilterCount > 0 ? (
+            <EmptyState
+              icon={<Package className="size-6" />}
+              title={t.filterEmptyTitle}
+              description={t.filterEmptyBody}
+              actionLabel={t.filterClear}
+              onAction={() => {
+                setUrlFilters({ mesto: null, status: null });
+                setOnlyRunout(false);
+                setQuery("");
+              }}
+            />
+          ) : stockItemCount === 0 && !query.trim() ? (
+            <EmptyState
+              icon={<Boxes className="size-6" />}
+              title={t.emptyTitle}
+              description={t.emptyBody}
+              action={<PrimaryButton leftIcon={<Plus aria-hidden="true" />} onClick={() => openRestock()}>{t.emptyAdd}</PrimaryButton>}
+            />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={<Package className="size-6" />}
@@ -781,67 +653,41 @@ export function StockWorkspace({
                 }
               }}
             />
-          ) : view === "table" ? (
+          ) : (
             <div className="app-scroll stock-table-scroll overflow-auto" role="region" aria-label={t.title} tabIndex={0}>
               <table className="app-table stock-table">
                 <thead>
                   <tr>
-                    <th scope="col" className="w-1/5">
-                      {t.colIngredient}
-                    </th>
-                    <th scope="col" className="num">
-                      {t.colOnHand}
-                    </th>
-                    <th scope="col" className="num col-min" tabIndex={-1}>
-                      {t.colMin}
-                    </th>
-                    <th scope="col" className="hide-sm num">
-                      {t.colUsedToday}
-                    </th>
+                    <th scope="col">{t.colIngredient}</th>
+                    <th scope="col" className="num">{t.colOnHand}</th>
+                    <th scope="col" className="num col-min" tabIndex={-1}>{t.colMin}</th>
+                    <th scope="col" className="stk-wide">{t.colLevel}</th>
+                    <th scope="col" className="stk-wide">{t.colEnough}</th>
                     <th scope="col">{t.colStatus}</th>
-                    <th scope="col" className="hide-sm">
-                      {t.colLevel}
-                    </th>
-                    <th scope="col">
-                      <span className="sr-only">{t.actions}</span>
-                    </th>
+                    <th scope="col"><span className="sr-only">{t.actions}</span></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleStock.map(({ row, status, soon, remainingShifts }) => {
-                    const used = effectiveUsedToday(row);
+                  {visibleStock.map(({ row, status, remainingShifts }) => {
+                    const out = row.hasLevel && row.qty <= 0;
+                    const low = row.hasLevel && !out && row.min > 0 && row.qty < row.min;
                     return (
                       <tr key={row.ingredientId} className={stockRail(canWarn, status)}>
                         <td>
-                          <div className="flex items-center gap-3">
-                            <IngredientThumb name={row.name} />
-                            <div className="min-w-0">
-                              <p className="font-semibold text-text">
-                                {row.name}
-                              </p>
-                              <p className="text-ui-sm text-text-3 max-sm:!text-xs">
-                                {formatMoney(row.price, {
-                                  fractionDigits: 2,
-                                })}{" "}
-                                {t.din}/{row.unit}
-                              </p>
-                              {soon ? <p className="shift-eta">{shiftEta(remainingShifts)}</p> : null}
-                            </div>
-                          </div>
+                          <p className="font-semibold text-text">{row.name}</p>
+                          {stockSubline(row) ? <p className="text-ui-xs text-text-3">{stockSubline(row)}</p> : null}
                         </td>
-                        <td className="num">
+                        <td data-label={t.colOnHand} className={cn("num stk-on", canWarn && out && "text-danger", canWarn && low && "text-warning")}>
                           {row.hasLevel ? (
                             <>
-                              <span className="stock-qty">
-                                {formatQty(row.qty)}
-                              </span>
+                              <span className="stock-qty">{formatQty(row.qty)}</span>
                               <span className="stock-qty-unit">{row.unit}</span>
                             </>
                           ) : (
                             <span className="text-text-3">—</span>
                           )}
                         </td>
-                        <td className="num col-min">
+                        <td className="num col-min" data-label={t.colMin}>
                           <StockMinimum
                             row={row}
                             onSetUp={() => openRestock(row.ingredientId)}
@@ -852,42 +698,39 @@ export function StockWorkspace({
                             }}
                           />
                         </td>
-                        <td className="hide-sm num">
-                          {row.hasLevel ? (
-                            <>
-                              {formatQty(used)} {row.unit}
-                            </>
-                          ) : (
-                            <span className="text-text-3">—</span>
-                          )}
-                        </td>
-                        <td>
-                          <StatusBadge status={status} canWarn={canWarn} />
-                        </td>
-                        <td className="hide-sm min-w-[120px]">
+                        <td className="stk-wide min-w-[120px]" data-label={t.colLevel}>
                           <StockLevel row={row} status={status} compact />
                         </td>
-                        <td>
-                          <div className="flex items-center justify-end gap-1 max-sm:gap-0">
+                        <td data-label={t.colEnoughShort} className={cn("stk-wide stk-enough text-ui-sm", canWarn && out ? "text-danger" : canWarn && remainingShifts < 1 && row.hasLevel ? "text-warning" : "text-text-2")}>
+                          {!row.hasLevel ? "—" : out ? t.enoughOut : Number.isFinite(remainingShifts) ? shiftEta(remainingShifts) : "—"}
+                        </td>
+                        <td className="stk-status">
+                          <StatusBadge row={row} status={status} canWarn={canWarn} />
+                        </td>
+                        <td className="stk-act">
+                          <div className="flex items-center justify-end gap-1">
                             <PrimaryButton
                               size="sm"
-                              variant="secondary"
-                              className="stock-restock max-sm:!size-11 max-sm:!p-0"
+                              variant="outline"
+                              className="stock-restock "
                               leftIcon={<Plus aria-hidden="true" />}
                               aria-label={`${t.restock} ${row.name}`}
                               onClick={() => openRestock(row.ingredientId)}
                             >
-                              <span className="max-sm:sr-only">{t.restock}</span>
+                              <span>{t.restock}</span>
                             </PrimaryButton>
                             <button
                               type="button"
                               className="icon-btn"
-                              aria-label={t.history}
-                              onClick={() => openHistory(row.ingredientId)}
+                              aria-label={`${t.rowMenu}: ${row.name}`}
+                              aria-haspopup="dialog"
+                              onClick={(event) => {
+                                locationReturnRef.current = event.currentTarget;
+                                setActionsRow(row);
+                              }}
                             >
-                              <History className="size-[18px]" aria-hidden="true" />
+                              <MoreHorizontal className="size-[18px]" aria-hidden="true" />
                             </button>
-                            {renderRemoveButton(row)}
                           </div>
                         </td>
                       </tr>
@@ -896,151 +739,61 @@ export function StockWorkspace({
                 </tbody>
               </table>
             </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleStock.map(({ row, status, soon, remainingShifts }, index) => {
-                return (
-                  <MotionCard index={index}
-                    key={row.ingredientId}
-                    className={cn(
-                      "flex flex-col gap-3 rounded-[14px] border border-border bg-surface-2 p-4 shadow-[var(--shadow)]",
-                      stockRail(canWarn, status)
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <IngredientThumb name={row.name} />
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-text">
-                            {row.name}
-                          </p>
-                          <p className="text-ui-sm text-text-3">
-                            min {row.hasLevel && row.min > 0 ? `${formatQty(row.min)} ${row.unit}` : "—"}
-                          </p>
-                          {soon ? <p className="shift-eta">{shiftEta(remainingShifts)}</p> : null}
-                        </div>
-                      </div>
-                      <StatusBadge status={status} canWarn={canWarn} />
-                    </div>
-                    <p>
-                      {row.hasLevel ? (
-                        <>
-                          <span className="stock-qty">
-                            {formatQty(row.qty)}
-                          </span>
-                          <span className="stock-qty-unit">{row.unit}</span>
-                        </>
-                      ) : (
-                        <span className="text-text-3">—</span>
-                      )}
-                    </p>
-                    <StockLevel row={row} status={status} />
-                    <div className="mt-auto flex gap-2">
-                      <PrimaryButton
-                        size="sm"
-                        variant="secondary"
-                        className="flex-1"
-                        leftIcon={<PackagePlus aria-hidden="true" />}
-                        onClick={() => openRestock(row.ingredientId)}
-                      >
-                        {t.restock}
-                      </PrimaryButton>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label={t.history}
-                        onClick={() => openHistory(row.ingredientId)}
-                      >
-                        <History className="size-[18px]" aria-hidden="true" />
-                      </button>
-                      {renderRemoveButton(row)}
-                    </div>
-                  </MotionCard>
-                );
-              })}
-            </div>
           )}
         </BentoCard>
 
-      <BentoCard
-        id="stock-buy-list"
-        className="stock-buy scroll-mt-24"
-        flush
-        headerClassName="!px-6 !py-5"
-        header={
-          <div className="flex w-full flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="flex flex-wrap items-center gap-2 text-ui-md font-semibold text-text">
-                {t.buyTitle}
-                <span className="count-pill">{buyList.length}</span>
-              </h2>
-              <p className="mt-1 text-ui-sm text-text-2">
-                {t.buySub}
-              </p>
-            </div>
-            <PrimaryButton
-              size="sm"
-              variant="secondary"
-              leftIcon={<Copy aria-hidden="true" />}
-              disabled={buyList.length === 0}
-              onClick={() => void copyBuyList()}
-            >
-              {t.buyCopy}
-            </PrimaryButton>
-          </div>
-        }
-      >
-        {buyList.length === 0 ? (
-          stock.some(({ row }) => row.min <= 0) ? (
-            <div className="buy-setup">
-              <span className="buy-setup-icon">
-                <Package aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-text">{t.setupMinsTitle}</p>
-                <p className="mt-1 text-sm text-text-2">
-                  {t.setupMinsMissing}
-                </p>
-              </div>
-              <PrimaryButton onClick={focusSetMins}>{t.setupMins}</PrimaryButton>
-            </div>
-          ) : (
-            <EmptyState
-              icon={<Package className="size-6" aria-hidden="true" />}
-              title={t.buyEmptyTitle}
-              description={t.buyEmptyHint}
-              className="px-6 py-8"
-            />
-          )
-        ) : (
-          <ul className="divide-y divide-border">
-            {buyList.map((item) => (
-              <li
-                key={item.ingredientId}
-                className="flex min-h-[72px] flex-wrap items-center justify-between gap-3 px-5 py-3 hover:bg-surface-2"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <IngredientThumb name={item.name} />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-text">
-                      {item.name}
-                    </p>
-                    <p className="text-ui-sm text-text-3">
-                      {t.buyOnHand} {formatQty(item.qty)} {item.unit} ·{" "}
-                      {t.buyMin} {formatQty(item.min)} {item.unit}
-                    </p>
-                  </div>
-                  <StatusBadge status={statusById.get(item.ingredientId) ?? "ok"} canWarn={canWarn} />
-                </div>
-                <p className="ml-auto text-right text-ui-base font-semibold tabular-nums text-warning">
-                  + {formatQty(item.need)} {item.unit}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </BentoCard>
 
+      <BottomSheet
+        open={actionsRow !== null}
+        onClose={() => setActionsRow(null)}
+        title={actionsRow?.name ?? t.rowMenu}
+        returnFocusRef={locationReturnRef}
+      >
+        {actionsRow ? (
+          <div className="stock-actions-list">
+            <button type="button" onClick={() => { setActionsRow(null); openWriteOff(); }}>
+              <Minus className="size-[18px]" aria-hidden="true" />{t.writeOff}
+              {!entitlements.stockWriteOff && minPlanFor("stockWriteOff") ? <LockChip plan={minPlanFor("stockWriteOff")!} /> : null}
+            </button>
+            {actionsRow.hasLevel ? (
+              <button type="button" onClick={() => { const row = actionsRow; setActionsRow(null); setLocationRow(row); }}>
+                <MapPin className="size-[18px]" aria-hidden="true" />{t.setLocation}
+              </button>
+            ) : null}
+            <button type="button" onClick={() => { const id = actionsRow.ingredientId; setActionsRow(null); openHistory(id); }}>
+              <History className="size-[18px]" aria-hidden="true" />{t.history}
+            </button>
+            {actionsRow.hasLevel ? (
+              <button type="button" className="danger" onClick={() => { const row = actionsRow; setActionsRow(null); setRemoveError(undefined); setRemoveTarget(row); }}>
+                <Trash2 className="size-[18px]" aria-hidden="true" />{t.remove}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </BottomSheet>
+      <BottomSheet
+        open={locationRow !== null}
+        onClose={() => setLocationRow(null)}
+        title={locationRow ? t.setLocationFor.replace("{name}", locationRow.name) : t.setLocation}
+        returnFocusRef={locationReturnRef}
+      >
+        {locationRow ? (
+          <fieldset className="grid gap-2">
+            <legend className="sr-only">{t.locationLabel}</legend>
+            {([...STORAGE_LOCATIONS, null] as const).map((loc) => (
+              <label key={loc ?? "none"} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] border border-border px-3">
+                <input
+                  type="radio"
+                  name="stock-location"
+                  checked={(locationRow.location ?? null) === loc}
+                  onChange={() => void saveLocation(locationRow, loc)}
+                />
+                <span>{loc ? t.locations[loc] : t.locationNone}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+      </BottomSheet>
       <ConfirmSheet
         open={removeTarget !== null}
         onClose={() => setRemoveTarget(null)}
@@ -1116,71 +869,36 @@ export function StockWorkspace({
   );
 }
 
-const ingredientThumbs = [
-  {
-    pattern: /\b(lepinj\w*|hleb\w*|peciv\w*)\b/i,
-    Icon: Sandwich,
-    color: "[--stock-tint:var(--warning)]",
-  },
-  {
-    pattern: /\b(meso|junetin\w*|piletin\w*|svinjetin\w*)\b/i,
-    Icon: Beef,
-    color: "[--stock-tint:var(--danger)]",
-  },
-  {
-    pattern: /\b(luk|luka)\b/i,
-    Icon: Vegan,
-    color: "[--stock-tint:var(--stock-tint-onion)]",
-  },
-  {
-    pattern: /\bparadajz\w*/i,
-    Icon: Apple,
-    color: "[--stock-tint:var(--stock-tint-tomato)]",
-  },
-  {
-    pattern: /(?:^|\s)[šs]argarep\w*/i,
-    Icon: Carrot,
-    color: "[--stock-tint:var(--accent)]",
-  },
-];
-
-function IngredientThumb({ name }: { name: string }) {
-  const thumb = ingredientThumbs.find(({ pattern }) => pattern.test(name));
-  const Icon = thumb?.Icon ?? Package;
-  return (
-    <span
-      className={cn("ing-thumb", thumb && "stock-tinted", thumb?.color)}
-      aria-hidden="true"
-    >
-      <Icon className="size-[22px]" />
-    </span>
-  );
-}
-
-const statusLabels = {
-  crit: alertsText.critical,
-  warn: alertsText.belowMinimum,
-  bez: t.statusNone,
-  ok: t.statusOk,
-};
-
 function stockRail(canWarn: boolean, status: StockAlertStatus) {
   return canWarn && (status === "crit" || status === "warn") ? `stock-${status}` : undefined;
 }
 
-function StatusBadge({ status, canWarn }: { status: StockAlertStatus; canWarn: boolean }) {
+type StockStatusFilter = "nisko" | "nestalo";
+
+function toStatusFilter(value: string | null): StockStatusFilter | null {
+  return value === "nisko" || value === "nestalo" ? value : null;
+}
+
+/** Nestalo = 0 on hand; Nisko = above 0 but under the set minimum. */
+function stockFilterStatus(row: StockRow): StockStatusFilter | "ok" {
+  if (row.hasLevel && row.qty <= 0) return "nestalo";
+  if (row.hasLevel && row.min > 0 && row.qty < row.min) return "nisko";
+  return "ok";
+}
+
+function stockSubline(row: StockRow): string | null {
+  const parts = [row.location ? t.locations[row.location] : null, row.supplierName ?? null].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+/** Mockup chips: Nestalo (0 on hand) / Nisko (under the minimum) / OK. */
+function StatusBadge({ row, status, canWarn }: { row: StockRow; status: StockAlertStatus; canWarn: boolean }) {
   if (status === "bez") {
     return <Badge variant="neutral">{t.statusNone}</Badge>;
   }
-  if (status === "ok") {
-    return <Badge variant="success">{t.statusOk}</Badge>;
-  }
-  if (status === "crit") {
-    return (
-      <Badge variant="danger">
-        {canWarn ? statusLabels.crit : t.statusOut}
-      </Badge>
-    );
-  }
-  return <Badge variant="warning">{statusLabels.warn}</Badge>;
+  const filterStatus = stockFilterStatus(row);
+  if (filterStatus === "nestalo") return <Badge variant="danger">{t.statusFilterOut}</Badge>;
+  // Free: low-stock alerts are a Starter feature (stockAlerts), so no Nisko chip.
+  if (filterStatus === "nisko" && canWarn) return <Badge variant="warning">{t.statusFilterLow}</Badge>;
+  return <Badge variant="success">{t.statusOk}</Badge>;
 }

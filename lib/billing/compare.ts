@@ -197,3 +197,26 @@ export function getCompareValues(plan: PlanKey): Record<string, string | boolean
 }
 
 export const COMPARE_PLAN_KEYS = PLANS;
+
+/**
+ * Premium page table "Šta dobijaš u kom paketu" (§9.11). Row labels are the
+ * mockup's; every value is derived from `getEntitlements` (never hard-coded).
+ */
+export const PREMIUM_COMPARE_ROWS: CompareRow[] = [
+  { label: "Recepti", values: cells((flags) => capLabel(flags.maxRecipes)) },
+  { label: "Sastojci", values: cells((flags) => capLabel(flags.maxIngredients)) },
+  { label: "Stavke na stanju", values: cells((flags) => capLabel(flags.maxStockItems)) },
+  { label: "Šabloni pripreme", values: cells((flags) => capLabel(flags.maxShiftTemplates)) },
+  { label: "Alergeni", values: cells((flags) => flags.allergens) },
+  { label: "Upozorenja: zalihe i food cost", values: cells((flags) => flags.stockAlerts && flags.foodCostAlarm) },
+  { label: "Otpis i dopuna sa cenom", values: cells((flags) => flags.stockWriteOff && flags.stockRestock) },
+  { label: "Raspored: upozorenja i trošak rada", values: cells((flags) => flags.scheduleInsights) },
+  { label: "Narudžbenice i inventura", values: cells((flags) => flags.purchaseOrders && flags.stockInventory) },
+  { label: "Uvoz iz kase i normativi", values: cells((flags) => flags.posImport && flags.accountingNorms) },
+  { label: "Zaposleni vide svoje smene i traže zamene", values: cells((flags) => flags.scheduleRequests) },
+  { label: "Više lokala i izveštaji za knjigovođu", values: cells((flags) => isUnlimited(flags.maxLocations) && flags.pdfExcelReports) },
+  {
+    label: "Korisnici",
+    values: cells((flags) => (isUnlimited(flags.maxLocations) ? `${BUSINESS_MAX_MEMBERS}+` : String(flags.maxMembers))),
+  },
+];

@@ -23,7 +23,7 @@ export async function createCheckoutTransaction(
   if (!user.email || !user.email_confirmed_at) return { status: 401, error: "UNAUTHORIZED" };
   const email = user.email;
   try {
-    if (user.app_metadata?.provider === "google" && !(await hasRequiredConsents(supabase, user.id))) {
+    if (!(await hasRequiredConsents(supabase, user.id))) {
       return { status: 403, error: "CONSENT_REQUIRED" };
     }
     return await withPlanMutation(user.id, async (): Promise<CheckoutResult> => {

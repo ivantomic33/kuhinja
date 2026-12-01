@@ -8,7 +8,7 @@ export async function requireCheckoutUser(href: string) {
   if (!user) redirect(`/login?next=${next}`);
 
   const supabase = await createClient();
-  if (user.app_metadata?.provider === "google" && !(await hasRequiredConsents(supabase, user.id))) {
+  if (!(await hasRequiredConsents(supabase, user.id))) {
     redirect(`/auth/legal-consent?next=${next}`);
   }
   return supabase;

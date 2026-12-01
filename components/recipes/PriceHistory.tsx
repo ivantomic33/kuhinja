@@ -8,6 +8,7 @@ import { BentoCard } from "@/components/ui/BentoCard";
 import { usePlan } from "@/lib/hooks/usePlan";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
+import { formatDin } from "@/lib/utils/format";
 
 export type PriceHistoryEntry = {
   id: string;
@@ -23,10 +24,7 @@ export type PriceHistoryProps = {
 };
 
 function formatPrice(value: number, currency: string): string {
-  return `${value.toLocaleString("sr-Latn", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} ${currency}`;
+  return `${formatDin(value)} ${currency}`;
 }
 
 function formatDate(iso: string): string {
@@ -62,7 +60,7 @@ export function PriceHistory({
           </div>
         }
       >
-        {isLoading ? <p role="status" className="py-4 text-sm text-muted">{sr.common.loading}</p> : loadError ? <p role="alert" className="text-sm text-danger">Istorija cena nije učitana. Proverite vezu i pokušajte ponovo.</p> : <PremiumLock
+        {isLoading ? <p role="status" className="py-4 text-sm text-muted">{sr.common.loading}</p> : loadError ? <p role="alert" className="text-sm text-danger">Istorija cena nije učitana. Proveri vezu i pokušaj ponovo.</p> : <PremiumLock
           locked={locked}
           onUnlock={() => setSheetOpen(true)}
           label={sr.premium.priceHistoryLocked}

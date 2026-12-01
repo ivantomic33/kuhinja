@@ -1,8 +1,9 @@
 "use client";
 
-import { startTransition, useEffect, useId, useMemo, useRef, useState } from "react";
+import { startTransition, useId, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Carrot, Grid2X2, Plus, Search, Table2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Calculator, Carrot, FileSpreadsheet, Plus, Search, TrendingUp, Truck } from "lucide-react";
 import { CreateIngredientSheet } from "@/components/create/CreateIngredientSheet";
 import { DeleteIngredientButton } from "@/components/create/DeleteIngredientButton";
 import { ExportButtons } from "@/components/exports/ExportButtons";
@@ -10,39 +11,55 @@ import { usePlanUi } from "@/components/plan/PlanProvider";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { DataTable, sortTableRows, type DataTableColumn, type DataTableSort } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { KpiCard } from "@/components/ui/KpiCard";
+import { monthLocative } from "@/lib/ingredients/meta";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import RouteError from "@/components/ui/RouteError";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { FilterBar } from "@/components/ui/FilterBar";
+import { LockChip } from "@/components/plan/LockChip";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { useWorkspacePagination, WorkspacePagination } from "@/components/ui/WorkspacePagination";
 import { usePlan } from "@/lib/hooks/usePlan";
 import { sr } from "@/lib/i18n/sr";
+import { ingredientsPageSr as P } from "@/lib/i18n/catalog-pages";
+import type { IngredientMeta, IngredientsPageMeta } from "@/lib/ingredients/meta";
+import { minPlanFor } from "@/lib/plan/entitlements";
 import type { CachedIngredient } from "@/lib/offline/cache";
 import { FREE_MAX_INGREDIENTS } from "@/lib/plan/limits";
 import { queryKeys } from "@/lib/query/keys";
 import { useHydratedData } from "@/lib/query/use-hydrated-data";
 import { formatMoney } from "@/lib/utils/format";
 import { TableMoney } from "@/components/ui/TableMoney";
-import { MotionCard } from "@/components/ui/MotionPrimitives";
-import { cn } from "@/lib/utils/cn";
 
-type ViewMode = "table" | "cards";
 
-const VIEW_KEY = "treuplate-ingredients-view";
+
+function formatDateSr(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("sr-Latn-RS", { timeZone: "Europe/Belgrade", day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("day")}.${get("month")}.${get("year")}.`;
+}
 
 export type IngredientsWorkspaceProps = {
   venueId?: string | null;
   workspaceId?: string | null;
   loadError?: boolean;
+  meta?: IngredientsPageMeta;
 };
 
 export function IngredientsWorkspace({
   venueId = null,
   workspaceId = null,
   loadError = false,
+  meta,
 }: IngredientsWorkspaceProps) {
-  const { isFree, isPremium } = usePlan();
+  const { isFree, isPremium, entitlements } = usePlan();
+  const showChange = entitlements.priceHistory;
+  const router = useRouter();
+  const [chip, setChip] = useState<"all" | "up">("all");
+  const metaOf = (id: string): IngredientMeta => meta?.byId[id] ?? { supplierName: null, recipeCount: 0, change30: null };
   const { showFreeLimit } = usePlanUi();
   const queryClient = useQueryClient();
   const listKey = queryKeys.ingredients(venueId);
@@ -54,60 +71,41 @@ export function IngredientsWorkspace({
   const searchId = useId();
   const hasQuery = Boolean(query.trim());
   const [sort, setSort] = useState<DataTableSort>();
-  const [view, setView] = useState<ViewMode>("table");
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(VIEW_KEY);
-      if (saved === "table" || saved === "cards") setView(saved);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  function changeView(next: ViewMode) {
-    setView(next);
-    try {
-      localStorage.setItem(VIEW_KEY, next);
-    } catch {
-      /* ignore */
-    }
-  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter((row) => {
+      const m = meta?.byId[row.id];
+      if (chip === "up" && !((m?.change30 ?? 0) > 0)) return false;
       return (
         !q ||
         row.name.toLowerCase().includes(q) ||
-        row.unit.toLowerCase().includes(q)
+        row.unit.toLowerCase().includes(q) ||
+        Boolean(m?.supplierName?.toLowerCase().includes(q))
       );
     });
-  }, [items, query]);
+  }, [items, query, chip, meta]);
+  const upRows = items
+    .map((row) => ({ row, change: meta?.byId[row.id]?.change30 ?? null }))
+    .filter((x): x is { row: CachedIngredient; change: number } => x.change != null && x.change > 0)
+    .sort((a, b) => b.change - a.change);
+  const fmt1 = (v: number) => new Intl.NumberFormat("sr-Latn-RS", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);
   const columns: DataTableColumn<CachedIngredient>[] = [
     {
       id: "name",
-      header: "Naziv",
+      header: P.colIngredient,
       compare: (a, b) => a.name.localeCompare(b.name, "sr-Latn"),
       cell: item => (
-        <div className="flex items-center gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-surface-2 text-text-2">
-            <Carrot className="size-5" aria-hidden="true" />
-          </span>
-          <span className="font-semibold text-text">{item.name}</span>
+        <div className="min-w-0">
+          <p className="font-semibold text-text">{item.name}</p>
+          {metaOf(item.id).supplierName ? <p className="text-ui-sm text-text-3">{metaOf(item.id).supplierName}</p> : null}
         </div>
       ),
     },
     {
-      id: "unit",
-      header: "Jedinica",
-      mobileLabel: "Jedinica",
-      cell: item => <span className="unit-chip">{item.unit}</span>,
-    },
-    {
       id: "price",
-      header: "Trenutna cena",
-      mobileLabel: "Trenutna cena",
+      header: P.colPrice,
+      mobileLabel: P.colPriceMobile,
       compare: (a, b) => a.price - b.price,
       align: "right",
       price: true,
@@ -116,28 +114,44 @@ export function IngredientsWorkspace({
     },
     {
       id: "waste",
-      header: "Škart %",
-      mobileLabel: "Škart",
+      header: P.colWaste,
+      mobileLabel: P.colWaste,
       compare: (a, b) => a.waste_percent - b.waste_percent,
+      align: "right",
       className: "whitespace-nowrap tabular-nums",
       cell: item => `${formatMoney(item.waste_percent, { fractionDigits: 0 })}%`,
+    },
+    ...(showChange ? [{
+      id: "change",
+      header: P.colChange,
+      mobileLabel: P.colChangeMobile,
+      align: "right" as const,
+      compare: (a: CachedIngredient, b: CachedIngredient) => (metaOf(a.id).change30 ?? 0) - (metaOf(b.id).change30 ?? 0),
+      className: "whitespace-nowrap tabular-nums",
+      cell: (item: CachedIngredient) => {
+        const change = metaOf(item.id).change30;
+        if (change == null || change === 0) return <span className="text-text-3">{P.noChange}</span>;
+        return change > 0
+          ? <span className="font-semibold text-danger">+{fmt1(change)}%</span>
+          : <span className="font-semibold text-success">−{fmt1(Math.abs(change))}%</span>;
+      },
+    }] : []),
+    {
+      id: "recipes",
+      header: P.colInRecipes,
+      mobileLabel: P.colInRecipesMobile,
+      align: "right",
+      compare: (a, b) => metaOf(a.id).recipeCount - metaOf(b.id).recipeCount,
+      className: "tabular-nums",
+      cell: item => metaOf(item.id).recipeCount,
     },
     {
       id: "actions",
       header: "Akcije",
       mobileLabel: null,
+      mobileSlot: "corner",
       cell: item => (
-        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:justify-end">
-          <button
-            type="button"
-            className="inline-flex h-11 min-w-11 items-center rounded-[10px] border border-border-strong bg-surface-2 px-3 text-ui-sm font-semibold text-text hover:bg-surface-3 md:h-9"
-            onClick={() => {
-              setEditTarget(item);
-              setOpen(true);
-            }}
-          >
-            Izmeni
-          </button>
+        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:justify-end" onClick={(e) => e.stopPropagation()}>
           <DeleteIngredientButton compact ingredientId={item.id} ingredientName={item.name} onDeleted={handleDeleted} />
         </div>
       ),
@@ -161,102 +175,154 @@ export function IngredientsWorkspace({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
-        title={sr.ingredients.title}
-        description={sr.ingredients.subtitle}
-        action={!loadError && items.length > 0 ? (
-          <>
-            <ExportButtons
-              scope="ingredients"
-              workspaceId={workspaceId}
-              formats={["csv", "xlsx"]}
-            />
+        title={P.title}
+        lead={!loadError && items.length === 0
+          ? [P.leadEmpty]
+          : [
+              P.leadCount.replace("{n}", String(items.length)),
+              meta ? P.leadSuppliers.replace("{m}", String(meta.supplierCount)) : null,
+              meta?.pricesUpdatedAt ? P.leadUpdated.replace("{date}", formatDateSr(meta.pricesUpdatedAt)) : null,
+            ]}
+        actions={!loadError && items.length > 0 ? (
+          /* .hide-m: export and Excel import are desktop-only header actions (P §11). */
+          <span className="hide-m contents">
+            <ExportButtons scope="ingredients" workspaceId={workspaceId} formats={["csv", "xlsx"]} />
             <PrimaryButton
               type="button"
-              leftIcon={<Plus className="size-4" aria-hidden="true" />}
-              onClick={openCreate}
+              variant="outline"
+              leftIcon={<FileSpreadsheet className="size-4" aria-hidden="true" />}
+              onClick={() => router.push("/uvoz?izvor=excel")}
             >
-              {sr.create.ingredient.add}
+              {P.importExcel}
             </PrimaryButton>
-          </>
+          </span>
+        ) : undefined}
+        /* Empty state: its own card carries the one solid button (M README). */
+        primary={!loadError && items.length > 0 ? (
+          <PrimaryButton type="button" leftIcon={<Plus className="size-4" aria-hidden="true" />} onClick={openCreate}>
+            {P.newIngredient}
+          </PrimaryButton>
         ) : undefined}
       />
 
-      {!loadError ? <UsageStrip
-        label={sr.ingredients.title}
-        used={items.length}
-        max={FREE_MAX_INGREDIENTS}
-        isPremium={isPremium}
-      /> : null}
+      {!loadError && items.length > 0 ? (
+        isFree ? (
+          <UsageStrip
+            label={P.meterLabel}
+            title={P.upsellFreeTitle}
+            text={P.upsellFreeText}
+            used={items.length}
+            max={FREE_MAX_INGREDIENTS}
+            isPremium={isPremium}
+            unlockPlan="starter"
+          />
+        ) : (
+          <UsageStrip
+            label={P.upsellStarterTitle}
+            title={P.upsellStarterTitle}
+            text={P.upsellStarterText}
+            isPremium={entitlements.priceHistory}
+            unlockPlan={minPlanFor("priceHistory") ?? "pro"}
+            showMeter={false}
+          />
+        )
+      ) : null}
+
+      {!loadError ? (
+        <div className={meta ? (meta.costLeader ? "stock-kpis" : "stock-kpis stock-kpis-3") : undefined}>
+          <KpiCard label={P.kpiCount} icon={<Carrot />} value={items.length} hint={isFree ? P.kpiCountFree : P.kpiCountUnlimited} />
+          <KpiCard
+            label={P.kpiUp}
+            icon={<TrendingUp />}
+            value={showChange ? upRows.length : P.kpiUpLocked}
+            suffix={showChange ? P.kpiUpUnit : undefined}
+            tone={showChange && upRows.length > 0 ? "warn" : showChange ? undefined : "muted"}
+            hint={!showChange
+              ? <LockChip plan={minPlanFor("priceHistory") ?? "pro"} />
+              : upRows[0]
+                ? P.kpiUpFoot.replace("{name}", upRows[0].row.name).replace("{x}", fmt1(upRows[0].change))
+                : undefined}
+          />
+          <KpiCard
+            label={P.kpiSuppliers}
+            icon={<Truck />}
+            value={meta?.supplierCount ?? 0}
+            hint={meta?.topSupplier ? P.kpiSuppliersFoot.replace("{name}", meta.topSupplier.name).replace("{k}", String(meta.topSupplier.count)) : undefined}
+          />
+          {meta?.costLeader ? (
+            <KpiCard
+              label={P.kpiCostShare}
+              icon={<Calculator />}
+              value={meta.costLeader.name}
+              hint={P.kpiCostShareFoot
+                .replace("{p}", String(meta.costLeader.pct))
+                .replace("{month}", monthLocative(meta.costLeader.month))}
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       {loadError ? (
         <RouteError message={sr.listStates.ingredients.error} />
       ) : (
-        <BentoCard
-          flush={filtered.length > 0}
-          bodyClassName="min-w-0"
-          header={
-            <div className="flex w-full min-w-0 flex-col gap-3">
-              <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="w-full min-w-0 max-w-[480px] max-[900px]:max-w-none">
-                  <label htmlFor={searchId} className="field-label">Pretraži sastojke</label>
-                  <div className="field-input">
-                    <Search className="size-4" aria-hidden="true" />
-                    <input
-                      id={searchId}
-                      ref={searchRef}
-                      type="search"
-                      onChange={(event) => {
-                        const value = event.currentTarget.value;
-                        startTransition(() => {
-                          setQuery(value);
-                          goToPage(0);
-                        });
-                      }}
-                      placeholder="Pretraži sastojke..."
-                    />
-                  </div>
-                </div>
-                <div className="hidden shrink-0 md:block">
-                  <SegmentedControl<ViewMode>
-                    ariaLabel="Prikaz"
-                    value={view}
-                    onChange={changeView}
-                    options={[
-                      {
-                        value: "table",
-                        label: "Tabela",
-                        icon: <Table2 className="size-4" aria-hidden="true" />,
-                      },
-                      {
-                        value: "cards",
-                        label: "Kartice",
-                        icon: <Grid2X2 className="size-4" aria-hidden="true" />,
-                      },
-                    ]}
-                  />
-                </div>
+        <>
+          <FilterBar
+            activeCount={chip === "up" ? 1 : 0}
+            search={
+              <div className="field-input">
+                <Search className="size-4" aria-hidden="true" />
+                <label htmlFor={searchId} className="sr-only">{P.search}</label>
+                <input
+                  id={searchId}
+                  ref={searchRef}
+                  type="search"
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    startTransition(() => {
+                      setQuery(value);
+                      goToPage(0);
+                    });
+                  }}
+                  placeholder={P.search}
+                />
               </div>
-              <WorkspacePagination page={page} pageCount={pageCount} goToPage={goToPage} />
-            </div>
-          }
-          footer={
-            items.length > 0 ? (
+            }
+            filters={
               <>
-                <span>
-                  {filtered.length} od {items.length} sastojaka
-                </span>
-                <span>Cene su bez PDV-a</span>
+                <button type="button" className="tp-fc focus-ring" aria-pressed={chip === "all"} onClick={() => { setChip("all"); goToPage(0); }}>
+                  {P.chipAll}<span className="tp-fc-n">{items.length}</span>
+                </button>
+                {showChange ? (
+                  <>
+                    <span className="tp-vsep" aria-hidden="true" />
+                    <button type="button" className="tp-fc focus-ring" data-tone="warn" aria-pressed={chip === "up"} onClick={() => { setChip("up"); goToPage(0); }}>
+                      {P.chipUp}{upRows.length > 0 ? <span className="tp-fc-n">{upRows.length}</span> : null}
+                    </button>
+                  </>
+                ) : null}
               </>
-            ) : null
-          }
-        >
+            }
+          />
+          <BentoCard
+            flush={filtered.length > 0}
+            bodyClassName="min-w-0"
+            footer={
+              items.length > 0 ? (
+                <>
+                  <span>{P.footer}</span>
+                  <WorkspacePagination page={page} pageCount={pageCount} goToPage={goToPage} />
+                </>
+              ) : null
+            }
+          >
           {filtered.length === 0 ? (
             <EmptyState
               icon={<Carrot className="size-7" aria-hidden="true" />}
-              title={hasQuery ? sr.listStates.noResults : sr.listStates.ingredients.empty}
-              description={hasQuery ? undefined : sr.listStates.ingredients.emptyDescription}
-              actionLabel={hasQuery ? sr.listStates.clearSearch : sr.listStates.ingredients.emptyAction}
-              onAction={hasQuery ? () => {
+              title={hasQuery || chip !== "all" ? sr.listStates.noResults : P.emptyTitle}
+              description={hasQuery || chip !== "all" ? undefined : P.emptyBody}
+              actionLabel={hasQuery || chip !== "all" ? sr.listStates.clearSearch : P.newIngredient}
+              onAction={hasQuery || chip !== "all" ? () => {
+                setChip("all");
                 setQuery("");
                 goToPage(0);
                 if (searchRef.current) {
@@ -264,93 +330,35 @@ export function IngredientsWorkspace({
                   searchRef.current.focus();
                 }
               } : openCreate}
+              action={hasQuery || chip !== "all" ? undefined : (
+                <>
+                  <PrimaryButton type="button" leftIcon={<Plus className="size-4" aria-hidden="true" />} onClick={openCreate}>{P.newIngredient}</PrimaryButton>
+                  <PrimaryButton type="button" variant="secondary" onClick={() => router.push("/uvoz?izvor=excel")}>{P.importExcel}</PrimaryButton>
+                </>
+              )}
             />
           ) : (
-            <>
-              <DataTable
-                className={view === "cards" ? "md:hidden" : undefined}
-                columns={columns}
-                rows={visible}
-                rowKey={item => item.id}
-                rowLabel={item => item.name}
-                label={sr.ingredients.title}
-                scrollRef={scrollRef}
-                sort={sort}
-                onSortChange={next => {
-                  setSort(next);
-                  goToPage(0);
-                }}
-                selectable
-                stacked
-              />
-              {view === "cards" ? (
-                <ul className="hidden min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4 p-5 md:grid">
-                  {visible.map((item, index) => (
-                    <MotionCard as="li" index={index}
-                      key={item.id}
-                      className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-5 shadow-[var(--shadow)] transition-colors hover:border-border-strong"
-                    >
-                      <div className="flex items-start gap-3">
-                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-surface-3 text-text-2">
-                          <Carrot className="size-5" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-ui-lg font-semibold text-text line-clamp-2">
-                            {item.name}
-                          </p>
-                        </div>
-                        <span className="unit-chip shrink-0">{item.unit}</span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-[10px] bg-surface px-3 py-3">
-                          <p className="text-ui-xs text-text-3">
-                            Trenutna cena
-                          </p>
-                          <p className="mt-1 text-ui-sm font-semibold tabular-nums text-text">
-                            {formatMoney(item.price, { fractionDigits: 2 })} din/
-                            {item.unit}
-                          </p>
-                        </div>
-                        <div className="rounded-[10px] bg-surface px-3 py-3">
-                          <p className="text-ui-xs text-text-3">
-                            Škart
-                          </p>
-                          <p className="mt-1 text-ui-sm font-semibold tabular-nums text-text">
-                            {formatMoney(item.waste_percent, {
-                              fractionDigits: 0,
-                            })}
-                            %
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          className={cn(
-                            "inline-flex h-9 flex-1 items-center justify-center rounded-[10px] border border-border-strong bg-surface px-3",
-                            "text-ui-sm font-semibold text-text hover:bg-surface-3"
-                          )}
-                          onClick={() => {
-                            setEditTarget(item);
-                            setOpen(true);
-                          }}
-                        >
-                          Izmeni
-                        </button>
-                        <DeleteIngredientButton
-                          compact
-                          ingredientId={item.id}
-                          ingredientName={item.name}
-                          onDeleted={handleDeleted}
-                        />
-                      </div>
-                    </MotionCard>
-                  ))}
-                </ul>
-              ) : null}
-            </>
+            <DataTable
+              columns={columns}
+              rows={visible}
+              rowKey={item => item.id}
+              rowLabel={item => item.name}
+              label={sr.ingredients.title}
+              scrollRef={scrollRef}
+              sort={sort}
+              onSortChange={next => {
+                setSort(next);
+                goToPage(0);
+              }}
+              onRowClick={item => {
+                setEditTarget(item);
+                setOpen(true);
+              }}
+              stacked
+            />
           )}
-        </BentoCard>
+          </BentoCard>
+        </>
       )}
 
       <CreateIngredientSheet

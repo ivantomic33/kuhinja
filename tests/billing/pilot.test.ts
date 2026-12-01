@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  isActiveManualGrant,
   isActivePilotGrant,
   isPilotRequestFlag,
+  resolveManualAwarePlan,
   resolvePilotAwarePlan,
   signupMetadataForPilot,
 } from "@/lib/billing/pilot";
@@ -16,53 +18,59 @@ const grant = {
   endsAt: null as string | null,
 };
 
-describe("pilot program", () => {
-  it("pilot → pro when no paid plan", () => {
+describe("manual grants (pilot_access migrated into manual_entitlements)", () => {
+  it("manual Pro with no Paddle → Pro, portal hidden", () => {
     expect(
-      resolvePilotAwarePlan({
+      resolveManualAwarePlan({
         paid: { plan: null, status: null, periodEnd: null },
-        grant,
+        manual: grant,
         now,
       }),
     ).toEqual({
       plan: "pro",
       grace: false,
+      fromManual: true,
       fromPilot: true,
       manageSubscription: false,
     });
   });
 
-  it("manageSubscription remains false for pure pilot", () => {
-    const result = resolvePilotAwarePlan({
-      paid: { plan: "free", status: null, periodEnd: null },
-      grant,
+  it("active manual Business wins over active Paddle Pro; portal stays", () => {
+    const result = resolveManualAwarePlan({
+      paid: { plan: "pro", status: "active", periodEnd: now + 10 * day },
+      manual: { plan: "business", startsAt: "2026-11-01T00:00:00Z", endsAt: "2026-12-31T00:00:00Z" },
       now,
     });
-    expect(result.plan).toBe("pro");
-    expect(result.fromPilot).toBe(true);
-    expect(result.manageSubscription).toBe(false);
+    expect(result).toMatchObject({ plan: "business", fromManual: true, manageSubscription: true });
   });
 
-  it("paid package always beats pilot", () => {
+  it("after the manual grant ends, the Paddle plan returns", () => {
+    const manual = { plan: "business", startsAt: "2026-11-01T00:00:00Z", endsAt: "2026-11-20T00:00:00Z" };
+    expect(
+      resolveManualAwarePlan({
+        paid: { plan: "pro", status: "active", periodEnd: now + 10 * day },
+        manual,
+        now,
+      }),
+    ).toMatchObject({ plan: "pro", fromManual: false, manageSubscription: true });
+    expect(
+      resolveManualAwarePlan({ paid: { plan: null, status: null, periodEnd: null }, manual, now }),
+    ).toMatchObject({ plan: "free", fromManual: false, manageSubscription: false });
+  });
+
+  it("revoked grants do not count", () => {
+    expect(isActiveManualGrant({ ...grant, revokedAt: "2026-11-02T00:00:00Z" }, now)).toBe(false);
+    expect(isActiveManualGrant({ ...grant, startsAt: "2026-12-01T00:00:00Z" }, now)).toBe(false);
+  });
+
+  it("deprecated wrapper follows the new order (grant beats paid starter)", () => {
     expect(
       resolvePilotAwarePlan({
         paid: { plan: "starter", status: "active", periodEnd: now + day },
         grant,
         now,
       }),
-    ).toEqual({
-      plan: "starter",
-      grace: false,
-      fromPilot: false,
-      manageSubscription: true,
-    });
-    expect(
-      resolvePilotAwarePlan({
-        paid: { plan: "team", status: "past_due", periodEnd: now - day },
-        grant,
-        now,
-      }),
-    ).toMatchObject({ plan: "team", fromPilot: false, manageSubscription: true });
+    ).toMatchObject({ plan: "pro", fromPilot: true, manageSubscription: true });
   });
 
   it("?pilot=1 only records request, no auto grant", () => {
@@ -80,6 +88,7 @@ describe("pilot program", () => {
     ).toEqual({
       plan: "free",
       grace: false,
+      fromManual: false,
       fromPilot: false,
       manageSubscription: false,
     });
@@ -94,5 +103,11 @@ describe("pilot program", () => {
       "utf8",
     );
     expect(landingPilot).toContain('href="/register?pilot=1"');
+  });
+
+  it("billing_entitlement_row migration no longer reads pilot_access", () => {
+    const sql = readFileSync(resolve("supabase/migrations/20261227120100_manual_entitlements.sql"), "utf8");
+    const body = sql.slice(sql.indexOf("function public.billing_entitlement_row"));
+    expect(body.slice(0, body.indexOf("$fn$;"))).not.toContain("pilot_access");
   });
 });

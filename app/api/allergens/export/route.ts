@@ -75,7 +75,7 @@ export async function GET(request: Request) {
         {
           error: {
             code: "FORBIDDEN",
-            message: "Nemate pristup ovom radnom prostoru.",
+            message: "Nemaš pristup ovom radnom prostoru.",
           },
         },
         { status: 403 },

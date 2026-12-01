@@ -91,7 +91,21 @@ export type PlanEntitlements = {
   wasteExportCsv: boolean;
   /** Pro+: waste PDF + XLSX export. */
   wasteExportPdfXlsx: boolean;
+  /** Starter+: Raspored grid (mirrors schedule_load plan_rank >= 1). */
+  scheduling: boolean;
+  /** Pro+: Raspored warnings, labour cost, labour share (schedule_load plan_rank >= 2). */
+  scheduleInsights: boolean;
+  /** Team+: employees see own shifts and send requests (schedule_load plan_rank >= 3). */
+  scheduleRequests: boolean;
 };
+
+/** Plans from lowest to highest. */
+export const PLAN_IDS: readonly PlanId[] = ["free", "starter", "pro", "team", "business"];
+
+/** Boolean feature flags of PlanEntitlements (for lock chips). */
+export type EntitlementFlag = {
+  [K in keyof PlanEntitlements]: PlanEntitlements[K] extends boolean ? K : never;
+}[keyof PlanEntitlements];
 
 const RANK: Record<PlanId, number> = {
   free: 0,
@@ -165,7 +179,21 @@ export function getEntitlements(plan: PlanId): PlanEntitlements {
     wasteLog: starterPlus,
     wasteExportCsv: starterPlus,
     wasteExportPdfXlsx: proPlus,
+    scheduling: starterPlus,
+    scheduleInsights: proPlus,
+    scheduleRequests: teamPlus,
   };
+}
+
+/**
+ * Lowest plan that unlocks a boolean flag (lock chip label), scanned from
+ * getEntitlements so the chip can never disagree with the gate.
+ */
+export function minPlanFor(flag: EntitlementFlag): PlanId | null {
+  for (const plan of PLAN_IDS) {
+    if (getEntitlements(plan)[flag]) return plan;
+  }
+  return null;
 }
 
 export function isUnlimited(max: number): boolean {

@@ -11,7 +11,7 @@ export type PrimaryButtonProps = NativeButtonProps & {
   loading?: boolean;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
-  variant?: "primary" | "secondary" | "ghost" | "danger";
+  variant?: "primary" | "secondary" | "outline" | "outline-danger" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
 };
@@ -19,6 +19,9 @@ export type PrimaryButtonProps = NativeButtonProps & {
 const VARIANT = {
   primary: "bg-accent text-text-on-accent enabled:hover:bg-accent-hover enabled:active:bg-accent-pressed",
   secondary: "border border-border-strong bg-surface-2 text-text enabled:hover:bg-surface-3",
+  /** Mockup `.btn-outline`: secondary actions next to the one primary button. */
+  outline: "border border-border-strong bg-transparent text-text enabled:hover:bg-surface-2 [&_svg]:text-text-2",
+  "outline-danger": "border border-[rgba(239,68,68,0.45)] bg-transparent text-danger-text enabled:hover:bg-[rgba(239,68,68,0.08)]",
   ghost: "bg-transparent text-text-2 enabled:hover:bg-surface-2 enabled:hover:text-text",
   danger: "bg-danger text-accent-ink enabled:hover:bg-[color-mix(in_srgb,var(--danger)_90%,white)]",
 } as const;
@@ -68,7 +71,7 @@ export function PrimaryButton({
         {loading ? (
           <Loader2 className="shrink-0 motion-safe:animate-spin" aria-hidden="true" />
         ) : leftIcon ? <span className="shrink-0">{leftIcon}</span> : null}
-        <span>{loading ? "Sačekajte…" : children}</span>
+        <span>{loading ? "Sačekaj…" : children}</span>
         {!loading && rightIcon ? <span className="shrink-0">{rightIcon}</span> : null}
       </span>
     </Button>

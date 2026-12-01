@@ -24,7 +24,7 @@ function mapRpcError(error: {
     error.code === "42501" ||
     message.toLowerCase().includes("access denied")
   ) {
-    return actionError("FORBIDDEN", "Nemate dozvolu za ovu radnju.");
+    return actionError("FORBIDDEN", "Nemaš dozvolu za ovu radnju.");
   }
   if (message.includes("UPGRADE_REQUIRED")) {
     return actionError(
@@ -92,7 +92,8 @@ export async function applyPosImport(
   if ("error" in parsed) return parsed;
 
   const member = await requireWorkspaceMember(
-    "cook",
+    // Redesign §5.2: POS import is šef-only (matches carry recipe data).
+    "chef",
     parsed.data.workspaceId,
     auth,
   );
@@ -124,7 +125,7 @@ export async function applyPosImport(
     return actionError("INTERNAL_ERROR", "Lokacija nije dostupna.");
   }
   if (!venue) {
-    return actionError("FORBIDDEN", "Nemate pristup ovoj lokaciji.");
+    return actionError("FORBIDDEN", "Nemaš pristup ovoj lokaciji.");
   }
 
   const remember = parsed.data.remember.map((row) => ({
@@ -169,7 +170,8 @@ export async function undoPosImport(
   if ("error" in parsed) return parsed;
 
   const member = await requireWorkspaceMember(
-    "cook",
+    // Redesign §5.2: POS import is šef-only (matches carry recipe data).
+    "chef",
     parsed.data.workspaceId,
     auth,
   );
@@ -214,7 +216,8 @@ export async function listPosImports(
   if ("error" in parsed) return parsed;
 
   const member = await requireWorkspaceMember(
-    "cook",
+    // Redesign §5.2: POS import is šef-only (matches carry recipe data).
+    "chef",
     parsed.data.workspaceId,
     auth,
   );
@@ -262,7 +265,8 @@ export async function listPosMappings(
   if ("error" in parsed) return parsed;
 
   const member = await requireWorkspaceMember(
-    "cook",
+    // Redesign §5.2: POS import is šef-only (matches carry recipe data).
+    "chef",
     parsed.data.workspaceId,
     auth,
   );

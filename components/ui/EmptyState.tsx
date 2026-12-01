@@ -25,39 +25,22 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <div
-      role="status"
-      className={cn(
-        "flex flex-col items-center justify-center gap-3 px-6 py-8 text-center",
-        className
-      )}
-    >
+    <div role="status" className={cn("tp-empty", className)}>
       {icon ? (
-        <div
-          className="flex size-16 items-center justify-center rounded-2xl bg-surface-2 text-text-2 [&_svg]:size-6"
-          aria-hidden="true"
-        >
+        <div className="tp-empty-icon [&_svg]:size-[26px]" aria-hidden="true">
           {icon}
         </div>
       ) : null}
 
-      <div className="flex max-w-[40ch] flex-col gap-2">
-        <Title className="text-ui-md font-semibold text-text">
-          {title}
-        </Title>
-        {description ? (
-          <p className="text-ui-sm text-text-2">
-            {description}
-          </p>
-        ) : null}
-      </div>
+      <Title className="m-0 text-ui-lg font-semibold text-text">{title}</Title>
+      {description ? <p>{description}</p> : null}
 
       {action ? (
-        action
+        <div className="tp-empty-actions">{action}</div>
       ) : onAction ? (
-        <PrimaryButton onClick={onAction} className="mt-2">
-          {actionLabel}
-        </PrimaryButton>
+        <div className="tp-empty-actions">
+          <PrimaryButton onClick={onAction}>{actionLabel}</PrimaryButton>
+        </div>
       ) : null}
     </div>
   );

@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       ? workspaceIdRaw
       : undefined;
 
-  const member = await requireWorkspaceMember("cook", workspaceId, auth);
+  const member = await requireWorkspaceMember("chef", workspaceId, auth) // §5.2: returns recipe matches → chef;
   if ("error" in member) {
     return jsonError(
       member.error.code === "UNAUTHORIZED" ? 401 : 403,

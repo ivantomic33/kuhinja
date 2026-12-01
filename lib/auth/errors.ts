@@ -22,6 +22,11 @@ export function authErrorMessage(error?: string | null): string {
   if (!error) return sr.auth.errors.generic;
   const lower = error.toLowerCase();
 
+  // Messages returned by the admin-panel Auth hooks (see 20261227120000).
+  if (lower.includes("registracija je trenutno zatvorena")) return sr.auth.registerClosed;
+  if (lower.includes("prijava je trenutno isključena")) return sr.auth.errors.loginDisabled;
+  if (lower.includes("nalog je suspendovan") || lower.includes("user is banned")) return sr.auth.errors.accountSuspended;
+
   if (
     lower.includes("invalid login credentials") ||
     lower.includes("invalid email or password")

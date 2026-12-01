@@ -158,3 +158,23 @@ describe("plan compare matrix", () => {
     });
   });
 });
+
+describe("PREMIUM_COMPARE_ROWS (§9.11)", () => {
+  it("keeps the mockup row order and derives values from entitlements", async () => {
+    const { PREMIUM_COMPARE_ROWS } = await import("./compare");
+    const { getEntitlements, isUnlimited } = await import("@/lib/plan/entitlements");
+    expect(PREMIUM_COMPARE_ROWS.map((row) => row.label)).toEqual([
+      "Recepti", "Sastojci", "Stavke na stanju", "Šabloni pripreme", "Alergeni",
+      "Upozorenja: zalihe i food cost", "Otpis i dopuna sa cenom", "Raspored: upozorenja i trošak rada",
+      "Narudžbenice i inventura", "Uvoz iz kase i normativi", "Zaposleni vide svoje smene i traže zamene",
+      "Više lokala i izveštaji za knjigovođu", "Korisnici",
+    ]);
+    const row = (label: string) => PREMIUM_COMPARE_ROWS.find((r) => r.label === label)!;
+    for (const plan of ["free", "starter", "pro", "team", "business"] as const) {
+      const flags = getEntitlements(plan);
+      expect(row("Recepti").values[plan]).toBe(isUnlimited(flags.maxRecipes) ? "∞" : String(flags.maxRecipes));
+      expect(row("Raspored: upozorenja i trošak rada").values[plan]).toBe(flags.scheduleInsights);
+      expect(row("Zaposleni vide svoje smene i traže zamene").values[plan]).toBe(flags.scheduleRequests);
+    }
+  });
+});

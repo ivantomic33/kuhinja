@@ -2,6 +2,11 @@
 -- Intended for a fresh Supabase database; existing databases should apply only pending migrations.
 -- Source: supabase/migrations/*.sql (59 files).
 -- Run the entire file. Original migration files remain the source of truth.
+-- WARNING: NOT re-runnable on a database that already has these objects (many
+-- CREATE TABLE/FUNCTION statements have no IF NOT EXISTS / OR REPLACE). The
+-- Supabase SQL editor may execute statements one by one, so the BEGIN/COMMIT
+-- below does not make it atomic there: a failure leaves everything before it
+-- committed. Prefer `psql --single-transaction -v ON_ERROR_STOP=1 -f` on fresh DBs.
 
 begin;
 
@@ -4808,14 +4813,8 @@ from users_needing u
 join created_numbered c on c.rn = u.rn
 on conflict do nothing;
 
--- Helper: each user's primary owner workspace (earliest membership)
-create temporary table tmp_user_owner_workspace on commit drop as
-select distinct on (wm.user_id)
-  wm.user_id,
-  wm.workspace_id
-from public.workspace_members wm
-where wm.role = 'owner'
-order by wm.user_id, wm.created_at asc, wm.workspace_id;
+-- Each user's primary owner workspace is computed inline in the UPDATEs below
+-- (was a temp table ON COMMIT DROP, which breaks when statements run one by one).
 
 -- ---------------------------------------------------------------------------
 -- venues
@@ -4825,7 +4824,14 @@ alter table public.venues
 
 update public.venues v
 set workspace_id = t.workspace_id
-from tmp_user_owner_workspace t
+from (
+  -- Each user's primary owner workspace (earliest membership). Inline instead of
+  -- a temp table so the statement works when run on its own (SQL editor).
+  select distinct on (wm.user_id) wm.user_id, wm.workspace_id
+  from public.workspace_members wm
+  where wm.role = 'owner'
+  order by wm.user_id, wm.created_at asc, wm.workspace_id
+) t
 where v.owner_id = t.user_id
   and v.workspace_id is null;
 
@@ -5106,7 +5112,14 @@ alter table public.schedule_locations
 
 update public.schedule_locations l
 set workspace_id = t.workspace_id
-from tmp_user_owner_workspace t
+from (
+  -- Each user's primary owner workspace (earliest membership). Inline instead of
+  -- a temp table so the statement works when run on its own (SQL editor).
+  select distinct on (wm.user_id) wm.user_id, wm.workspace_id
+  from public.workspace_members wm
+  where wm.role = 'owner'
+  order by wm.user_id, wm.created_at asc, wm.workspace_id
+) t
 where l.owner_id = t.user_id
   and l.workspace_id is null;
 

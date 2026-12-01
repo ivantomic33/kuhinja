@@ -17,7 +17,7 @@ function firstParam(value: string | string[] | undefined) {
 }
 
 export default async function LoginPage({ searchParams }: {
-  searchParams: Promise<{ next?: string | string[]; consent?: string | string[]; callback?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; consent?: string | string[]; callback?: string | string[]; blocked?: string | string[] }>;
 }) {
   const [params, googleEnabled] = await Promise.all([searchParams, isGoogleSignInEnabled()]);
   return (
@@ -28,6 +28,7 @@ export default async function LoginPage({ searchParams }: {
         next={firstParam(params.next)}
         consent={firstParam(params.consent)}
         callback={firstParam(params.callback)}
+        blocked={firstParam(params.blocked)}
       />
     </AuthShell>
   );

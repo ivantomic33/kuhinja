@@ -1,0 +1,25 @@
+/** Kuvar (cook) views — copy from the approved app mockup. */
+export const cookSr = {
+  recipes: {
+    title: "Recepti",
+    count: (n: number) => `${n} ${n === 1 ? "recept" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "recepta" : "recepata"}`,
+    readOnly: "Samo za čitanje · izmene radi šef",
+    print: "Štampaj",
+    printing: "Recept se šalje na štampu",
+    search: "Pretraži recepte",
+    all: "Sve",
+    open: "Otvori",
+    colRecipe: "Recept",
+    colItems: "Sastojaka",
+    quantitiesFor: "Količine za",
+    portionsShort: (n: number) => `${n} porc.`,
+    fewer: "Manje porcija",
+    more: "Više porcija",
+    preparation: "Priprema",
+    updated: (date: string) => `Ažurirano ${date}`,
+    pick: "Izaberi recept sa liste.",
+    back: "Nazad na recepte",
+    noResults: "Nema recepata za ovu pretragu.",
+    emptyDescription: "Kad šef doda recepte, ovde vidiš sastojke i pripremu.",
+  },
+} as const;

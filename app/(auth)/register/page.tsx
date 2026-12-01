@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { RegisterForm } from "@/components/auth/RegisterForm";
+import { getPublicSettings } from "@/lib/admin/settings";
 import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { isPilotRequestFlag } from "@/lib/billing/pilot";
@@ -20,7 +22,23 @@ function firstParam(value: string | string[] | undefined) {
 export default async function RegisterPage({ searchParams }: {
   searchParams: Promise<{ next?: string | string[]; pilot?: string | string[] }>;
 }) {
-  const [params, googleEnabled] = await Promise.all([searchParams, isGoogleSignInEnabled()]);
+  const [params, googleEnabled, settings] = await Promise.all([searchParams, isGoogleSignInEnabled(), getPublicSettings()]);
+  if (!settings.signupEnabled) {
+    // Admin switch: registration closed. No sign-up form; login and invites keep working.
+    return (
+      <AuthShell title={sr.auth.signUp} subtitle={sr.auth.registerClosed}>
+        <div role="status" className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-text">
+          {sr.auth.registerClosed}
+        </div>
+        <p className="mt-4 text-center text-sm text-text-2">
+          {sr.auth.hasAccount}{" "}
+          <Link href="/login" className="font-medium text-accent hover:text-accent-hover">
+            {sr.auth.signIn}
+          </Link>
+        </p>
+      </AuthShell>
+    );
+  }
   const next = checkoutReturnPath(params.next);
   const pilot = isPilotRequestFlag(firstParam(params.pilot));
   return (

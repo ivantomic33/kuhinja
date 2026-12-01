@@ -1,0 +1,22 @@
+/* Small additions to the generated mockup CSS for real form controls
+ * (the mockup used spans/labels without inputs). Scoped to .adm-root. */
+.adm-root .durchips button{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;font-size:var(--fs-sm);color:var(--text-2);cursor:pointer}
+.adm-root .durchips button[aria-pressed="true"]{border-color:var(--yel-line);background:var(--yel-soft);color:#fef08a;font-weight:600}
+.adm-root .chipsel button{cursor:pointer;font:inherit}
+.adm-root .planpick label,.adm-root .dur label{cursor:pointer;position:relative}
+.adm-root .planpick input,.adm-root .dur input{position:absolute;opacity:0;pointer-events:none}
+.adm-root .planpick label:focus-within,.adm-root .dur label:focus-within{outline:2px solid var(--ring);outline-offset:2px}
+.adm-root .btn[disabled]{opacity:.5;cursor:not-allowed}
+.adm-root .form-error{color:var(--danger-text);font-size:var(--fs-sm)}
+.adm-root .form-ok{color:#86efac;font-size:var(--fs-sm)}
+.adm-root .qr{display:flex;justify-content:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:0 auto}
+.adm-root .qr img{width:200px;height:200px}
+.adm-root .mono-box{font-family:ui-monospace,Menlo,monospace;word-break:break-all;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:var(--fs-sm)}
+.adm-root .mfa-card{max-width:480px;margin:48px auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.adm-root .inline-reason{display:flex;flex-direction:column;gap:8px;padding:10px 0 0;width:100%}
+.adm-root .acts-l .ar{flex-wrap:wrap}
+.adm-root .chart svg text{fill:var(--text-3);font-size:11px}
+.adm-root .loading-card{min-height:120px;display:grid;place-items:center;color:var(--text-3)}
+.adm-root .ybar .ybar-link{margin-left:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--yel-line);background:transparent;color:#fef08a;font-weight:600;cursor:pointer;white-space:nowrap}
+.adm-root .chipsel button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;font-size:var(--fs-sm);color:var(--text-2)}
+.adm-root .chipsel button[aria-pressed="true"]{border-color:var(--adm);background:var(--adm-soft);color:#fff}

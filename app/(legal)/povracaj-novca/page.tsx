@@ -6,7 +6,7 @@ import { publicPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = publicPageMetadata(
   LEGAL_VERSIONS.refund.title,
-  "Pročitajte politiku povraćaja za TreuPlate pretplate i saznajte kako da zatražite pomoć oko naplate.",
+  "Pročitaj politiku povraćaja za TreuPlate pretplate i saznaj kako da zatražiš pomoć oko naplate.",
   LEGAL_VERSIONS.refund.path,
   ["TreuPlate povraćaj novca", "povraćaj pretplate", "pomoć oko naplate"],
 );

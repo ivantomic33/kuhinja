@@ -1,29 +1,34 @@
 import { cn } from "@/lib/utils/cn";
-import { formatMoney, formatPercent } from "@/lib/utils/format";
+import { formatDinPortion, formatPercent } from "@/lib/utils/format";
 import { FOOD_COST_TARGET_MAX, FOOD_COST_TARGET_MIN } from "@/lib/calc/recipe-food-cost";
 
 export type FoodCostCellProps = {
   /** Food cost percent 0–100 */
   percent: number | null | undefined;
-  /** Absolute cost in din */
+  /** Portion cost in din (shown with 2 decimals, like the Recepti portion column). */
   cost?: number | null;
   className?: string;
+  /** Venue target band; defaults to the legacy global band. */
+  target?: { min: number; max: number };
 };
 
+const LEGACY_TARGET = { min: FOOD_COST_TARGET_MIN, max: FOOD_COST_TARGET_MAX };
+
 export function foodCostTone(
-  percent: number
+  percent: number,
+  target: { min: number; max: number } = LEGACY_TARGET,
 ): "success" | "neutral" | "danger" {
-  if (percent > FOOD_COST_TARGET_MAX) return "danger";
-  if (percent < FOOD_COST_TARGET_MIN) return "neutral";
+  if (percent > target.max) return "danger";
+  if (percent < target.min) return "neutral";
   return "success";
 }
 
-export function FoodCostCell({ percent, cost, className }: FoodCostCellProps) {
+export function FoodCostCell({ percent, cost, className, target }: FoodCostCellProps) {
   if (percent == null || !Number.isFinite(percent)) {
     return <span className={cn("text-text-3", className)}>—</span>;
   }
 
-  const tone = foodCostTone(percent);
+  const tone = foodCostTone(percent, target);
   const color =
     tone === "danger"
       ? "var(--danger)"
@@ -48,7 +53,7 @@ export function FoodCostCell({ percent, cost, className }: FoodCostCellProps) {
       </span>
       {cost != null && Number.isFinite(cost) ? (
         <span className="hide-sm text-ui-sm tabular-nums text-text-3">
-          {formatMoney(cost, { fractionDigits: 0 })} din
+          {formatDinPortion(cost)} din
         </span>
       ) : null}
     </div>

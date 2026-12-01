@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { getRequestGate } from "@/lib/admin/gate";
+import { getPublicSettings } from "@/lib/admin/settings";
 import { authOrigin } from "@/lib/auth/origin";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { persistPendingLegalConsent } from "@/lib/legal/consent";
@@ -54,6 +56,17 @@ export async function GET(request: NextRequest) {
     // The exchange response comes from Auth and supplies the verified user.
     const user = data.user;
     if (!error && user) {
+      // Admin panel switches (app layer; the Auth hook enforces it at GoTrue too).
+      // Recovery links keep working only while sign-in is on.
+      const gate = await getRequestGate(supabase);
+      const settings = await getPublicSettings();
+      if (gate.suspended || (!settings.loginEnabled && !gate.isAdmin)) {
+        await supabase.auth.signOut({ scope: "local" });
+        login.searchParams.delete("next");
+        login.searchParams.set("blocked", gate.suspended ? "suspended" : "login");
+        return NextResponse.redirect(login);
+      }
+
       if (!(await persistPendingLegalConsent(supabase, user))) {
         if (next === "/reset-password") {
           return NextResponse.redirect(`${origin}${next}`);

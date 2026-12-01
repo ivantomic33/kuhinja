@@ -131,7 +131,7 @@ export function CreateTemplateSheet({
     setNameError(undefined);
 
     if (!name.trim()) {
-      setNameError("Unesite naziv šablona.");
+      setNameError("Unesi naziv šablona.");
       nameRef.current?.focus();
       return;
     }
@@ -201,7 +201,7 @@ export function CreateTemplateSheet({
     });
 
     if (!parsed.success) {
-      setNameError("Unesite naziv šablona.");
+      setNameError("Unesi naziv šablona.");
       return;
     }
 

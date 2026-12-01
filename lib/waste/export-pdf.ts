@@ -3,6 +3,7 @@ import path from "node:path";
 import { formatBelgradeDateTime } from "./period";
 import { roundRsd } from "./math";
 import type { WasteExportRow } from "./export-csv";
+import { formatDin } from "@/lib/utils/format";
 
 export type WastePdfInput = {
   workspaceName: string;
@@ -122,7 +123,7 @@ export async function buildWastePdf(input: WastePdfInput): Promise<Uint8Array> {
       row.subjectName.length > 32
         ? `${row.subjectName.slice(0, 31)}…`
         : row.subjectName;
-    const amount = roundRsd(row.costRsd).toFixed(2);
+    const amount = formatDin(roundRsd(row.costRsd));
     page.drawText(formatBelgradeDateTime(row.createdAt).slice(0, 16), {
       x: margin,
       y,
@@ -185,7 +186,7 @@ export async function buildWastePdf(input: WastePdfInput): Promise<Uint8Array> {
     color: line,
   });
   y -= 16;
-  page.drawText(`Ukupno (neto): ${roundRsd(input.totalNet).toFixed(2)} RSD`, {
+  page.drawText(`Ukupno (neto): ${formatDin(roundRsd(input.totalNet))} din`, {
     x: margin,
     y,
     size: 11,

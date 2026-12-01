@@ -12,16 +12,16 @@ import { analyzeWeek, assignmentTime, dayLong, dayShort, formatHours, shifts, sh
 import type { Assignment, Employee, ShiftCode } from "@/lib/schedule/types";
 import { assignmentDescription, employeeInitials, ScheduleEditor, type CellWarning } from "./ScheduleEditor";
 import "./schedule-grid.css";
+import { formatDin } from "@/lib/utils/format";
 
 const shiftsByGroup: ShiftCode[] = ["J", "D", "X", "P", "N"];
-const legend: ShiftCode[] = ["J", "P", "N", "D", "O"];
+const legend: ShiftCode[] = ["J", "P", "N"];
 const slots = [
   { key: "j", code: "J", label: "Ujutru" },
   { key: "p", code: "P", label: "Uveče" },
   { key: "n", code: "N", label: "" },
 ] as const;
 const modes = [{ value: "shift", label: "Po smeni" }, { value: "employee", label: "Po zaposlenom" }] as const;
-const number = new Intl.NumberFormat("sr-RS", { maximumFractionDigits: 2 });
 const noWarnings: ScheduleWarning[] = [];
 
 type Gap = "j" | "p";
@@ -229,6 +229,14 @@ function WeekGrid({
                       <b>{dayShort[index]}{date === today && <em> · Danas</em>}</b>
                       <span>{shortDate(date)}</span>
                     </span>
+                    <span className="r-dbars" aria-hidden="true">
+                      {slots.map(({ key, code }) => {
+                        const staffed = analysis.coverage[index][key] > 0;
+                        const gap = key !== "n" && gapWarnings.some(warning => warning.day === index && warning.gap === key);
+                        if (!staffed && !gap) return null;
+                        return <i key={key} className={gap ? "r-dbar-gap" : shifts[code].className} />;
+                      })}
+                    </span>
                   </th>
                 ))}
                 <th scope="col" className="c-sum">Sati</th>
@@ -286,25 +294,23 @@ function WeekGrid({
                 </th>
                 {dates.map((date, index) => (
                   <td key={date} className={date === today ? "today" : undefined}>
-                    <div className="r-covs">
-                      {slots.map(({ key, code, label }) => {
-                        const count = analysis.coverage[index][key];
-                        const gap = key !== "n" && gapWarnings.some(warning => warning.day === index && warning.gap === key);
-                        if (key === "n" && !count) return null;
-                        if (gap) return (
-                          <span key={key} className="r-gap" tabIndex={0}
-                            data-r-target={targetName(index, undefined, key)}
-                            {...hintProps([{ text: `${dayLong[index]} ${label.toLocaleLowerCase("sr-RS")}: niko nije u smeni`, level: "danger", tag: "Rupa" }])}>
-                            {label} 0
-                          </span>
-                        );
-                        return (
-                          <span key={key} className={`r-cov${count === 0 ? " zero" : ""}`}>
-                            <span className={`r-sw ${shifts[code].className}`} />{shifts[code].name}<b>{count}</b>
-                          </span>
-                        );
-                      })}
-                    </div>
+                    {(() => {
+                      // §9.6 footer: "J {a} · P {b}" (+ N when staffed), "Rupa: J/P" from analyzeWeek gaps.
+                      const cov = analysis.coverage[index];
+                      const gaps = slots.filter(({ key }) => key !== "n" && gapWarnings.some(warning => warning.day === index && warning.gap === key));
+                      return (
+                        <div className="r-covs r-covt">
+                          <span>{`J ${cov.j} · P ${cov.p}${cov.n ? ` · N ${cov.n}` : ""}`}</span>
+                          {gaps.length ? (
+                            <span className="r-gap" tabIndex={0}
+                              data-r-target={targetName(index, undefined, gaps[0].key as Gap)}
+                              {...hintProps(gaps.map(({ label }) => ({ text: `${dayLong[index]} ${label.toLocaleLowerCase("sr-RS")}: niko nije u smeni`, level: "danger" as const, tag: "Rupa" })))}>
+                              {`Rupa: ${gaps.map(({ code }) => code).join(", ")}`}
+                            </span>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
                   </td>
                 ))}
                 <td className="c-sum"><Hours hours={analysis.hours} cost={showPro ? analysis.cost : undefined} /></td>
@@ -312,7 +318,6 @@ function WeekGrid({
             </tfoot>
           </table>
         </div>
-        <div className="r-foot"><Legend times /></div>
       </div>
 
       <div className="r-mobile">
@@ -436,9 +441,14 @@ function Hours({ hours, cost, overtime }: { hours: number; cost?: number; overti
     <span className={`r-sum${overtime ? " warn" : ""}`}>
       <b>{formatHours(hours)} h</b>
       {overtime && <small className="r-overtime">preko 48 h</small>}
-      {cost !== undefined && <small>{number.format(cost)} din</small>}
+      {cost !== undefined && <small>{formatDin(cost)} din</small>}
     </span>
   );
+}
+
+/** Shift legend for the week toolbar (desktop grid). */
+export function ScheduleLegend() {
+  return <Legend times />;
 }
 
 function Legend({ times = false }: { times?: boolean }) {
@@ -447,6 +457,7 @@ function Legend({ times = false }: { times?: boolean }) {
       {legend.map(code => (
         <span key={code}><i className={`r-sw ${shifts[code].className}`} aria-hidden="true" />{shifts[code].name}{times && shifts[code].time && ` ${shifts[code].time}`}</span>
       ))}
+      <span><i className="r-sw r-sw-gap" aria-hidden="true" />Rupa</span>
     </div>
   );
 }

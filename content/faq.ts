@@ -56,7 +56,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Offline i PWA",
     question: "Da li aplikacija radi bez interneta?",
     answer:
-      "Delimično. Keširani recepti, sastojci i šabloni ostaju čitljivi offline. Pojedine izmene (npr. kontrolne liste smene) mogu ući u red i poslati se kad se mreža vrati. Live naplata, novi podaci sa servera i neke akcije zahtevaju vezu. Aplikaciju možete instalirati kao PWA.",
+      "Delimično. Keširani recepti, sastojci i šabloni ostaju čitljivi offline. Pojedine izmene (npr. kontrolne liste smene) mogu ući u red i poslati se kad se mreža vrati. Live naplata, novi podaci sa servera i neke akcije zahtevaju vezu. Aplikaciju možeš instalirati kao PWA.",
   },
   {
     id: "checklist-offline",
@@ -71,7 +71,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Naplata i otkazivanje",
     question: "Kako se otkazuje pretplata?",
     answer:
-      "U Podešavanjima izaberite „Upravljaj naplatom“. Ako imate Paddle nalog za naplatu, stranica prikazuje dugme za Paddle portal. Dostupnost otkazivanja i datum prestanka pretplate [potvrditi pre objave].",
+      "U Podešavanjima izaberi „Upravljaj naplatom“. Ako imaš Paddle nalog za naplatu, stranica prikazuje dugme za Paddle portal. Dostupnost otkazivanja i datum prestanka pretplate [potvrditi pre objave].",
   },
   {
     id: "after-expiry",
@@ -85,7 +85,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Podaci i privatnost",
     question: "Kako se briše nalog?",
     answer:
-      "Podešavanja → opasna zona → Obriši nalog. Potrebno je da otkucate potvrdnu reč OBRIŠI. Brisanje je trajno i uklanja nalog, profile i povezane kuhinjske podatke prema serverskoj proceduri. Pre brisanja može biti potrebna prijava u poslednjih nekoliko minuta. Pri odjavi/brisanju briše se i lokalni offline keš na uređaju.",
+      "Podešavanja → opasna zona → Obriši nalog. Potrebno je da otkucaš potvrdnu reč OBRIŠI. Brisanje je trajno i uklanja nalog, profile i povezane kuhinjske podatke prema serverskoj proceduri. Pre brisanja može biti potrebna prijava u poslednjih nekoliko minuta. Pri odjavi/brisanju briše se i lokalni offline keš na uređaju.",
   },
   {
     id: "refund-policy",
@@ -151,7 +151,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Podaci i privatnost",
     question: "Ko vidi moje cene i recepte?",
     answer:
-      "Vaš kuhinjski sadržaj vezan je za vaš nalog i lokal (RLS u bazi). Javni linkovi postoje samo tamo gde ih sami uključite (npr. deljeni raspored). Zaposleni sa kojima delite uređaj mogu videti keš dok ste prijavljeni — odjavite se na deljenim tabletima.",
+      "Tvoj kuhinjski sadržaj vezan je za tvoj nalog i lokal (RLS u bazi). Javni linkovi postoje samo tamo gde ih sam uključiš (npr. deljeni raspored). Zaposleni sa kojima deliš uređaj mogu videti keš dok si prijavljen — odjavi se na deljenim tabletima.",
   },
   {
     id: "privacy-rights",
@@ -163,7 +163,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: "pwa-install",
     category: "Offline i PWA",
     question: "Mogu li da instaliram aplikaciju na telefon ili tablet?",
-    answer: `Da. ${APP_NAME} je PWA: u podržanom pregledaču možete je dodati na početni ekran. Servisni radnik kešira sredstva za brži start i offline čitanje keširanog sadržaja.`,
+    answer: `Da. ${APP_NAME} je PWA: u podržanom pregledaču možeš je dodati na početni ekran. Servisni radnik kešira sredstva za brži start i offline čitanje keširanog sadržaja.`,
   },
   {
     id: "sign-out-cache",
@@ -176,21 +176,21 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: "sign-out-pending",
     category: "Offline i PWA",
     question: "Šta se dešava ako se odjavim pre sinhronizacije?",
-    answer: "Odjava briše lokalni red i listu neuspelih upisa na uređaju. Nesinhronizovane izmene time mogu biti izgubljene. Vratite vezu i sačekajte da se izmene pošalju pre odjave.",
+    answer: "Odjava briše lokalni red i listu neuspelih upisa na uređaju. Nesinhronizovane izmene time mogu biti izgubljene. Vrati vezu i sačekaj da se izmene pošalju pre odjave.",
   },
   {
     id: "allergens",
     category: "Opšte",
     question: "Da li TreuPlate garantuje tačnost alergena?",
     answer:
-      "Ne. Alergeni, cene i podaci o zaposlenima koje unesete vaša su odgovornost. Aplikacija ne zamenjuje stručnu ili zakonsku proveru.",
+      "Ne. Alergeni, cene i podaci o zaposlenima koje uneseš tvoja su odgovornost. Aplikacija ne zamenjuje stručnu ili zakonsku proveru.",
   },
   {
     id: "support",
     category: "Tehnička pitanja",
     question: "Kako da prijavim grešku?",
     answer:
-      "Pišite na kontakt e-adresu iz politike privatnosti ([popuniti]) sa opisom koraka, pregledačem i da li ste online ili offline. Za probleme sa naplatom koristite i portal naplate.",
+      "Piši na kontakt e-adresu iz politike privatnosti ([popuniti]) sa opisom koraka, pregledačem i da li si online ili offline. Za probleme sa naplatom koristi i portal naplate.",
   },
 ] as const;
 

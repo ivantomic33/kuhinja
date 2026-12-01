@@ -1,0 +1,4 @@
+#!/bin/sh
+# Pre-commit secret check (masked output). Enabled by `pnpm install`
+# (prepare -> scripts/install-git-hooks.mjs sets core.hooksPath=.githooks).
+exec node scripts/check-staged-secrets.mjs

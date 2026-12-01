@@ -37,7 +37,7 @@ export const termsOfUse: LegalPageContent = {
       id: "pravo-koriscenja",
       title: "Pravo korišćenja i ograničenja",
       paragraphs: [
-        "Stičete neisključivo, neprenosivo pravo da koristite uslugu za unutrašnje poslovanje svog lokala ili kuhinje, u skladu sa ovim uslovima i važećim propisima.",
+        "Stičeš neisključivo, neprenosivo pravo da koristiš uslugu za unutrašnje poslovanje svog lokala ili kuhinje, u skladu sa ovim uslovima i važećim propisima.",
         "Nije dozvoljeno: zloupotreba usluge; pokušaj neovlašćenog pristupa tuđim podacima; reverse engineering mimo zakonom dozvoljenog; preprodaja usluge bez dogovora; automatizovano masovno skidanje sadržaja; unošenje zlonamernog koda.",
         "Zadržavamo pravo da ograničimo ili suspendujemo nalog pri sumnji na zloupotrebu, neplaćanje ili kršenje uslova, uz razumnu obaveštenost gde je to izvodljivo.",
       ],
@@ -46,9 +46,9 @@ export const termsOfUse: LegalPageContent = {
       id: "odgovornost-sadrzaja",
       title: "Odgovornost za sadržaj koji unosi korisnik",
       paragraphs: [
-        "Vi ste isključivo odgovorni za tačnost i zakonitost podataka koje unosite: nabavne i prodajne cene, sastojke, alergene i napomene o alergenima, recepte, podatke o zaposlenima i rasporedu, zalihe i sličan poslovni sadržaj.",
+        "Isključivo ti snosiš odgovornost za tačnost i zakonitost podataka koje unosiš: nabavne i prodajne cene, sastojke, alergene i napomene o alergenima, recepte, podatke o zaposlenima i rasporedu, zalihe i sličan poslovni sadržaj.",
         `${APP_NAME} ne proverava medicinsku, alergenu ni poresku tačnost unosa i ne snosi odgovornost za odluke donete na osnovu proračuna u aplikaciji (npr. food cost, skaliranje, trebovanje).`,
-        "Ako unosite lične podatke zaposlenih ili saradnika, dužni ste da imate odgovarajući pravni osnov i da poštujete propise o zaštiti podataka.",
+        "Ako unosiš lične podatke zaposlenih ili saradnika, dužnost ti je da imaš odgovarajući pravni osnov i da poštuješ propise o zaštiti podataka.",
       ],
     },
     {
@@ -63,7 +63,7 @@ export const termsOfUse: LegalPageContent = {
       id: "trajanje-raskid",
       title: "Trajanje i raskid",
       paragraphs: [
-        "Ugovor o korišćenju traje dok imate nalog. Možete ga raskinuti brisanjem naloga u Podešavanjima ili prestankom korišćenja.",
+        "Ugovor o korišćenju traje dok imaš nalog. Možeš ga raskinuti brisanjem naloga u Podešavanjima ili prestankom korišćenja.",
         "Portal naplate dostupan je iz podešavanja za korisnike sa Paddle nalogom za naplatu. Način otkazivanja i datum prestanka pretplate [potvrditi pre objave].",
         "Možemo raskinuti ili ograničiti pristup zbog teškog kršenja uslova, zloupotrebe ili zakonske obaveze.",
       ],
@@ -72,7 +72,7 @@ export const termsOfUse: LegalPageContent = {
       id: "intelektualna",
       title: "Intelektualna svojina",
       paragraphs: [
-        `Softver, dizajn, žig i dokumentacija ${APP_NAME} ostaju u vlasništvu pružaoca ili njegovih licenciara. Vaš poslovni sadržaj (recepti, cene, rasporedi) ostaje vaš; dajete nam licencu da ga obrađujemo isključivo radi pružanja usluge.`,
+        `Softver, dizajn, žig i dokumentacija ${APP_NAME} ostaju u vlasništvu pružaoca ili njegovih licenciara. Tvoj poslovni sadržaj (recepti, cene, rasporedi) ostaje tvoj; daješ nam licencu da ga obrađujemo isključivo radi pružanja usluge.`,
       ],
     },
     {
@@ -118,24 +118,24 @@ export const privacyPolicy: LegalPageContent = {
       title: "Koje podatke prikupljamo",
       paragraphs: [
         "Podaci naloga: e-adresa, ime i prezime, naziv lokala, lozinka u heširanom obliku kod provajdera autentifikacije (ne čuvamo je u čitljivom obliku u našoj aplikacionoj bazi).",
-        "Poslovni sadržaj koji unesete: recepti, sastojci, nabavne cene i istorija cena, zalihe, šabloni i evidencija smene, raspored i eventualni podaci o zaposlenima koje sami unesete (npr. ime u rasporedu).",
+        "Poslovni sadržaj koji uneseš: recepti, sastojci, nabavne cene i istorija cena, zalihe, šabloni i evidencija smene, raspored i eventualni podaci o zaposlenima koje lično uneseš (npr. ime u rasporedu).",
         "Podaci o pretplati i naplati obuhvataju identifikatore kupca i pretplate kod Paddle-a, plan, status i datume. Broj kartice se unosi u Paddle Checkout.",
         "Evidencija pravnih dokumenata i opcionog pristanka na marketing sadrži identifikator naloga, dokument, verziju i vreme prihvatanja.",
         "Tehnički podaci: sesijski kolačići neophodni za prijavu, bezbednosni i osnovni logovi servera, podaci o uređaju u meri u kojoj ih pregledač ili PWA prosleđuju.",
-        "Offline keš na vašem uređaju: snimci nedavnih recepata, sastojaka i šablona, te red čekanja za određene offline izmene (npr. kontrolne liste), u IndexedDB i kešu servisnog radnika.",
+        "Offline keš na tvom uređaju: snimci nedavnih recepata, sastojaka i šablona, te red čekanja za određene offline izmene (npr. kontrolne liste), u IndexedDB i kešu servisnog radnika.",
       ],
     },
     {
       id: "svrha-osnov",
       title: "Svrha i pravni osnov po kategoriji",
       paragraphs: [
-        "Pružanje naloga i usluge (izvršenje ugovora): registracija, prijava, čuvanje vašeg kuhinjskog sadržaja, sinhronizacija, pretplata.",
+        "Pružanje naloga i usluge (izvršenje ugovora): registracija, prijava, čuvanje tvog kuhinjskog sadržaja, sinhronizacija, pretplata.",
         "Naplata i računovodstvo pretplate (izvršenje ugovora / zakonska obaveza gde važi): Paddle i povezani poreski/računovodstveni podaci.",
         "Bezbednost i sprečavanje zloupotrebe (legitimni interes / zakonska obaveza): zaštita naloga, otkrivanje zloupotrebe, logovi.",
         "Unapređenje usluge na osnovu agregiranih ili anonimizovanih uvida — samo ako i kada uvedemo takvu obradu; trenutno ne koristimo marketing analitiku treće strane u aplikaciji.",
-        "Marketing e-pošta — samo uz odvojen, neobavezan pristanak. Pristanak možete povući u svakom trenutku.",
+        "Marketing e-pošta — samo uz odvojen, neobavezan pristanak. Pristanak možeš povući u svakom trenutku.",
         "Evidentiranje prihvatanja pravnih dokumenata služi dokazivanju koja je verzija prihvaćena (predloženi osnov je legitimni interes, [potvrditi pravni osnov]).",
-        "Podaci o zaposlenima koje unesete: vi ste u pravilu rukovalac tih podataka; mi smo obrađivač u meri u kojoj ih hostujemo radi usluge. Pravni osnov na vašoj strani mora postojati pre unosa.",
+        "Podaci o zaposlenima koje uneseš: ti si u pravilu rukovalac tih podataka; mi smo obrađivač u meri u kojoj ih hostujemo radi usluge. Pravni osnov na tvojoj strani mora postojati pre unosa.",
       ],
     },
     {
@@ -146,7 +146,7 @@ export const privacyPolicy: LegalPageContent = {
         "Paddle — naplata pretplata i korisnički portal.",
         "Hosting aplikacije — [popuniti provajdera].",
         "Servis za e-poštu za potvrdu naloga i reset lozinke — [popuniti provajdera].",
-        "Ako je dostupna i odaberete je, Google prijava razmenjuje podatke potrebne za autentifikaciju.",
+        "Ako je dostupna i odabereš je, Google prijava razmenjuje podatke potrebne za autentifikaciju.",
       ],
     },
     {
@@ -171,7 +171,7 @@ export const privacyPolicy: LegalPageContent = {
       id: "prava",
       title: "Prava korisnika i kako se ostvaruju",
       paragraphs: [
-        "U zavisnosti od primenjivog prava, možete imati pravo na: pristup, ispravku, brisanje, ograničenje obrade, prenosivost, prigovor na obradu zasnovanu na legitimnom interesu, te povlačenje pristanka gde je pristanak osnov.",
+        "U zavisnosti od primenjivog prava, možeš imati pravo na: pristup, ispravku, brisanje, ograničenje obrade, prenosivost, prigovor na obradu zasnovanu na legitimnom interesu, te povlačenje pristanka gde je pristanak osnov.",
         "Ispravka imena: Podešavanja naloga.",
         "Brisanje naloga i većine povezanih podataka: Podešavanja → opasna zona (potvrda rečju OBRIŠI). Pre brisanja može biti potrebna nedavna prijava.",
         "Ostali zahtevi: e-pošta [popuniti kontakt]. Odgovaramo u rokovima propisanim zakonom.",
@@ -194,7 +194,7 @@ export const privacyPolicy: LegalPageContent = {
       title: "Offline keš",
       paragraphs: [
         "Offline režim čuva snimke radi čitanja bez mreže. Cene i podaci mogu biti zastareli do sledeće sinhronizacije.",
-        "Odjava ili brisanje naloga pokreće brisanje offline keša i reda na tom uređaju. Sačekajte potvrdu sinhronizacije pre odjave da biste sačuvali lokalne izmene.",
+        "Odjava ili brisanje naloga pokreće brisanje offline keša i reda na tom uređaju. Sačekaj potvrdu sinhronizacije pre odjave da bi lokalne izmene bile sačuvane.",
       ],
     },
     {

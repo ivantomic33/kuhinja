@@ -6,16 +6,18 @@ import { StateLink } from "@/components/ui/RouteStates";
 import { getBillingCatalog } from "@/lib/billing/catalog";
 import { requireManageableSubscription } from "@/lib/billing/guard";
 import { sr } from "@/lib/i18n/sr";
+import { requirePageRole } from "@/lib/workspace/server";
 
 const copy = sr.billing.management;
 
 export const metadata = { title: copy.title, robots: { index: false, follow: false } };
 
 export default async function ManagePremiumPage() {
+  await requirePageRole("chef");
   const access = await requireManageableSubscription();
   if ("error" in access) {
     if (access.error.code === "UNAUTHORIZED") redirect("/login?next=%2Fpremium%2Fupravljanje");
-    if (access.error.code === "UPGRADE_REQUIRED") redirect("/settings/billing");
+    if (access.error.code === "UPGRADE_REQUIRED") redirect("/settings/paket");
     throw new Error(access.error.message);
   }
 
@@ -27,7 +29,7 @@ export default async function ManagePremiumPage() {
         title={copy.title}
         description={copy.description}
         action={
-          <StateLink href="/settings/billing" variant="ghost">
+          <StateLink href="/settings/paket" variant="ghost">
             <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
             {copy.backToBilling}
           </StateLink>

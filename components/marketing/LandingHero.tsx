@@ -43,6 +43,7 @@ export function LandingHero() {
           <Smartphone className="size-4 shrink-0 text-text-3" aria-hidden="true" />
           <span>{copy.deviceLine}</span>
         </p>
+        <p className="text-sm text-text-2">{copy.trustLine.join(" · ")}</p>
       </div>
 
       <figure className="min-w-0">

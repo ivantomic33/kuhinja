@@ -12,7 +12,7 @@ import { stockSr as t } from "@/lib/i18n/stock";
 import { restockIngredientPriceSchema } from "@/lib/schemas/stock";
 import { applyRestock } from "@/lib/stock/actions";
 import { formatQty } from "@/lib/stock/math";
-import type { StockRow } from "@/lib/stock/types";
+import { STORAGE_LOCATIONS, type StockRow, type StorageLocation } from "@/lib/stock/types";
 import { cn } from "@/lib/utils/cn";
 
 type RowDraft = {
@@ -20,6 +20,7 @@ type RowDraft = {
   ingredientId: string;
   qty: string;
   price: string;
+  location: StorageLocation | "";
 };
 
 function newKey() {
@@ -96,6 +97,7 @@ export function RestockModal({
         ingredientId: preferred,
         qty: "",
         price: "",
+        location: "",
       },
     ]);
     setError(null);
@@ -148,6 +150,7 @@ export function RestockModal({
         ingredientId: next.ingredientId,
         qty: "",
         price: "",
+        location: "",
       },
     ]);
   }
@@ -179,12 +182,14 @@ export function RestockModal({
           ingredientId: d.ingredientId,
           qty,
           unitCost: canSetPrice ? price : null,
+          location: d.location || null,
         };
       })
       .filter(Boolean) as Array<{
       ingredientId: string;
       qty: number;
       unitCost?: number | null;
+      location?: StorageLocation | null;
     }>;
 
     if (lines.length === 0) {
@@ -319,6 +324,25 @@ export function RestockModal({
                   </p>
                 ) : null}
               </div>
+
+              {selected && !selected.hasLevel ? (
+                <div className="restock-field">
+                  <label htmlFor={`${rowId}-location`} className="text-ui-xs text-text-2">{t.locationLabel}</label>
+                  <select
+                    id={`${rowId}-location`}
+                    className="field-control"
+                    value={draft.location}
+                    onChange={(e) =>
+                      updateDraft(draft.key, { location: e.target.value as StorageLocation | "" })
+                    }
+                  >
+                    <option value="">{t.locationNone}</option>
+                    {STORAGE_LOCATIONS.map((loc) => (
+                      <option key={loc} value={loc}>{t.locations[loc]}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
 
               <div className="restock-field">
                 <label htmlFor={`${rowId}-qty`} className="text-ui-xs text-text-2">{t.restockQty}</label>

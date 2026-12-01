@@ -11,7 +11,7 @@ export const DEFAULT_DESCRIPTION =
   "TreuPlate prati sastojke, recepte, nabavne cene, zalihe i smene i računa trošak porcije.";
 
 const FALLBACK_SITE_URL = "http://localhost:3000";
-const DEPLOYED_SITE_URL = "https://kuhinja-tau.vercel.app";
+const DEPLOYED_SITE_URL = "https://kuhinja-forum13.vercel.app";
 
 function parseOrigin(raw: string | undefined): string | null {
   if (!raw?.trim()) return null;

@@ -10,7 +10,7 @@ const iconUrls = Object.values(icons);
 const offlineEntrypoints = ["main-app", "app/layout", "app/~offline/page"];
 // Do not add "premium": /premium is the public pricing page. :path* is optional
 // in Next header matchers, so /premium/:path* would noindex that page too.
-const privatePrefixes = ["dashboard", "settings", "ingredients", "recipes", "scaler", "shift", "trebovanje", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi"];
+const privatePrefixes = ["dashboard", "settings", "ingredients", "recipes", "scaler", "shift", "trebovanje", "skladiste", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi"];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -25,6 +25,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/podesavanja", destination: "/settings", permanent: false },
       { source: "/uvoz-kase", destination: "/uvoz", permanent: false },
+      // Redesign §8: Skaliranje lives inside Recepti (scale icon → /scaler/[id]).
+      { source: "/scaler", destination: "/recipes", permanent: false },
+      { source: "/settings/billing", destination: "/settings/paket", permanent: false },
+      // Legacy English legal URLs: the Serbian routes are canonical (301, not the default 308).
+      { source: "/terms", destination: "/pravila-koriscenja", statusCode: 301 },
+      { source: "/privacy", destination: "/privatnost", statusCode: 301 },
     ];
   },
   async headers() {
@@ -207,6 +213,24 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/trebovanje/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, no-cache, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/skladiste",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, no-cache, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/skladiste/:path*",
         headers: [
           {
             key: "Cache-Control",
