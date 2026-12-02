@@ -4,7 +4,8 @@ import { SchedulePreview } from "@/components/schedule/SchedulePreview";
 import { getSchedulePreview, scheduleShareToken } from "@/lib/schedule/exports-preview";
 import { loadPublicSchedule } from "@/lib/schedule/server";
 
-export const revalidate = 3600;
+// Hydration scripts need the request's CSP nonce, which only dynamic renders get.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Raspored",

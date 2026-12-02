@@ -1796,6 +1796,53 @@ button.attention-chip:hover {
   .landing-stagger > :nth-child(4) { --stagger-delay: 270ms; }
   .landing-stagger > :nth-child(5) { --stagger-delay: 360ms; }
   .landing-stagger > :nth-child(n + 6) { --stagger-delay: 450ms; }
+
+  /* Hero receipt: price change recalculates (components/marketing/LivePortionTicket.tsx). */
+  .landing-ticket-note {
+    transition: opacity 350ms var(--ease-out), translate 350ms var(--ease-out);
+  }
+  .landing-ticket-cost,
+  .landing-ticket-value {
+    transition: color 400ms var(--ease-out);
+  }
+
+  /* How it works: each number lights up, then the line draws to the next one. */
+  [data-reveal="pending"] .landing-step-num,
+  [data-reveal="pending"] .landing-formula-result {
+    opacity: 0.25;
+  }
+  [data-reveal="pending"] .landing-step-line {
+    scale: 0 1;
+  }
+  [data-reveal="in"] .landing-step-num {
+    animation: landing-step-on 500ms var(--ease-out) 150ms both;
+  }
+  [data-reveal="in"] .landing-step-line {
+    transform-origin: left center;
+    animation: landing-draw 600ms var(--ease-out) 450ms both;
+  }
+  /* Steps 2 and 3 start 700ms after the previous one (delays written out:
+     a custom property used only inside calc() gets dropped by the CSS build). */
+  [data-reveal="in"] .landing-stagger > :nth-child(2) .landing-step-num { animation-delay: 850ms; }
+  [data-reveal="in"] .landing-stagger > :nth-child(2) .landing-step-line { animation-delay: 1150ms; }
+  [data-reveal="in"] .landing-stagger > :nth-child(3) .landing-step-num { animation-delay: 1550ms; }
+  [data-reveal="in"] .landing-formula-result {
+    animation: landing-step-on 500ms var(--ease-out) 2250ms both;
+  }
+}
+
+/* Live receipt state (not motion: applies with reduced motion too, where it never changes). */
+.landing-ticket-note {
+  opacity: 0;
+  translate: 0 4px;
+}
+[data-changed] .landing-ticket-note {
+  opacity: 1;
+  translate: none;
+}
+[data-changed] .landing-ticket-cost,
+[data-changed] .landing-ticket-value {
+  color: var(--warning);
 }
 
 @keyframes landing-fade-up {
@@ -1821,6 +1868,17 @@ button.attention-chip:hover {
 @keyframes landing-glow {
   0%, 100% { opacity: 0.75; scale: 1; }
   50% { opacity: 1; scale: 1.06; }
+}
+
+@keyframes landing-draw {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+
+@keyframes landing-step-on {
+  0% { opacity: 0.25; scale: 0.7; }
+  60% { opacity: 1; scale: 1.12; }
+  100% { opacity: 1; scale: 1; }
 }
 
 @keyframes landing-ping {

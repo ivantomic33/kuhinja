@@ -1,12 +1,26 @@
 import Link from "next/link";
 import { AccountActions, ManualPlanForm, NoteForm } from "@/components/admin/AccountDrawer";
 import { AdminIcon } from "@/components/admin/AdminIcon";
+import { BULK_FORM_ID, BulkBar, BulkSelectAll, GdprActions } from "@/components/admin/OpsControls";
 import { DeniedCard, LoadError, PageHead, PLAN_META, PlanBadge, fmt, initials, planLabel } from "@/components/admin/ui";
 import { formatAgo, formatDayMonth, formatNumericDate, formatTime } from "@/lib/admin/format";
 import { intervalFromPriceId } from "@/lib/admin/interval";
-import { loadAccountDetail, loadAccounts, type AccountDetail, type AccountStatus } from "@/lib/admin/loaders";
+import { paddleDashboardUrl } from "@/lib/admin/insight-filters";
+import {
+  loadAccountDetail,
+  loadAccountExtra,
+  loadAccounts,
+  loadLoginHistory,
+  type AccountDetail,
+  type AccountExtra,
+  type AccountStatus,
+  type LoginHistoryRow,
+} from "@/lib/admin/loaders";
+import { deviceLabel } from "@/lib/admin/ops-filters";
+import { roleAtLeast, type AdminRole } from "@/lib/admin/roles";
 import { adminPage } from "@/lib/admin/page";
 import { sr } from "@/lib/i18n/sr";
+import { TICKET_STATUS_LABEL } from "@/lib/support/tickets";
 
 const k = sr.admin.korisnici;
 const PAGE_SIZE = 25;
@@ -52,9 +66,13 @@ export default async function AdminAccountsPage({ searchParams }: { searchParams
   const selected = sp.n && UUID.test(sp.n) ? sp.n : null;
   const base = { q: q || null, plan, source, status, page: page > 1 ? String(page) : null };
 
-  const [list, detail] = await Promise.all([
+  const canBulk = roleAtLeast(session.role, "support");
+  const withExtra = selected && canBulk && sp.form !== "plan" ? selected : null;
+  const [list, detail, history, extra] = await Promise.all([
     loadAccounts(session, { search: q, plan, source, status, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }),
     selected ? loadAccountDetail(session, selected) : Promise.resolve(null),
+    withExtra ? loadLoginHistory(session, withExtra, 15) : Promise.resolve(null),
+    withExtra ? loadAccountExtra(session, withExtra) : Promise.resolve(null),
   ]);
 
   if (!list.data) {
@@ -73,7 +91,16 @@ export default async function AdminAccountsPage({ searchParams }: { searchParams
 
   return (
     <>
-      <PageHead title={k.title} lead={k.lead(fmt(total), fmt(venuesTotal))} />
+      <PageHead
+        title={k.title}
+        lead={k.lead(fmt(total), fmt(venuesTotal))}
+        actions={
+          <a className="btn btn-o" href={hrefWith(base, { page: null }).replace("/admin/korisnici", "/admin/korisnici/csv")} download title={k.csvNote}>
+            <AdminIcon name="download" />
+            {k.csv}
+          </a>
+        }
+      />
       <section className="card">
         <form className="filters" method="get" action="/admin/korisnici" role="search">
           <div className="search">
@@ -116,6 +143,11 @@ export default async function AdminAccountsPage({ searchParams }: { searchParams
               <table className="tbl">
                 <thead>
                   <tr>
+                    {canBulk ? (
+                      <th style={{ width: 32 }}>
+                        <BulkSelectAll label="Označi sve na strani" />
+                      </th>
+                    ) : null}
                     {k.headers.map((h) => (
                       <th key={h}>{h}</th>
                     ))}
@@ -124,6 +156,11 @@ export default async function AdminAccountsPage({ searchParams }: { searchParams
                 <tbody>
                   {rows.map((u) => (
                     <tr key={u.user_id} className={selected === u.user_id ? "sel" : ""}>
+                      {canBulk ? (
+                        <td>
+                          <input type="checkbox" className="chk" name="ids" value={u.user_id} form={BULK_FORM_ID} aria-label={`Označi ${u.email ?? u.name ?? "nalog"}`} />
+                        </td>
+                      ) : null}
                       <td>
                         <Link className="u" href={hrefWith(base, { n: u.user_id })}>
                           <span className="avatar">{initials(u.name ?? u.email)}</span>
@@ -193,6 +230,12 @@ export default async function AdminAccountsPage({ searchParams }: { searchParams
           </span>
         </div>
       </section>
+      {canBulk ? (
+        <>
+          <form id={BULK_FORM_ID} hidden aria-hidden="true" />
+          <BulkBar canPurge={session.role === "owner"} />
+        </>
+      ) : null}
       {selected ? (
         <Drawer
           detail={detail?.data ?? null}
@@ -200,6 +243,9 @@ export default async function AdminAccountsPage({ searchParams }: { searchParams
           selfHref={hrefWith(base, { n: selected })}
           formHref={hrefWith(base, { n: selected, form: "plan" })}
           form={sp.form === "plan"}
+          role={session.role}
+          history={history?.data ?? null}
+          extra={extra?.data ?? null}
         />
       ) : null}
     </>
@@ -212,12 +258,18 @@ function Drawer({
   selfHref,
   formHref,
   form,
+  role,
+  history,
+  extra,
 }: {
   detail: AccountDetail | null;
   closeHref: string;
   selfHref: string;
   formHref: string;
   form: boolean;
+  role: AdminRole;
+  history: LoginHistoryRow[] | null;
+  extra: AccountExtra | null;
 }) {
   const close = (
     <Link className="x" href={closeHref} aria-label={k.close}>
@@ -388,6 +440,9 @@ function Drawer({
               <NoteForm userId={detail.user_id} />
             </div>
           </div>
+          {extra ? <AccountInsight extra={extra} now={now} /> : null}
+          {history ? <LoginHistory rows={history} now={now} /> : null}
+          {role === "owner" ? <GdprActions userId={detail.user_id} email={detail.email} isAdmin={detail.is_admin} closeHref={closeHref} /> : null}
         </div>
         <div className="df">
           <Link className="btn btn-primary" href={formHref}>
@@ -396,6 +451,198 @@ function Drawer({
           </Link>
         </div>
       </aside>
+    </>
+  );
+}
+
+function LoginHistory({ rows, now }: { rows: LoginHistoryRow[]; now: Date }) {
+  return (
+    <div className="blk">
+      <h3>
+        Istorija prijava
+        <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}> · poslednjih {rows.length || 0}</span>
+      </h3>
+      {rows.length === 0 ? (
+        <p className="xs dim" style={{ padding: "0 14px 12px" }}>
+          Još nema zabeleženih prijava (beleži se od uvođenja ove funkcije).
+        </p>
+      ) : (
+        <ul className="login-hist">
+          {rows.map((r, i) => (
+            <li key={`${r.at}-${i}`}>
+              <span className="dim" title={formatNumericDate(r.at)} style={{ minWidth: 92 }}>
+                {formatAgo(r.at, now)}
+              </span>
+              <span>{deviceLabel(r.user_agent)}</span>
+              <span className="mono xs dim">{r.ip ?? "—"}</span>
+              {r.new_ip ? <span className="badge badge-warning">nova IP</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const SUB_STYLE = { textTransform: "none", letterSpacing: 0, fontWeight: 500 } as const;
+const TICKET_TONE: Record<string, string> = { waiting_support: "badge-warning", waiting_user: "", resolved: "badge-success" };
+const TEAM_ROLE: Record<string, string> = { owner: "Vlasnik", manager: "Menadžer", chef: "Šef kuhinje", cook: "Kuvar" };
+
+function PaddleLink({ id }: { id: string | null }) {
+  const url = paddleDashboardUrl(process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT, id);
+  if (!url) return <>{id ?? "—"}</>;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="mono xs">
+      {id} ↗
+    </a>
+  );
+}
+
+/** Everything around the account: activity, venues, team, Paddle, tickets and recent admin actions. */
+function AccountInsight({ extra, now }: { extra: AccountExtra; now: Date }) {
+  return (
+    <>
+      <div className="blk">
+        <h3>Aktivnost i Paddle</h3>
+        <dl className="kv">
+          <div>
+            <dt>Poslednja prijava</dt>
+            <dd>
+              {extra.last_login ? (
+                <span title={formatNumericDate(extra.last_login.at)}>
+                  {formatAgo(extra.last_login.at, now)}
+                  {extra.last_login.ip ? <span className="mono xs dim"> · {extra.last_login.ip}</span> : null}
+                </span>
+              ) : (
+                "—"
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Prijava (30 dana)</dt>
+            <dd>{fmt(extra.logins_30d)}</dd>
+          </div>
+          <div>
+            <dt>Paddle kupac</dt>
+            <dd>
+              <PaddleLink id={extra.paddle.customer_id} />
+            </dd>
+          </div>
+          <div>
+            <dt>Paddle pretplata</dt>
+            <dd>
+              <PaddleLink id={extra.paddle.subscription_id} />
+            </dd>
+          </div>
+          {extra.paddle.open_failures > 0 ? (
+            <div>
+              <dt>Neobrađeni događaji</dt>
+              <dd>
+                <Link href="/admin/sistem#paddle-dogadjaji" className="warn-t">
+                  {extra.paddle.open_failures} · pogledaj
+                </Link>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      </div>
+
+      <div className="blk">
+        <h3>
+          Lokali
+          <span style={SUB_STYLE}> · {extra.venues.length}</span>
+        </h3>
+        {extra.venues.length === 0 ? (
+          <p className="xs dim insight-empty">Nema lokala.</p>
+        ) : (
+          <ul className="insight-list">
+            {extra.venues.map((v) => (
+              <li key={v.id}>
+                <b>{v.name}</b>
+                <span className="dim xs">
+                  {fmt(v.recipes)} recepata · {fmt(v.ingredients)} namirnica · od {formatNumericDate(v.created_at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="blk">
+        <h3>
+          Tim
+          <span style={SUB_STYLE}> · {extra.team.length}</span>
+        </h3>
+        {extra.team.length === 0 ? (
+          <p className="xs dim insight-empty">Nema članova tima.</p>
+        ) : (
+          <ul className="insight-list">
+            {extra.team.map((m) => (
+              <li key={m.user_id}>
+                <Link href={`/admin/korisnici?n=${m.user_id}`}>{m.name ?? m.email ?? "—"}</Link>
+                <span className="badge">{TEAM_ROLE[m.role] ?? m.role}</span>
+                <span className="dim xs">od {formatNumericDate(m.joined)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {extra.member_of.length > 0 ? (
+          <>
+            <p className="xs dim insight-empty" style={{ paddingBottom: 6 }}>
+              Član tuđeg tima:
+            </p>
+            <ul className="insight-list">
+              {extra.member_of.map((m) => (
+                <li key={m.owner_id}>
+                  <Link href={`/admin/korisnici?n=${m.owner_id}`}>{m.owner ?? "—"}</Link>
+                  <span className="badge">{TEAM_ROLE[m.role] ?? m.role}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </div>
+
+      <div className="blk">
+        <h3>
+          Tiketi
+          <span style={SUB_STYLE}> · {extra.tickets_total}</span>
+        </h3>
+        {extra.tickets.length === 0 ? (
+          <p className="xs dim insight-empty">Nema tiketa.</p>
+        ) : (
+          <ul className="insight-list">
+            {extra.tickets.map((t) => (
+              <li key={t.id}>
+                <Link href={`/admin/tiketi?tiket=${t.id}#support-thread`}>{t.subject}</Link>
+                <span className={`badge ${TICKET_TONE[t.status ?? ""] ?? ""}`}>
+                  {TICKET_STATUS_LABEL[t.status as keyof typeof TICKET_STATUS_LABEL] ?? t.status ?? "—"}
+                </span>
+                <span className="dim xs">{formatAgo(t.updated_at, now)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="blk">
+        <h3>Poslednje admin akcije</h3>
+        {extra.audit.length === 0 ? (
+          <p className="xs dim insight-empty">Nema zabeleženih akcija.</p>
+        ) : (
+          <ul className="insight-list">
+            {extra.audit.map((a) => (
+              <li key={a.id}>
+                {a.dangerous ? <span className="badge badge-danger">!</span> : null}
+                <span>{a.summary}</span>
+                <span className="dim xs">
+                  {a.actor} · {formatAgo(a.at, now)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </>
   );
 }

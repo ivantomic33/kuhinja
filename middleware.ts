@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getRequestGate } from "@/lib/admin/gate";
 import { ADMIN_INVITE_PATH, isAdminInviteToken } from "@/lib/admin/invite";
 import { isAdminRole } from "@/lib/admin/roles";
-import { getPublicSettings } from "@/lib/admin/settings";
+import { isMaintenanceEnabledCached } from "@/lib/admin/settings";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { authOrigin } from "@/lib/auth/origin";
 import { classifyRoute, isAdminPath, isHtmlNavigation } from "@/lib/auth/routes";
@@ -114,7 +114,7 @@ export async function middleware(request: NextRequest) {
     (request.method === "GET" || request.method === "HEAD") &&
     !pathname.startsWith("/api/") &&
     !MAINTENANCE_EXEMPT_PATHS.has(pathname) &&
-    (await getPublicSettings()).maintenance.enabled
+    (await isMaintenanceEnabledCached())
   ) {
     if (hasSessionCookie) {
       session = await updateSession(request, requestHeaders, authCheck);

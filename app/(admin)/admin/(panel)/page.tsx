@@ -5,6 +5,7 @@ import { formatDayMonth, formatNumericDate, formatRelativeDay, formatTime } from
 import { intervalFromPriceId } from "@/lib/admin/interval";
 import { loadOverview, type OverviewData } from "@/lib/admin/loaders";
 import { PAID_PLAN_KEYS, percentChange, summarizeSubscriptions } from "@/lib/admin/mrr";
+import { OVERVIEW_PERIODS, overviewDays } from "@/lib/admin/overview-filters";
 import { adminPage } from "@/lib/admin/page";
 import { roleAtLeast } from "@/lib/admin/roles";
 import { sr } from "@/lib/i18n/sr";
@@ -86,7 +87,9 @@ function Lamp({ name, word, sub, good, soft }: { name: string; word: string; sub
   );
 }
 
-export default async function AdminOverviewPage() {
+export default async function AdminOverviewPage({
+  searchParams,
+}: { searchParams: Promise<{ period?: string | string[] }> }) {
   const { session, allowed, title } = await adminPage("pregled");
   if (!allowed) return <DeniedCard role={session.role} page="pregled" pageTitle={title} />;
   const result = await loadOverview(session);
@@ -100,6 +103,9 @@ export default async function AdminOverviewPage() {
     );
   }
   const d = result.data;
+  const days = overviewDays((await searchParams).period);
+  const series = (d.series ?? []).slice(-days);
+  const periodRegistrations = series.reduce((total, day) => total + day.registrations, 0);
   const s = d.settings;
   const isOwner = session.role === "owner";
   const canUsers = roleAtLeast(session.role, "support");
@@ -144,8 +150,12 @@ export default async function AdminOverviewPage() {
   const manualTotal = PAID_PLAN_KEYS.reduce((sum, k) => sum + Number(d.plan_mix.manual[k] ?? 0), 0);
   const freeCount = Math.max(0, d.kpis.total_users - paidTotal);
   const avg = Math.round(d.kpis.new_30d / 30);
+  const activeShare = d.kpis.venues_total > 0
+    ? new Intl.NumberFormat("sr-Latn-RS", { style: "percent", maximumFractionDigits: 1 })
+        .format(d.kpis.active_venues_7d / d.kpis.venues_total)
+    : null;
   const a = d.attention;
-  const attentionCount = [a.manual_expired, a.failed_payments, a.unconfirmed_48h].filter((v) => v > 0).length;
+  const attentionCount = [a.manual_expired + a.manual_expiring_7d, a.failed_payments, a.unconfirmed_48h].filter((v) => v > 0).length;
   const failedDays = a.failed_oldest_at ? Math.max(1, Math.floor((now.getTime() - Date.parse(a.failed_oldest_at)) / 86_400_000)) : 0;
 
   return (
@@ -222,49 +232,81 @@ export default async function AdminOverviewPage() {
         <div className="card kpi c3">
           <p className="l">{t.kpiActive}</p>
           <p className="v">{fmt(d.kpis.active_venues_7d)}</p>
-          <p className="h">{t.kpiActiveOf(fmt(d.kpis.venues_total))}</p>
+          <p className="h">
+            {t.kpiActiveOf(fmt(d.kpis.venues_total))}
+            {activeShare ? t.activeShare(activeShare) : null}
+          </p>
         </div>
         <div className="card kpi mrr c3">
           <p className="l">{t.kpiMrr}</p>
           <p className="v">
             {fmt(summary.mrr)} <small>{t.din}</small>
           </p>
-          <p className="h">
-            {mrrChange !== null ? (
-              <>
-                <span className={mrrChange >= 0 ? "up" : "dn"}>
-                  {mrrChange >= 0 ? "+" : ""}
-                  {mrrChange.toLocaleString("de-DE", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%
-                </span>
-                {t.mrrVs(formatNumericDate(d.subscriptions_base.at))}
-              </>
-            ) : (
-              sr.admin.paketi.mrrNote
-            )}
-          </p>
+          {mrrChange !== null ? (
+            <p className="h">
+              <span className={mrrChange >= 0 ? "up" : "dn"}>
+                {mrrChange >= 0 ? "+" : ""}
+                {mrrChange.toLocaleString("de-DE", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%
+              </span>
+              {t.mrrVs(formatNumericDate(d.subscriptions_base.at))} · {t.mrrComparison}
+            </p>
+          ) : null}
+          <p className="h">{sr.admin.paketi.mrrNote}</p>
         </div>
       </div>
       <div className="grid mb16">
         <section className="card c8">
           <div className="sec-h">
             <h2>{t.chartTitle}</h2>
-            <span className="dim sm" style={{ whiteSpace: "nowrap" }}>
-              {t.chartRange}
-            </span>
           </div>
-          <div className="chart">
-            <Chart series={d.series ?? []} />
-          </div>
-          <div className="legend">
-            <span>
-              <i style={{ background: "#3f3f46" }} />
-              {t.legendBars}
-            </span>
-            <span>
-              <i style={{ background: "#ff6b35", height: 3, borderRadius: 2 }} />
-              {t.legendLine}
-            </span>
-          </div>
+          <nav className="filters" aria-label={t.chartPeriod}>
+            {OVERVIEW_PERIODS.map((period) => (
+              <Link
+                key={period}
+                href={period === 30 ? "/admin" : `/admin?period=${period}`}
+                className={period === days ? "btn btn-primary" : "btn btn-o"}
+                aria-current={period === days ? "true" : undefined}
+                prefetch={false}
+                scroll={false}
+              >
+                {t.chartRange(period)}
+              </Link>
+            ))}
+          </nav>
+          {series.length ? (
+            <>
+              <p className="sm" style={{ padding: "12px 20px 0" }}>{t.chartTotal(fmt(periodRegistrations))}</p>
+              <div className="chart"><Chart series={series} /></div>
+              <div className="legend">
+                <span><i style={{ background: "#3f3f46" }} />{t.legendBars}</span>
+                <span><i style={{ background: "#ff6b35", height: 3, borderRadius: 2 }} />{t.legendLine}</span>
+              </div>
+              <p className="xs dim" style={{ padding: "0 20px 12px" }}>{t.activityNote}</p>
+              <details style={{ padding: "0 20px 16px" }}>
+                <summary>{t.chartTable}</summary>
+                <div style={{ overflowX: "auto" }}>
+                  <table className="tbl sm">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t.chartDate}</th>
+                        <th scope="col" className="num">{t.chartRegistrations}</th>
+                        <th scope="col" className="num">{t.chartVenues}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {series.map((day) => (
+                        <tr key={day.day}>
+                          <td>{formatNumericDate(`${day.day}T12:00:00Z`)}</td>
+                          <td className="num">{fmt(day.registrations)}</td>
+                          <td className="num">{fmt(day.active_venues)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </>
+          ) : <p className="dist dim">{t.chartEmpty}</p>}
         </section>
         <section className="card c4">
           <div className="sec-h">
@@ -310,6 +352,25 @@ export default async function AdminOverviewPage() {
           </div>
         </section>
       </div>
+      {canUsers ? (
+        <section className="card mb16">
+          <div className="sec-h"><h2>{t.shortcuts}</h2></div>
+          <div className="filters">
+            <Link className="btn btn-o" href="/admin/korisnici?status=suspended">{t.shortcutsUsers}</Link>
+            <Link className="btn btn-o" href="/admin/tiketi">{t.shortcutsTickets}</Link>
+            <Link className="btn btn-o" href="/admin/dnevnik?days=7">{t.shortcutsAudit}</Link>
+            <Link className="btn btn-o" href="/admin/statistika">{t.shortcutsStats}</Link>
+            {isOwner ? (
+              <>
+                <Link className="btn btn-o" href="/admin/admini">{t.shortcutsAdmins}</Link>
+                <Link className="btn btn-o" href="/admin/pristup">{t.shortcutsAccess}</Link>
+                <Link className="btn btn-o" href="/admin/obavestenja">{t.shortcutsBanners}</Link>
+                <Link className="btn btn-o" href="/admin/odrzavanje">{t.shortcutsMaintenance}</Link>
+              </>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
       <div className="grid">
         <section className={`card ${readOnly ? "c12" : "c6"}`}>
           <div className="sec-h">

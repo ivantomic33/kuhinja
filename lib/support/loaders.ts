@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
 import {
@@ -70,6 +71,12 @@ export async function loadAdminSupportTickets(supabase: Supabase, search: Return
   const withStatus = (ticket: StaffSupportTicket) => ({ ...ticket, status: byId.get(ticket.id) });
   return { rows: visible.map(withStatus), selected: selected ? withStatus(selected) : null, hasMore: rows.length > TICKETS_PER_PAGE };
 }
+
+export const countAdminSupportTickets = cache(async (supabase: Supabase, status: TicketStatus) => {
+  const { count, error } = await supabase.from("support_tickets")
+    .select("id", { count: "exact", head: true }).eq("status", status);
+  return error ? null : count;
+});
 
 export async function loadSupportMessages(supabase: Supabase, id: string, page: number) {
   const offset = (page - 1) * MESSAGES_PER_PAGE;

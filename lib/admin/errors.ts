@@ -21,6 +21,9 @@ const MESSAGES: Record<string, { code: ActionErrorCode; message: string }> = {
   ADMIN_AUTO_OFF_PAST: { code: "VALIDATION_ERROR", message: "Vreme automatskog isključivanja mora biti u budućnosti." },
   ADMIN_UNKNOWN_ACTION: { code: "VALIDATION_ERROR", message: "Nepoznata akcija." },
   ADMIN_ALREADY_ADMIN: { code: "VALIDATION_ERROR", message: "Ova osoba je već admin." },
+  ADMIN_BULK_LIMIT: { code: "VALIDATION_ERROR", message: "Izaberi od 1 do 50 naloga." },
+  ADMIN_DELETE_ADMIN: { code: "FORBIDDEN", message: "Admin nalog (ni svoj) se ne briše ovde." },
+  ADMIN_CONFIRM_MISMATCH: { code: "VALIDATION_ERROR", message: "Email za potvrdu se ne poklapa." },
   MANUAL_GRANT_OVERLAP: { code: "VERSION_CONFLICT", message: "Već postoji ručni paket za taj period." },
 };
 

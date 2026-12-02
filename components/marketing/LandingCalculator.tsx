@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { primaryCtaClass, textLinkClass } from "./landing-links";
+import { useCountUp } from "./useCountUp";
 
 const draftKey = "treuplate.demo-recipe";
 const empty = { dish: "", ingredient: "", price: "", quantity: "" };
@@ -46,6 +47,8 @@ export function LandingCalculator() {
     if (saved) setDraft(saved);
   }, []);
   const cost = estimate(draft);
+  // The visible figure counts up; screen readers get only the final value.
+  const shownCost = useCountUp(cost);
   const receiptRows = [
     ["Sastojak", draft.ingredient.trim()],
     ["Nabavna cena", positive(draft.price) === null ? "" : `${draft.price.trim()} din/kg`],
@@ -112,7 +115,10 @@ export function LandingCalculator() {
             </dl>
             <div className="landing-rule mt-3 pt-3">
               <p className="text-sm text-text-2">Trošak sastojka po porciji</p>
-              <p aria-live="polite" className={`mt-1 break-words text-ui-3xl font-semibold tracking-tight tabular-nums ${cost === null ? "text-text-3" : "text-accent"}`}>{cost === null ? "—" : `${money.format(cost)} din`}</p>
+              <p className={`mt-1 break-words text-ui-3xl font-semibold tracking-tight tabular-nums ${cost === null ? "text-text-3" : "text-accent"}`}>
+                <span aria-hidden="true">{cost === null || shownCost === null ? "—" : `${money.format(shownCost)} din`}</span>
+                <span aria-live="polite" className="sr-only">{cost === null ? "" : `${money.format(cost)} din`}</span>
+              </p>
             </div>
           </div>
           <p className="text-sm text-text-2">{cost === null ? "Unesi cenu i količinu da vidiš iznos." : "U aplikaciji sabiraš sve sastojke recepta."}</p>

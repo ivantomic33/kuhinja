@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
-import { PortionTicket } from "./PortionTicket";
+import { LivePortionTicket } from "./LivePortionTicket";
 
 const copy = sr.marketing.landing;
 // Claims come from approved copy (see `trustLine` in lib/i18n/sr.ts).
@@ -78,7 +78,7 @@ export function LandingHero() {
           className="h-auto w-full rounded-xl ring-1 ring-border-strong/70 shadow-mockup"
         />
         <figcaption className="landing-float relative mx-auto -mt-6 w-[calc(100%-2rem)] max-w-xs [filter:drop-shadow(0_16px_28px_rgb(0_0_0/0.5))] sm:absolute sm:-bottom-14 sm:-left-6 sm:mx-0 sm:mt-0 sm:w-72">
-          <PortionTicket />
+          <LivePortionTicket />
         </figcaption>
       </figure>
     </section>

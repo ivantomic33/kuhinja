@@ -22,7 +22,8 @@ import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { publicPageMetadata } from "@/lib/seo/metadata";
 import { sr } from "@/lib/i18n/sr";
 
-export const revalidate = 300;
+// Hydration scripts need the request's CSP nonce, which only dynamic renders get.
+export const dynamic = "force-dynamic";
 
 const copy = sr.onboarding.guide;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { SendHorizontal } from "lucide-react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { createSupportTicket, markSupportRepliesRead, resolveSupportTicket, sendStaffTicketReply, sendUserTicketReply } from "@/lib/support/actions";
@@ -29,8 +29,22 @@ export function ResolveTicket({ ticketId }: { ticketId: string }) {
   );
 }
 
-export function TicketForm({ ticketId, staff = false, latestHref }: { ticketId?: string; staff?: boolean; latestHref?: string }) {
+export type ReplyTemplate = { id: string; title: string; body: string };
+
+export function TicketForm({
+  ticketId,
+  staff = false,
+  latestHref,
+  templates,
+}: {
+  ticketId?: string;
+  staff?: boolean;
+  latestHref?: string;
+  /** Staff only: canned replies inserted into the textarea (never sent automatically). */
+  templates?: ReplyTemplate[];
+}) {
   const router = useRouter();
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const [problem, setProblem] = useState("");
   const [pending, startTransition] = useTransition();
   const isNew = !ticketId;
@@ -81,6 +95,7 @@ export function TicketForm({ ticketId, staff = false, latestHref }: { ticketId?:
       <label className="sp-label">
         <span className={isNew ? undefined : "sr-only"}>{isNew ? "Opiši problem" : staff ? "Odgovori kao Support" : "Napiši poruku"}</span>
         <textarea
+          ref={bodyRef}
           name="body"
           required
           disabled={pending}
@@ -91,6 +106,33 @@ export function TicketForm({ ticketId, staff = false, latestHref }: { ticketId?:
         />
       </label>
       {problem ? <p role="alert" className="text-sm text-danger-text">{problem}</p> : null}
+      {staff && templates?.length ? (
+        <label className="sp-label">
+          <span className="sr-only">Ubaci gotov odgovor</span>
+          <select
+            className="sp-field"
+            value=""
+            disabled={pending}
+            onChange={(e) => {
+              const tpl = templates.find((x) => x.id === e.target.value);
+              const el = bodyRef.current;
+              if (!tpl || !el) return;
+              const current = el.value.trimEnd();
+              el.value = (current ? `${current}
+
+${tpl.body}` : tpl.body).slice(0, MESSAGE_LIMIT);
+              el.focus();
+            }}
+          >
+            <option value="">Ubaci gotov odgovor…</option>
+            {templates.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <div className="sp-form-foot">
         <p className="sp-form-hint">{isNew ? "Odgovor stiže u ovaj razgovor." : `Najviše ${MESSAGE_LIMIT} znakova.`}</p>
         <PrimaryButton type="submit" loading={pending} leftIcon={<SendHorizontal className="size-4" aria-hidden="true" />}>

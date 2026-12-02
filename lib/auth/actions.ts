@@ -11,6 +11,7 @@ import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { signupMetadataForPilot } from "@/lib/billing/pilot";
 import { currentConsent, persistPendingLegalConsent } from "@/lib/legal/consent";
+import { recordLoginEvent } from "@/lib/auth/login-events";
 import {
   forgotPasswordSchema,
   googleOAuthInputSchema,
@@ -156,6 +157,7 @@ export async function loginAction(
     return { success: false, message: sr.auth.errors.legalConsentFailed };
   }
 
+  await recordLoginEvent(supabase, await headers());
   return { success: true };
 }
 

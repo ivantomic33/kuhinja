@@ -20,3 +20,50 @@
 .adm-root .ybar .ybar-link{margin-left:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--yel-line);background:transparent;color:#fef08a;font-weight:600;cursor:pointer;white-space:nowrap}
 .adm-root .chipsel button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;font-size:var(--fs-sm);color:var(--text-2)}
 .adm-root .chipsel button[aria-pressed="true"]{border-color:var(--adm);background:var(--adm-soft);color:#fff}
+
+/* Statistika: signed numbers outside KPI cards. */
+.adm-root .dist .up,.adm-root .tbl .up{color:#86efac}.adm-root .dist .dn,.adm-root .tbl .dn{color:var(--danger-text)}
+
+/* Zdravlje sistema, tiketi (staff), grupne akcije */
+.adm-root .neg{color:var(--danger-text)}
+.adm-root .mt8{margin-top:8px}
+.adm-root .sys-bars{list-style:none;margin:0;padding:4px 14px 14px;display:grid;gap:6px}
+.adm-root .sys-bars li{display:grid;grid-template-columns:52px 1fr 32px;align-items:center;gap:10px}
+.adm-root .sys-bar{display:block;height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.adm-root .sys-bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.adm-root .card > .tbl caption{text-align:left;padding:0 14px 6px}
+.adm-root .bulk-bar{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;margin-top:12px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-2);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.adm-root .bulk-bar .grow{flex:1}
+.adm-root .chk{width:16px;height:16px;accent-color:var(--accent)}
+.adm-root .tag-pill{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid var(--border-strong);color:var(--text-2);margin-left:4px}
+.adm-root .tag-pill.naplata{color:#86efac;border-color:var(--success-line)}
+.adm-root .tag-pill.greska{color:var(--danger-text);border-color:var(--danger-line)}
+.adm-root .tag-pill.pitanje{color:var(--accent);border-color:var(--accent-line)}
+.adm-root .staff-tools{display:grid;gap:12px;margin-top:16px}
+.adm-root .staff-tools .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adm-root .staff-note{padding:10px 12px;border:1px dashed var(--warning-line);background:var(--warning-soft);border-radius:10px;font-size:var(--fs-sm);white-space:pre-wrap}
+.adm-root .staff-note small{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:4px}
+.adm-root .login-hist{list-style:none;margin:0;padding:0 14px 12px;display:grid;gap:6px;font-size:var(--fs-sm)}
+.adm-root .login-hist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+
+
+/* Account insight (drawer) */
+.adm-root .insight-list{list-style:none;margin:0;padding:0 14px 12px;display:grid;gap:6px;font-size:var(--fs-sm)}
+.adm-root .insight-list li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}
+.adm-root .insight-list a{font-weight:600;overflow-wrap:anywhere}
+.adm-root .insight-empty{padding:0 14px 12px;margin:0}
+
+/* Global search (Ctrl+K) */
+.adm-root .gs-trigger{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--adm-ink);font:inherit;font-size:12px;cursor:pointer}
+.adm-root .gs-trigger:hover{background:rgba(255,255,255,.12)}
+.adm-root .gs-trigger kbd{font-family:inherit;font-size:10px;opacity:.7;border:1px solid rgba(255,255,255,.25);border-radius:4px;padding:0 4px}
+.adm-root .gs-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:flex-start;justify-content:center;padding:10vh 16px 16px}
+.adm-root .gs-box{width:min(640px,100%);background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column;max-height:70vh}
+.adm-root .gs-box .input{border:0;border-bottom:1px solid var(--border-strong);border-radius:0;font-size:16px;padding:14px 16px;height:auto}
+.adm-root .gs-results{overflow:auto;padding:6px}
+.adm-root .gs-group{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.6;padding:8px 10px 4px}
+.adm-root .gs-item{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:8px;text-decoration:none;color:inherit}
+.adm-root .gs-item[aria-selected="true"]{background:var(--adm-soft)}
+.adm-root .gs-item small{opacity:.65}
+.adm-root .gs-hint{padding:10px;margin:0;font-size:var(--fs-sm);opacity:.75}
+@media (max-width:760px){.adm-root .gs-trigger .hide-m{display:none}}

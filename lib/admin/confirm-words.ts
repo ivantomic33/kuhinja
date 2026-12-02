@@ -5,6 +5,7 @@ export const CONFIRM_WORDS = {
   confirmation: "POTVRDA",
   maintenance: "ODRŽAVANJE",
   suspend: "SUSPENDUJ",
+  purge: "OBRIŠI",
 } as const;
 
 export type ConfirmKey = keyof typeof CONFIRM_WORDS;

@@ -60,3 +60,28 @@ export const getPublicSettings = cache(async (): Promise<AppPublicSettings> => {
     return DEFAULT_PUBLIC_SETTINGS;
   }
 });
+
+/**
+ * Middleware-only read of the maintenance switch. Middleware runs on every
+ * GET navigation and React `cache()` does not dedupe there, so without this
+ * each page view paid a Supabase round trip. The result is kept per server
+ * instance for MAINTENANCE_CACHE_TTL_MS: turning maintenance on or off takes
+ * effect within that window. Concurrent misses share one in-flight request.
+ * Pages and actions that gate login/signup keep using getPublicSettings().
+ */
+export const MAINTENANCE_CACHE_TTL_MS = 15_000;
+let maintenanceCache: { value: boolean; expiresAt: number } | null = null;
+let maintenanceInFlight: Promise<boolean> | null = null;
+
+export async function isMaintenanceEnabledCached(now = Date.now()): Promise<boolean> {
+  if (maintenanceCache && maintenanceCache.expiresAt > now) return maintenanceCache.value;
+  maintenanceInFlight ??= getPublicSettings()
+    .then(({ maintenance }) => {
+      maintenanceCache = { value: maintenance.enabled, expiresAt: Date.now() + MAINTENANCE_CACHE_TTL_MS };
+      return maintenance.enabled;
+    })
+    .finally(() => {
+      maintenanceInFlight = null;
+    });
+  return maintenanceInFlight;
+}

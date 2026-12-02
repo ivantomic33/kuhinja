@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { AdminIcon, AdminLogo } from "@/components/admin/AdminIcon";
 import { AdminBottomNav, AdminSideNav } from "@/components/admin/AdminNav";
 import { Countdown } from "@/components/admin/Countdown";
+import { AdminSearch } from "@/components/admin/AdminSearch";
 import { StepUpProvider } from "@/components/admin/StepUp";
 import { TurnOnConfirmationButton } from "@/components/admin/switches";
 import { initials } from "@/components/admin/ui";
@@ -12,6 +13,7 @@ import { requireAdminPage } from "@/lib/admin/guard";
 import { ADMIN_ROLE_LABEL, adminNavFor, mobileNavFor, roleAtLeast, type AdminPageKey } from "@/lib/admin/roles";
 import { getPublicSettings } from "@/lib/admin/settings";
 import { sr } from "@/lib/i18n/sr";
+import { countAdminSupportTickets } from "@/lib/support/loaders";
 
 const t = sr.admin;
 
@@ -24,8 +26,7 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
   const settings = await getPublicSettings();
   const isOwner = session.role === "owner";
   const canViewTickets = roleAtLeast(session.role, "support");
-  const waitingTickets = canViewTickets ? (await session.supabase.from("support_tickets")
-    .select("id", { count: "exact", head: true }).eq("status", "waiting_support")).count ?? 0 : 0;
+  const waitingTickets = canViewTickets ? (await countAdminSupportTickets(session.supabase, "waiting_support")) ?? 0 : 0;
   const confirmationOff = !settings.emailConfirmationRequired && Boolean(settings.emailConfirmationResumeAt);
   const flags: Partial<Record<AdminPageKey, boolean>> = {
     pristup: !settings.loginEnabled || !settings.signupEnabled || !settings.emailConfirmationRequired,
@@ -48,6 +49,7 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
             <b>{session.name}</b>
           </span>
           <span className="rolechip">{roleLabel}</span>
+          {canViewTickets ? <AdminSearch /> : null}
           <Link className="back" href="/dashboard">
             <AdminIcon name="arrow" />
             <span>{t.chrome.back}</span>

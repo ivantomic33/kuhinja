@@ -166,6 +166,57 @@ export const loadAudit = (
     p_offset: q.offset,
   });
 
+type CountPair = { total: number; new: number };
+
+export type StatsData = {
+  role: string;
+  now: string;
+  days: number;
+  active_users: { d1: number; d7: number; d30: number; never: number; total: number };
+  active_venues: { d7: number; d30: number; total: number };
+  funnel: { registered: number; confirmed: number; with_venue: number; with_recipe: number; paying: number; active_7d: number };
+  monthly: { month: string; registrations: number; new_paid: number; canceled: number }[];
+  billing: {
+    new_paid: number;
+    canceled: number;
+    active_at_start: number;
+    trialing: number;
+    cancel_scheduled: number;
+    past_due: number;
+    manual_granted: number;
+    paying: number;
+  };
+  /** rows: support+ only (null for readers). */
+  dormant_paying: { count: number; rows: { user_id: string; label: string | null; last_sign_in_at: string | null }[] | null };
+  usage: {
+    venues: CountPair;
+    recipes: CountPair;
+    ingredients: CountPair;
+    purchase_orders: CountPair;
+    waste_entries: CountPair;
+    pos_imports: CountPair;
+    members: CountPair;
+    avg_team: number | null;
+    venues_without_recipes: number;
+  };
+  /** support+ only. */
+  top_venues: { owner_id: string; name: string; recipes: number; ingredients: number; members: number; created_at: string }[] | null;
+  support: {
+    waiting_support: number;
+    waiting_user: number;
+    resolved: number;
+    created: number;
+    stale_24h: number;
+    median_first_reply_h: number | null;
+  };
+  /** support+ only. */
+  audit_groups: Record<string, number> | null;
+  /** owner only. */
+  admin_activity: { actor_id: string; actor: string; role: string | null; actions: number; dangerous: number; last_at: string }[] | null;
+};
+
+export const loadStats = (s: AdminSession, days: number) => call<StatsData>(s, "admin_stats", { p_days: days });
+
 export type AdminsData = {
   me: string;
   admins: { user_id: string; role: string; name: string; email: string | null; last_sign_in_at: string | null; mfa: boolean; last_ip: string | null }[];
@@ -182,3 +233,99 @@ export const loadBanners = (s: AdminSession) => call<BannersData>(s, "admin_list
 export type MaintenanceData = {
   settings: PublicSettings & { maintenance_auto_off_at: string | null; maintenance_last_on_at: string | null; maintenance_last_off_at: string | null; maintenance_last_by: string | null };
 };
+
+export type LoginActivity = {
+  days: number;
+  tracking_since: string | null;
+  unique_users: number;
+  logins: number;
+  series: { day: string; users: number; logins: number }[];
+};
+export const loadLoginActivity = (s: AdminSession, days: number) =>
+  call<LoginActivity>(s, "admin_login_activity", { p_days: days });
+
+export type LoginHistoryRow = { at: string; ip: string | null; user_agent: string | null; new_ip: boolean };
+export const loadLoginHistory = (s: AdminSession, userId: string, limit = 20) =>
+  call<LoginHistoryRow[]>(s, "admin_login_history", { p_user_id: userId, p_limit: limit });
+
+export type AlertKind = "payment_failed" | "ticket_stale" | "signup_spike" | "dangerous_action" | "admin_new_ip";
+
+export type SystemHealth = {
+  role: string;
+  now: string;
+  billing: {
+    last_event_at: string | null;
+    events_24h: number;
+    events_7d: number;
+    types_7d: { type: string; count: number }[];
+    past_due: number;
+    past_due_oldest_at: string | null;
+    stale_periods: number;
+  };
+  cron: {
+    digest_last_at: string | null;
+    digest_days: { day: string; runs: number }[];
+    alerts_last_run_at: string | null;
+    alerts_runs_24h: number;
+    alerts_last_error: string | null;
+    alerts_pending: number;
+  };
+  auth: {
+    blocked_24h: { bucket: string; keys: number; blocked: number }[];
+    tracking_since: string | null;
+    logins_24h: number;
+    users_24h: number;
+    admin_new_ip_7d: number;
+    /** support+ only. */
+    admin_logins: { user_id: string; name: string; at: string; ip: string | null; user_agent: string | null; new_ip: boolean }[] | null;
+  };
+  /** owner only. */
+  alerts:
+    | { id: number; kind: AlertKind; title: string; body: string; link: string | null; created_at: string; sent_at: string | null; attempts: number; last_error: string | null }[]
+    | null;
+};
+export const loadSystemHealth = (s: AdminSession) => call<SystemHealth>(s, "admin_system_health");
+
+export type TicketStaffMeta = { assigned_to: string | null; assignee: string | null; tags: string[]; notes: number };
+export type TicketAdminExtra = {
+  meta: Record<string, TicketStaffMeta>;
+  notes: { id: string; author: string; body: string; at: string }[];
+  admins: { id: string; name: string; role: string }[];
+  canned: { id: string; title: string; body: string }[];
+  me: string;
+};
+export const loadTicketAdminExtra = (s: AdminSession, ticketIds: string[], selected: string | null) =>
+  call<TicketAdminExtra>(s, "support_ticket_admin_extra", { p_ticket_ids: ticketIds, p_selected: selected });
+
+export type AccountExtra = {
+  venues: { id: string; name: string; created_at: string; recipes: number; ingredients: number }[];
+  team: { user_id: string; name: string | null; email: string | null; role: string; joined: string }[];
+  member_of: { owner_id: string; owner: string | null; role: string }[];
+  tickets: { id: string; subject: string; status: string | null; updated_at: string }[];
+  tickets_total: number;
+  audit: { id: number | string; at: string; actor: string; action: string; summary: string; dangerous: boolean }[];
+  last_login: { at: string; ip: string | null } | null;
+  logins_30d: number;
+  paddle: { customer_id: string | null; subscription_id: string | null; open_failures: number };
+};
+export const loadAccountExtra = (s: AdminSession, userId: string) =>
+  call<AccountExtra | null>(s, "admin_account_extra", { p_user_id: userId });
+
+export type PaddleFailureRow = {
+  event_id: string;
+  event_type: string;
+  occurred_at: string;
+  subscription_id: string | null;
+  customer_id: string | null;
+  user_id: string | null;
+  email: string | null;
+  reason: string;
+  attempts: number;
+  first_failed_at: string;
+  last_failed_at: string;
+  resolved_at: string | null;
+  resolution: string | null;
+};
+export type PaddleFailures = { open: number; rows: PaddleFailureRow[] };
+export const loadPaddleFailures = (s: AdminSession, limit = 30) =>
+  call<PaddleFailures>(s, "admin_paddle_failures", { p_limit: limit });

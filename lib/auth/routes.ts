@@ -30,11 +30,13 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/povracaj-novca": "public",
   "/auth/callback": "public",
   "/api/webhooks/paddle": "public",
+  "/api/cron/admin-alerts": "public", // The route verifies CRON_SECRET and answers 404 otherwise.
   "/api/account/delete": "public", // The route verifies the fresh bearer token.
   "/api/billing/transaction": "public",
   "/api/billing/portal": "public",
   "/api/billing/entitlements": "public",
   "/api/csp-report": "public", // Browsers send violation reports without cookies.
+  "/api/vitals": "public", // Web Vitals beacons come from signed-out visitors too.
   "/auth/legal-consent": "auth",
   "/robots.txt": "public",
   "/sitemap.xml": "public",

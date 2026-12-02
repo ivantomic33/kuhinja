@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getRequestGate } from "@/lib/admin/gate";
 import { getPublicSettings } from "@/lib/admin/settings";
 import { authOrigin } from "@/lib/auth/origin";
+import { recordLoginEvent } from "@/lib/auth/login-events";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { persistPendingLegalConsent } from "@/lib/legal/consent";
 import { createClient } from "@/lib/supabase/server";
@@ -87,6 +88,7 @@ export async function GET(request: NextRequest) {
       // owner_id always comes from verified user id — never from query/body.
       // Uses the user JWT + RLS (no service_role).
       await ensureVenueForUser(supabase, user.id, venueName);
+      await recordLoginEvent(supabase, request.headers);
 
       // Email confirmation links land on /login — send confirmed users home instead.
       const destination =

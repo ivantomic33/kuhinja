@@ -20,12 +20,12 @@ export function LandingSteps() {
         <ol className="landing-stagger mt-6 grid gap-6 md:grid-cols-3 md:gap-8">
           {copy.howItWorksSteps.map(({ title, body }, index) => (
             <li key={title} className="relative min-w-0">
-              <div aria-hidden="true" className="flex items-center gap-3">
-                <span className="text-ui-3xl font-semibold leading-none tracking-tight tabular-nums text-accent">
+              <div aria-hidden="true" className="landing-step flex items-center gap-3">
+                <span className="landing-step-num text-ui-3xl font-semibold leading-none tracking-tight tabular-nums text-accent">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 {index < copy.howItWorksSteps.length - 1 ? (
-                  <span className="landing-rule hidden grow md:block" />
+                  <span className="landing-rule landing-step-line hidden grow md:block" />
                 ) : null}
               </div>
               <h3 className="mt-3 font-semibold text-text">
@@ -48,7 +48,7 @@ export function LandingSteps() {
                 <span aria-hidden="true" className="text-lg font-semibold text-text-3">{index === 1 ? "×" : "="}</span>
               ) : null}
               <span
-                className={`inline-flex items-baseline gap-1 rounded-md border px-2 py-1 tabular-nums sm:px-2.5 ${index === 2 ? "border-accent/40 bg-accent/10 text-accent" : "border-border-strong bg-background text-text"}`}
+                className={`inline-flex items-baseline gap-1 rounded-md border px-2 py-1 tabular-nums sm:px-2.5 ${index === 2 ? "landing-formula-result border-accent/40 bg-accent/10 text-accent" : "border-border-strong bg-background text-text"}`}
               >
                 <span className="sr-only">{label}: </span>
                 <span className="font-semibold">{value}</span>

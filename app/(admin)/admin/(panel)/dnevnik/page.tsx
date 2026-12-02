@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AdminIcon } from "@/components/admin/AdminIcon";
 import { DeniedCard, LoadError, PageHead, actionIcon, fmt, initials } from "@/components/admin/ui";
-import { AUDIT_ACTION_PREFIX, AUDIT_PERIODS, auditQueryString, parseAuditQuery } from "@/lib/admin/audit-filters";
+import { AUDIT_ACTION_PREFIX, AUDIT_CSV_MAX_ROWS, AUDIT_PERIODS, auditQueryString, parseAuditQuery } from "@/lib/admin/audit-filters";
 import { formatRelativeDay } from "@/lib/admin/format";
 import { loadAudit } from "@/lib/admin/loaders";
 import { adminPage } from "@/lib/admin/page";
@@ -11,7 +11,7 @@ import { sr } from "@/lib/i18n/sr";
 const t = sr.admin.dnevnik;
 const PAGE_SIZE = 25;
 
-export default async function AdminAuditPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+export default async function AdminAuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { session, allowed, title } = await adminPage("dnevnik");
   if (!allowed) return <DeniedCard role={session.role} page="dnevnik" pageTitle={title} />;
   const query = parseAuditQuery(await searchParams);
@@ -55,6 +55,9 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
   return (
     <>
       {head}
+      {total > AUDIT_CSV_MAX_ROWS ? (
+        <p className="callout w mb16" role="status">{t.csvLimit(fmt(AUDIT_CSV_MAX_ROWS), fmt(total))}</p>
+      ) : null}
       <section className="card">
         <form className="filters" method="get" action="/admin/dnevnik" role="search">
           <div className="search">

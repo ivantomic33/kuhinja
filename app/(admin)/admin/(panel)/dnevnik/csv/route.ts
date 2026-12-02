@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { AUDIT_ACTION_PREFIX, parseAuditQuery } from "@/lib/admin/audit-filters";
+import { AUDIT_ACTION_PREFIX, AUDIT_CSV_MAX_ROWS, parseAuditQuery } from "@/lib/admin/audit-filters";
 import { toCsv } from "@/lib/admin/csv";
 import { formatDateTime } from "@/lib/admin/format";
 import { getAdminIdentity } from "@/lib/admin/guard";
@@ -8,8 +8,6 @@ import { ADMIN_ROLE_LABEL, isAdminRole, roleAtLeast } from "@/lib/admin/roles";
 import { sr } from "@/lib/i18n/sr";
 
 export const dynamic = "force-dynamic";
-
-const MAX_ROWS = 5000;
 
 /**
  * CSV export of the audit log (§18 Q13/Q17 defaults: owner + support).
@@ -21,13 +19,13 @@ export async function GET(request: NextRequest) {
   if (identity.state !== "ok" || !roleAtLeast(identity.role, "support")) {
     return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  const query = parseAuditQuery(Object.fromEntries(request.nextUrl.searchParams.entries()));
+  const query = parseAuditQuery(request.nextUrl.searchParams);
   const result = await loadAudit(identity, {
     search: query.q,
     actor: query.actor,
     action: query.group ? AUDIT_ACTION_PREFIX[query.group] : null,
     days: query.days,
-    limit: MAX_ROWS,
+    limit: AUDIT_CSV_MAX_ROWS,
     offset: 0,
   });
   if (!result.data) {

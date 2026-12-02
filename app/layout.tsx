@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { connection } from "next/server";
 import { WebVitals } from "@/components/analytics/WebVitals";
 import { StandaloneFooter } from "@/components/legal/StandaloneFooter";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -80,16 +81,20 @@ export const viewport: Viewport = {
 };
 
 /**
- * Keep the root layout free of cookies()/headers() so public routes can stay
- * static or ISR (landing revalidate=300, /r/[token] revalidate=3600).
- * Middleware still mints a per-request CSP nonce and forwards it on the
- * request; Next applies that nonce to its own inline scripts/styles.
+ * Middleware mints a per-request CSP nonce and forwards it on the request;
+ * Next applies that nonce to its own inline scripts/styles only on dynamic
+ * renders. A static/ISR page ships without it, so the enforcing CSP blocks
+ * all of its JS: forms then fall back to native GET submits (a password in
+ * the URL on /reset-password). `connection()` opts every page into dynamic
+ * rendering so no page can silently become static again. Route handlers
+ * (robots, sitemap, OG images) do not use this layout and stay static.
  */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
   return (
     <html lang="sr" className={inter.variable} suppressHydrationWarning>
       <body className={`${inter.className} antialiased`}>

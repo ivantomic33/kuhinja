@@ -1,5 +1,7 @@
 import {
+  Activity,
   ArrowRight,
+  BarChart3,
   Ban,
   Bell,
   Calendar,
@@ -34,6 +36,7 @@ const ICONS = {
   bell: Bell,
   calendar: Calendar,
   card: CreditCard,
+  chart: BarChart3,
   check: Check,
   chevronR: ChevronRight,
   crown: Crown,
@@ -46,6 +49,7 @@ const ICONS = {
   lock: Lock,
   mail: Mail,
   menu: Menu,
+  pulse: Activity,
   search: Search,
   shield: Shield,
   sparkle: Sparkles,

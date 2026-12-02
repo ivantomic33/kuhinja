@@ -33,7 +33,10 @@ export async function createCheckoutTransaction(
 
       const admin = createAdminClient();
       const profile = await admin.from("profiles").select("paddle_customer_id, full_name").eq("id", user.id).single();
-      if (profile.error || !profile.data) return { status: 503, error: "PROFILE_UNAVAILABLE" };
+      if (profile.error || !profile.data) {
+        console.error("Checkout profile lookup failed:", profile.error?.code, profile.error?.message);
+        return { status: 503, error: "PROFILE_UNAVAILABLE" };
+      }
       const api = paddleClient();
       let customerId = profile.data.paddle_customer_id;
       if (!customerId) {

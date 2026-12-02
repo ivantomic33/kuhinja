@@ -20,6 +20,8 @@ export function roleAtLeast(role: AdminRole | null | undefined, min: AdminRole):
 
 export type AdminPageKey =
   | "pregled"
+  | "statistika"
+  | "sistem"
   | "korisnici"
   | "paketi"
   | "pristup"
@@ -32,6 +34,8 @@ export type AdminPageKey =
 /** Minimum role per page (§3.1 / §4). */
 export const ADMIN_PAGE_MIN_ROLE: Record<AdminPageKey, AdminRole> = {
   pregled: "reader",
+  statistika: "reader",
+  sistem: "reader",
   korisnici: "support",
   paketi: "reader",
   pristup: "owner",
@@ -42,8 +46,10 @@ export const ADMIN_PAGE_MIN_ROLE: Record<AdminPageKey, AdminRole> = {
   admini: "owner",
 };
 
-export const ADMIN_NAV: { key: AdminPageKey; href: string; label: string; short: string; icon: "dash" | "users" | "card" | "shield" | "wrench" | "bell" | "mail" | "file" | "crown" }[] = [
+export const ADMIN_NAV: { key: AdminPageKey; href: string; label: string; short: string; icon: "dash" | "chart" | "pulse" | "users" | "card" | "shield" | "wrench" | "bell" | "mail" | "file" | "crown" }[] = [
   { key: "pregled", href: "/admin", label: "Pregled", short: "Pregled", icon: "dash" },
+  { key: "statistika", href: "/admin/statistika", label: "Statistika", short: "Statistika", icon: "chart" },
+  { key: "sistem", href: "/admin/sistem", label: "Zdravlje sistema", short: "Sistem", icon: "pulse" },
   { key: "korisnici", href: "/admin/korisnici", label: "Korisnici i lokali", short: "Korisnici", icon: "users" },
   { key: "paketi", href: "/admin/paketi", label: "Paketi i naplata", short: "Paketi", icon: "card" },
   { key: "pristup", href: "/admin/pristup", label: "Pristup", short: "Pristup", icon: "shield" },

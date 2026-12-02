@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Headset, Inbox, Lightbulb, MessageSquareText, Plus, User } from "lucide-react";
 import { formatDateTime } from "@/lib/admin/format";
 import { ADMIN_TICKETS_PATH, SUPPORT_PATH, TICKET_STATUS_LABEL, type StaffSupportTicket, type SupportMessage, type SupportTicket, type TicketStatus } from "@/lib/support/tickets";
-import { MarkRepliesRead, ResolveTicket, TicketForm } from "./TicketForms";
+import type { ReactNode } from "react";
+import { MarkRepliesRead, ResolveTicket, TicketForm, type ReplyTemplate } from "./TicketForms";
 import "./support.css";
 
 type Props = {
@@ -15,7 +16,14 @@ type Props = {
   messages: { rows: SupportMessage[]; hasMore: boolean } | null;
   messagesPage: number;
   unreadIds?: string[];
+  /** Staff only: assignee and tags per ticket id, shown in the list. */
+  staffMeta?: Record<string, { assignee: string | null; tags: string[]; notes: number }>;
+  templates?: ReplyTemplate[];
+  /** Staff only: internal tools rendered under the composer. */
+  staffPanel?: ReactNode;
 };
+
+const TAG_LABEL: Record<string, string> = { naplata: "Naplata", greska: "Greška", pitanje: "Pitanje" };
 
 const TIPS = [
   "Na kojoj stranici se problem desio i šta si tada radio.",
@@ -34,7 +42,7 @@ function StatusPill({ status }: { status: TicketStatus }) {
 }
 
 export function TicketDesk({
-  staff = false, rows, selected, requestedId, page, hasMore, messages, messagesPage, unreadIds = [],
+  staff = false, rows, selected, requestedId, page, hasMore, messages, messagesPage, unreadIds = [], staffMeta, templates, staffPanel,
 }: Props) {
   const base = staff ? ADMIN_TICKETS_PATH : SUPPORT_PATH;
   function href(id: string | null, listPage = page, threadPage = 1) {
@@ -62,6 +70,7 @@ export function TicketDesk({
           <ul className="sp-list">
             {rows.map((ticket) => {
               const sender = senderLabel(ticket);
+              const meta = staff ? staffMeta?.[ticket.id] : undefined;
               return (
                 <li key={ticket.id}>
                   <Link
@@ -83,6 +92,8 @@ export function TicketDesk({
                       <span className="sp-item-meta">
                         {ticket.status ? <StatusPill status={ticket.status} /> : null}
                         {unreadIds.includes(ticket.id) ? <span className="sp-unread">Nova poruka od Support</span> : null}
+                        {meta?.tags.map((tag) => <span key={tag} className={`tag-pill ${tag}`}>{TAG_LABEL[tag] ?? tag}</span>)}
+                        {meta?.assignee ? <span className="sp-item-sub">→ {meta.assignee}</span> : null}
                       </span>
                     ) : null}
                   </Link>
@@ -155,7 +166,8 @@ export function TicketDesk({
                 </div>
                 {!staff ? <MarkRepliesRead ticketId={selected.id} messageIds={messages.rows.filter((message) => message.sender === "support" && !message.read_at).map((message) => message.id)} /> : null}
                 <div className="sp-composer">
-                  <TicketForm key={selected.id} ticketId={selected.id} staff={staff} latestHref={messagesPage > 1 ? `${href(selected.id)}#support-thread` : undefined} />
+                  <TicketForm key={selected.id} ticketId={selected.id} staff={staff} templates={staff ? templates : undefined} latestHref={messagesPage > 1 ? `${href(selected.id)}#support-thread` : undefined} />
+                  {staff ? staffPanel : null}
                 </div>
               </>
             ) : <p role="alert" className="sp-panel-body text-sm text-danger-text">Razgovor nije učitan. Osveži stranicu i pokušaj ponovo.</p>}
