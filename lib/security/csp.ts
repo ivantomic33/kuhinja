@@ -52,13 +52,30 @@ function supabaseConnectSources(): string[] {
   }
 }
 
+/**
+ * Browser Sentry (instrumentation-client.ts) posts events to the DSN host, e.g.
+ * https://o1.ingest.de.sentry.io. Only that exact origin is allowed, and only
+ * when a DSN is configured; without one the SDK sends nothing.
+ */
+function sentryConnectSources(): string[] {
+  const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
+  if (!dsn) return [];
+
+  try {
+    const { protocol, origin } = new URL(dsn);
+    return protocol === "https:" || protocol === "http:" ? [origin] : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Build an enforcing CSP value with a per-request script nonce. */
 export function buildCsp(
   nonce: string,
   production = process.env.NODE_ENV === "production",
 ): string {
   const turnstile = "https://challenges.cloudflare.com";
-  const connectSrc = ["'self'", ...supabaseConnectSources(), "https://*.paddle.com"].join(" ");
+  const connectSrc = ["'self'", ...supabaseConnectSources(), ...sentryConnectSources(), "https://*.paddle.com"].join(" ");
 
   const directives = [
     "default-src 'self'",
