@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ChevronRight, LifeBuoy, ShieldCheck } from "lucide-react";
+import { Building2, ChevronRight, GraduationCap, LifeBuoy, ShieldCheck } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { LockChip } from "@/components/plan/LockChip";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
@@ -10,6 +10,7 @@ import { APP_NAME } from "@/lib/config/app";
 import { appShellSr } from "@/lib/i18n/app-shell";
 import { getEntitlements, planDisplayName } from "@/lib/plan/entitlements";
 import { SUPPORT_PATH, unreadSupportLabel } from "@/lib/support/tickets";
+import { TUTORIAL_PATH } from "@/lib/tutorial/paths";
 import {
   activeNavKey,
   formatBadge,
@@ -86,6 +87,10 @@ export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-2 pt-3">
+        <Link href={TUTORIAL_PATH} aria-current={pathname === TUTORIAL_PATH ? "page" : undefined} className="tp-sidebar-item focus-ring">
+          <GraduationCap className="size-5 shrink-0" aria-hidden="true" />
+          <span>{appShellSr.tutorial}</span>
+        </Link>
         <Link href={SUPPORT_PATH} prefetch={false} aria-current={pathname === SUPPORT_PATH ? "page" : undefined}
           aria-label={unreadSupportLabel(supportUnread)} className="tp-sidebar-item focus-ring">
           <LifeBuoy className="size-5 shrink-0" aria-hidden="true" />

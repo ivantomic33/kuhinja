@@ -595,6 +595,22 @@ export type Database = {
         Args: { p_venue_id: string; p_type: string; p_lines: Json };
         Returns: undefined;
       };
+      apply_stock_restock: {
+        Args: { p_venue_id: string; p_lines: Json };
+        Returns: undefined;
+      };
+      apply_stock_sale: {
+        Args: { p_venue_id: string; p_lines: Json; p_allow_negative?: boolean };
+        Returns: string;
+      };
+      undo_stock_sale: {
+        Args: { p_venue_id: string; p_sale_id: string };
+        Returns: undefined;
+      };
+      replace_recipe_items: {
+        Args: { p_recipe_id: string; p_items: Json };
+        Returns: { id: string; ingredient_id: string; quantity: number }[];
+      };
       get_entitlements: {
         Args: { p_user_id: string };
         Returns: Json;

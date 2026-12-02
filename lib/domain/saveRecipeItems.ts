@@ -102,28 +102,17 @@ export async function saveRecipeItems(
   try {
     const supabase = createClient();
 
-    const { error: deleteError } = await supabase
-      .from("recipe_items")
-      .delete()
-      .eq("recipe_id", recipeId);
+    // Delete + insert run in one DB transaction: a failed insert keeps the old items.
+    const { data, error: replaceError } = await supabase.rpc("replace_recipe_items", {
+      p_recipe_id: recipeId,
+      p_items: rows.map((row) => ({
+        ingredient_id: row.ingredient_id,
+        quantity: row.quantity,
+      })),
+    });
 
-    if (deleteError) {
-      return { ok: false, code: "error", message: deleteError.message };
-    }
-
-    const { data, error: insertError } = await supabase
-      .from("recipe_items")
-      .insert(
-        rows.map((row) => ({
-          recipe_id: row.recipe_id,
-          ingredient_id: row.ingredient_id,
-          quantity: row.quantity,
-        }))
-      )
-      .select("id, ingredient_id, quantity");
-
-    if (insertError) {
-      return { ok: false, code: "error", message: insertError.message };
+    if (replaceError) {
+      return { ok: false, code: "error", message: replaceError.message };
     }
 
     const unitByIngredient = new Map(

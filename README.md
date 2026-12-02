@@ -15,15 +15,13 @@ Poslednja izmena sva četiri nacrta je 24. novembra 2026. godine.
 - Politika povraćaja na `/povracaj-novca`
 - Česta pitanja na `/faq`
 
-Uputstvo za evidenciju prihvatanja, izbor politike povraćaja i pregled nacrta je u [dokumentaciji P2](docs/legal.md).
-
 ## Stack
 
 - Next.js 15 (App Router), React 19 i TypeScript
 - Tailwind CSS 4, Lucide i Inter
 - Supabase Auth, PostgreSQL, Realtime i Edge Functions
 - TanStack Query, IndexedDB (`idb-keyval`) i Serwist za PWA
-- Zod za validaciju i Vitest za testove
+- Zod za validaciju
 
 ## Arhitektura
 
@@ -41,7 +39,7 @@ flowchart LR
 - Middleware dopušta javne putanje iz `lib/auth/routes.ts`. Privatne HTML navigacije proverava preko Auth-a. Privatne mutacije proveravaju korisnika u server action-u ili handler-u i validiraju ulaz Zod šemom.
 - Javni Supabase klijent koristi korisničku sesiju. Svaka tabela sa korisničkim podacima ima RLS. Pravila vezuju red za `auth.uid()`, vlasništvo lokala ili aktivno članstvo. Politike upisa proveravaju stanje reda posle izmene pomoću `WITH CHECK`.
 - Ograničen pristup važi i za direktne pozive iz browsera. RPC koristi ulogu pozivaoca gde je moguće. Servisni ključ ostaje na serveru, a RPC sa `SECURITY DEFINER` proverava identitet, obim pristupa i dozvolu izvršavanja.
-- Promene šeme idu u nove, vremenski prefiksirane migracije. SQL test proverava da dva korisnika imaju izolovane podatke. [Audit arhitekture](docs/architecture-audit.md) · [SQL test](supabase/tests/rls.test.sql)
+- Promene šeme idu u nove, vremenski prefiksirane migracije.
 
 ## Preduslovi
 
@@ -65,10 +63,10 @@ flowchart LR
    odeljku `[auth]` tog fajla podesite adresu aplikacije i dozvoljene povratne URL-ove.
 
    ```toml
-   site_url = "https://dlztt72p-3000.euw.devtunnels.ms/"
+   site_url = "http://localhost:3000"
    additional_redirect_urls = [
-     "https://dlztt72p-3000.euw.devtunnels.ms//auth/callback?next=/login",
-     "https://dlztt72p-3000.euw.devtunnels.ms//auth/callback?next=/reset-password",
+     "http://localhost:3000/auth/callback?next=/login",
+     "http://localhost:3000/auth/callback?next=/reset-password",
    ]
    ```
 
@@ -91,7 +89,7 @@ flowchart LR
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | Adresa lokalnog API-ja, po pravilu `http://127.0.0.1:54321` |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Lokalni publishable ili `anon` ključ |
-   | `NEXT_PUBLIC_SITE_URL` | `https://dlztt72p-3000.euw.devtunnels.ms` |
+   | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` |
    | `SUPABASE_SERVICE_ROLE_KEY` | Lokalni `service_role` ključ za serversko brisanje naloga |
 
 5. Dok lokalna baza radi, generišite tipove i pokrenite aplikaciju.
@@ -101,7 +99,7 @@ flowchart LR
    pnpm dev
    ```
 
-6. Otvorite [https://dlztt72p-3000.euw.devtunnels.ms/](https://dlztt72p-3000.euw.devtunnels.ms/) i registrujte se. Ako je
+6. Otvorite [http://localhost:3000](http://localhost:3000) i registrujte se. Ako je
    uključena potvrda adrese, otvorite lokalno sanduče za testnu poštu sa adrese
    koju ispisuje `supabase status`, pa kliknite na vezu za potvrdu. Za osnovni
    razvoj dovoljan je nalog prijavljen e-poštom. Google prijava i Paddle naplata
@@ -116,41 +114,27 @@ flowchart LR
 | `pnpm build` / `pnpm start` | Gradi i pokreće produkcijsku verziju sa servisnim radnikom. |
 | `pnpm lint` | Proverava TypeScript i React izvore ESLint-om. |
 | `pnpm typecheck` | Proverava tipove sa `tsc --noEmit`. |
-| `pnpm test` / `pnpm test:watch` | Pokreće Vitest jednom ili prati izmene. |
-| `pnpm test:coverage` | Meri pokrivenost proračuna u `lib/calc`. |
 | `pnpm db:types` | Generiše `lib/supabase/database.types.ts` iz pokrenute lokalne baze. |
 | `pnpm fonts:og` | Preuzima Inter Latin i Latin Extended za Open Graph i Twitter slike u `assets/fonts/`. |
 | `pnpm pkg:install` / `pnpm pkg:audit` | Instalira zavisnosti ili prijavljuje bezbednosne nalaze od nivoa `high`. |
 
-## Testovi
+## Provera
 
 ```bash
 pnpm lint
 pnpm typecheck
-pnpm test
-pnpm test:coverage
 ```
 
-Vitest koristi testne podatke i zamene za Supabase tamo gde su potrebne. Za
-SQL testove pokrenite `supabase test db` dok lokalna baza radi. Za
-PWA proveru koristite `pnpm build` pa `pnpm start`. Prijavite korisnika, otvorite
+Za PWA proveru koristite `pnpm build` pa `pnpm start`. Prijavite korisnika, otvorite
 recepte, sastojke i šablon smene, odjavite se, pa se prijavite kao drugi
 korisnik. U DevTools proverite da lokalno skladište i offline prikaz sadrže
-samo podatke novog korisnika. [Ponašanje bez mreže](docs/offline.md)
-
-Test opterećenja je u `load/dashboard.js` i pokreće se na izdvojenom staging projektu. [K6 konfiguracija i rezultati](docs/k6-dashboard.md)
-
-### QA nalog sa podacima
-
-Za ručnu proveru pokrenite `npm run qa:seed` uz Node.js 22.18+, `psql` u PATH-u i pokrenut lokalni Supabase sa primenjenim migracijama. U `.env.qa.local` postavite lokalni `SUPABASE_SERVICE_ROLE_KEY`. API podrazumevano koristi `http://127.0.0.1:54321`, a PostgreSQL `postgresql://postgres:postgres@127.0.0.1:54322/postgres`. Za druge adrese postavite `NEXT_PUBLIC_SUPABASE_URL` i `SUPABASE_DB_URL` u istom fajlu. Za namenski staging projekat pokrenite `npm run qa:seed -- --staging`.
-
-Svako pokretanje ispisuje email, generisanu lozinku i broj upisanih redova za nov Business nalog. Nalog dobija 100 recepata i 500 sastojaka, kao i lager, istoriju cena i prodaje, dobavljače i porudžbine, trebovanja, otpad, šablone smena i raspored za tekuću nedelju. Prijavite se u aplikaciju povezanu sa istim projektom i otvorite te ekrane za ručnu proveru.
+samo podatke novog korisnika.
 
 ## CI
 
 [GitHub Actions](.github/workflows/ci.yml) pokreće **Quality checks** za svaki
 pull request i push na `main`. Posao koristi Node 22, verziju pnpm-a iz
-`package.json`, zamrznuti lockfile, lint, testove i produkcijski build sa
+`package.json`, zamrznuti lockfile, lint, proveru tipova i produkcijski build sa
 primerima javnih promenljivih.
 
 Da biste proveru učinili obaveznom, prvo pustite uspešan PR. Zatim otvorite
@@ -183,7 +167,7 @@ repozitorijum već sadrži `supabase/config.toml`, uklonite korak `supabase init
    i resetovanje lozinke, sa parametrima iz lokalnog primera.
 3. Podesite Node 22, `pnpm install --frozen-lockfile` i `pnpm build`. Za
    sopstveni Node server koristite `pnpm start`. [Next.js deploy](https://nextjs.org/docs/15/app/getting-started/deploying)
-4. Za Paddle Billing primenite migracije i postavite promenljive iz [`.env.example`](.env.example) na Next.js serveru. U Paddle-u registrujte HTTPS odredište `/api/webhooks/paddle` i koristite tajnu tog odredišta. [Sandbox i verifikacija naplate](docs/billing.md)
+4. Za Paddle Billing primenite migracije i postavite promenljive iz [`.env.example`](.env.example) na Next.js serveru. U Paddle-u registrujte HTTPS odredište `/api/webhooks/paddle` i koristite tajnu tog odredišta.
    [Podešavanje Edge Functions](supabase/functions/README.md)
 
 Znak TreuPlate uređujte u `components/brand/mark.mjs`. Zatim pokrenite
@@ -199,12 +183,11 @@ ostanu usklađene (`pnpm check:pwa-icons`).
 | `app/` | App Router stranice, Auth, metapodaci i servisni radnik. |
 | `components/` | Zajedničke UI komponente, navigacija i ekrani. |
 | `lib/` | Proračuni, i18n, validacija, Supabase i offline skladište. |
-| `supabase/` | SQL migracije, Edge Functions i SQL testovi. |
+| `supabase/` | SQL migracije i Edge Functions. |
 | `public/` | PWA manifest i verzionisane ikone. |
 | `assets/fonts/` | Lokalni fontovi za slike pri deljenju. |
 | `scripts/` | Alati za PWA ikone i Open Graph fontove. |
-| `load/` | k6 scenario za HTTP čitanja na staging-u. |
-| `docs/` | Tehničke beleške i snimci ekrana. |
+| `docs/marketing/` | Marketinški materijal. |
 | `.github/workflows/` | CI provere. |
 
 [Smernice za dizajn](DESIGN.md) · [Istorija promena](CHANGELOG.md)

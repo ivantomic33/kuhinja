@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
 import type { CountryCode } from "@paddle/paddle-js";
 import { CheckoutButton } from "@/components/billing/CheckoutButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -10,18 +9,18 @@ import { StateLink } from "@/components/ui/RouteStates";
 import {
   checkoutCtaEnabled,
   LIST_PRICE_NOTICE,
-  listPricePeriodSuffix,
+  LIST_PRICE_RSD,
   livePricePeriodSuffix,
   PRICE_SLOT_UNAVAILABLE,
-  visibleTierAmount,
 } from "@/lib/billing/list-prices";
 import { previewPrices } from "@/lib/billing/paddle-browser";
 import type { Tier, TierInterval } from "@/lib/billing/tiers";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { secondaryCtaClass } from "@/components/marketing/landing-links";
+import { PlanCard, planGridClass, PLANS, type Plan } from "@/components/marketing/PlanCard";
 
-type BillingPeriod = "monthly" | "yearly";
+export type BillingPeriod = "monthly" | "yearly";
 
 type PricingTiersProps = {
   tiers: Tier[];
@@ -36,7 +35,7 @@ function intervalFromPeriod(period: BillingPeriod): TierInterval {
   return period === "yearly" ? "year" : "month";
 }
 
-const FREE_FEATURES = sr.billingTiers.free.features;
+const FREE_PLAN = PLANS.find((plan) => plan.id === "free")!;
 
 export function PricingTiers({
   tiers,
@@ -98,19 +97,8 @@ export function PricingTiers({
       }));
 
   return (
-    <div className="flex min-w-0 flex-col gap-8">
-      <div className="billing mx-auto flex justify-center">
-        <SegmentedControl<BillingPeriod>
-          ariaLabel="Period naplate"
-          value={period}
-          onChange={setPeriod}
-          size="lg"
-          options={[
-            { value: "monthly", label: "Mesečno" },
-            { value: "yearly", label: "Godišnje" },
-          ]}
-        />
-      </div>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PlanPeriodToggle period={period} onChange={setPeriod} />
 
       {showListNotice ? (
         <div
@@ -123,40 +111,16 @@ export function PricingTiers({
 
       <section
         aria-labelledby="pricing-tiers-heading"
-        className="motion-card-list mx-auto grid w-full min-w-0 max-w-[1200px] grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5"
+        className={cn("motion-card-list mx-auto w-full min-w-0 max-w-[1320px]", planGridClass)}
       >
         <h2 id="pricing-tiers-heading" className="sr-only">
           Planovi
         </h2>
 
-        <article
+        <PlanCard
           id="plan-free"
-          className="relative flex min-h-0 flex-col gap-4 rounded-2xl border border-border bg-surface px-5 py-6 shadow-[var(--shadow)]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="text-ui-lg font-semibold text-text">Free</h3>
-          </div>
-          <p className="text-ui-sm text-text-2">Za prve recepte, bez kartice.</p>
-          <div>
-            <p className="flex flex-wrap items-baseline gap-2">
-              <span className="text-ui-3xl font-bold leading-none tracking-[-0.03em] tabular-nums text-text">
-                0
-              </span>
-              <span className="text-ui-base text-text-2">/ mes</span>
-            </p>
-            <p className="mt-2 text-ui-sm text-text-2">Zauvek besplatno. Bez kartice.</p>
-          </div>
-          <ul className="flex flex-col gap-3 border-t border-border pt-4">
-            {FREE_FEATURES.map((feature) => (
-              <li key={feature} className="flex items-start gap-3 text-ui-sm text-text">
-                <span className="ck mt-1 inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-surface-3 text-text-2">
-                  <Check className="size-3.5" aria-hidden="true" />
-                </span>
-                <span>{feature}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-auto pt-2">
+          plan={FREE_PLAN}
+          cta={
             <Link
               href={guest ? "/register" : "/dashboard"}
               prefetch={false}
@@ -164,8 +128,8 @@ export function PricingTiers({
             >
               {guest ? "Započni besplatno" : "Otvori tablu"}
             </Link>
-          </div>
-        </article>
+          }
+        />
 
         {tiers.map((tier) => {
           const priceId = tier.priceId[interval];
@@ -174,71 +138,36 @@ export function PricingTiers({
           const authNext = `/premium#plan-${tier.name.toLowerCase()}`;
           const canCheckout = checkoutCtaEnabled(priceId);
           const planCta = sr.marketing.landing.selectPlan(tier.name);
+          const base = PLANS.find((plan) => plan.id === tier.key);
+          const plan: Plan = {
+            id: tier.key,
+            name: tier.name,
+            description: tier.description,
+            users: base?.users ?? "",
+            includes: base?.includes ?? "",
+            priceMonthly: LIST_PRICE_RSD[tier.key],
+            features: tier.features,
+            popular: featured,
+          };
 
           return (
-            <article
+            <PlanCard
               key={tier.key}
               id={`plan-${tier.name.toLowerCase()}`}
-              className={cn(
-                "relative flex min-h-0 flex-col gap-4 rounded-2xl px-5 py-6",
-                featured
-                  ? "premium-pro-card scroll-mt-20"
-                  : "border border-border bg-surface shadow-[var(--shadow)]",
-              )}
-            >
-              {featured ? (
-                <span className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-accent px-3 py-1 text-ui-xs font-bold uppercase tracking-wide text-text-on-accent shadow-sm">
-                  {sr.premium.mostPopular}
-                </span>
-              ) : null}
-
-              <div className={cn("flex items-start justify-between gap-2", featured && "pt-1")}>
-                <h3 className="text-ui-lg font-semibold text-text">{tier.name}</h3>
-              </div>
-
-              <p className="text-ui-sm text-text-2">{tier.description}</p>
-
-              <div>
-                <p className="flex flex-wrap items-baseline gap-2">
-                  <span className="text-ui-3xl font-bold leading-none tracking-[-0.03em] tabular-nums text-text">
-                    {visibleTierAmount(formatted, tier.key, interval)}
-                  </span>
-                  <span className="text-ui-base text-text-2">
-                    {formatted
-                      ? livePricePeriodSuffix(interval)
-                      : listPricePeriodSuffix(interval)}
-                  </span>
-                </p>
-                <p className="mt-2 text-ui-sm text-text-2">
-                  {period === "yearly"
-                    ? "Naplata godišnje. Otkaži kad hoćeš."
-                    : "Naplata mesečno. Otkaži kad hoćeš."}
-                </p>
-              </div>
-
-              <ul className="flex flex-col gap-3 border-t border-border pt-4">
-                {tier.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex items-start gap-3 text-ui-sm text-text"
-                  >
-                    <span
-                      className={cn(
-                        "ck mt-1 inline-flex size-[22px] shrink-0 items-center justify-center rounded-full",
-                        featured
-                          ? "bg-[var(--accent-soft)] text-accent"
-                          : "bg-surface-3 text-text-2",
-                      )}
-                    >
-                      <Check className="size-3.5" aria-hidden="true" />
-                    </span>
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-auto pt-2">
-                {guest && requireAuth ? (
+              plan={plan}
+              yearly={period === "yearly"}
+              popularLabel={sr.premium.mostPopular}
+              price={
+                formatted ? (
+                  <LivePrice
+                    amount={formatted}
+                    suffix={livePricePeriodSuffix(interval)}
+                    yearly={period === "yearly"}
+                  />
+                ) : undefined
+              }
+              cta={
+                guest && requireAuth ? (
                   <StateLink
                     href={`/register?next=${encodeURIComponent(authNext)}`}
                     prefetch={false}
@@ -263,12 +192,64 @@ export function PricingTiers({
                       </p>
                     ) : null}
                   </div>
-                )}
-              </div>
-            </article>
+                )
+              }
+            />
           );
         })}
       </section>
+    </div>
+  );
+}
+
+/** Paddle's formatted total (tax included for the visitor's country), shown as-is. */
+function LivePrice({
+  amount,
+  suffix,
+  yearly,
+}: {
+  amount: string;
+  suffix: string;
+  yearly: boolean;
+}) {
+  return (
+    <>
+      <p className="flex flex-wrap items-baseline gap-x-1.5">
+        <span className="text-3xl font-semibold tabular-nums tracking-tight text-text xl:text-2xl 2xl:text-3xl">
+          {amount}
+        </span>
+        <span className="text-sm text-text-2">{suffix}</span>
+      </p>
+      <p className="mt-2 text-xs text-text-2">
+        {yearly ? "Naplata godišnje, sa porezom." : "Naplata mesečno, sa porezom."} Otkaži kad hoćeš.
+      </p>
+    </>
+  );
+}
+
+/** Mesečno / Godišnje switch with the yearly saving called out. */
+export function PlanPeriodToggle({
+  period,
+  onChange,
+}: {
+  period: BillingPeriod;
+  onChange: (period: BillingPeriod) => void;
+}) {
+  return (
+    <div className="billing mx-auto flex flex-col items-center gap-2">
+      <SegmentedControl<BillingPeriod>
+        ariaLabel="Period naplate"
+        value={period}
+        onChange={onChange}
+        size="lg"
+        options={[
+          { value: "monthly", label: "Mesečno" },
+          { value: "yearly", label: "Godišnje", badge: "−17%" },
+        ]}
+      />
+      <p className="text-sm text-text-2">
+        Uz godišnju naplatu dobijaš <span className="font-semibold text-success">2 meseca gratis</span>.
+      </p>
     </div>
   );
 }

@@ -17,7 +17,7 @@ export function LandingSteps() {
     >
       <div className="px-5 pt-6 sm:px-8 sm:pt-8">
         <h2 id="how-it-works-title" className="text-ui-2xl sm:text-ui-3xl">{copy.howItWorksTitle}</h2>
-        <ol className="mt-6 grid gap-6 md:grid-cols-3 md:gap-8">
+        <ol className="landing-stagger mt-6 grid gap-6 md:grid-cols-3 md:gap-8">
           {copy.howItWorksSteps.map(({ title, body }, index) => (
             <li key={title} className="relative min-w-0">
               <div aria-hidden="true" className="flex items-center gap-3">

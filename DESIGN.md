@@ -116,4 +116,4 @@ Status opisuje mogućnosti u kodu. Ograničenja paketa održavaju se u
 | Premium | `/premium` | Poređenje paketa. Team i Business imaju liste čekanja. |
 | Offline fallback | `/~offline` | Javni ekran iz PWA precache-a. |
 
-[Snimci ekrana](docs/screenshots/) · [Istorija redizajna](CHANGELOG.md)
+[Istorija redizajna](CHANGELOG.md)

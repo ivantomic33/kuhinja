@@ -34,7 +34,7 @@ export function SocialProof({
       <h2 id="social-proof-title" className="mb-5 text-ui-2xl sm:text-ui-3xl">
         {sr.marketing.landing.socialProof}
       </h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="landing-stagger grid gap-4 sm:grid-cols-2">
         {approved.map(({ quote, attribution }) => (
           <figure key={quote} className="rounded-xl border border-border bg-surface p-6">
             <blockquote>{quote}</blockquote>

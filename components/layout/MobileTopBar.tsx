@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, LifeBuoy } from "lucide-react";
+import { Building2, GraduationCap, LifeBuoy } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { APP_NAME } from "@/lib/config/app";
 import { appShellSr } from "@/lib/i18n/app-shell";
 import { SUPPORT_PATH, unreadSupportLabel } from "@/lib/support/tickets";
+import { TUTORIAL_PATH } from "@/lib/tutorial/paths";
 import { formatBadge, isCookRole, MY_ACCOUNT_HREF } from "./nav-routes";
 import type { ShellContext } from "./shell-types";
 
@@ -27,6 +28,10 @@ export function MobileTopBar({ shell, supportUnread = 0 }: { shell: ShellContext
         <Building2 className="size-4 shrink-0" aria-hidden="true" />
         <span className="truncate">{shell.venueName ?? appShellSr.venueLabel}</span>
       </span>
+      <Link href={TUTORIAL_PATH} aria-label={appShellSr.tutorial}
+        className="focus-ring grid size-11 shrink-0 place-items-center rounded-lg text-text">
+        <GraduationCap className="size-5" aria-hidden="true" />
+      </Link>
       <Link href={SUPPORT_PATH} prefetch={false} aria-label={unreadSupportLabel(supportUnread)}
         className="focus-ring relative grid size-11 shrink-0 place-items-center rounded-lg text-text">
         <LifeBuoy className="size-5" aria-hidden="true" />

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireManageableSubscription } from "@/lib/billing/guard";
 import { retrieveManageablePaddleSubscription, setPaddleCancellation, paddleClient, withPlanMutation, BillingConflict } from "@/lib/billing/paddle-server";
 import { assertAppOrigin } from "@/lib/security/origin";
+import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 const cancellationSchema = z.object({ cancelAtPeriodEnd: z.boolean() }).strict();
 
@@ -12,6 +13,13 @@ export async function POST(request: Request) {
 
   const parsed = cancellationSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: { code: "VALIDATION_ERROR" } }, { status: 400 });
+
+  // Only the workspace owner (the payer) may stop or resume renewal.
+  const member = await requireWorkspaceMember("owner");
+  if ("error" in member) {
+    const status = member.error.code === "UNAUTHORIZED" ? 401 : 403;
+    return Response.json({ error: { code: status === 401 ? "UNAUTHORIZED" : "FORBIDDEN" } }, { status });
+  }
 
   const access = await requireManageableSubscription();
   if ("error" in access) return Response.json({ error: access.error }, { status: access.error.status });

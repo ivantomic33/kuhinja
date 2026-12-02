@@ -77,12 +77,32 @@ export const settingsPagesSr = {
   paket: {
     renewal: "Datum obnove",
     price: "Cena",
-    portalText: "Račune, karticu i otkazivanje menjaš u portalu za plaćanje (Paddle).",
+    portalText: "Račune i karticu menjaš u portalu za plaćanje (Paddle).",
     compare: "Uporedi pakete",
     manage: "Upravljaj naplatom",
     browse: "Pogledaj pakete",
     usageTitle: "Iskorišćenost",
     managerOnly: "Naplatom upravlja menadžer ili vlasnik.",
+    cancelTitle: "Otkazivanje pretplate",
+    cancelText: "Možeš da otkažeš pretplatu ovde, bez Paddle naloga. Paket važi do kraja plaćenog perioda i posle se ne obnavlja.",
+    cancel: "Otkaži pretplatu",
+    cancelConfirmTitle: "Otkaži pretplatu?",
+    cancelConfirmText: (date: string | null) => date
+      ? `Paket ostaje aktivan do ${date} — do kraja perioda koji si već platio. Posle toga se pretplata neće obnoviti i nalog prelazi na besplatan paket.`
+      : "Paket ostaje aktivan do kraja perioda koji si već platio. Posle toga se pretplata neće obnoviti i nalog prelazi na besplatan paket.",
+    cancelConfirm: "Da, otkaži pretplatu",
+    keep: "Zadrži pretplatu",
+    canceledUntil: (date: string | null) => date ? `Pretplata otkazana — aktivna do ${date}` : "Pretplata otkazana — aktivna do kraja plaćenog perioda",
+    undo: "Poništi otkazivanje",
+    resumed: "Otkazivanje je poništeno. Pretplata će se obnoviti.",
+    errors: {
+      FORBIDDEN: "Samo vlasnik može da otkaže pretplatu.",
+      UNAUTHORIZED: "Sesija je istekla. Prijavi se ponovo.",
+      UPGRADE_REQUIRED: "Nema aktivne pretplate za otkazivanje.",
+      SUBSCRIPTION_CONFLICT: "Pretplata ima drugu zakazanu izmenu. Osveži stranicu i pokušaj ponovo.",
+      BILLING_BUSY: "Izmena naplate je već u toku. Pokušaj ponovo za trenutak.",
+      default: "Otkazivanje nije uspelo. Pokušaj ponovo.",
+    } as Record<string, string>,
   },
   usage: {
     recipes: "Recepti",

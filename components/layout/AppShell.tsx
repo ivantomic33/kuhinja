@@ -8,6 +8,7 @@ import { InstallHint } from "@/components/pwa/InstallHint";
 import { PlanBootstrap } from "@/components/plan/PlanBootstrap";
 import { PlanProvider } from "@/components/plan/PlanProvider";
 import { useSupportUnread } from "@/components/support/useSupportUnread";
+import { TutorialPromo } from "@/components/tutorial/TutorialPromo";
 import { ToastProvider } from "@/components/ui/Toast";
 import type { PlanQueryResult } from "@/lib/hooks/usePlan";
 import { appShellSr } from "@/lib/i18n/app-shell";
@@ -60,6 +61,7 @@ export function AppShell({
               ) : null}
             </div>
             {banners}
+            {pathname === "/dashboard" || pathname?.startsWith("/shift") ? <TutorialPromo /> : null}
             {pathname !== "/dashboard" ? <div className="mb-4 empty:hidden"><InstallHint /></div> : null}
             <PlanProvider>
               {initialPlan ? <PlanBootstrap initial={initialPlan} /> : null}

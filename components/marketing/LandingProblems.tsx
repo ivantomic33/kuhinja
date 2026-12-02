@@ -16,7 +16,7 @@ export function LandingProblems() {
           aria-hidden="true"
           className="absolute inset-x-0 top-0 hidden h-2 rounded-full border border-border-strong bg-surface-3 md:block"
         />
-        <ul className="grid gap-5 md:grid-cols-3 md:gap-6 md:px-6 md:pt-1">
+        <ul className="landing-stagger grid gap-5 md:grid-cols-3 md:gap-6 md:px-6 md:pt-1">
           {copy.problemQuestions.map((question, index) => {
             const Icon = icons[index];
             return (

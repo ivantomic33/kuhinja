@@ -34,6 +34,7 @@ export const appShellSr = {
   /** D21: no venue switcher, no "promeni". */
   venueCount: "{n} lokala",
   admin: "Admin panel",
+  tutorial: "Tutorijal",
   /** Nova kopija (D29). */
   lockAria: "Zaključano, dostupno od {plan}",
   unlockWith: "Otključaj sa {plan}",

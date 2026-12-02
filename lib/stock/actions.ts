@@ -11,26 +11,14 @@ import type {
 } from "./types";
 import { toStorageLocation } from "./types";
 
-type LevelRow = {
-  id: string;
-  venue_id: string;
-  ingredient_id: string;
-  qty: number | string;
-  min_qty: number | string;
-  used_today: number | string;
-  used_on: string;
-};
-
-const LEVEL_COLUMNS =
-  "id, venue_id, ingredient_id, qty, min_qty, used_today, used_on" as const;
-
 function num(value: number | string | null | undefined): number {
   const n = typeof value === "number" ? value : Number(value);
   return Number.isFinite(n) ? n : 0;
 }
 
-function uniqueIds(ids: string[]): string[] {
-  return [...new Set(ids.filter(Boolean))];
+/** PostgREST errors are plain objects; rethrow as Error so callers can match messages. */
+function rpcError(error: { message: string; code?: string }): Error {
+  return Object.assign(new Error(error.message), { code: error.code });
 }
 
 function mapMove(row: {
@@ -63,102 +51,6 @@ function mapMove(row: {
     createdAt: row.created_at,
     ingredientName: row.ingredients?.name,
   };
-}
-
-/** One round-trip load of stock_levels for many ingredients. */
-async function loadLevelsMap(
-  venueId: string,
-  ingredientIds: string[]
-): Promise<Map<string, LevelRow>> {
-  const map = new Map<string, LevelRow>();
-  const ids = uniqueIds(ingredientIds);
-  if (ids.length === 0) return map;
-
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("stock_levels")
-    .select(LEVEL_COLUMNS)
-    .eq("venue_id", venueId)
-    .in("ingredient_id", ids);
-
-  if (error) throw error;
-  for (const row of data ?? []) {
-    map.set((row as LevelRow).ingredient_id, row as LevelRow);
-  }
-  return map;
-}
-
-/** Reset used_today for stale calendar days in one request. */
-async function refreshUsedTodayBatch(
-  levels: Map<string, LevelRow>
-): Promise<Map<string, LevelRow>> {
-  const today = belgradeToday();
-  const stale = [...levels.values()].filter((level) => level.used_on !== today);
-  if (stale.length === 0) return levels;
-
-  const supabase = createClient();
-  const { data: refreshed, error } = await supabase
-    .from("stock_levels")
-    .update({ used_today: 0, used_on: today })
-    .in("id", stale.map((level) => level.id))
-    .neq("used_on", today)
-    .select(LEVEL_COLUMNS);
-  if (error) throw error;
-
-  let current: LevelRow[] = refreshed;
-  if (refreshed.length !== stale.length) {
-    // Another client may have already reset some rows and recorded today's usage.
-    const latest = await loadLevelsMap(stale[0].venue_id, stale.map((level) => level.ingredient_id));
-    current = [...latest.values()];
-  }
-  if (current.length !== stale.length) throw new Error("level-missing");
-
-  for (const row of current) {
-    levels.set(row.ingredient_id, row);
-  }
-  return levels;
-}
-
-/**
- * Ensure stock_levels rows exist for all ingredient ids.
- * 1 select + optional batch insert + optional day-roll updates.
- */
-async function ensureLevels(
-  venueId: string,
-  ingredientIds: string[],
-  defaults?: Map<string, { min?: number; qty?: number; location?: string | null }>
-): Promise<Map<string, LevelRow>> {
-  const ids = uniqueIds(ingredientIds);
-  const map = await loadLevelsMap(venueId, ids);
-  const missing = ids.filter((id) => !map.has(id));
-
-  if (missing.length > 0) {
-    const supabase = createClient();
-    const today = belgradeToday();
-    const { data: inserted, error } = await supabase
-      .from("stock_levels")
-      .insert(
-        missing.map((ingredientId) => ({
-          venue_id: venueId,
-          ingredient_id: ingredientId,
-          qty: defaults?.get(ingredientId)?.qty ?? 0,
-          min_qty: defaults?.get(ingredientId)?.min ?? 0,
-          ...(toStorageLocation(defaults?.get(ingredientId)?.location)
-            ? { storage_location: toStorageLocation(defaults?.get(ingredientId)?.location) }
-            : {}),
-          used_today: 0,
-          used_on: today,
-        }))
-      )
-      .select(LEVEL_COLUMNS);
-
-    if (error) throw error;
-    for (const row of inserted ?? []) {
-      map.set((row as LevelRow).ingredient_id, row as LevelRow);
-    }
-  }
-
-  return refreshUsedTodayBatch(map);
 }
 
 export async function fetchStockMoves(options: {
@@ -248,64 +140,26 @@ export async function applyRestock(options: {
     }
   }
 
-  const defaults = new Map<string, { min?: number; qty?: number; location?: string | null }>();
-  for (const line of lines) {
-    const min = line.min != null && Number.isFinite(line.min) ? line.min : undefined;
-    const location = toStorageLocation(line.location);
-    if (min !== undefined || location) {
-      defaults.set(line.ingredientId, { ...(min !== undefined ? { min } : {}), ...(location ? { location } : {}) });
-    }
-  }
+  const priceByIngredient = new Map(prices.map((price) => [price.ingredientId, price]));
 
-  const levels = await ensureLevels(
-    options.venueId,
-    lines.map((line) => line.ingredientId),
-    defaults
-  );
-
-  // Parallel level updates (unique ingredients expected from UI).
-  await Promise.all(
-    lines.map(async (line) => {
-      const level = levels.get(line.ingredientId);
-      if (!level) throw new Error("level-missing");
-      const nextQty = num(level.qty) + line.qty;
-      const nextMin =
-        line.min != null && Number.isFinite(line.min)
-          ? Math.max(0, line.min)
-          : num(level.min_qty);
-
-      const { error: updateError } = await supabase
-        .from("stock_levels")
-        .update({ qty: nextQty, min_qty: nextMin })
-        .eq("id", level.id);
-      if (updateError) throw updateError;
-
-      // Keep local map coherent if the same id appears twice.
-      level.qty = nextQty;
-      level.min_qty = nextMin;
-    })
-  );
-
-  const { error: moveError } = await supabase.from("stock_moves").insert(
-    lines.map((line) => ({
-      venue_id: options.venueId,
-      ingredient_id: line.ingredientId,
-      type: "dopuna" as const,
-      qty_delta: line.qty,
-      unit_cost: line.unitCost ?? null,
-      user_id: options.userId ?? null,
-    }))
-  );
-  if (moveError) throw moveError;
-
-  for (const { ingredientId, newPrice, note } of prices) {
-    const { error } = await supabase.rpc("restock_ingredient", {
-      p_ingredient_id: ingredientId,
-      p_new_price: newPrice,
-      p_note: note,
-    });
-    if (error) throw error;
-  }
+  // One transaction server-side: qty = qty + delta, stock_moves and price updates.
+  const { error } = await supabase.rpc("apply_stock_restock", {
+    p_venue_id: options.venueId,
+    p_lines: lines.map((line) => {
+      const price = priceByIngredient.get(line.ingredientId);
+      priceByIngredient.delete(line.ingredientId);
+      return {
+        ingredient_id: line.ingredientId,
+        qty: line.qty,
+        min_qty: line.min != null && Number.isFinite(line.min) ? line.min : null,
+        unit_cost: line.unitCost ?? null,
+        location: toStorageLocation(line.location) ?? null,
+        new_price: price?.newPrice ?? null,
+        price_note: price?.note ?? null,
+      };
+    }),
+  });
+  if (error) throw rpcError(error);
 }
 
 export async function applySale(options: {
@@ -324,49 +178,19 @@ export async function applySale(options: {
     }
   }
 
-  const saleId =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `sale-${Date.now()}`;
-
-  const levels = await ensureLevels(
-    options.venueId,
-    options.lines.map((line) => line.ingredientId)
-  );
-  const today = belgradeToday();
-
-  await Promise.all(
-    options.lines.map(async (line) => {
-      const level = levels.get(line.ingredientId);
-      if (!level) throw new Error("level-missing");
-      const before = num(level.qty);
-      const nextQty = before - line.qty;
-      const nextUsed = num(level.used_today) + line.qty;
-
-      const { error: updateError } = await supabase
-        .from("stock_levels")
-        .update({
-          qty: nextQty,
-          used_today: nextUsed,
-          used_on: today,
-        })
-        .eq("id", level.id);
-      if (updateError) throw updateError;
-    })
-  );
-
-  const { error: moveError } = await supabase.from("stock_moves").insert(
-    options.lines.map((line) => ({
-      venue_id: options.venueId,
+  // Server decrements qty atomically and rejects (whole sale) when stock
+  // would go negative and allowNegative is false.
+  const { data, error } = await supabase.rpc("apply_stock_sale", {
+    p_venue_id: options.venueId,
+    p_lines: options.lines.map((line) => ({
       ingredient_id: line.ingredientId,
-      type: "prodaja" as const,
-      qty_delta: -line.qty,
-      unit_cost: line.unitCost,
-      sale_id: saleId,
-      user_id: options.userId ?? null,
-    }))
-  );
-  if (moveError) throw moveError;
+      qty: line.qty,
+      unit_cost: line.unitCost ?? null,
+    })),
+    p_allow_negative: Boolean(options.allowNegative),
+  });
+  if (error) throw rpcError(error);
+  const saleId = String(data);
 
   return { saleId };
 }
@@ -437,51 +261,13 @@ export async function undoSale(options: {
   venueId: string;
   saleId: string;
 }): Promise<void> {
-  const supabase = createClient();
-  const { data: moves, error } = await supabase
-    .from("stock_moves")
-    .select("id, ingredient_id, qty_delta, undone")
-    .eq("venue_id", options.venueId)
-    .eq("sale_id", options.saleId)
-    .eq("type", "prodaja");
-
-  if (error) throw error;
-  const active = (moves ?? []).filter((row) => !row.undone);
-  if (active.length === 0) return;
-
-  const levels = await ensureLevels(
-    options.venueId,
-    active.map((move) => move.ingredient_id as string)
-  );
-
-  await Promise.all(
-    active.map(async (move) => {
-      const restore = Math.abs(num(move.qty_delta));
-      const level = levels.get(move.ingredient_id as string);
-      if (!level) throw new Error("level-missing");
-      const nextQty = num(level.qty) + restore;
-      const nextUsed = Math.max(0, num(level.used_today) - restore);
-
-      // Keep map coherent when multiple moves hit the same ingredient.
-      level.qty = nextQty;
-      level.used_today = nextUsed;
-
-      const { error: updateError } = await supabase
-        .from("stock_levels")
-        .update({ qty: nextQty, used_today: nextUsed })
-        .eq("id", level.id);
-      if (updateError) throw updateError;
-    })
-  );
-
-  const { error: flagError } = await supabase
-    .from("stock_moves")
-    .update({ undone: true })
-    .in(
-      "id",
-      active.map((move) => move.id as string)
-    );
-  if (flagError) throw flagError;
+  // Claims the live moves and restores stock in one transaction; a repeated
+  // undo is a no-op.
+  const { error } = await createClient().rpc("undo_stock_sale", {
+    p_venue_id: options.venueId,
+    p_sale_id: options.saleId,
+  });
+  if (error) throw rpcError(error);
 }
 
 export async function applyWriteOff(options: {

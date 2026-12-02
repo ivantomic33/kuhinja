@@ -8,7 +8,7 @@ import { sr } from "@/lib/i18n/sr";
 import { LandingContact } from "./LandingContact";
 import { LandingPilot } from "./LandingPilot";
 import { secondaryCtaClass, textLinkClass } from "./landing-links";
-import { PlanCard, PLANS } from "./PlanCard";
+import { PlanCard, planGridClass, PLANS } from "./PlanCard";
 
 export function LandingPricing({ contactEmail }: { contactEmail?: string }) {
   const copy = sr.marketing.landing;
@@ -37,18 +37,21 @@ export function LandingPricing({ contactEmail }: { contactEmail?: string }) {
           onChange={setPeriod}
           options={[
             { value: "monthly", label: copy.monthly },
-            { value: "yearly", label: copy.yearly },
+            { value: "yearly", label: copy.yearly, badge: "−17%" },
           ]}
           />
           {yearly ? (
-            <p role="status" className="text-sm font-semibold text-text">
-              Pro · ušteda {formatDin(LIST_PRICE_RSD.pro * 12 - yearlyListPrice("pro"))} din godišnje po cenovniku
+            <p role="status" className="text-sm text-text-2">
+              <span className="font-semibold text-success">2 meseca gratis</span> · Pro ušteda{" "}
+              <span className="tabular-nums">{formatDin(LIST_PRICE_RSD.pro * 12 - yearlyListPrice("pro"))}</span> din godišnje
             </p>
-          ) : null}
+          ) : (
+            <p className="text-sm text-text-2">Uz godišnju naplatu dobijaš 2 meseca gratis.</p>
+          )}
         </div>
       </div>
 
-      <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2 xl:grid-cols-5">
+      <div className={planGridClass}>
         {PLANS.map((plan) => (
           <PlanCard key={plan.id} plan={plan} yearly={yearly} compact />
         ))}

@@ -1679,6 +1679,155 @@ button.attention-chip:hover {
   border-top: 1px dashed color-mix(in srgb, var(--border-strong) 90%, transparent);
 }
 
+/* Landing #funkcije — "the pass": steel ticket rail, clipped order tickets,
+   white-tile wall and a chalkboard glossary. */
+.kitchen-tiles {
+  background-size: 36px 36px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+}
+
+.kitchen-heat {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+}
+
+.kitchen-rail {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--text) 38%, transparent) 0%,
+    color-mix(in srgb, var(--text) 12%, transparent) 45%,
+    color-mix(in srgb, var(--text) 4%, transparent) 55%,
+    color-mix(in srgb, var(--text) 22%, transparent) 100%
+  );
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--text) 18%, transparent) inset,
+    0 6px 14px -6px rgb(0 0 0 / 0.6);
+}
+
+.kitchen-clip {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--text) 55%, transparent),
+    color-mix(in srgb, var(--text) 20%, transparent)
+  );
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.45);
+}
+
+.kitchen-ticket {
+  transition: rotate var(--duration-normal) var(--ease-out), translate var(--duration-normal) var(--ease-out);
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.35));
+}
+
+@media (min-width: 640px) {
+  .kitchen-tilt-l { rotate: -0.8deg; }
+  .kitchen-tilt-r { rotate: 0.8deg; }
+  .kitchen-ticket:hover { rotate: 0deg; }
+}
+
+.kitchen-board {
+  background:
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--text) 6%, transparent), transparent 60%),
+    color-mix(in srgb, var(--surface) 85%, #0d1f17);
+}
+
+/* Landing animations — hero entrance, ambient motion, scroll reveal.
+   Only transform/opacity; everything is off under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-enter {
+    animation: landing-fade-up 700ms var(--ease-out) var(--enter-delay, 0ms) backwards;
+  }
+  .landing-enter-d1 { --enter-delay: 90ms; }
+  .landing-enter-d2 { --enter-delay: 180ms; }
+  .landing-enter-d3 { --enter-delay: 270ms; }
+  .landing-enter-d4 { --enter-delay: 360ms; }
+
+  .landing-enter-media {
+    animation: landing-media-in 900ms var(--ease-out) 200ms backwards;
+  }
+
+  .landing-float {
+    animation:
+      landing-pop-in 650ms var(--ease-out) 650ms backwards,
+      landing-float 6s ease-in-out 1.4s infinite;
+  }
+
+  .landing-glow {
+    animation: landing-glow 9s ease-in-out infinite;
+  }
+
+  .landing-ping {
+    position: relative;
+  }
+  .landing-ping::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--accent);
+    animation: landing-ping 2.2s var(--ease-out) 1s infinite;
+  }
+
+  /* Scroll reveal (see components/marketing/Reveal.tsx). */
+  [data-reveal="pending"] {
+    opacity: 0;
+    translate: 0 24px;
+  }
+  [data-reveal="in"] {
+    animation: landing-fade-up 750ms var(--ease-out) both;
+  }
+
+  [data-reveal-stagger][data-reveal="pending"] {
+    opacity: 1;
+    translate: none;
+  }
+  [data-reveal-stagger][data-reveal="in"] {
+    animation: none;
+  }
+  [data-reveal-stagger][data-reveal="pending"] .landing-stagger > * {
+    opacity: 0;
+    translate: 0 24px;
+  }
+  [data-reveal-stagger][data-reveal="in"] .landing-stagger > * {
+    animation: landing-fade-up 700ms var(--ease-out) var(--stagger-delay, 0ms) both;
+  }
+  .landing-stagger > :nth-child(2) { --stagger-delay: 90ms; }
+  .landing-stagger > :nth-child(3) { --stagger-delay: 180ms; }
+  .landing-stagger > :nth-child(4) { --stagger-delay: 270ms; }
+  .landing-stagger > :nth-child(5) { --stagger-delay: 360ms; }
+  .landing-stagger > :nth-child(n + 6) { --stagger-delay: 450ms; }
+}
+
+@keyframes landing-fade-up {
+  from { opacity: 0; translate: 0 24px; }
+  to { opacity: 1; translate: none; }
+}
+
+@keyframes landing-media-in {
+  from { opacity: 0; translate: 32px 0; scale: 0.97; }
+  to { opacity: 1; translate: none; scale: none; }
+}
+
+@keyframes landing-pop-in {
+  from { opacity: 0; scale: 0.85; }
+  to { opacity: 1; scale: none; }
+}
+
+@keyframes landing-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+
+@keyframes landing-glow {
+  0%, 100% { opacity: 0.75; scale: 1; }
+  50% { opacity: 1; scale: 1.06; }
+}
+
+@keyframes landing-ping {
+  0% { opacity: 0.7; scale: 1; }
+  80%, 100% { opacity: 0; scale: 3; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

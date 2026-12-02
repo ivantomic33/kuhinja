@@ -36,15 +36,15 @@ export default function MarketingPage() {
       <JsonLd data={faqPageSchema(LANDING_FAQ_ITEMS)} />
       <main className="page-gutter mx-auto flex w-full max-w-app flex-col overflow-x-clip gap-20 pb-12 pt-8 sm:gap-24 lg:gap-28 lg:pt-16">
         <LandingHero />
-        <TrustBar />
-        <LandingProblems />
-        <LandingSteps />
-        <LandingCalculator />
-        <Reveal><LandingModules /></Reveal>
+        <Reveal><TrustBar /></Reveal>
+        <Reveal stagger><LandingProblems /></Reveal>
+        <Reveal stagger><LandingSteps /></Reveal>
+        <Reveal><LandingCalculator /></Reveal>
+        <Reveal stagger><LandingModules /></Reveal>
         <Reveal><LandingPricing contactEmail={serviceProvider.email} /></Reveal>
-        <SocialProof />
+        <Reveal stagger><SocialProof /></Reveal>
         <Reveal><LandingFaq items={LANDING_FAQ_ITEMS} /></Reveal>
-        <LandingFinalCta />
+        <Reveal><LandingFinalCta /></Reveal>
       </main>
       <MobileCta label={copy.primaryCta} />
     </>

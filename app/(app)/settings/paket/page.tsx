@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { CancelSubscription } from "@/components/billing/CancelSubscription";
 import { PortalButton } from "@/components/billing/PortalButton";
 import { PlanUsageCard } from "@/components/settings/PlanUsageCard";
 import { StatusChip } from "@/components/ui/Chip";
 import { StateLink } from "@/components/ui/RouteStates";
+import { requireManageableSubscription } from "@/lib/billing/guard";
 import { formatDotDate, loadBillingSummary } from "@/lib/billing/summary-server";
 import { premiumPageSr as P, settingsPagesSr as S } from "@/lib/i18n/settings-pages";
 import { sr } from "@/lib/i18n/sr";
@@ -14,8 +16,13 @@ const K = S.paket;
 
 /** Podešavanja · Paket i naplata (§9.12): kv, usage bars, portal text, Uporedi pakete / Upravljaj naplatom. */
 export default async function BillingPage() {
-  await requirePageRole("chef");
-  const summary = await loadBillingSummary();
+  const active = await requirePageRole("chef");
+  const [summary, subscription] = await Promise.all([
+    loadBillingSummary(),
+    // In-app cancellation (no Paddle account needed) is owner-only.
+    active?.role === "owner" ? requireManageableSubscription() : null,
+  ]);
+  const cancellable = subscription && !("error" in subscription) ? subscription.subscription : null;
   const { details, paid, canManage } = summary;
   const status = details.billingStatus;
   const hasCustomer = Boolean(details.paddleCustomerId);
@@ -63,6 +70,12 @@ export default async function BillingPage() {
           </div>
         </div>
       </section>
+      {cancellable ? (
+        <CancelSubscription
+          cancelAtPeriodEnd={cancellable.cancel_at_period_end}
+          periodEnd={cancellable.current_period_end}
+        />
+      ) : null}
     </div>
   );
 }
