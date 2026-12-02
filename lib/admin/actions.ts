@@ -7,8 +7,10 @@ import { z } from "zod";
 import { CONFIRM_WORDS, CONFIRMATION_HOURS, confirmWordMatches } from "@/lib/admin/confirm-words";
 import { adminRpcError } from "@/lib/admin/errors";
 import { requestMeta, requireAdminAction, type AdminSession } from "@/lib/admin/guard";
+import { ADMIN_INVITE_PATH, isAdminInviteToken } from "@/lib/admin/invite";
 import { MANUAL_DURATIONS, manualEndsAt } from "@/lib/admin/manual-plan";
 import { authOrigin } from "@/lib/auth/origin";
+import { sr } from "@/lib/i18n/sr";
 import {
   actionData,
   actionError,
@@ -62,6 +64,12 @@ export async function setAccessAction(input: unknown): Promise<ActionResult<{ ok
   const parsed = parseActionInput(accessSchema, input);
   if ("error" in parsed) return parsed;
   const { key, enabled, hours, confirmWord } = parsed.data;
+  // Email confirmation can no longer be switched off: registering without a
+  // verified address enabled pre-account takeover (see docs/security/audit-2026-12.md).
+  // Turning it back ON stays allowed so an older "temporarily off" row can be closed.
+  if (key === "confirmation" && !enabled) {
+    return actionError("FORBIDDEN", sr.admin.pristup.confirmationLocked);
+  }
   // Turning a switch into the dangerous state needs step-up + the type-in word.
   const dangerous = !enabled;
   const session = await requireAdminAction("owner", { stepUp: dangerous });
@@ -377,7 +385,7 @@ export async function createInviteAction(input: unknown): Promise<ActionResult<{
   if (isActionError(result)) return result;
   revalidatePath("/admin/admini");
   const origin = authOrigin(await headers());
-  return actionData({ link: `${origin}/admin/pozivnica?t=${token}` });
+  return actionData({ link: `${origin}${ADMIN_INVITE_PATH}?t=${token}` });
 }
 
 export async function revokeInviteAction(input: unknown): Promise<ActionResult<{ ok: true }>> {
@@ -427,7 +435,7 @@ export async function removeAdminAction(input: unknown): Promise<ActionResult<{ 
  * SQL). Does not need an existing admin role; 2FA enrollment follows.
  */
 export async function acceptInviteAction(input: unknown): Promise<ActionResult<{ role: string }>> {
-  const parsed = parseActionInput(z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{40,64}$/) }).strict(), input);
+  const parsed = parseActionInput(z.object({ token: z.string().refine(isAdminInviteToken) }).strict(), input);
   if ("error" in parsed) return actionError("NOT_FOUND", "Poziv nije važeći ili je istekao.");
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();

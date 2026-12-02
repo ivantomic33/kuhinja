@@ -15,10 +15,11 @@ import {
   loadScheduleReportInputSchema,
   scheduleActionSchema,
   updateScheduleInputSchema,
+  updateShiftTimesInputSchema,
   type ScheduleAction,
 } from "@/lib/schemas/schedule";
 import { loadMonthlyReport } from "./server";
-import type { Assignment, Employee, PublicSchedule } from "./types";
+import type { Assignment, Employee, PublicSchedule, ShiftTimes } from "./types";
 
 type ScheduleMutationData = {
   id?: string;
@@ -122,6 +123,52 @@ export async function updateSchedule(
   }
 
   return actionData((data ?? {}) as ScheduleMutationData);
+}
+
+/**
+ * Save the location's shift template times (Jutro/Popodne/Noć/Dupla).
+ * Owner only: employees are rejected here and again inside the RPC.
+ */
+export async function updateShiftTimes(
+  location: string,
+  times: ShiftTimes
+): Promise<ActionResult<ShiftTimes>> {
+  const auth = await requireActionUser();
+  if ("error" in auth) return auth;
+
+  const parsed = parseActionInput(updateShiftTimesInputSchema, {
+    location,
+    times,
+  });
+  if ("error" in parsed) {
+    return actionError("VALIDATION_ERROR", "Proveri vremena smena.");
+  }
+
+  const access = await requireScheduleLocationAccess(
+    auth,
+    parsed.data.location
+  );
+  if ("error" in access) return access;
+  if (access.isEmployee) {
+    return actionError("FORBIDDEN", "Ova akcija nije dostupna.");
+  }
+
+  const feature = await requireFeature("schedule", auth);
+  if ("error" in feature) return feature;
+
+  const { data, error } = await auth.supabase.rpc("schedule_set_shift_times", {
+    p_location: access.locationId,
+    p_times: parsed.data.times,
+  });
+  if (error) {
+    if (error.message === "SCHEDULE_INVALID") {
+      return actionError("VALIDATION_ERROR", "Proveri vremena smena.");
+    }
+    return mapScheduleRpcError(error);
+  }
+
+  revalidatePath("/raspored");
+  return actionData((data ?? parsed.data.times) as ShiftTimes);
 }
 
 /**

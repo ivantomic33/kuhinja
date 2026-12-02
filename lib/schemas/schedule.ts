@@ -77,8 +77,25 @@ export const loadScheduleReportInputSchema = z
   })
   .strict();
 
+const shiftTimeSchema = z
+  .object({ start: scheduleTimeSchema, end: scheduleTimeSchema })
+  .strict()
+  .refine((time) => time.start !== time.end);
+
+export const shiftTimesSchema = z
+  .object({ J: shiftTimeSchema, P: shiftTimeSchema, N: shiftTimeSchema, D: shiftTimeSchema })
+  .strict();
+
+export const updateShiftTimesInputSchema = z
+  .object({
+    location: scheduleIdSchema,
+    times: shiftTimesSchema,
+  })
+  .strict();
+
 export type ScheduleAction = z.input<typeof scheduleActionSchema>;
 export type UpdateScheduleInput = z.infer<typeof updateScheduleInputSchema>;
 export type LoadScheduleReportInput = z.infer<
   typeof loadScheduleReportInputSchema
 >;
+export type UpdateShiftTimesInput = z.infer<typeof updateShiftTimesInputSchema>;

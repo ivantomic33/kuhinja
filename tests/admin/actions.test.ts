@@ -99,11 +99,14 @@ describe("admin actions: server-side authorization", () => {
     expect(rpcNames()).not.toContain("admin_set_access");
   });
 
-  it("confirmation off only for 1/6/24 h", async () => {
+  it("email confirmation can never be switched off (pre-account takeover)", async () => {
     signedIn("aal2", 30);
     adminRole("owner");
-    const r = await setAccessAction({ key: "confirmation", enabled: false, reason: "Mail kasni", confirmWord: "POTVRDA", hours: 168 });
-    expect(r).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
+    for (const hours of [1, 6, 24, 168]) {
+      const r = await setAccessAction({ key: "confirmation", enabled: false, reason: "Mail kasni", confirmWord: "POTVRDA", hours });
+      expect(r).toMatchObject({ error: { code: "FORBIDDEN" } });
+    }
+    expect(rpc).not.toHaveBeenCalledWith("admin_set_access", expect.anything());
   });
 
   it("passes reason, IP and user agent to the audited RPC", async () => {

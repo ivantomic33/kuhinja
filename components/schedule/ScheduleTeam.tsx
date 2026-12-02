@@ -16,7 +16,8 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { AnimatePresence } from "framer-motion";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import type { ScheduleAction } from "@/lib/schemas/schedule";
-import { analyzeWeek, assignmentHours, assignmentTime, dayLong, dayShort, formatHours, shifts, shortDate, weekDates, weekNumber } from "@/lib/schedule/math";
+import { analyzeWeek, assignmentHours, assignmentTime, dayLong, dayShort, formatHours, shifts as defaultShifts, shortDate, weekDates, weekNumber, type ShiftCatalog } from "@/lib/schedule/math";
+import { useShiftCatalog } from "./shift-catalog";
 import type { Assignment, Employee, ScheduleRequest, ScheduleWeek } from "@/lib/schedule/types";
 import { cn } from "@/lib/utils/cn";
 
@@ -25,9 +26,9 @@ const requestActions = { slobodan: "Zatraži slobodan dan", zamena: "Zatraži za
 const statusLabels = { novo: "Čeka odobrenje", odobreno: "Odobreno", odbijeno: "Odbijeno" };
 const statusVariants = { novo: "warning", odobreno: "success", odbijeno: "neutral" } as const;
 
-function showShift(assignment?: Assignment | null) {
+function showShift(assignment: Assignment | null | undefined, shifts: ShiftCatalog = defaultShifts) {
   if (!assignment) return "—";
-  const time = assignmentTime(assignment);
+  const time = assignmentTime(assignment, shifts);
   return `${shifts[assignment.code].name}${time ? ` · ${time}` : ""}`;
 }
 
@@ -41,6 +42,7 @@ export function ScheduleRequests({ requests, dates, pending, onDecide }: {
   pending: boolean;
   onDecide: (request: ScheduleRequest, status: "odobreno" | "odbijeno") => void;
 }) {
+  const shifts = useShiftCatalog();
   return (
     <BentoCard header={<div className="r-panel-head"><h2>Zahtevi <span className="count-pill">{requests.filter((item) => item.status === "novo").length}</span></h2><p>Slobodni dani i zamene od zaposlenih</p></div>}>
       {requests.length === 0 ? <p className="r-empty">Još nema zahteva.</p> : (
@@ -53,7 +55,7 @@ export function ScheduleRequests({ requests, dates, pending, onDecide }: {
                 <span className="r-team-avatar" aria-hidden="true">{title.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
                 <div className="r-req-copy">
                   <b>{title} <span>{requestLabels[request.type]}</span></b>
-                  <p>{displayRequestDate(request.date, dates)} · {request.type === "slobodan" ? "umesto " : ""}{showShift(request.source)}{change}</p>
+                  <p>{displayRequestDate(request.date, dates)} · {request.type === "slobodan" ? "umesto " : ""}{showShift(request.source, shifts)}{change}</p>
                   {request.note ? <q>{request.note}</q> : null}
                 </div>
                 {request.status === "novo" ? <div className="r-req-actions">
@@ -80,13 +82,14 @@ export function MySchedule({ data, employee, nav, onRequest }: {
   nav?: ReactNode;
   onRequest: (action: Extract<ScheduleAction, { type: "request" }>) => Promise<void>;
 }) {
+  const shifts = useShiftCatalog();
   const M = myShiftsSr;
   const { toast } = useToast();
   const [requestType, setRequestType] = useState<keyof typeof requestActions | null>(null);
   const dates = weekDates(data.monday);
   const own = data.publication ? (data.publishedAssignments ?? data.assignments).filter((item) => item.employee_id === employee?.id) : [];
-  const { hours, warnings } = analyzeWeek(employee ? [employee] : [], own, data.monday);
-  const working = own.filter((item) => assignmentHours(item) > 0);
+  const { hours, warnings } = analyzeWeek(employee ? [employee] : [], own, data.monday, true, shifts);
+  const working = own.filter((item) => assignmentHours(item, shifts) > 0);
   const upcoming = working.filter((item) => item.date >= data.today).sort((a, b) => a.date.localeCompare(b.date));
   const next = upcoming[0];
   const mine = data.mode === "employee";
@@ -94,7 +97,7 @@ export function MySchedule({ data, employee, nav, onRequest }: {
   const freeDays = dates.filter((date) => !working.some((item) => item.date === date));
   const published = data.publication ? publishedDate.format(new Date(data.publication.publishedAt)).replaceAll(" ", "") : null;
   const nextLabel = next
-    ? `${dayShort[dates.indexOf(next.date)]} ${assignmentTime(next) || shifts[next.code].time || ""}`.trim()
+    ? `${dayShort[dates.indexOf(next.date)]} ${assignmentTime(next, shifts) || shifts[next.code].time || ""}`.trim()
     : M.kpiNextNone;
 
   return (
@@ -123,7 +126,7 @@ export function MySchedule({ data, employee, nav, onRequest }: {
         <ol className="r-myweek r-myweek-7">
           {dates.map((date, day) => {
             const assignment = own.find((item) => item.date === date);
-            const worked = assignment ? assignmentHours(assignment) : 0;
+            const worked = assignment ? assignmentHours(assignment, shifts) : 0;
             const messages = warnings.filter((warning) => warning.employeeId === employee?.id)
               .flatMap((warning) => (warning.cellMessages ?? []).filter((message) => message.day === day)
                 .map((message) => ({ ...message, level: warning.level, id: warning.id })));
@@ -133,10 +136,10 @@ export function MySchedule({ data, employee, nav, onRequest }: {
               {assignment && worked > 0
                 ? <span className={cn("r-cell", shifts[assignment.code].className)}>
                     <span className="n">{shifts[assignment.code].name}</span>
-                    {assignmentTime(assignment) ? <span className="t">{assignmentTime(assignment)}</span> : null}
+                    {assignmentTime(assignment, shifts) ? <span className="t">{assignmentTime(assignment, shifts)}</span> : null}
                     <span className="sr-only">{`${formatHours(worked)} h`}</span>
                   </span>
-                : <span className="r-myday-off">{assignment ? showShift(assignment) : M.dayOff}</span>}
+                : <span className="r-myday-off">{assignment ? showShift(assignment, shifts) : M.dayOff}</span>}
               {messages.map((message) => <small className={cn("r-mywarn", message.level)} key={message.id}>{message.text}</small>)}
             </li>;
           })}
@@ -179,6 +182,7 @@ function RequestSheet({ type, dates, upcoming, coworkers, onSave, onClose }: {
   onSave: (action: Extract<ScheduleAction, { type: "request" }>) => Promise<void>;
   onClose: () => void;
 }) {
+  const shifts = useShiftCatalog();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const fieldId = useId();
@@ -205,7 +209,7 @@ function RequestSheet({ type, dates, upcoming, coworkers, onSave, onClose }: {
       <fieldset className="r-form"><legend className="rp-label">Koji dan</legend>
         {upcoming.map((shift, index) => <label htmlFor={`${fieldId}-${shift.date}`} className="r-pick" key={shift.date}>
           <input id={`${fieldId}-${shift.date}`} type="radio" name="day" value={shift.date} defaultChecked={index === 0} required />
-          <span><b>{displayRequestDate(shift.date, dates, true)}</b><small>{showShift(shift)}</small></span>
+          <span><b>{displayRequestDate(shift.date, dates, true)}</b><small>{showShift(shift, shifts)}</small></span>
         </label>)}
       </fieldset>
       {type === "zamena" ? <label htmlFor={`${fieldId}-coworker`}>Ko te menja<select id={`${fieldId}-coworker`} className="field-control" name="coworker" required>

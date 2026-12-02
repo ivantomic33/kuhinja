@@ -1,9 +1,10 @@
 import "server-only";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { isAdminRole, roleAtLeast, type AdminRole } from "@/lib/admin/roles";
 import { hasFreshMfa, isAal2, type MfaClaims } from "@/lib/admin/step-up";
+import { clientIp } from "@/lib/security/client-ip";
 import { actionError, type ActionError } from "@/lib/server/action";
 import { createClient } from "@/lib/supabase/server";
 
@@ -53,14 +54,11 @@ export const getAdminIdentity = cache(async (): Promise<AdminIdentity> => {
 });
 
 /**
- * Layout/page gate. Non-admins get the kitchen dashboard (no hint that the
- * panel exists), anonymous users the login page, admins without aal2 the
- * enrollment/verification page.
+ * Layout/page gate. Only active admins can reach the panel or the 2FA form.
  */
-export async function requireAdminPage(nextPath = "/admin"): Promise<AdminSession> {
+export async function requireAdminPage(): Promise<AdminSession> {
   const identity = await getAdminIdentity();
-  if (identity.state === "anonymous") redirect(`/login?next=${encodeURIComponent(nextPath)}`);
-  if (identity.state === "not_admin") redirect("/dashboard");
+  if (identity.state === "anonymous" || identity.state === "not_admin") notFound();
   if (identity.state === "needs_mfa") redirect("/admin/2fa");
   return identity;
 }
@@ -84,8 +82,7 @@ export async function requireAdminAction(
 /** IP + user agent for the audit row (first X-Forwarded-For hop, as set by Vercel). */
 export async function requestMeta(): Promise<{ ip: string | null; userAgent: string | null }> {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || h.get("x-real-ip")?.trim() || null;
   const userAgent = h.get("user-agent")?.slice(0, 300) ?? null;
-  return { ip: ip && /^[0-9a-fA-F:.]{2,45}$/.test(ip) ? ip : null, userAgent };
+  // Same source as rate limiting: x-real-ip (set by the platform) before x-forwarded-for.
+  return { ip: clientIp(h), userAgent };
 }

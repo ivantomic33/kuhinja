@@ -58,6 +58,7 @@ export default async function ProtectedAppShell({ children }: { children: ReactN
       <MotionProvider>
         <AppShell
           shell={shell}
+          supportUserId={user.id}
           initialPlan={initialPlan}
           banners={gate.banners.length ? <AppBanners banners={gate.banners} /> : null}
         >

@@ -578,6 +578,10 @@ export type Database = {
         Returns: string;
       };
       claim_billing_lock: { Args: { p_key: string; p_token: string }; Returns: boolean };
+      auth_rate_limit_hit: {
+        Args: { p_bucket: string; p_key_hash: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
+      };
       authorize_billing_account_deletion: {
         Args: { p_user_id: string; p_session_id: string; p_token: string };
         Returns: boolean;

@@ -51,10 +51,12 @@ export function buildWasteCsv(rows: WasteExportRow[]): string {
 }
 
 function escapeCsv(value: string): string {
-  if (/[;"\n\r]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
+  // Formula injection: Excel/LibreOffice evaluate cells starting with = + - @ (and tab/CR).
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  if (/[;"\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return value;
+  return safe;
 }
 
 /** Parse net total from a CSV built by buildWasteCsv (for tests). */

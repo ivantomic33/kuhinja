@@ -1,0 +1,60 @@
+/* Normativi: toolbar band, dish list with initial tiles, preview stats as tiles. */
+.nm-page .tb-cd { border-radius: 16px; overflow: hidden; }
+.nm-page .tb-cd-h { background: var(--card-2); }
+.nm-page .tb-cd-f { border-top-style: solid; border-top-color: var(--line); }
+
+/* Toolbar */
+.nm-toolbar {
+  background:
+    radial-gradient(120% 160% at 0% 0%, var(--accent-soft), transparent 50%),
+    var(--card);
+}
+.nm-toolbar .tp-norm-date { background: var(--background); }
+.nm-toolbar .tp-norm-sw {
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+
+/* Dish list */
+.nm-page .tp-nlist > li { transition: background-color 150ms ease; }
+.nm-page .tp-nlist > li:hover { background: var(--surface-2); }
+.nm-page .tp-nlist > li[aria-current] { background: var(--accent-soft); }
+.nm-page .tp-nlist > li[aria-current] .ws-tile { border-color: var(--accent); background: var(--accent); color: var(--text-on-accent); }
+.nm-page .tp-nlist .ws-tile { width: 32px; height: 32px; font-size: 0.8125rem; }
+.nm-page .tp-nlist > li:last-child { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .nm-page .tp-nlist > li { transition: none; } }
+.nm-sold {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nm-sold.is-zero { background: transparent; color: var(--text-3); }
+
+/* Preview header */
+.nm-title { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 0; margin: 0; color: var(--text); font-size: var(--fs-md); }
+.nm-title > span { color: var(--text-3); font-size: var(--fs-xs); font-weight: 400; }
+.nm-title:hover { color: var(--text); }
+
+/* Preview stats as tiles */
+.nm-kv.tb-kv { gap: 10px; padding-top: 0; border-top: 0; }
+.nm-kv > div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+.nm-kv dd { font-size: var(--fs-md); }
+
+/* Ingredient table */
+.nm-table thead th { background: var(--card); }
+.nm-table th.nm-gross,
+.nm-table td.nm-gross { background: var(--accent-soft); }
+.nm-table th.nm-gross { color: var(--accent); }

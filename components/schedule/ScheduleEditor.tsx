@@ -6,7 +6,8 @@ import { AlertTriangle, Check, ChevronDown, Clock, Minus, Plus, Sun, Thermometer
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { useDialogFocus } from "@/components/ui/useDialogFocus";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { assignmentTime, dayLong, dayShort, shifts, shortDate } from "@/lib/schedule/math";
+import { assignmentTime, dayLong, dayShort, shifts as defaultShifts, shortDate, type ShiftCatalog } from "@/lib/schedule/math";
+import { useShiftCatalog } from "./shift-catalog";
 import type { Assignment, Employee, ShiftCode, TemplateCode } from "@/lib/schedule/types";
 
 const templates: TemplateCode[] = ["J", "P", "N", "D"];
@@ -19,9 +20,9 @@ export function employeeInitials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toLocaleUpperCase("sr-RS");
 }
 
-export function assignmentDescription(assignment?: Assignment) {
+export function assignmentDescription(assignment?: Assignment, shifts: ShiftCatalog = defaultShifts) {
   if (!assignment) return "Nije dodeljeno";
-  const time = assignmentTime(assignment);
+  const time = assignmentTime(assignment, shifts);
   return [shifts[assignment.code].name, time].filter(Boolean).join(" ");
 }
 
@@ -46,6 +47,7 @@ export function ScheduleEditor({
   onClose: () => void;
   onSave: SaveShift;
 }) {
+  const shifts = useShiftCatalog();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ message: string; custom: boolean }>();
   const fieldId = useId();
@@ -113,7 +115,7 @@ export function ScheduleEditor({
   const { employee, warnings } = overlay;
   const title = employee.full_name;
   const anchored = desktop && overlay.anchor.getClientRects().length > 0;
-  const description = `${(anchored ? dayShort : dayLong)[overlay.day]} ${shortDate(overlay.date)} · ${assignmentDescription(assignment)}`;
+  const description = `${(anchored ? dayShort : dayLong)[overlay.day]} ${shortDate(overlay.date)} · ${assignmentDescription(assignment, shifts)}`;
   const body = (
     <>
       {warnings.map(({ text, level }) => (

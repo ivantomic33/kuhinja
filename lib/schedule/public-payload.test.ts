@@ -34,6 +34,7 @@ it("documents the public /r/ whitelist (venue name, people, shifts only)", () =>
     "monday",
     "employees",
     "assignments",
+    "shiftTimes",
   ]);
   expect(PUBLIC_EMPLOYEE_KEYS).toEqual(["id", "full_name"]);
   expect(PUBLIC_ASSIGNMENT_KEYS).toEqual([
@@ -97,4 +98,11 @@ it("public HTML and JSON contain no price or cost fields", () => {
 it("treats a revoked or empty public payload as missing (page will 404)", () => {
   expect(parsePublicSchedule(null)).toBeNull();
   expect(parsePublicSchedule(undefined)).toBeNull();
+});
+
+it("accepts location shift template times and rejects malformed ones", () => {
+  const withTimes = { ...cleanSchedule, shiftTimes: { J: { start: "06:00", end: "14:30" } } };
+  expect(parsePublicSchedule(withTimes)).toEqual(withTimes);
+  expect(parsePublicSchedule({ ...cleanSchedule, shiftTimes: { J: { start: "6", end: "14:30" } } })).toBeNull();
+  expect(parsePublicSchedule({ ...cleanSchedule, shiftTimes: { J: { start: "06:00", end: "14:00", rate: 1 } } })).toBeNull();
 });

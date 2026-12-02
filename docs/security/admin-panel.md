@@ -8,7 +8,7 @@ roles (Vlasnik/Chef/…): an admin is a row in `public.app_admins` with role
 
 | Layer | What it enforces |
 | --- | --- |
-| `middleware.ts` / `lib/auth/routes.ts` | `/admin`, `/admin/*`, `/odrzavanje` require a session; disallowed in robots. No DB call (performance). |
+| `middleware.ts` / `lib/auth/routes.ts` | Admin URLs return 404 unless the caller has an active admin role. A well-formed invitation link can take an invitee to sign-in. Admin responses carry `noindex`, `no-store` and `no-referrer` headers. The panel URL is omitted from public crawler lists. |
 | `app/(admin)/admin/(panel)/layout.tsx` + every page (`lib/admin/page.ts`) | `admin_me()` role + `aal2`; per-page minimum role; denied pages render only the denied card (no data). |
 | Server actions (`lib/admin/actions.ts`) | `requireAdminAction(minRole, { stepUp })`, strict zod schemas (unknown fields rejected), required reason, exact type-in words. |
 | SQL (`20261227120300_admin_panel_rpcs.sql`) | Every RPC is `SECURITY DEFINER`, `search_path = ''`, calls `admin_require(role, step_up)` which re-checks `app_admins`, `aal2` and (for dangerous actions) a TOTP `amr` entry newer than 300 s. Writes the append-only audit row. |
@@ -19,8 +19,9 @@ roles (Vlasnik/Chef/…): an admin is a row in `public.app_admins` with role
 trigger for every role including `service_role`.
 
 The service-role key is used only in server actions after the checks above,
-for Auth admin calls SQL cannot do (ban/unban on suspension, confirmed signup
-while e-mail confirmation is temporarily off). It is never imported by
+for Auth admin calls SQL cannot do (ban/unban on suspension) and for the
+auth rate limiter RPC. E-mail confirmation can no longer be switched off
+(pre-account takeover, see `audit-2026-12.md` #2). It is never imported by
 `components/admin` or `app/(admin)` (a vitest check enforces this).
 
 ## Deployment checklist (one time — not done by the migrations)

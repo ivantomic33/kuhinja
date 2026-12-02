@@ -4,6 +4,7 @@ import {
   updateRecipeVersionedAction,
 } from "@/lib/domain/versioned-update";
 import { actionError } from "@/lib/server/action";
+import { assertAppOrigin } from "@/lib/security/origin";
 
 const requestSchema = z.object({
   resource: z.enum(["ingredients", "recipes"]),
@@ -11,6 +12,10 @@ const requestSchema = z.object({
 }).strict();
 
 export async function PATCH(request: Request) {
+  if (!assertAppOrigin(request)) {
+    return Response.json(actionError("FORBIDDEN", "Forbidden."), { status: 403 });
+  }
+
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json(actionError("VALIDATION_ERROR", "Invalid input."), { status: 400 });

@@ -48,8 +48,9 @@ export async function GET(request: Request) {
     .in("id", recipeIds);
 
   if (recipesError) {
+    console.error("[allergens-export]", recipesError.code, recipesError.message);
     return Response.json(
-      { error: { code: "INTERNAL_ERROR", message: recipesError.message } },
+      { error: { code: "INTERNAL_ERROR", message: "Internal error." } },
       { status: 500 },
     );
   }
@@ -106,8 +107,9 @@ export async function GET(request: Request) {
     .in("recipe_id", recipeIds);
 
   if (matrixError) {
+    console.error("[allergens-export]", matrixError.code, matrixError.message);
     return Response.json(
-      { error: { code: "INTERNAL_ERROR", message: matrixError.message } },
+      { error: { code: "INTERNAL_ERROR", message: "Internal error." } },
       { status: 500 },
     );
   }

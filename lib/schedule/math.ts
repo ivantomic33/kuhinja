@@ -1,5 +1,5 @@
 import { belgradeToday } from "@/lib/stock/math";
-import type { Assignment, Employee, ShiftCode } from "./types";
+import type { Assignment, Employee, ShiftCode, ShiftTime, ShiftTimes, TemplateCode } from "./types";
 
 export { belgradeToday as todayBelgrade };
 
@@ -36,7 +36,20 @@ export function formatHours(hours: number): string {
   return hoursFormatter.format(hours);
 }
 
-export const shifts: Record<ShiftCode, { name: string; className: string; time?: string; start?: string; end?: string }> = {
+export type ShiftInfo = { name: string; className: string; time?: string; start?: string; end?: string };
+/** Shift display + times; build one per location with {@link shiftCatalog}. */
+export type ShiftCatalog = Record<ShiftCode, ShiftInfo>;
+
+export const templateCodes = ["J", "P", "N", "D"] as const satisfies readonly TemplateCode[];
+
+export const defaultShiftTimes: Record<TemplateCode, ShiftTime> = {
+  J: { start: "07:00", end: "15:00" },
+  P: { start: "15:00", end: "23:00" },
+  N: { start: "22:00", end: "06:00" },
+  D: { start: "10:00", end: "22:00" },
+};
+
+export const shifts: ShiftCatalog = {
   J: { name: "Jutro", className: "t-j", time: "07–15", start: "07:00", end: "15:00" },
   P: { name: "Popodne", className: "t-p", time: "15–23", start: "15:00", end: "23:00" },
   N: { name: "Noć", className: "t-n", time: "22–06", start: "22:00", end: "06:00" },
@@ -47,16 +60,68 @@ export const shifts: Record<ShiftCode, { name: string; className: string; time?:
   G: { name: "Godišnji", className: "abs leave" },
 };
 
+const shiftTimePattern = /^(?:[01]\d|2[0-3]):(?:00|30)$/;
+
 function shortTime(time: string): string {
   return time.slice(3, 5) === "00" ? time.slice(0, 2) : time.slice(0, 5);
+}
+
+/** "07:00"–"15:30" → "07–15:30". */
+export function formatShiftTime(start: string, end: string): string {
+  return `${shortTime(start)}–${shortTime(end)}`;
 }
 
 function timeInHours(time: string): number {
   return Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60;
 }
 
-function shiftTimes(assignment: Assignment) {
-  const template = shifts[assignment.code];
+/** Length of a shift in hours; end at or before start crosses midnight. */
+export function shiftLength(start: string, end: string): number {
+  const from = timeInHours(start);
+  const until = timeInHours(end);
+  return (until <= from ? until + 24 : until) - from;
+}
+
+/** Keep only valid template entries from an untrusted payload (RPC / JSON). */
+export function parseShiftTimes(value: unknown): ShiftTimes | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const result: ShiftTimes = {};
+  for (const code of templateCodes) {
+    const entry = (value as Record<string, unknown>)[code];
+    if (!entry || typeof entry !== "object") continue;
+    const { start, end } = entry as Record<string, unknown>;
+    if (typeof start !== "string" || typeof end !== "string") continue;
+    if (!shiftTimePattern.test(start) || !shiftTimePattern.test(end) || start === end) continue;
+    result[code] = { start, end };
+  }
+  return Object.keys(result).length ? result : null;
+}
+
+/** Template times with location overrides applied over the defaults. */
+export function resolveShiftTimes(times?: ShiftTimes | null): Record<TemplateCode, ShiftTime> {
+  const valid = parseShiftTimes(times);
+  return {
+    J: valid?.J ?? defaultShiftTimes.J,
+    P: valid?.P ?? defaultShiftTimes.P,
+    N: valid?.N ?? defaultShiftTimes.N,
+    D: valid?.D ?? defaultShiftTimes.D,
+  };
+}
+
+/** Shift catalog for a location; without overrides this is {@link shifts}. */
+export function shiftCatalog(times?: ShiftTimes | null): ShiftCatalog {
+  const valid = parseShiftTimes(times);
+  if (!valid) return shifts;
+  const catalog: ShiftCatalog = { ...shifts };
+  for (const code of templateCodes) {
+    const time = valid[code];
+    if (time) catalog[code] = { ...shifts[code], start: time.start, end: time.end, time: formatShiftTime(time.start, time.end) };
+  }
+  return catalog;
+}
+
+function shiftTimes(assignment: Assignment, catalog: ShiftCatalog = shifts) {
+  const template = catalog[assignment.code];
   const start = assignment.code === "X" ? assignment.custom_start : template.start;
   const end = assignment.code === "X" ? assignment.custom_end : template.end;
   if (!start || !end) return null;
@@ -66,13 +131,13 @@ function shiftTimes(assignment: Assignment) {
   return { from, until: until <= from ? until + 24 : until, start, end };
 }
 
-export function assignmentTime(assignment: Assignment): string {
-  const times = shiftTimes(assignment);
-  return times ? `${shortTime(times.start)}–${shortTime(times.end)}` : "";
+export function assignmentTime(assignment: Assignment, catalog: ShiftCatalog = shifts): string {
+  const times = shiftTimes(assignment, catalog);
+  return times ? formatShiftTime(times.start, times.end) : "";
 }
 
-export function assignmentHours(assignment: Assignment): number {
-  const times = shiftTimes(assignment);
+export function assignmentHours(assignment: Assignment, catalog: ShiftCatalog = shifts): number {
+  const times = shiftTimes(assignment, catalog);
   return times ? times.until - times.from : 0;
 }
 
@@ -95,7 +160,13 @@ const requiredSlots = [
   { slot: "p", when: "uveče", name: "popodne" },
 ] as const;
 
-export function analyzeWeek(employees: Employee[], assignments: Assignment[], monday: string, withWarnings = true) {
+export function analyzeWeek(
+  employees: Employee[],
+  assignments: Assignment[],
+  monday: string,
+  withWarnings = true,
+  catalog: ShiftCatalog = shifts
+) {
   const dates = weekDates(monday);
   const byDate = new Map(dates.map((date) => [date, new Map<string, Assignment>()]));
   for (const assignment of assignments) {
@@ -111,7 +182,7 @@ export function analyzeWeek(employees: Employee[], assignments: Assignment[], mo
       if (!assignment) return [];
       if (withWarnings) assignedDays.add(day);
 
-      const times = shiftTimes(assignment);
+      const times = shiftTimes(assignment, catalog);
       if (!times) return [];
 
       const { code } = assignment;
@@ -217,14 +288,14 @@ export function analyzeWeek(employees: Employee[], assignments: Assignment[], mo
 }
 
 /** Assignments should already be scoped to the report month and location. */
-export function getMonthlyReport(employees: Employee[], assignments: Assignment[]) {
+export function getMonthlyReport(employees: Employee[], assignments: Assignment[], catalog: ShiftCatalog = shifts) {
   const totals = { hours: 0, overtime: 0, night: 0, sick: 0, leave: 0, cost: 0 };
   const rows = employees.map((employee) => ({ employee, ...totals }));
   const byEmployee = new Map(rows.map((row) => [row.employee.id, row]));
   for (const assignment of assignments) {
     const row = byEmployee.get(assignment.employee_id);
     if (!row) continue;
-    const hours = assignmentHours(assignment);
+    const hours = assignmentHours(assignment, catalog);
     row.hours += hours;
     if (assignment.code === "N") row.night += hours;
     if (assignment.code === "B") row.sick++;

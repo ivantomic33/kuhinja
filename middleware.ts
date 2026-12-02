@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getRequestGate } from "@/lib/admin/gate";
+import { ADMIN_INVITE_PATH, isAdminInviteToken } from "@/lib/admin/invite";
+import { isAdminRole } from "@/lib/admin/roles";
 import { getPublicSettings } from "@/lib/admin/settings";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { authOrigin } from "@/lib/auth/origin";
-import { classifyRoute, isHtmlNavigation } from "@/lib/auth/routes";
+import { classifyRoute, isAdminPath, isHtmlNavigation } from "@/lib/auth/routes";
 import {
   buildCsp,
   createCspNonce,
@@ -58,6 +60,7 @@ const MAINTENANCE_EXEMPT_PATHS = new Set([
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const access = routeAccess(pathname);
+  const adminPath = isAdminPath(pathname);
 
   // Per-request nonce for Next.js inline scripts (see lib/security/csp.ts).
   const nonce = createCspNonce();
@@ -68,6 +71,11 @@ export async function middleware(request: NextRequest) {
 
   const finish = (response: NextResponse) => {
     applySecurityHeaders(response.headers, cspValue);
+    if (adminPath) {
+      response.headers.set("Cache-Control", "private, no-store");
+      response.headers.set("Referrer-Policy", "no-referrer");
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
     return response;
   };
 
@@ -82,6 +90,25 @@ export async function middleware(request: NextRequest) {
   const htmlNavigation = isHtmlNavigation(request);
   const authCheck = htmlNavigation ? "user" : "claims";
   let session: Awaited<ReturnType<typeof updateSession>> | undefined;
+
+  if (adminPath) {
+    const notFound = () => new NextResponse("Not found", { status: 404 });
+    const invite = pathname === ADMIN_INVITE_PATH || pathname === `${ADMIN_INVITE_PATH}/`;
+    if (invite) {
+      const tokens = request.nextUrl.searchParams.getAll("t");
+      if (tokens.length !== 1 || !isAdminInviteToken(tokens[0])) return finish(notFound());
+    } else {
+      if (!hasSessionCookie) return finish(notFound());
+      const { supabase, supabaseResponse, user } = await updateSession(request, requestHeaders, authCheck);
+      if (user) {
+        const { data, error } = await supabase.rpc("admin_me");
+        if (!error && isAdminRole((data as { role?: unknown } | null)?.role)) {
+          return finish(supabaseResponse);
+        }
+      }
+      return finish(copySessionCookies(notFound(), supabaseResponse));
+    }
+  }
 
   if (
     (request.method === "GET" || request.method === "HEAD") &&

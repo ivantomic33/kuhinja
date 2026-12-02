@@ -3,7 +3,9 @@
 import { startTransition, useId, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { Calculator, Carrot, FileSpreadsheet, Plus, Search, TrendingUp, Truck } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BookOpen, Calculator, Carrot, FileSpreadsheet, Plus, Search, TrendingUp, Truck } from "lucide-react";
+import "@/components/ui/workspace.css";
+import "./ingredients.css";
 import { CreateIngredientSheet } from "@/components/create/CreateIngredientSheet";
 import { DeleteIngredientButton } from "@/components/create/DeleteIngredientButton";
 import { ExportButtons } from "@/components/exports/ExportButtons";
@@ -96,9 +98,15 @@ export function IngredientsWorkspace({
       header: P.colIngredient,
       compare: (a, b) => a.name.localeCompare(b.name, "sr-Latn"),
       cell: item => (
-        <div className="min-w-0">
-          <p className="font-semibold text-text">{item.name}</p>
-          {metaOf(item.id).supplierName ? <p className="text-ui-sm text-text-3">{metaOf(item.id).supplierName}</p> : null}
+        <div className="ws-name">
+          <span className="ws-tile" aria-hidden="true">{item.name.trim().charAt(0).toUpperCase() || "?"}</span>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-text">{item.name}</p>
+            <p className="ws-sub">
+              <span className="ws-chip">{item.unit}</span>
+              {metaOf(item.id).supplierName ? <span className="truncate">{metaOf(item.id).supplierName}</span> : null}
+            </p>
+          </div>
         </div>
       ),
     },
@@ -132,8 +140,8 @@ export function IngredientsWorkspace({
         const change = metaOf(item.id).change30;
         if (change == null || change === 0) return <span className="text-text-3">{P.noChange}</span>;
         return change > 0
-          ? <span className="font-semibold text-danger">+{fmt1(change)}%</span>
-          : <span className="font-semibold text-success">−{fmt1(Math.abs(change))}%</span>;
+          ? <span className="ing-delta is-up"><ArrowUpRight aria-hidden="true" />+{fmt1(change)}%</span>
+          : <span className="ing-delta is-down"><ArrowDownRight aria-hidden="true" />−{fmt1(Math.abs(change))}%</span>;
       },
     }] : []),
     {
@@ -143,7 +151,10 @@ export function IngredientsWorkspace({
       align: "right",
       compare: (a, b) => metaOf(a.id).recipeCount - metaOf(b.id).recipeCount,
       className: "tabular-nums",
-      cell: item => metaOf(item.id).recipeCount,
+      cell: item => {
+        const count = metaOf(item.id).recipeCount;
+        return <span className={count > 0 ? "ing-count" : "ing-count is-zero"}><BookOpen aria-hidden="true" />{count}</span>;
+      },
     },
     {
       id: "actions",
@@ -173,7 +184,7 @@ export function IngredientsWorkspace({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="ws-page flex min-w-0 flex-col gap-4">
       <PageHeader
         title={P.title}
         lead={!loadError && items.length === 0
@@ -266,44 +277,49 @@ export function IngredientsWorkspace({
         <RouteError message={sr.listStates.ingredients.error} />
       ) : (
         <>
-          <FilterBar
-            activeCount={chip === "up" ? 1 : 0}
-            search={
-              <div className="field-input">
-                <Search className="size-4" aria-hidden="true" />
-                <label htmlFor={searchId} className="sr-only">{P.search}</label>
-                <input
-                  id={searchId}
-                  ref={searchRef}
-                  type="search"
-                  onChange={(event) => {
-                    const value = event.currentTarget.value;
-                    startTransition(() => {
-                      setQuery(value);
-                      goToPage(0);
-                    });
-                  }}
-                  placeholder={P.search}
-                />
-              </div>
-            }
-            filters={
-              <>
-                <button type="button" className="tp-fc focus-ring" aria-pressed={chip === "all"} onClick={() => { setChip("all"); goToPage(0); }}>
-                  {P.chipAll}<span className="tp-fc-n">{items.length}</span>
-                </button>
-                {showChange ? (
-                  <>
-                    <span className="tp-vsep" aria-hidden="true" />
-                    <button type="button" className="tp-fc focus-ring" data-tone="warn" aria-pressed={chip === "up"} onClick={() => { setChip("up"); goToPage(0); }}>
-                      {P.chipUp}{upRows.length > 0 ? <span className="tp-fc-n">{upRows.length}</span> : null}
-                    </button>
-                  </>
-                ) : null}
-              </>
-            }
-          />
           <BentoCard
+            className="ws-panel"
+            headerClassName="ws-panel-head"
+            header={
+              <FilterBar
+                className="ws-fbar"
+                activeCount={chip === "up" ? 1 : 0}
+                search={
+                  <div className="field-input">
+                    <Search className="size-4" aria-hidden="true" />
+                    <label htmlFor={searchId} className="sr-only">{P.search}</label>
+                    <input
+                      id={searchId}
+                      ref={searchRef}
+                      type="search"
+                      onChange={(event) => {
+                        const value = event.currentTarget.value;
+                        startTransition(() => {
+                          setQuery(value);
+                          goToPage(0);
+                        });
+                      }}
+                      placeholder={P.search}
+                    />
+                  </div>
+                }
+                filters={
+                  <>
+                    <button type="button" className="tp-fc focus-ring" aria-pressed={chip === "all"} onClick={() => { setChip("all"); goToPage(0); }}>
+                      {P.chipAll}<span className="tp-fc-n">{items.length}</span>
+                    </button>
+                    {showChange ? (
+                      <>
+                        <span className="tp-vsep" aria-hidden="true" />
+                        <button type="button" className="tp-fc focus-ring" data-tone="warn" aria-pressed={chip === "up"} onClick={() => { setChip("up"); goToPage(0); }}>
+                          {P.chipUp}{upRows.length > 0 ? <span className="tp-fc-n">{upRows.length}</span> : null}
+                        </button>
+                      </>
+                    ) : null}
+                  </>
+                }
+              />
+            }
             flush={filtered.length > 0}
             bodyClassName="min-w-0"
             footer={

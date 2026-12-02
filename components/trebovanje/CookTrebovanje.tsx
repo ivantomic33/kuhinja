@@ -10,6 +10,8 @@ import { trebovanjeSr as t } from "@/lib/i18n/trebovanje";
 import { formatQty } from "@/lib/stock/math";
 import type { CookIngredientOption, CookRequestRow, CookShortageRow, RequestStatus } from "@/lib/trebovanje/types";
 import { RequestForm } from "./RequestForm";
+import "@/components/ui/workspace.css";
+import "./trebovanje.css";
 
 const STATUS_TONE: Record<RequestStatus, StatusTone> = {
   na_cekanju: "warn",
@@ -60,7 +62,7 @@ export function CookTrebovanje({
   const pending = requests.filter((r) => r.status === "na_cekanju").length;
 
   return (
-    <div className="grid gap-5">
+    <div className="ws-page grid gap-5">
       <PageHeader
         title={t.title}
         lead={[t.leadCook, pending > 0 ? t.leadCookPending.replace("{n}", String(pending)) : null]}
@@ -71,7 +73,7 @@ export function CookTrebovanje({
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3.4fr)]">
           <div className="grid gap-4">
-          <BentoCard header={<h2 className="text-ui-lg font-semibold">{t.formTitle}</h2>}>
+          <BentoCard className="ws-panel" headerClassName="ws-panel-head" header={<h2 className="text-ui-lg font-semibold">{t.formTitle}</h2>}>
             <RequestForm
               wide
               options={options}
@@ -84,7 +86,7 @@ export function CookTrebovanje({
             />
           </BentoCard>
 
-            <BentoCard flush={requests.length > 0} header={<h2 className="flex items-center gap-2 text-ui-lg font-semibold">{t.myRequests}{requests.length ? <span className="count-pill">{requests.length}</span> : null}</h2>}>
+            <BentoCard className="ws-panel" headerClassName="ws-panel-head" flush={requests.length > 0} header={<h2 className="flex items-center gap-2 text-ui-lg font-semibold">{t.myRequests}{requests.length ? <span className="count-pill">{requests.length}</span> : null}</h2>}>
               {requests.length === 0 ? (
                 <p className="text-ui-sm text-text-3">{t.myRequestsEmpty}</p>
               ) : (
@@ -101,8 +103,13 @@ export function CookTrebovanje({
                     {requests.map((r) => (
                       <tr key={r.id}>
                         <td>
-                          <p className="font-semibold text-text">{r.ingredientName}</p>
-                          {r.reason ? <p className="text-ui-sm text-text-3">{r.reason}</p> : null}
+                          <div className="ws-name">
+                            <span className="ws-tile" aria-hidden="true">{r.ingredientName.trim().charAt(0).toUpperCase() || "?"}</span>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-text">{r.ingredientName}</p>
+                              {r.reason ? <p className="text-ui-sm text-text-3">{r.reason}</p> : null}
+                            </div>
+                          </div>
                         </td>
                         <td className="num">
                           <span className="card-field-label">{t.fieldQty}</span>
@@ -129,6 +136,8 @@ export function CookTrebovanje({
           </div>
 
             <BentoCard
+              className="ws-panel"
+              headerClassName="ws-panel-head"
               flush={shortages.length > 0}
               header={<h2 className="text-ui-lg font-semibold">{t.onList}</h2>}
               footer={<span>{t.onListFooter}</span>}
@@ -138,7 +147,8 @@ export function CookTrebovanje({
               ) : (
                 <ul className="tb-lst">
                   {shortages.map((s) => (
-                    <li key={`${s.ingredientId}-${s.status}`}>
+                    <li key={`${s.ingredientId}-${s.status}`} data-status={s.status}>
+                      <span className="tr-dot" aria-hidden="true" />
                       <span className="tb-nm">
                         <b>{s.name}</b>
                         <small>{s.status === "nestalo" ? t.srcOut : s.status === "zahtev" ? t.srcRequest : t.srcLow}</small>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { formatDin, LIST_PRICE_RSD, yearlyListPrice } from "@/lib/billing/list-prices";
 import { sr } from "@/lib/i18n/sr";
 import { LandingContact } from "./LandingContact";
 import { LandingPilot } from "./LandingPilot";
@@ -28,7 +29,8 @@ export function LandingPricing({ contactEmail }: { contactEmail?: string }) {
             {copy.pricingLead}
           </p>
         </div>
-        <SegmentedControl
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <SegmentedControl
           ariaLabel="Period naplate"
           className="[&_button]:min-h-11! [&_button]:min-w-11!"
           value={period}
@@ -37,7 +39,13 @@ export function LandingPricing({ contactEmail }: { contactEmail?: string }) {
             { value: "monthly", label: copy.monthly },
             { value: "yearly", label: copy.yearly },
           ]}
-        />
+          />
+          {yearly ? (
+            <p role="status" className="text-sm font-semibold text-text">
+              Pro · ušteda {formatDin(LIST_PRICE_RSD.pro * 12 - yearlyListPrice("pro"))} din godišnje po cenovniku
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2 xl:grid-cols-5">

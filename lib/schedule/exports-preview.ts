@@ -1,5 +1,5 @@
 import { shiftScreenColors } from "@/lib/design/tokens";
-import { assignmentTime, dayShort, shifts, shortDate, todayBelgrade, weekDates, weekNumber } from "./math";
+import { assignmentTime, dayShort, shiftCatalog, shortDate, todayBelgrade, weekDates, weekNumber } from "./math";
 import type { PublicSchedule, ShiftCode } from "./types";
 
 export const shiftColors = shiftScreenColors;
@@ -23,6 +23,7 @@ export function scheduleShareToken(segment: string): string | null {
 
 export function getSchedulePreview(schedule: PublicSchedule, today = todayBelgrade()) {
   const dates = weekDates(schedule.monday);
+  const catalog = shiftCatalog(schedule.shiftTimes);
   const assignments = new Map(schedule.assignments.map((assignment) => [`${assignment.employee_id}:${assignment.date}`, assignment]));
   return {
     title: `Raspored · ${schedule.venueName}`,
@@ -34,8 +35,8 @@ export function getSchedulePreview(schedule: PublicSchedule, today = todayBelgra
         const assignment = assignments.get(`${employee.id}:${date}`);
         if (!assignment) return null;
         const { code } = assignment;
-        const time = assignmentTime(assignment);
-        return { code, text: nonWorkingLabel[code] ?? time, label: `${shifts[code].name}${time ? ` ${time}` : ""}` };
+        const time = assignmentTime(assignment, catalog);
+        return { code, text: nonWorkingLabel[code] ?? time, label: `${catalog[code].name}${time ? ` ${time}` : ""}` };
       }),
     })),
   };

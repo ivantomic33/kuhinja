@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { Suspense, use, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import {
-  AlertTriangle, Calculator, Droplets, CalendarDays, ChevronRight, ClipboardList, Flame, LayoutDashboard,
-  Lock, Plus, ReceiptText, Trash2, TrendingUp, Truck, Users, Warehouse, type LucideIcon,
+  AlertTriangle, BellRing, Calculator, CheckCircle2, Droplets, CalendarDays, ChevronRight, ClipboardList, Flame,
+  LayoutDashboard, Lock, Plus, ReceiptText, Trash2, TrendingUp, Truck, Users, Warehouse, type LucideIcon,
 } from "lucide-react";
 import { usePlanUi } from "@/components/plan/PlanProvider";
 import { LockChip } from "@/components/plan/LockChip";
@@ -55,8 +55,9 @@ const empty = Promise.resolve(null);
 // Card primitives (app mockup .cd / .cd-h / .cd-b / .cd-f / .tl)
 // ---------------------------------------------------------------------------
 
-function Card({ title, count, link, footer, children, className, label }: {
+function Card({ title, icon: Icon, count, link, footer, children, className, label }: {
   title?: string;
+  icon?: LucideIcon;
   count?: number | null;
   link?: { href: string; label: string };
   footer?: ReactNode;
@@ -69,6 +70,7 @@ function Card({ title, count, link, footer, children, className, label }: {
       {title ? (
         <div className="tb-cd-h">
           <h2>
+            {Icon ? <span className="tb-ic" aria-hidden="true"><Icon /></span> : null}
             {title}
             {typeof count === "number" && count > 0 ? <span className="tb-count">{count}</span> : null}
           </h2>
@@ -90,9 +92,9 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function CardEmpty({ icon: Icon, title, text, action }: { icon: LucideIcon; title?: string; text: ReactNode; action?: ReactNode }) {
+function CardEmpty({ icon: Icon, title, text, action, tone }: { icon: LucideIcon; title?: string; text: ReactNode; action?: ReactNode; tone?: "ok" }) {
   return (
-    <div className="tb-empty">
+    <div className="tb-empty" data-tone={tone}>
       <Icon aria-hidden="true" />
       {title ? <b>{title}</b> : null}
       <p className="m-0">{text}</p>
@@ -141,6 +143,22 @@ function TablaHeader({ data }: { data: DashboardData }) {
   );
 }
 
+function ActionTile({ href, icon: Icon, label, badge, onClick }: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  badge?: string;
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  return (
+    <Link href={href} className="tb-act focus-ring" onClick={onClick}>
+      <span className="tb-act-ic" aria-hidden="true"><Icon /></span>
+      <span className="tb-act-l">{label}</span>
+      {badge ? <span className="tb-count tabular-nums">{badge}</span> : null}
+    </Link>
+  );
+}
+
 function QuickActions({ plan, recipeCount }: { plan: PlanId; recipeCount: number | null }) {
   const { showFreeLimit } = usePlanUi();
   const entitlements = getEntitlements(plan);
@@ -153,25 +171,24 @@ function QuickActions({ plan, recipeCount }: { plan: PlanId; recipeCount: number
   };
   return (
     <nav aria-label={copy.quickActionsLabel} className="tb-qa">
-      <Link href="/skladiste" className="tb-btn focus-ring"><Droplets aria-hidden="true" />{copy.actions.restock}</Link>
-      <Link href="/shift" className="tb-btn focus-ring"><ClipboardList aria-hidden="true" />{copy.actions.startPrep}</Link>
-      <Link href="/recipes" className="tb-btn focus-ring" onClick={onNewRecipe}>
-        <Plus aria-hidden="true" />{copy.actions.newRecipe}
-        {capped && recipeCount !== null ? <span className="tb-count tabular-nums">{`${recipeCount}/${entitlements.maxRecipes}`}</span> : null}
-      </Link>
-      {entitlements.stockWriteOff ? (
-        <Link href="/otpad" className="tb-btn focus-ring"><Trash2 aria-hidden="true" />{copy.actions.writeOff}</Link>
-      ) : null}
-      {entitlements.purchaseOrders ? (
-        <Link href="/purchase-orders" className="tb-btn focus-ring"><Truck aria-hidden="true" />{copy.actions.newPurchaseOrder}</Link>
-      ) : null}
-      <Link href="/raspored" className="tb-btn focus-ring"><CalendarDays aria-hidden="true" />{copy.actions.weekSchedule}</Link>
+      <ActionTile href="/skladiste" icon={Droplets} label={copy.actions.restock} />
+      <ActionTile href="/shift" icon={ClipboardList} label={copy.actions.startPrep} />
+      <ActionTile
+        href="/recipes"
+        icon={Plus}
+        label={copy.actions.newRecipe}
+        onClick={onNewRecipe}
+        badge={capped && recipeCount !== null ? `${recipeCount}/${entitlements.maxRecipes}` : undefined}
+      />
+      {entitlements.stockWriteOff ? <ActionTile href="/otpad" icon={Trash2} label={copy.actions.writeOff} /> : null}
+      {entitlements.purchaseOrders ? <ActionTile href="/purchase-orders" icon={Truck} label={copy.actions.newPurchaseOrder} /> : null}
+      <ActionTile href="/raspored" icon={CalendarDays} label={copy.actions.weekSchedule} />
     </nav>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Row 1 — hero (decision 7, D19) + KPI 2×2
+// Row 1 — hero (decision 7, D19) + Zahteva pažnju; row 2 — KPI strip
 // ---------------------------------------------------------------------------
 
 const heroTime = new Intl.DateTimeFormat("sr-Latn", { timeZone: "Europe/Belgrade", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -398,7 +415,7 @@ function ShiftsKpi({ plan, today }: { plan: PlanId; today: Promise<TablaToday> }
 }
 
 // ---------------------------------------------------------------------------
-// Row 2 — chart (7/30 dana) + Zahteva pažnju
+// Row 3 — chart (7/30 dana) + Recepti iznad cilja
 // ---------------------------------------------------------------------------
 
 function niceCeil(value: number): number {
@@ -497,7 +514,7 @@ function ChartCard({ data, recipeCosts, heroSales }: {
   return (
     <section className="tb-cd" aria-labelledby="tabla-chart-title">
       <div className="tb-cd-h">
-        <h2 id="tabla-chart-title">{c.title}</h2>
+        <h2 id="tabla-chart-title"><span className="tb-ic" aria-hidden="true"><TrendingUp /></span>{c.title}</h2>
         {seg}
       </div>
       <div className="tb-cd-b tb-chart">
@@ -537,7 +554,7 @@ function ChartBody({ recipeCosts, heroSales, target, days }: {
       {series.hasSales ? (
         <ChartSvg series={series} target={target} days={days} />
       ) : (
-        <div className="grid aspect-[760/230] w-full place-items-center">
+        <div className="tb-chart-empty">
           <CardEmpty icon={TrendingUp} text={c.empty} />
         </div>
       )}
@@ -607,9 +624,9 @@ function attentionRows(data: DashboardData, worst: AttentionRow | null, gap: Tab
 
 function AttentionList({ rows }: { rows: AttentionRow[] }) {
   return (
-    <Card title={copy.attention.title} count={rows.length} className="h-full">
+    <Card title={copy.attention.title} icon={BellRing} count={rows.length} className="h-full">
       {rows.length === 0 ? (
-        <CardEmpty icon={AlertTriangle} text={copy.attention.empty} />
+        <CardEmpty icon={CheckCircle2} tone="ok" text={copy.attention.empty} />
       ) : (
         <ul className="tb-att">
           {rows.map((row) => {
@@ -648,7 +665,7 @@ function AttentionWithRecipes({ data, recipeCosts, today }: { data: DashboardDat
 }
 
 // ---------------------------------------------------------------------------
-// Row 3 — Recepti iznad cilja / Zalihe ispod minimuma / Smene danas
+// Row 3/4 — Recepti iznad cilja / Zalihe ispod minimuma / Smene danas
 // ---------------------------------------------------------------------------
 
 function OverTargetCard({ data, recipeCosts }: { data: DashboardData; recipeCosts: Promise<DashboardRecipeCosts> }) {
@@ -656,13 +673,13 @@ function OverTargetCard({ data, recipeCosts }: { data: DashboardData; recipeCost
   const o = copy.overTarget;
   if (!entitlements.foodCostAlarm) {
     return (
-      <Card title={o.title} link={{ href: "/recipes", label: o.link }} footer={<><span>{o.lockedTitle}</span><LockChip plan={minPlanFor("foodCostAlarm") ?? "starter"} /></>}>
+      <Card title={o.title} icon={Flame} link={{ href: "/recipes", label: o.link }} footer={<><span>{o.lockedTitle}</span><LockChip plan={minPlanFor("foodCostAlarm") ?? "starter"} /></>}>
         <CardEmpty icon={Lock} text={o.lockedBody} />
       </Card>
     );
   }
   return (
-    <Suspense fallback={<Card title={o.title} link={{ href: "/recipes", label: o.link }}><CardSkeleton /></Card>}>
+    <Suspense fallback={<Card title={o.title} icon={Flame} link={{ href: "/recipes", label: o.link }}><CardSkeleton /></Card>}>
       <OverTargetBody data={data} recipeCosts={recipeCosts} />
     </Suspense>
   );
@@ -673,7 +690,7 @@ function OverTargetBody({ data, recipeCosts }: { data: DashboardData; recipeCost
   const over = overTargetRecipes(recipes, new Map(Object.entries(portionCosts)), data.target);
   const o = copy.overTarget;
   return (
-    <Card title={o.title} count={over.overCount} link={{ href: "/recipes", label: o.link }}>
+    <Card title={o.title} icon={Flame} count={over.overCount} link={{ href: "/recipes", label: o.link }}>
       {over.rows.length === 0 ? (
         <CardEmpty
           icon={recipes.length > 0 && over.missingSellPrices ? AlertTriangle : Flame}
@@ -718,7 +735,7 @@ function StockCard({ plan, stock, trebovanjeCount }: { plan: PlanId; stock: Tabl
     <><span>{s.requestFooter(listCount)}</span><TextLink href="/trebovanje">{s.requestOpen}</TextLink></>
   ) : undefined;
   return (
-    <Card title={early ? copy.kpi.stockLow : copy.kpi.stockGone} count={rows.length} link={{ href: "/skladiste", label: s.link }} footer={footer}>
+    <Card title={early ? copy.kpi.stockLow : copy.kpi.stockGone} icon={Warehouse} count={rows.length} link={{ href: "/skladiste", label: s.link }} footer={footer}>
       {stock === null ? (
         <CardEmpty icon={Droplets} text={sr.listStates.dashboard.unavailable} />
       ) : rows.length === 0 ? (
@@ -753,13 +770,13 @@ function ShiftsCard({ plan, today }: { plan: PlanId; today: Promise<TablaToday> 
   const c = copy.shifts;
   if (!entitlements.scheduling) {
     return (
-      <Card title={c.title} link={{ href: "/raspored", label: c.link }} footer={<><span>{c.lockedBody}</span><LockChip plan={minPlanFor("scheduling") ?? "starter"} /></>}>
+      <Card title={c.title} icon={Users} link={{ href: "/raspored", label: c.link }} footer={<><span>{c.lockedBody}</span><LockChip plan={minPlanFor("scheduling") ?? "starter"} /></>}>
         <CardEmpty icon={Lock} text={c.lockedEmpty} />
       </Card>
     );
   }
   return (
-    <Suspense fallback={<Card title={c.title} link={{ href: "/raspored", label: c.link }}><CardSkeleton /></Card>}>
+    <Suspense fallback={<Card title={c.title} icon={Users} link={{ href: "/raspored", label: c.link }}><CardSkeleton /></Card>}>
       <ShiftsBody today={today} />
     </Suspense>
   );
@@ -790,6 +807,7 @@ function ShiftsBody({ today }: { today: Promise<TablaToday> }) {
   return (
     <Card
       title={c.title}
+      icon={Users}
       count={crew?.people.length ?? null}
       link={{ href: "/raspored", label: c.link }}
       footer={<>{run ? <span>{c.run(run.name, run.done, run.total)}</span> : <span />}<TextLink href={run ? `/shift/${run.templateId}` : "/shift"}>{c.shiftLink}</TextLink></>}
@@ -858,27 +876,28 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
         <Suspense fallback={<HeroFallback />}>
           <FoodCostHeroCard data={data} recipeCosts={recipeCosts} heroSales={heroSales} />
         </Suspense>
-        <section className="tb-kq" aria-label={copy.kpiLabel}>
-          <Suspense fallback={<KpiFallback />}>
-            <AvgPortionKpi recipeCosts={recipeCosts} />
-          </Suspense>
-          <StockKpi plan={plan} stock={data.stock} />
-          <OrdersKpi plan={plan} orders={data.orders} />
-          <Suspense fallback={<KpiFallback />}>
-            <ShiftsKpi plan={plan} today={today} />
-          </Suspense>
-        </section>
-      </div>
-
-      <div className="tb-g tb-g-84 tb-mb">
-        <ChartCard data={data} recipeCosts={recipeCosts} heroSales={heroSales} />
         <Suspense fallback={<AttentionList rows={attentionRows(data, null, null)} />}>
           <AttentionWithRecipes data={data} recipeCosts={recipeCosts} today={today} />
         </Suspense>
       </div>
 
-      <div className="tb-g tb-g3">
+      <section className="tb-kq tb-mb" aria-label={copy.kpiLabel}>
+        <Suspense fallback={<KpiFallback />}>
+          <AvgPortionKpi recipeCosts={recipeCosts} />
+        </Suspense>
+        <StockKpi plan={plan} stock={data.stock} />
+        <OrdersKpi plan={plan} orders={data.orders} />
+        <Suspense fallback={<KpiFallback />}>
+          <ShiftsKpi plan={plan} today={today} />
+        </Suspense>
+      </section>
+
+      <div className="tb-g tb-g-84 tb-mb">
+        <ChartCard data={data} recipeCosts={recipeCosts} heroSales={heroSales} />
         <OverTargetCard data={data} recipeCosts={recipeCosts} />
+      </div>
+
+      <div className="tb-g tb-g2">
         <StockCard plan={plan} stock={data.stock} trebovanjeCount={data.trebovanjeCount ?? null} />
         <ShiftsCard plan={plan} today={today} />
       </div>

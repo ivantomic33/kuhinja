@@ -9,6 +9,6 @@ import { ADMIN_NAV, canOpenAdminPage, type AdminPageKey } from "@/lib/admin/role
  */
 export async function adminPage(key: AdminPageKey): Promise<{ session: AdminSession; allowed: boolean; title: string }> {
   const item = ADMIN_NAV.find((n) => n.key === key)!;
-  const session = await requireAdminPage(item.href);
+  const session = await requireAdminPage();
   return { session, allowed: canOpenAdminPage(session.role, key), title: item.label };
 }

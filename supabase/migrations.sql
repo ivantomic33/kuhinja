@@ -1,12 +1,7 @@
 -- Combined Supabase migrations, ordered by filename.
--- Intended for a fresh Supabase database; existing databases should apply only pending migrations.
--- Source: supabase/migrations/*.sql (59 files).
--- Run the entire file. Original migration files remain the source of truth.
--- WARNING: NOT re-runnable on a database that already has these objects (many
--- CREATE TABLE/FUNCTION statements have no IF NOT EXISTS / OR REPLACE). The
--- Supabase SQL editor may execute statements one by one, so the BEGIN/COMMIT
--- below does not make it atomic there: a failure leaves everything before it
--- committed. Prefer `psql --single-transaction -v ON_ERROR_STOP=1 -f` on fresh DBs.
+-- Apply the entire file to a fresh Supabase database.
+-- For an existing database, apply only its pending migrations.
+-- Source: supabase/migrations/*.sql (68 files).
 
 begin;
 
@@ -43,7 +38,7 @@ create table if not exists public.profiles (
 );
 
 drop trigger if exists profiles_set_updated_at on public.profiles;
-create or replace trigger profiles_set_updated_at
+create trigger profiles_set_updated_at
   before update on public.profiles
   for each row
   execute function public.set_updated_at();
@@ -55,14 +50,12 @@ revoke all on table public.profiles from anon, authenticated;
 grant select on table public.profiles to authenticated;
 grant update (full_name) on table public.profiles to authenticated;
 
-drop policy if exists "Users can select own profile" on public.profiles;
 create policy "Users can select own profile"
   on public.profiles
   for select
   to authenticated
   using (auth.uid() = id);
 
-drop policy if exists "Users can update own full_name" on public.profiles;
 create policy "Users can update own full_name"
   on public.profiles
   for update
@@ -85,7 +78,7 @@ create table if not exists public.venues (
 
 create index if not exists venues_owner_id_idx on public.venues (owner_id);
 
-create or replace trigger venues_set_updated_at
+create trigger venues_set_updated_at
   before update on public.venues
   for each row
   execute function public.set_updated_at();
@@ -95,21 +88,18 @@ alter table public.venues enable row level security;
 revoke all on table public.venues from anon, authenticated;
 grant select, insert, update, delete on table public.venues to authenticated;
 
-drop policy if exists "Owners can select own venues" on public.venues;
 create policy "Owners can select own venues"
   on public.venues
   for select
   to authenticated
   using (auth.uid() = owner_id);
 
-drop policy if exists "Owners can insert own venues" on public.venues;
 create policy "Owners can insert own venues"
   on public.venues
   for insert
   to authenticated
   with check (auth.uid() = owner_id);
 
-drop policy if exists "Owners can update own venues" on public.venues;
 create policy "Owners can update own venues"
   on public.venues
   for update
@@ -117,7 +107,6 @@ create policy "Owners can update own venues"
   using (auth.uid() = owner_id)
   with check (auth.uid() = owner_id);
 
-drop policy if exists "Owners can delete own venues" on public.venues;
 create policy "Owners can delete own venues"
   on public.venues
   for delete
@@ -172,7 +161,7 @@ create table if not exists public.ingredients (
 create index if not exists ingredients_venue_id_idx
   on public.ingredients (venue_id);
 
-create or replace trigger ingredients_set_updated_at
+create trigger ingredients_set_updated_at
   before update on public.ingredients
   for each row
   execute function public.set_updated_at();
@@ -182,21 +171,18 @@ alter table public.ingredients enable row level security;
 revoke all on table public.ingredients from anon, authenticated;
 grant select, insert, update, delete on table public.ingredients to authenticated;
 
-drop policy if exists "Owners can select venue ingredients" on public.ingredients;
 create policy "Owners can select venue ingredients"
   on public.ingredients
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue ingredients" on public.ingredients;
 create policy "Owners can insert venue ingredients"
   on public.ingredients
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue ingredients" on public.ingredients;
 create policy "Owners can update venue ingredients"
   on public.ingredients
   for update
@@ -204,7 +190,6 @@ create policy "Owners can update venue ingredients"
   using (public.is_venue_owner(venue_id))
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can delete venue ingredients" on public.ingredients;
 create policy "Owners can delete venue ingredients"
   on public.ingredients
   for delete
@@ -236,7 +221,6 @@ revoke all on table public.ingredient_price_history from anon, authenticated;
 grant select, insert, update, delete on table public.ingredient_price_history
   to authenticated;
 
-drop policy if exists "Owners can select ingredient price history" on public.ingredient_price_history;
 create policy "Owners can select ingredient price history"
   on public.ingredient_price_history
   for select
@@ -250,7 +234,6 @@ create policy "Owners can select ingredient price history"
     )
   );
 
-drop policy if exists "Owners can insert ingredient price history" on public.ingredient_price_history;
 create policy "Owners can insert ingredient price history"
   on public.ingredient_price_history
   for insert
@@ -264,7 +247,6 @@ create policy "Owners can insert ingredient price history"
     )
   );
 
-drop policy if exists "Owners can update ingredient price history" on public.ingredient_price_history;
 create policy "Owners can update ingredient price history"
   on public.ingredient_price_history
   for update
@@ -286,7 +268,6 @@ create policy "Owners can update ingredient price history"
     )
   );
 
-drop policy if exists "Owners can delete ingredient price history" on public.ingredient_price_history;
 create policy "Owners can delete ingredient price history"
   on public.ingredient_price_history
   for delete
@@ -319,7 +300,7 @@ begin
 end;
 $$;
 
-create or replace trigger ingredients_log_price_change
+create trigger ingredients_log_price_change
   after insert or update of price on public.ingredients
   for each row
   execute function public.log_ingredient_price_change();
@@ -345,7 +326,7 @@ create table if not exists public.recipes (
 
 create index if not exists recipes_venue_id_idx on public.recipes (venue_id);
 
-create or replace trigger recipes_set_updated_at
+create trigger recipes_set_updated_at
   before update on public.recipes
   for each row
   execute function public.set_updated_at();
@@ -355,21 +336,18 @@ alter table public.recipes enable row level security;
 revoke all on table public.recipes from anon, authenticated;
 grant select, insert, update, delete on table public.recipes to authenticated;
 
-drop policy if exists "Owners can select venue recipes" on public.recipes;
 create policy "Owners can select venue recipes"
   on public.recipes
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue recipes" on public.recipes;
 create policy "Owners can insert venue recipes"
   on public.recipes
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue recipes" on public.recipes;
 create policy "Owners can update venue recipes"
   on public.recipes
   for update
@@ -377,7 +355,6 @@ create policy "Owners can update venue recipes"
   using (public.is_venue_owner(venue_id))
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can delete venue recipes" on public.recipes;
 create policy "Owners can delete venue recipes"
   on public.recipes
   for delete
@@ -405,7 +382,7 @@ create index if not exists recipe_items_recipe_id_idx
 create index if not exists recipe_items_ingredient_id_idx
   on public.recipe_items (ingredient_id);
 
-create or replace trigger recipe_items_set_updated_at
+create trigger recipe_items_set_updated_at
   before update on public.recipe_items
   for each row
   execute function public.set_updated_at();
@@ -443,7 +420,7 @@ begin
 end;
 $$;
 
-create or replace trigger recipe_items_same_venue
+create trigger recipe_items_same_venue
   before insert or update on public.recipe_items
   for each row
   execute function public.enforce_recipe_item_same_venue();
@@ -453,7 +430,6 @@ alter table public.recipe_items enable row level security;
 revoke all on table public.recipe_items from anon, authenticated;
 grant select, insert, update, delete on table public.recipe_items to authenticated;
 
-drop policy if exists "Owners can select recipe items" on public.recipe_items;
 create policy "Owners can select recipe items"
   on public.recipe_items
   for select
@@ -467,7 +443,6 @@ create policy "Owners can select recipe items"
     )
   );
 
-drop policy if exists "Owners can insert recipe items" on public.recipe_items;
 create policy "Owners can insert recipe items"
   on public.recipe_items
   for insert
@@ -481,7 +456,6 @@ create policy "Owners can insert recipe items"
     )
   );
 
-drop policy if exists "Owners can update recipe items" on public.recipe_items;
 create policy "Owners can update recipe items"
   on public.recipe_items
   for update
@@ -503,7 +477,6 @@ create policy "Owners can update recipe items"
     )
   );
 
-drop policy if exists "Owners can delete recipe items" on public.recipe_items;
 create policy "Owners can delete recipe items"
   on public.recipe_items
   for delete
@@ -536,7 +509,7 @@ create table if not exists public.checklist_templates (
 create index if not exists checklist_templates_venue_id_idx
   on public.checklist_templates (venue_id);
 
-create or replace trigger checklist_templates_set_updated_at
+create trigger checklist_templates_set_updated_at
   before update on public.checklist_templates
   for each row
   execute function public.set_updated_at();
@@ -547,21 +520,18 @@ revoke all on table public.checklist_templates from anon, authenticated;
 grant select, insert, update, delete on table public.checklist_templates
   to authenticated;
 
-drop policy if exists "Owners can select venue checklist templates" on public.checklist_templates;
 create policy "Owners can select venue checklist templates"
   on public.checklist_templates
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue checklist templates" on public.checklist_templates;
 create policy "Owners can insert venue checklist templates"
   on public.checklist_templates
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue checklist templates" on public.checklist_templates;
 create policy "Owners can update venue checklist templates"
   on public.checklist_templates
   for update
@@ -569,7 +539,6 @@ create policy "Owners can update venue checklist templates"
   using (public.is_venue_owner(venue_id))
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can delete venue checklist templates" on public.checklist_templates;
 create policy "Owners can delete venue checklist templates"
   on public.checklist_templates
   for delete
@@ -635,12 +604,12 @@ begin
 end;
 $$;
 
-create or replace trigger ingredients_enforce_free_limit
+create trigger ingredients_enforce_free_limit
   before insert on public.ingredients
   for each row
   execute function public.enforce_free_limit();
 
-create or replace trigger recipes_enforce_free_limit
+create trigger recipes_enforce_free_limit
   before insert on public.recipes
   for each row
   execute function public.enforce_free_limit();
@@ -674,7 +643,7 @@ $$;
 
 drop trigger if exists on_auth_user_created on auth.users;
 
-create or replace trigger on_auth_user_created
+create trigger on_auth_user_created
   after insert on auth.users
   for each row
   execute function public.handle_new_user();
@@ -718,7 +687,7 @@ create unique index if not exists checklist_runs_one_active_per_user_template
   on public.checklist_runs (user_id, template_id)
   where (status = 'active');
 
-create or replace trigger checklist_runs_set_updated_at
+create trigger checklist_runs_set_updated_at
   before update on public.checklist_runs
   for each row
   execute function public.set_updated_at();
@@ -729,7 +698,6 @@ revoke all on table public.checklist_runs from anon, authenticated;
 grant select, insert, update, delete on table public.checklist_runs
   to authenticated;
 
-drop policy if exists "Owners can select own checklist runs" on public.checklist_runs;
 create policy "Owners can select own checklist runs"
   on public.checklist_runs
   for select
@@ -739,7 +707,6 @@ create policy "Owners can select own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can insert own checklist runs" on public.checklist_runs;
 create policy "Owners can insert own checklist runs"
   on public.checklist_runs
   for insert
@@ -749,7 +716,6 @@ create policy "Owners can insert own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can update own checklist runs" on public.checklist_runs;
 create policy "Owners can update own checklist runs"
   on public.checklist_runs
   for update
@@ -763,7 +729,6 @@ create policy "Owners can update own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can delete own checklist runs" on public.checklist_runs;
 create policy "Owners can delete own checklist runs"
   on public.checklist_runs
   for delete
@@ -845,7 +810,7 @@ $$;
 drop trigger if exists checklist_templates_enforce_free_limit
   on public.checklist_templates;
 
-create or replace trigger checklist_templates_enforce_free_limit
+create trigger checklist_templates_enforce_free_limit
   before insert on public.checklist_templates
   for each row
   execute function public.enforce_free_limit();
@@ -922,7 +887,7 @@ $$;
 drop trigger if exists checklist_templates_enforce_free_limit
   on public.checklist_templates;
 
-create or replace trigger checklist_templates_enforce_free_limit
+create trigger checklist_templates_enforce_free_limit
   before insert on public.checklist_templates
   for each row
   execute function public.enforce_free_limit();
@@ -994,7 +959,7 @@ create index if not exists stock_levels_venue_id_idx
 create index if not exists stock_levels_ingredient_id_idx
   on public.stock_levels (ingredient_id);
 
-create or replace trigger stock_levels_set_updated_at
+create trigger stock_levels_set_updated_at
   before update on public.stock_levels
   for each row
   execute function public.set_updated_at();
@@ -1004,21 +969,18 @@ alter table public.stock_levels enable row level security;
 revoke all on table public.stock_levels from anon, authenticated;
 grant select, insert, update, delete on table public.stock_levels to authenticated;
 
-drop policy if exists "Owners can select venue stock levels" on public.stock_levels;
 create policy "Owners can select venue stock levels"
   on public.stock_levels
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue stock levels" on public.stock_levels;
 create policy "Owners can insert venue stock levels"
   on public.stock_levels
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue stock levels" on public.stock_levels;
 create policy "Owners can update venue stock levels"
   on public.stock_levels
   for update
@@ -1026,7 +988,6 @@ create policy "Owners can update venue stock levels"
   using (public.is_venue_owner(venue_id))
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can delete venue stock levels" on public.stock_levels;
 create policy "Owners can delete venue stock levels"
   on public.stock_levels
   for delete
@@ -1076,21 +1037,18 @@ alter table public.stock_moves enable row level security;
 revoke all on table public.stock_moves from anon, authenticated;
 grant select, insert, update on table public.stock_moves to authenticated;
 
-drop policy if exists "Owners can select venue stock moves" on public.stock_moves;
 create policy "Owners can select venue stock moves"
   on public.stock_moves
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue stock moves" on public.stock_moves;
 create policy "Owners can insert venue stock moves"
   on public.stock_moves
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue stock moves" on public.stock_moves;
 create policy "Owners can update venue stock moves"
   on public.stock_moves
   for update
@@ -1147,7 +1105,7 @@ $$;
 
 drop trigger if exists stock_levels_enforce_free_limit on public.stock_levels;
 
-create or replace trigger stock_levels_enforce_free_limit
+create trigger stock_levels_enforce_free_limit
   before insert on public.stock_levels
   for each row
   execute function public.enforce_stock_item_limit();
@@ -1361,14 +1319,12 @@ revoke all on table public.legal_consents from anon, authenticated;
 grant select on table public.legal_consents to authenticated;
 grant insert on table public.legal_consents to authenticated;
 
-drop policy if exists "Users can select own legal consents" on public.legal_consents;
 create policy "Users can select own legal consents"
   on public.legal_consents
   for select
   to authenticated
   using (auth.uid() = user_id);
 
-drop policy if exists "Users can insert own legal consents" on public.legal_consents;
 create policy "Users can insert own legal consents"
   on public.legal_consents
   for insert
@@ -1416,7 +1372,7 @@ $$;
 
 drop trigger if exists on_auth_user_legal_consents on auth.users;
 
-create or replace trigger on_auth_user_legal_consents
+create trigger on_auth_user_legal_consents
   after insert on auth.users
   for each row
   execute function public.record_signup_legal_consents();
@@ -2067,14 +2023,12 @@ drop policy if exists "Users can update own full_name" on public.profiles;
 drop policy if exists "Users can insert own profile" on public.profiles;
 drop policy if exists "Users can delete own profile" on public.profiles;
 
-drop policy if exists "Users can select own profile" on public.profiles;
 create policy "Users can select own profile"
   on public.profiles
   for select
   to authenticated
   using (auth.uid() = id);
 
-drop policy if exists "Users can update own full_name" on public.profiles;
 create policy "Users can update own full_name"
   on public.profiles
   for update
@@ -2099,21 +2053,18 @@ drop policy if exists "Owners can insert own venues" on public.venues;
 drop policy if exists "Owners can update own venues" on public.venues;
 drop policy if exists "Owners can delete own venues" on public.venues;
 
-drop policy if exists "Owners can select own venues" on public.venues;
 create policy "Owners can select own venues"
   on public.venues
   for select
   to authenticated
   using (auth.uid() = owner_id);
 
-drop policy if exists "Owners can insert own venues" on public.venues;
 create policy "Owners can insert own venues"
   on public.venues
   for insert
   to authenticated
   with check (auth.uid() = owner_id);
 
-drop policy if exists "Owners can update own venues" on public.venues;
 create policy "Owners can update own venues"
   on public.venues
   for update
@@ -2121,7 +2072,6 @@ create policy "Owners can update own venues"
   using (auth.uid() = owner_id)
   with check (auth.uid() = owner_id);
 
-drop policy if exists "Owners can delete own venues" on public.venues;
 create policy "Owners can delete own venues"
   on public.venues
   for delete
@@ -2143,21 +2093,18 @@ drop policy if exists "Owners can insert venue ingredients" on public.ingredient
 drop policy if exists "Owners can update venue ingredients" on public.ingredients;
 drop policy if exists "Owners can delete venue ingredients" on public.ingredients;
 
-drop policy if exists "Owners can select venue ingredients" on public.ingredients;
 create policy "Owners can select venue ingredients"
   on public.ingredients
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue ingredients" on public.ingredients;
 create policy "Owners can insert venue ingredients"
   on public.ingredients
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue ingredients" on public.ingredients;
 create policy "Owners can update venue ingredients"
   on public.ingredients
   for update
@@ -2165,7 +2112,6 @@ create policy "Owners can update venue ingredients"
   using (public.is_venue_owner(venue_id))
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can delete venue ingredients" on public.ingredients;
 create policy "Owners can delete venue ingredients"
   on public.ingredients
   for delete
@@ -2192,7 +2138,6 @@ drop policy if exists "Owners can update ingredient price history"
 drop policy if exists "Owners can delete ingredient price history"
   on public.ingredient_price_history;
 
-drop policy if exists "Owners can select ingredient price history" on public.ingredient_price_history;
 create policy "Owners can select ingredient price history"
   on public.ingredient_price_history
   for select
@@ -2206,7 +2151,6 @@ create policy "Owners can select ingredient price history"
     )
   );
 
-drop policy if exists "Owners can insert ingredient price history" on public.ingredient_price_history;
 create policy "Owners can insert ingredient price history"
   on public.ingredient_price_history
   for insert
@@ -2220,7 +2164,6 @@ create policy "Owners can insert ingredient price history"
     )
   );
 
-drop policy if exists "Owners can update ingredient price history" on public.ingredient_price_history;
 create policy "Owners can update ingredient price history"
   on public.ingredient_price_history
   for update
@@ -2242,7 +2185,6 @@ create policy "Owners can update ingredient price history"
     )
   );
 
-drop policy if exists "Owners can delete ingredient price history" on public.ingredient_price_history;
 create policy "Owners can delete ingredient price history"
   on public.ingredient_price_history
   for delete
@@ -2271,21 +2213,18 @@ drop policy if exists "Owners can insert venue recipes" on public.recipes;
 drop policy if exists "Owners can update venue recipes" on public.recipes;
 drop policy if exists "Owners can delete venue recipes" on public.recipes;
 
-drop policy if exists "Owners can select venue recipes" on public.recipes;
 create policy "Owners can select venue recipes"
   on public.recipes
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue recipes" on public.recipes;
 create policy "Owners can insert venue recipes"
   on public.recipes
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue recipes" on public.recipes;
 create policy "Owners can update venue recipes"
   on public.recipes
   for update
@@ -2293,7 +2232,6 @@ create policy "Owners can update venue recipes"
   using (public.is_venue_owner(venue_id))
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can delete venue recipes" on public.recipes;
 create policy "Owners can delete venue recipes"
   on public.recipes
   for delete
@@ -2315,7 +2253,6 @@ drop policy if exists "Owners can insert recipe items" on public.recipe_items;
 drop policy if exists "Owners can update recipe items" on public.recipe_items;
 drop policy if exists "Owners can delete recipe items" on public.recipe_items;
 
-drop policy if exists "Owners can select recipe items" on public.recipe_items;
 create policy "Owners can select recipe items"
   on public.recipe_items
   for select
@@ -2329,7 +2266,6 @@ create policy "Owners can select recipe items"
     )
   );
 
-drop policy if exists "Owners can insert recipe items" on public.recipe_items;
 create policy "Owners can insert recipe items"
   on public.recipe_items
   for insert
@@ -2343,7 +2279,6 @@ create policy "Owners can insert recipe items"
     )
   );
 
-drop policy if exists "Owners can update recipe items" on public.recipe_items;
 create policy "Owners can update recipe items"
   on public.recipe_items
   for update
@@ -2365,7 +2300,6 @@ create policy "Owners can update recipe items"
     )
   );
 
-drop policy if exists "Owners can delete recipe items" on public.recipe_items;
 create policy "Owners can delete recipe items"
   on public.recipe_items
   for delete
@@ -2399,21 +2333,18 @@ drop policy if exists "Owners can update venue checklist templates"
 drop policy if exists "Owners can delete venue checklist templates"
   on public.checklist_templates;
 
-drop policy if exists "Owners can select venue checklist templates" on public.checklist_templates;
 create policy "Owners can select venue checklist templates"
   on public.checklist_templates
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue checklist templates" on public.checklist_templates;
 create policy "Owners can insert venue checklist templates"
   on public.checklist_templates
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue checklist templates" on public.checklist_templates;
 create policy "Owners can update venue checklist templates"
   on public.checklist_templates
   for update
@@ -2421,7 +2352,6 @@ create policy "Owners can update venue checklist templates"
   using (public.is_venue_owner(venue_id))
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can delete venue checklist templates" on public.checklist_templates;
 create policy "Owners can delete venue checklist templates"
   on public.checklist_templates
   for delete
@@ -2444,7 +2374,6 @@ drop policy if exists "Owners can insert own checklist runs" on public.checklist
 drop policy if exists "Owners can update own checklist runs" on public.checklist_runs;
 drop policy if exists "Owners can delete own checklist runs" on public.checklist_runs;
 
-drop policy if exists "Owners can select own checklist runs" on public.checklist_runs;
 create policy "Owners can select own checklist runs"
   on public.checklist_runs
   for select
@@ -2454,7 +2383,6 @@ create policy "Owners can select own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can insert own checklist runs" on public.checklist_runs;
 create policy "Owners can insert own checklist runs"
   on public.checklist_runs
   for insert
@@ -2464,7 +2392,6 @@ create policy "Owners can insert own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can update own checklist runs" on public.checklist_runs;
 create policy "Owners can update own checklist runs"
   on public.checklist_runs
   for update
@@ -2478,7 +2405,6 @@ create policy "Owners can update own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can delete own checklist runs" on public.checklist_runs;
 create policy "Owners can delete own checklist runs"
   on public.checklist_runs
   for delete
@@ -2503,21 +2429,18 @@ drop policy if exists "Owners can insert venue stock levels" on public.stock_lev
 drop policy if exists "Owners can update venue stock levels" on public.stock_levels;
 drop policy if exists "Owners can delete venue stock levels" on public.stock_levels;
 
-drop policy if exists "Owners can select venue stock levels" on public.stock_levels;
 create policy "Owners can select venue stock levels"
   on public.stock_levels
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue stock levels" on public.stock_levels;
 create policy "Owners can insert venue stock levels"
   on public.stock_levels
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue stock levels" on public.stock_levels;
 create policy "Owners can update venue stock levels"
   on public.stock_levels
   for update
@@ -2525,7 +2448,6 @@ create policy "Owners can update venue stock levels"
   using (public.is_venue_owner(venue_id))
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can delete venue stock levels" on public.stock_levels;
 create policy "Owners can delete venue stock levels"
   on public.stock_levels
   for delete
@@ -2547,21 +2469,18 @@ drop policy if exists "Owners can insert venue stock moves" on public.stock_move
 drop policy if exists "Owners can update venue stock moves" on public.stock_moves;
 drop policy if exists "Owners can delete venue stock moves" on public.stock_moves;
 
-drop policy if exists "Owners can select venue stock moves" on public.stock_moves;
 create policy "Owners can select venue stock moves"
   on public.stock_moves
   for select
   to authenticated
   using (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can insert venue stock moves" on public.stock_moves;
 create policy "Owners can insert venue stock moves"
   on public.stock_moves
   for insert
   to authenticated
   with check (public.is_venue_owner(venue_id));
 
-drop policy if exists "Owners can update venue stock moves" on public.stock_moves;
 create policy "Owners can update venue stock moves"
   on public.stock_moves
   for update
@@ -2618,7 +2537,6 @@ revoke all on table public.schedule_copy_undos from public, anon, authenticated;
 drop policy if exists "Schedule location owners manage" on public.schedule_locations;
 drop policy if exists "Schedule location members select" on public.schedule_locations;
 
-drop policy if exists "Schedule location owners manage" on public.schedule_locations;
 create policy "Schedule location owners manage"
   on public.schedule_locations
   for all
@@ -2626,7 +2544,6 @@ create policy "Schedule location owners manage"
   using (auth.uid() = owner_id)
   with check (auth.uid() = owner_id);
 
-drop policy if exists "Schedule location members select" on public.schedule_locations;
 create policy "Schedule location members select"
   on public.schedule_locations
   for select
@@ -2644,7 +2561,6 @@ create policy "Schedule location members select"
 drop policy if exists "Schedule employees owner all" on public.schedule_employees;
 drop policy if exists "Schedule employees self select" on public.schedule_employees;
 
-drop policy if exists "Schedule employees owner all" on public.schedule_employees;
 create policy "Schedule employees owner all"
   on public.schedule_employees
   for all
@@ -2666,7 +2582,6 @@ create policy "Schedule employees owner all"
     )
   );
 
-drop policy if exists "Schedule employees self select" on public.schedule_employees;
 create policy "Schedule employees self select"
   on public.schedule_employees
   for select
@@ -2676,7 +2591,6 @@ create policy "Schedule employees self select"
 drop policy if exists "Schedule assignments owner all" on public.schedule_assignments;
 drop policy if exists "Schedule assignments member select" on public.schedule_assignments;
 
-drop policy if exists "Schedule assignments owner all" on public.schedule_assignments;
 create policy "Schedule assignments owner all"
   on public.schedule_assignments
   for all
@@ -2698,7 +2612,6 @@ create policy "Schedule assignments owner all"
     )
   );
 
-drop policy if exists "Schedule assignments member select" on public.schedule_assignments;
 create policy "Schedule assignments member select"
   on public.schedule_assignments
   for select
@@ -2717,7 +2630,6 @@ create policy "Schedule assignments member select"
 drop policy if exists "Schedule publications owner all" on public.schedule_publications;
 drop policy if exists "Schedule publications member select" on public.schedule_publications;
 
-drop policy if exists "Schedule publications owner all" on public.schedule_publications;
 create policy "Schedule publications owner all"
   on public.schedule_publications
   for all
@@ -2739,7 +2651,6 @@ create policy "Schedule publications owner all"
     )
   );
 
-drop policy if exists "Schedule publications member select" on public.schedule_publications;
 create policy "Schedule publications member select"
   on public.schedule_publications
   for select
@@ -2757,7 +2668,6 @@ create policy "Schedule publications member select"
 drop policy if exists "Schedule requests owner all" on public.schedule_requests;
 drop policy if exists "Schedule requests member select insert" on public.schedule_requests;
 
-drop policy if exists "Schedule requests owner all" on public.schedule_requests;
 create policy "Schedule requests owner all"
   on public.schedule_requests
   for all
@@ -2779,7 +2689,6 @@ create policy "Schedule requests owner all"
     )
   );
 
-drop policy if exists "Schedule requests member select insert" on public.schedule_requests;
 create policy "Schedule requests member select insert"
   on public.schedule_requests
   for all
@@ -2809,7 +2718,6 @@ drop policy if exists "Schedule notifications owner all" on public.schedule_noti
 drop policy if exists "Schedule notifications member select delete"
   on public.schedule_notifications;
 
-drop policy if exists "Schedule notifications owner all" on public.schedule_notifications;
 create policy "Schedule notifications owner all"
   on public.schedule_notifications
   for all
@@ -2831,7 +2739,6 @@ create policy "Schedule notifications owner all"
     )
   );
 
-drop policy if exists "Schedule notifications member select delete" on public.schedule_notifications;
 create policy "Schedule notifications member select delete"
   on public.schedule_notifications
   for all
@@ -2862,7 +2769,6 @@ create policy "Schedule notifications member select delete"
 drop policy if exists "Schedule share links owner all" on public.schedule_share_links;
 drop policy if exists "Schedule copy undos owner all" on public.schedule_copy_undos;
 
-drop policy if exists "Schedule share links owner all" on public.schedule_share_links;
 create policy "Schedule share links owner all"
   on public.schedule_share_links
   for all
@@ -2884,7 +2790,6 @@ create policy "Schedule share links owner all"
     )
   );
 
-drop policy if exists "Schedule copy undos owner all" on public.schedule_copy_undos;
 create policy "Schedule copy undos owner all"
   on public.schedule_copy_undos
   for all
@@ -2975,7 +2880,6 @@ CREATE TABLE IF NOT EXISTS public.pilot_access (
 
 ALTER TABLE public.pilot_access ENABLE ROW LEVEL SECURITY;
 
-drop policy if exists "pilot_access_owner_read" on public.pilot_access;
 CREATE POLICY "pilot_access_owner_read" ON public.pilot_access
   FOR SELECT USING (auth.uid() = user_id);
 
@@ -3098,20 +3002,20 @@ $$;
 
 -- Ensure triggers exist (idempotent)
 drop trigger if exists ingredients_enforce_free_limit on public.ingredients;
-create or replace trigger ingredients_enforce_free_limit
+create trigger ingredients_enforce_free_limit
   before insert on public.ingredients
   for each row
   execute function public.enforce_free_limit();
 
 drop trigger if exists recipes_enforce_free_limit on public.recipes;
-create or replace trigger recipes_enforce_free_limit
+create trigger recipes_enforce_free_limit
   before insert on public.recipes
   for each row
   execute function public.enforce_free_limit();
 
 drop trigger if exists checklist_templates_enforce_free_limit
   on public.checklist_templates;
-create or replace trigger checklist_templates_enforce_free_limit
+create trigger checklist_templates_enforce_free_limit
   before insert on public.checklist_templates
   for each row
   execute function public.enforce_free_limit();
@@ -3163,7 +3067,7 @@ end;
 $$;
 
 drop trigger if exists stock_levels_enforce_free_limit on public.stock_levels;
-create or replace trigger stock_levels_enforce_free_limit
+create trigger stock_levels_enforce_free_limit
   before insert on public.stock_levels
   for each row
   execute function public.enforce_stock_item_limit();
@@ -3206,7 +3110,7 @@ $$;
 drop trigger if exists ingredient_price_history_enforce_plan
   on public.ingredient_price_history;
 
-create or replace trigger ingredient_price_history_enforce_plan
+create trigger ingredient_price_history_enforce_plan
   before insert on public.ingredient_price_history
   for each row
   execute function public.enforce_price_history_plan();
@@ -3676,13 +3580,13 @@ end;
 $$;
 
 drop trigger if exists ingredients_bump_version on public.ingredients;
-create or replace trigger ingredients_bump_version
+create trigger ingredients_bump_version
   before update on public.ingredients
   for each row
   execute function public.bump_row_version();
 
 drop trigger if exists recipes_bump_version on public.recipes;
-create or replace trigger recipes_bump_version
+create trigger recipes_bump_version
   before update on public.recipes
   for each row
   execute function public.bump_row_version();
@@ -3735,7 +3639,7 @@ end;
 $$;
 
 drop trigger if exists shift_checklist_items_touch on public.shift_checklist_items;
-create or replace trigger shift_checklist_items_touch
+create trigger shift_checklist_items_touch
   before insert or update on public.shift_checklist_items
   for each row
   execute function public.shift_checklist_items_set_updated_at();
@@ -3750,7 +3654,6 @@ grant select, insert, update, delete on table public.shift_checklist_items
 drop policy if exists "Owners manage own shift checklist items"
   on public.shift_checklist_items;
 
-drop policy if exists "Owners manage own shift checklist items" on public.shift_checklist_items;
 create policy "Owners manage own shift checklist items"
   on public.shift_checklist_items
   for all
@@ -4079,7 +3982,7 @@ begin
 end;
 $$;
 
-create or replace trigger checklist_runs_sync_legacy_items
+create trigger checklist_runs_sync_legacy_items
 after insert or update of checked_item_ids on public.checklist_runs
 for each row execute function public.apply_legacy_checklist_snapshot();
 -- END MIGRATION: 20261204120700_backfill_shift_checklist_items.sql
@@ -4139,7 +4042,7 @@ create table public.subscriptions (
 );
 
 create index subscriptions_user_id_idx on public.subscriptions(user_id);
-create or replace trigger subscriptions_set_updated_at before update on public.subscriptions
+create trigger subscriptions_set_updated_at before update on public.subscriptions
   for each row execute function public.set_updated_at();
 
 alter table public.subscriptions enable row level security;
@@ -4712,7 +4615,7 @@ grant execute on function public.handle_new_user() to postgres, service_role;
 
 drop trigger if exists on_auth_user_created on auth.users;
 
-create or replace trigger on_auth_user_created
+create trigger on_auth_user_created
   after insert on auth.users
   for each row
   execute function public.handle_new_user();
@@ -5400,7 +5303,7 @@ end;
 $$;
 
 drop trigger if exists workspace_members_guard_last_owner on public.workspace_members;
-create or replace trigger workspace_members_guard_last_owner
+create trigger workspace_members_guard_last_owner
   before update or delete on public.workspace_members
   for each row
   execute function public.workspace_members_guard_last_owner();
@@ -5474,32 +5377,32 @@ end;
 $$;
 
 drop trigger if exists ingredients_set_workspace on public.ingredients;
-create or replace trigger ingredients_set_workspace
+create trigger ingredients_set_workspace
   before insert on public.ingredients
   for each row execute function public.set_workspace_id_from_venue();
 
 drop trigger if exists recipes_set_workspace on public.recipes;
-create or replace trigger recipes_set_workspace
+create trigger recipes_set_workspace
   before insert on public.recipes
   for each row execute function public.set_workspace_id_from_venue();
 
 drop trigger if exists checklist_templates_set_workspace on public.checklist_templates;
-create or replace trigger checklist_templates_set_workspace
+create trigger checklist_templates_set_workspace
   before insert on public.checklist_templates
   for each row execute function public.set_workspace_id_from_venue();
 
 drop trigger if exists checklist_runs_set_workspace on public.checklist_runs;
-create or replace trigger checklist_runs_set_workspace
+create trigger checklist_runs_set_workspace
   before insert on public.checklist_runs
   for each row execute function public.set_workspace_id_from_venue();
 
 drop trigger if exists stock_levels_set_workspace on public.stock_levels;
-create or replace trigger stock_levels_set_workspace
+create trigger stock_levels_set_workspace
   before insert on public.stock_levels
   for each row execute function public.set_workspace_id_from_venue();
 
 drop trigger if exists stock_moves_set_workspace on public.stock_moves;
-create or replace trigger stock_moves_set_workspace
+create trigger stock_moves_set_workspace
   before insert on public.stock_moves
   for each row execute function public.set_workspace_id_from_venue();
 
@@ -5519,7 +5422,7 @@ end;
 $$;
 
 drop trigger if exists recipe_items_set_workspace on public.recipe_items;
-create or replace trigger recipe_items_set_workspace
+create trigger recipe_items_set_workspace
   before insert on public.recipe_items
   for each row execute function public.set_workspace_id_from_recipe();
 
@@ -5539,7 +5442,7 @@ end;
 $$;
 
 drop trigger if exists ingredient_price_history_set_workspace on public.ingredient_price_history;
-create or replace trigger ingredient_price_history_set_workspace
+create trigger ingredient_price_history_set_workspace
   before insert on public.ingredient_price_history
   for each row execute function public.set_workspace_id_from_ingredient();
 
@@ -5559,7 +5462,7 @@ end;
 $$;
 
 drop trigger if exists shift_checklist_items_set_workspace on public.shift_checklist_items;
-create or replace trigger shift_checklist_items_set_workspace
+create trigger shift_checklist_items_set_workspace
   before insert on public.shift_checklist_items
   for each row execute function public.set_workspace_id_from_run();
 
@@ -5579,37 +5482,37 @@ end;
 $$;
 
 drop trigger if exists schedule_employees_set_workspace on public.schedule_employees;
-create or replace trigger schedule_employees_set_workspace
+create trigger schedule_employees_set_workspace
   before insert on public.schedule_employees
   for each row execute function public.set_workspace_id_from_schedule_location();
 
 drop trigger if exists schedule_assignments_set_workspace on public.schedule_assignments;
-create or replace trigger schedule_assignments_set_workspace
+create trigger schedule_assignments_set_workspace
   before insert on public.schedule_assignments
   for each row execute function public.set_workspace_id_from_schedule_location();
 
 drop trigger if exists schedule_publications_set_workspace on public.schedule_publications;
-create or replace trigger schedule_publications_set_workspace
+create trigger schedule_publications_set_workspace
   before insert on public.schedule_publications
   for each row execute function public.set_workspace_id_from_schedule_location();
 
 drop trigger if exists schedule_requests_set_workspace on public.schedule_requests;
-create or replace trigger schedule_requests_set_workspace
+create trigger schedule_requests_set_workspace
   before insert on public.schedule_requests
   for each row execute function public.set_workspace_id_from_schedule_location();
 
 drop trigger if exists schedule_notifications_set_workspace on public.schedule_notifications;
-create or replace trigger schedule_notifications_set_workspace
+create trigger schedule_notifications_set_workspace
   before insert on public.schedule_notifications
   for each row execute function public.set_workspace_id_from_schedule_location();
 
 drop trigger if exists schedule_share_links_set_workspace on public.schedule_share_links;
-create or replace trigger schedule_share_links_set_workspace
+create trigger schedule_share_links_set_workspace
   before insert on public.schedule_share_links
   for each row execute function public.set_workspace_id_from_schedule_location();
 
 drop trigger if exists schedule_copy_undos_set_workspace on public.schedule_copy_undos;
-create or replace trigger schedule_copy_undos_set_workspace
+create trigger schedule_copy_undos_set_workspace
   before insert on public.schedule_copy_undos
   for each row execute function public.set_workspace_id_from_schedule_location();
 
@@ -5632,7 +5535,7 @@ end;
 $$;
 
 drop trigger if exists venues_set_workspace on public.venues;
-create or replace trigger venues_set_workspace
+create trigger venues_set_workspace
   before insert on public.venues
   for each row execute function public.set_venue_workspace_from_owner();
 
@@ -5655,7 +5558,7 @@ end;
 $$;
 
 drop trigger if exists schedule_locations_set_workspace on public.schedule_locations;
-create or replace trigger schedule_locations_set_workspace
+create trigger schedule_locations_set_workspace
   before insert on public.schedule_locations
   for each row execute function public.set_schedule_location_workspace_from_owner();
 
@@ -8826,13 +8729,13 @@ end;
 $$;
 
 drop trigger if exists waste_entries_no_update on public.waste_entries;
-create or replace trigger waste_entries_no_update
+create trigger waste_entries_no_update
   before update on public.waste_entries
   for each row
   execute function public.waste_entries_reject_mutation();
 
 drop trigger if exists waste_entries_no_delete on public.waste_entries;
-create or replace trigger waste_entries_no_delete
+create trigger waste_entries_no_delete
   before delete on public.waste_entries
   for each row
   execute function public.waste_entries_reject_mutation();
@@ -8946,7 +8849,7 @@ end;
 $$;
 
 drop trigger if exists waste_entries_before_insert on public.waste_entries;
-create or replace trigger waste_entries_before_insert
+create trigger waste_entries_before_insert
   before insert on public.waste_entries
   for each row
   execute function public.waste_entries_before_insert();
@@ -9885,12 +9788,10 @@ create index if not exists purchase_order_items_ingredient_id_idx
 drop policy if exists "Users can select own profile" on public.profiles;
 drop policy if exists "Users can update own full_name" on public.profiles;
 
-drop policy if exists "Users can select own profile" on public.profiles;
 create policy "Users can select own profile"
   on public.profiles for select to authenticated
   using ((select auth.uid()) = id);
 
-drop policy if exists "Users can update own full_name" on public.profiles;
 create policy "Users can update own full_name"
   on public.profiles for update to authenticated
   using ((select auth.uid()) = id)
@@ -9905,23 +9806,19 @@ drop policy if exists "Owners can insert own venues" on public.venues;
 drop policy if exists "Owners can update own venues" on public.venues;
 drop policy if exists "Owners can delete own venues" on public.venues;
 
-drop policy if exists "Owners can select own venues" on public.venues;
 create policy "Owners can select own venues"
   on public.venues for select to authenticated
   using ((select auth.uid()) = owner_id);
 
-drop policy if exists "Owners can insert own venues" on public.venues;
 create policy "Owners can insert own venues"
   on public.venues for insert to authenticated
   with check ((select auth.uid()) = owner_id);
 
-drop policy if exists "Owners can update own venues" on public.venues;
 create policy "Owners can update own venues"
   on public.venues for update to authenticated
   using ((select auth.uid()) = owner_id)
   with check ((select auth.uid()) = owner_id);
 
-drop policy if exists "Owners can delete own venues" on public.venues;
 create policy "Owners can delete own venues"
   on public.venues for delete to authenticated
   using ((select auth.uid()) = owner_id);
@@ -9935,7 +9832,6 @@ drop policy if exists "Owners can insert own checklist runs" on public.checklist
 drop policy if exists "Owners can update own checklist runs" on public.checklist_runs;
 drop policy if exists "Owners can delete own checklist runs" on public.checklist_runs;
 
-drop policy if exists "Owners can select own checklist runs" on public.checklist_runs;
 create policy "Owners can select own checklist runs"
   on public.checklist_runs for select to authenticated
   using (
@@ -9943,7 +9839,6 @@ create policy "Owners can select own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can insert own checklist runs" on public.checklist_runs;
 create policy "Owners can insert own checklist runs"
   on public.checklist_runs for insert to authenticated
   with check (
@@ -9951,7 +9846,6 @@ create policy "Owners can insert own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can update own checklist runs" on public.checklist_runs;
 create policy "Owners can update own checklist runs"
   on public.checklist_runs for update to authenticated
   using (
@@ -9963,7 +9857,6 @@ create policy "Owners can update own checklist runs"
     and public.is_venue_owner(venue_id)
   );
 
-drop policy if exists "Owners can delete own checklist runs" on public.checklist_runs;
 create policy "Owners can delete own checklist runs"
   on public.checklist_runs for delete to authenticated
   using (
@@ -9978,12 +9871,10 @@ create policy "Owners can delete own checklist runs"
 drop policy if exists "Users can select own legal consents" on public.legal_consents;
 drop policy if exists "Users can insert own legal consents" on public.legal_consents;
 
-drop policy if exists "Users can select own legal consents" on public.legal_consents;
 create policy "Users can select own legal consents"
   on public.legal_consents for select to authenticated
   using ((select auth.uid()) = user_id);
 
-drop policy if exists "Users can insert own legal consents" on public.legal_consents;
 create policy "Users can insert own legal consents"
   on public.legal_consents for insert to authenticated
   with check ((select auth.uid()) = user_id);
@@ -9995,13 +9886,11 @@ create policy "Users can insert own legal consents"
 drop policy if exists "Schedule location owners manage" on public.schedule_locations;
 drop policy if exists "Schedule location members select" on public.schedule_locations;
 
-drop policy if exists "Schedule location owners manage" on public.schedule_locations;
 create policy "Schedule location owners manage"
   on public.schedule_locations for all to authenticated
   using ((select auth.uid()) = owner_id)
   with check ((select auth.uid()) = owner_id);
 
-drop policy if exists "Schedule location members select" on public.schedule_locations;
 create policy "Schedule location members select"
   on public.schedule_locations for select to authenticated
   using (
@@ -10020,7 +9909,6 @@ create policy "Schedule location members select"
 drop policy if exists "Schedule employees owner all" on public.schedule_employees;
 drop policy if exists "Schedule employees self select" on public.schedule_employees;
 
-drop policy if exists "Schedule employees owner all" on public.schedule_employees;
 create policy "Schedule employees owner all"
   on public.schedule_employees for all to authenticated
   using (
@@ -10038,7 +9926,6 @@ create policy "Schedule employees owner all"
     )
   );
 
-drop policy if exists "Schedule employees self select" on public.schedule_employees;
 create policy "Schedule employees self select"
   on public.schedule_employees for select to authenticated
   using (user_id = (select auth.uid()) and active);
@@ -10050,7 +9937,6 @@ create policy "Schedule employees self select"
 drop policy if exists "Schedule assignments owner all" on public.schedule_assignments;
 drop policy if exists "Schedule assignments member select" on public.schedule_assignments;
 
-drop policy if exists "Schedule assignments owner all" on public.schedule_assignments;
 create policy "Schedule assignments owner all"
   on public.schedule_assignments for all to authenticated
   using (
@@ -10070,7 +9956,6 @@ create policy "Schedule assignments owner all"
     )
   );
 
-drop policy if exists "Schedule assignments member select" on public.schedule_assignments;
 create policy "Schedule assignments member select"
   on public.schedule_assignments for select to authenticated
   using (
@@ -10088,7 +9973,6 @@ create policy "Schedule assignments member select"
 drop policy if exists "Schedule publications owner all" on public.schedule_publications;
 drop policy if exists "Schedule publications member select" on public.schedule_publications;
 
-drop policy if exists "Schedule publications owner all" on public.schedule_publications;
 create policy "Schedule publications owner all"
   on public.schedule_publications for all to authenticated
   using (
@@ -10106,7 +9990,6 @@ create policy "Schedule publications owner all"
     )
   );
 
-drop policy if exists "Schedule publications member select" on public.schedule_publications;
 create policy "Schedule publications member select"
   on public.schedule_publications for select to authenticated
   using (
@@ -10125,7 +10008,6 @@ create policy "Schedule publications member select"
 drop policy if exists "Schedule requests owner all" on public.schedule_requests;
 drop policy if exists "Schedule requests member select insert" on public.schedule_requests;
 
-drop policy if exists "Schedule requests owner all" on public.schedule_requests;
 create policy "Schedule requests owner all"
   on public.schedule_requests for all to authenticated
   using (
@@ -10145,7 +10027,6 @@ create policy "Schedule requests owner all"
     )
   );
 
-drop policy if exists "Schedule requests member select insert" on public.schedule_requests;
 create policy "Schedule requests member select insert"
   on public.schedule_requests for select to authenticated
   using (
@@ -10163,7 +10044,6 @@ create policy "Schedule requests member select insert"
 drop policy if exists "Schedule notifications owner all" on public.schedule_notifications;
 drop policy if exists "Schedule notifications member select delete" on public.schedule_notifications;
 
-drop policy if exists "Schedule notifications owner all" on public.schedule_notifications;
 create policy "Schedule notifications owner all"
   on public.schedule_notifications for all to authenticated
   using (
@@ -10183,7 +10063,6 @@ create policy "Schedule notifications owner all"
     )
   );
 
-drop policy if exists "Schedule notifications member select delete" on public.schedule_notifications;
 create policy "Schedule notifications member select delete"
   on public.schedule_notifications for select to authenticated
   using (
@@ -10656,7 +10535,7 @@ $$;
 
 revoke all on function public.enforce_workspace_invite_limit() from public, anon, authenticated;
 drop trigger if exists workspace_invite_limit on public.workspace_invites;
-create or replace trigger workspace_invite_limit before insert on public.workspace_invites
+create trigger workspace_invite_limit before insert on public.workspace_invites
   for each row execute function public.enforce_workspace_invite_limit();
 
 create or replace function public.workspace_member_seat_count(p_workspace_id uuid)
@@ -12526,7 +12405,7 @@ end;
 $$;
 revoke all on function public.normalize_subscription_plan_input() from public, anon, authenticated;
 drop trigger if exists normalize_subscription_plan_input on public.subscriptions;
-create or replace trigger normalize_subscription_plan_input
+create trigger normalize_subscription_plan_input
   before insert or update of plan_key, paid_access_plan on public.subscriptions
   for each row execute function public.normalize_subscription_plan_input();
 
@@ -12539,7 +12418,7 @@ end;
 $$;
 revoke all on function public.normalize_profile_plan_input() from public, anon, authenticated;
 drop trigger if exists normalize_profile_plan_input on public.profiles;
-create or replace trigger normalize_profile_plan_input
+create trigger normalize_profile_plan_input
   before insert or update of plan on public.profiles
   for each row execute function public.normalize_profile_plan_input();
 
@@ -12915,13 +12794,13 @@ create index if not exists pos_item_mappings_recipe_id_idx
   where recipe_id is not null;
 
 drop trigger if exists pos_item_mappings_set_updated_at on public.pos_item_mappings;
-create or replace trigger pos_item_mappings_set_updated_at
+create trigger pos_item_mappings_set_updated_at
   before update on public.pos_item_mappings
   for each row
   execute function public.set_updated_at();
 
 drop trigger if exists pos_item_mappings_set_workspace on public.pos_item_mappings;
-create or replace trigger pos_item_mappings_set_workspace
+create trigger pos_item_mappings_set_workspace
   before insert on public.pos_item_mappings
   for each row
   execute function public.set_workspace_id_from_venue();
@@ -13010,7 +12889,7 @@ create index if not exists pos_imports_venue_created_idx
   on public.pos_imports (venue_id, created_at desc);
 
 drop trigger if exists pos_imports_set_workspace on public.pos_imports;
-create or replace trigger pos_imports_set_workspace
+create trigger pos_imports_set_workspace
   before insert on public.pos_imports
   for each row
   execute function public.set_workspace_id_from_venue();
@@ -13068,7 +12947,7 @@ create index if not exists recipe_sales_import_id_idx
   where import_id is not null;
 
 drop trigger if exists recipe_sales_set_workspace on public.recipe_sales;
-create or replace trigger recipe_sales_set_workspace
+create trigger recipe_sales_set_workspace
   before insert on public.recipe_sales
   for each row
   execute function public.set_workspace_id_from_venue();
@@ -14249,5 +14128,4094 @@ $$;
 revoke all on function public.get_entitlements(uuid) from public, anon, authenticated;
 grant execute on function public.get_entitlements(uuid) to authenticated;
 -- END MIGRATION: 20261225120000_billing_active_trialing_reconcile.sql
+
+-- BEGIN MIGRATION: 20261226120000_venue_target_food_cost.sql
+-- =============================================================================
+-- Tabla: per-venue target food cost band + manual sales in recipe_sales
+-- Decisions (Ivan, 30.11.2026):
+--   * target is a min–max range per venue, default 28–32 % (of net price)
+--   * "Unesi prodaju" also writes recipe_sales (same sale_id, Belgrade today,
+--     price = recipes.selling_price_net)
+-- =============================================================================
+
+-- ---------------------------------------------------------------------------
+-- venues.target_food_cost_min_pct / target_food_cost_max_pct
+-- ---------------------------------------------------------------------------
+alter table public.venues
+  add column if not exists target_food_cost_min_pct numeric(5, 2) not null default 28,
+  add column if not exists target_food_cost_max_pct numeric(5, 2) not null default 32;
+
+alter table public.venues
+  drop constraint if exists venues_target_food_cost_range_check;
+
+alter table public.venues
+  add constraint venues_target_food_cost_range_check
+  check (
+    target_food_cost_min_pct > 0
+    and target_food_cost_max_pct <= 100
+    and target_food_cost_min_pct < target_food_cost_max_pct
+  );
+
+comment on column public.venues.target_food_cost_min_pct is
+  'Lower bound of the venue target food cost band (% of net selling price).';
+comment on column public.venues.target_food_cost_max_pct is
+  'Upper bound of the venue target food cost band (% of net selling price). Above = over target.';
+
+-- Column grant: keep name, add the two target columns. Never owner_id / workspace_id.
+-- RLS policy venues_update_manager (is_member(workspace_id, 'manager')) is unchanged.
+revoke update on public.venues from public, anon, authenticated;
+grant update (name, target_food_cost_min_pct, target_food_cost_max_pct)
+  on public.venues to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- recipe_sales: one manual row per (sale_id, recipe_id).
+-- Manual rows are the only ones with import_id null AND pos_name null:
+-- pos_import_sale always writes import_id + a non-null pos_name, and if a
+-- pos_imports row is deleted (import_id -> null) pos_name stays set, so POS
+-- rows never fall under this index. Before this migration no manual rows exist.
+-- ---------------------------------------------------------------------------
+create unique index if not exists recipe_sales_manual_sale_recipe_uidx
+  on public.recipe_sales (sale_id, recipe_id)
+  where import_id is null and pos_name is null;
+
+-- ---------------------------------------------------------------------------
+-- record_manual_sale — mirror a "Unesi prodaju" stock sale into recipe_sales.
+--
+-- Permission matches the stock sale itself: stock_moves insert needs
+-- is_member(workspace, 'chef') (policy stock_moves_insert_chef), so cooks
+-- cannot record stock sales today and cannot record recipe_sales either.
+--
+-- The stock sale must be the caller's own fresh manual sale:
+--   * stock_moves type 'prodaja', same venue + sale_id, not undone
+--   * not a POS import (reason is distinct from 'pos_import', no pos_imports row)
+--   * created within the last 15 minutes
+--   * no move of the sale belongs to another user (user_id is only stored on
+--     plans with stockMoveAudit; when it is null we cannot prove ownership —
+--     see the residual-risk note in the report)
+-- Price is always read on the server from recipes.selling_price_net.
+-- Idempotent per sale_id (advisory lock + venue-scoped exists + unique index).
+-- ---------------------------------------------------------------------------
+create or replace function public.record_manual_sale(
+  p_venue_id uuid,
+  p_sale_id uuid,
+  p_lines jsonb
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_workspace uuid;
+  v_today date := (timezone('Europe/Belgrade', now()))::date;
+  v_line jsonb;
+  v_recipe_text text;
+  v_portions numeric;
+  v_total numeric := 0;
+  v_recipes uuid[] := '{}';
+  v_count integer := 0;
+begin
+  if v_uid is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if p_venue_id is null or p_sale_id is null then
+    raise exception 'VENUE_AND_SALE_REQUIRED' using errcode = '22023';
+  end if;
+
+  if p_lines is null or jsonb_typeof(p_lines) <> 'array'
+     or jsonb_array_length(p_lines) < 1 or jsonb_array_length(p_lines) > 200 then
+    raise exception 'INVALID_LINES' using errcode = '22023';
+  end if;
+
+  -- Ordered validation: each check runs only after the previous one passed,
+  -- so casts never see the wrong JSON type.
+  for v_line in select e from jsonb_array_elements(p_lines) e loop
+    if jsonb_typeof(v_line) <> 'object' then
+      raise exception 'INVALID_LINES' using errcode = '22023';
+    end if;
+    v_recipe_text := v_line->>'recipe_id';
+    if v_recipe_text is null
+       or v_recipe_text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      raise exception 'INVALID_LINES' using errcode = '22023';
+    end if;
+    if coalesce(jsonb_typeof(v_line->'portions'), '') <> 'number' then
+      raise exception 'INVALID_LINES' using errcode = '22023';
+    end if;
+    -- Round like recipe_sales.portions numeric(14,4) before range checks, so a
+    -- tiny value cannot pass '> 0' and then fail the table check on insert.
+    v_portions := round((v_line->>'portions')::numeric, 4);
+    if v_portions <= 0 or v_portions > 10000 then
+      raise exception 'INVALID_LINES' using errcode = '22023';
+    end if;
+    if v_recipe_text::uuid = any (v_recipes) then
+      raise exception 'DUPLICATE_RECIPE' using errcode = '22023';
+    end if;
+    v_recipes := v_recipes || v_recipe_text::uuid;
+    v_total := v_total + v_portions;
+  end loop;
+
+  if v_total > 10000 then
+    raise exception 'INVALID_LINES' using errcode = '22023';
+  end if;
+
+  select v.workspace_id into v_workspace
+  from public.venues v
+  where v.id = p_venue_id;
+
+  if v_workspace is null then
+    raise exception 'VENUE_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if not public.is_member(v_workspace, 'chef') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  -- Serialize concurrent calls for the same sale (released at commit).
+  perform pg_advisory_xact_lock(hashtextextended(p_sale_id::text, 0));
+
+  if not exists (
+    select 1
+    from public.stock_moves m
+    where m.venue_id = p_venue_id
+      and m.sale_id = p_sale_id
+      and m.type = 'prodaja'
+      and not m.undone
+      and m.reason is distinct from 'pos_import'
+      and m.created_at > now() - interval '15 minutes'
+      and (m.user_id is null or m.user_id = v_uid)
+  )
+  or exists (
+    select 1
+    from public.stock_moves m
+    where m.sale_id = p_sale_id
+      and (
+        m.venue_id <> p_venue_id
+        or m.reason is not distinct from 'pos_import'
+        or (m.user_id is not null and m.user_id <> v_uid)
+      )
+  )
+  or exists (select 1 from public.pos_imports pi where pi.sale_id = p_sale_id) then
+    raise exception 'SALE_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  -- Idempotent: a sale is mirrored once.
+  if exists (
+    select 1 from public.recipe_sales rs
+    where rs.venue_id = p_venue_id and rs.sale_id = p_sale_id
+  ) then
+    return 0;
+  end if;
+
+  insert into public.recipe_sales (
+    venue_id, workspace_id, recipe_id, sale_id, import_id,
+    sale_date, portions, price, pos_name, undone
+  )
+  select
+    p_venue_id,
+    v_workspace,
+    r.id,
+    p_sale_id,
+    null,
+    v_today,
+    round((e->>'portions')::numeric, 4),
+    greatest(coalesce(r.selling_price_net, 0), 0),
+    null,
+    false
+  from jsonb_array_elements(p_lines) e
+  join public.recipes r
+    on r.id = (e->>'recipe_id')::uuid
+   and r.venue_id = p_venue_id
+  on conflict (sale_id, recipe_id) where import_id is null and pos_name is null
+  do nothing;
+
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+revoke all on function public.record_manual_sale(uuid, uuid, jsonb) from public, anon;
+grant execute on function public.record_manual_sale(uuid, uuid, jsonb) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- undo_manual_sale — keep recipe_sales consistent with undoSale().
+-- Same role as undoing the stock sale (stock_moves update needs 'chef'), and
+-- only after the stock sale itself is undone, so recipe_sales can never be
+-- hidden while the stock deduction is still live. UI order: undoSale() first,
+-- then this. Only touches manual rows; POS imports keep their own undo.
+-- ---------------------------------------------------------------------------
+create or replace function public.undo_manual_sale(
+  p_venue_id uuid,
+  p_sale_id uuid
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_workspace uuid;
+  v_count integer := 0;
+begin
+  if v_uid is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if p_venue_id is null or p_sale_id is null then
+    raise exception 'VENUE_AND_SALE_REQUIRED' using errcode = '22023';
+  end if;
+
+  select v.workspace_id into v_workspace
+  from public.venues v
+  where v.id = p_venue_id;
+
+  if v_workspace is null then
+    raise exception 'VENUE_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if not public.is_member(v_workspace, 'chef') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_sale_id::text, 0));
+
+  if exists (
+    select 1
+    from public.stock_moves m
+    where m.venue_id = p_venue_id
+      and m.sale_id = p_sale_id
+      and m.type = 'prodaja'
+      and not m.undone
+  ) then
+    raise exception 'SALE_NOT_UNDONE' using errcode = '55000';
+  end if;
+
+  update public.recipe_sales rs
+  set undone = true
+  where rs.venue_id = p_venue_id
+    and rs.sale_id = p_sale_id
+    and rs.import_id is null
+    and rs.pos_name is null
+    and not rs.undone;
+
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+revoke all on function public.undo_manual_sale(uuid, uuid) from public, anon;
+grant execute on function public.undo_manual_sale(uuid, uuid) to authenticated;
+-- END MIGRATION: 20261226120000_venue_target_food_cost.sql
+
+-- BEGIN MIGRATION: 20261227120000_admin_panel_core.sql
+-- Admin panel core: app_admins, invites, audit log, app_settings, suspensions, notes, banners, Auth hooks.
+--
+-- Editor-safe: the whole migration is ONE statement (a DO block that executes
+-- the body), so it applies completely or not at all even when the Supabase
+-- SQL editor runs statements separately. The body is also re-runnable.
+-- No temp tables. Not part of supabase/migrations.sql.
+do $apply_migration$
+begin
+  execute $migration_sql$
+-- =====================================================================
+-- Admin panel core: app_admins, invites, append-only audit log,
+-- app_settings, suspensions, notes, banners, Auth hooks, helpers.
+-- Every function: SECURITY DEFINER (when it bypasses RLS), search_path = ''
+-- and fully qualified names. Re-runnable (if not exists / or replace).
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- app_admins
+-- ---------------------------------------------------------------------
+create table if not exists public.app_admins (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  role text not null check (role in ('owner', 'support', 'reader')),
+  created_at timestamptz not null default now(),
+  created_by uuid,
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.app_admin_rank(p_role text)
+returns integer
+language sql
+immutable
+set search_path = ''
+as $fn$
+  select case p_role when 'owner' then 3 when 'support' then 2 when 'reader' then 1 else 0 end
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- account_suspensions (needed by the role helpers below)
+-- ---------------------------------------------------------------------
+create table if not exists public.account_suspensions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  reason text not null check (char_length(btrim(reason)) > 0),
+  member_ids uuid[] not null default '{}',
+  suspended_by uuid,
+  suspended_at timestamptz not null default now(),
+  lifted_at timestamptz,
+  lifted_by uuid,
+  lift_reason text
+);
+create unique index if not exists account_suspensions_one_active
+  on public.account_suspensions (user_id) where lifted_at is null;
+create index if not exists account_suspensions_member_ids_gin
+  on public.account_suspensions using gin (member_ids) where lifted_at is null;
+
+-- A user is suspended when their own account is suspended, when they were a
+-- member at suspension time, or when they are a member of a workspace owned
+-- by a suspended account.
+create or replace function public.is_user_suspended(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select p_user_id is not null and exists (
+    select 1
+    from public.account_suspensions s
+    where s.lifted_at is null
+      and (
+        s.user_id = p_user_id
+        -- Workspace-level suspension never locks out an admin member (admins
+        -- are never suspension targets and must keep /admin).
+        or (p_user_id = any (s.member_ids)
+            and not exists (select 1 from public.app_admins a where a.user_id = p_user_id))
+        or (not exists (select 1 from public.app_admins a where a.user_id = p_user_id) and exists (
+          select 1
+          from public.workspace_members own
+          join public.workspace_members mem on mem.workspace_id = own.workspace_id
+          where own.user_id = s.user_id
+            and own.role = 'owner'
+            and mem.user_id = p_user_id
+        ))
+      )
+  )
+$fn$;
+
+-- Role of the current user, or null. A suspended admin account has no role.
+create or replace function public.app_admin_role()
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select a.role
+  from public.app_admins a
+  where a.user_id = auth.uid()
+    and not exists (
+      select 1 from public.account_suspensions s
+      where s.user_id = a.user_id and s.lifted_at is null
+    )
+$fn$;
+
+create or replace function public.is_app_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select public.app_admin_role() is not null
+$fn$;
+
+create or replace function public.is_app_admin_role(p_min text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select coalesce(public.app_admin_rank(public.app_admin_role()) >= public.app_admin_rank(p_min)
+    and public.app_admin_rank(p_min) > 0, false)
+$fn$;
+
+-- JWT assurance helpers (claims are verified by PostgREST before they reach SQL).
+create or replace function public.admin_jwt_is_aal2()
+returns boolean
+language sql
+stable
+set search_path = ''
+as $fn$
+  select coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+$fn$;
+
+-- Fresh step-up: a TOTP verification inside the last p_max_age_seconds.
+create or replace function public.admin_jwt_fresh_mfa(p_max_age_seconds integer default 300)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $fn$
+  select exists (
+    select 1
+    from jsonb_array_elements(
+      case when jsonb_typeof(auth.jwt() -> 'amr') = 'array' then auth.jwt() -> 'amr' else '[]'::jsonb end
+    ) as e(item)
+    where e.item ->> 'method' in ('totp', 'mfa/totp')
+      and (e.item ->> 'timestamp') ~ '^[0-9]+$'
+      and (e.item ->> 'timestamp')::bigint >= extract(epoch from now())::bigint - p_max_age_seconds
+  )
+$fn$;
+
+-- RLS helper: role at least p_min AND an aal2 session.
+create or replace function public.admin_has(p_min text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select public.is_app_admin_role(p_min) and public.admin_jwt_is_aal2()
+$fn$;
+
+-- Guard used by every admin RPC. Raises 42501 with a machine-readable message.
+create or replace function public.admin_require(p_min text, p_fresh boolean default false)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_role text;
+begin
+  if auth.uid() is null then
+    raise exception 'ADMIN_UNAUTHORIZED' using errcode = '42501';
+  end if;
+  v_role := public.app_admin_role();
+  if v_role is null or public.app_admin_rank(v_role) < public.app_admin_rank(p_min) then
+    raise exception 'ADMIN_FORBIDDEN' using errcode = '42501';
+  end if;
+  if not public.admin_jwt_is_aal2() then
+    raise exception 'ADMIN_MFA_REQUIRED' using errcode = '42501';
+  end if;
+  if p_fresh and not public.admin_jwt_fresh_mfa(300) then
+    raise exception 'ADMIN_STEP_UP_REQUIRED' using errcode = '42501';
+  end if;
+  return v_role;
+end
+$fn$;
+
+-- Invariants: at least one owner; nobody changes or removes their own row.
+create or replace function public.app_admins_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if tg_op = 'UPDATE' then
+    new.updated_at := now();
+    if new.user_id <> old.user_id then
+      raise exception 'ADMIN_IMMUTABLE_USER' using errcode = '42501';
+    end if;
+  end if;
+  if auth.uid() is not null and auth.uid() = old.user_id
+     and (tg_op = 'DELETE' or new.role <> old.role) then
+    raise exception 'ADMIN_SELF_ROLE_CHANGE' using errcode = '42501';
+  end if;
+  if old.role = 'owner' and (tg_op = 'DELETE' or new.role <> 'owner') then
+    perform pg_advisory_xact_lock(hashtext('app_admins_owner_guard'));
+    if not exists (
+      select 1 from public.app_admins a
+      where a.role = 'owner' and a.user_id <> old.user_id
+    ) then
+      raise exception 'ADMIN_LAST_OWNER' using errcode = '42501';
+    end if;
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end
+$fn$;
+
+drop trigger if exists app_admins_guard on public.app_admins;
+create trigger app_admins_guard
+  before update or delete on public.app_admins
+  for each row execute function public.app_admins_guard();
+
+alter table public.app_admins enable row level security;
+alter table public.app_admins force row level security;
+revoke all on table public.app_admins from public, anon, authenticated;
+grant select on table public.app_admins to authenticated;
+drop policy if exists app_admins_select_admin on public.app_admins;
+create policy app_admins_select_admin on public.app_admins
+  for select to authenticated
+  using (public.admin_has('reader'));
+
+-- ---------------------------------------------------------------------
+-- admin_invites
+-- ---------------------------------------------------------------------
+create table if not exists public.admin_invites (
+  id uuid primary key default gen_random_uuid(),
+  email text not null check (email = lower(btrim(email)) and position('@' in email) > 1),
+  role text not null check (role in ('support', 'reader')),
+  token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  expires_at timestamptz not null,
+  invited_by uuid,
+  created_at timestamptz not null default now(),
+  accepted_at timestamptz,
+  accepted_by uuid,
+  revoked_at timestamptz,
+  revoked_by uuid
+);
+create unique index if not exists admin_invites_one_pending_per_email
+  on public.admin_invites (email) where accepted_at is null and revoked_at is null;
+alter table public.admin_invites enable row level security;
+alter table public.admin_invites force row level security;
+revoke all on table public.admin_invites from public, anon, authenticated;
+grant select on table public.admin_invites to authenticated;
+drop policy if exists admin_invites_select_owner on public.admin_invites;
+create policy admin_invites_select_owner on public.admin_invites
+  for select to authenticated
+  using (public.admin_has('owner'));
+
+-- ---------------------------------------------------------------------
+-- admin_audit_log (append-only)
+-- No foreign keys on purpose: user deletion must never rewrite history.
+-- ---------------------------------------------------------------------
+create table if not exists public.admin_audit_log (
+  id bigint generated always as identity primary key,
+  occurred_at timestamptz not null default now(),
+  actor_id uuid,
+  actor_name text not null,
+  actor_role text,
+  action text not null check (char_length(action) between 1 and 64),
+  summary text not null check (char_length(summary) between 1 and 300),
+  target_type text,
+  target_id text,
+  target_label text,
+  reason text not null check (char_length(btrim(reason)) > 0 and char_length(reason) <= 1000),
+  ip inet,
+  user_agent text check (user_agent is null or char_length(user_agent) <= 400),
+  metadata jsonb not null default '{}'::jsonb,
+  dangerous boolean not null default false
+);
+create index if not exists admin_audit_log_occurred_at_idx on public.admin_audit_log (occurred_at desc);
+create index if not exists admin_audit_log_actor_idx on public.admin_audit_log (actor_id, occurred_at desc);
+create index if not exists admin_audit_log_action_idx on public.admin_audit_log (action, occurred_at desc);
+
+create or replace function public.admin_audit_log_immutable()
+returns trigger
+language plpgsql
+set search_path = ''
+as $fn$
+begin
+  raise exception 'admin_audit_log is append-only' using errcode = '42501';
+end
+$fn$;
+
+drop trigger if exists admin_audit_log_no_update on public.admin_audit_log;
+create trigger admin_audit_log_no_update
+  before update or delete on public.admin_audit_log
+  for each row execute function public.admin_audit_log_immutable();
+drop trigger if exists admin_audit_log_no_truncate on public.admin_audit_log;
+create trigger admin_audit_log_no_truncate
+  before truncate on public.admin_audit_log
+  for each statement execute function public.admin_audit_log_immutable();
+
+alter table public.admin_audit_log enable row level security;
+alter table public.admin_audit_log force row level security;
+revoke all on table public.admin_audit_log from public, anon, authenticated, service_role;
+grant select on table public.admin_audit_log to authenticated;
+drop policy if exists admin_audit_log_select_support on public.admin_audit_log;
+create policy admin_audit_log_select_support on public.admin_audit_log
+  for select to authenticated
+  using (public.admin_has('support'));
+
+create or replace function public.admin_safe_inet(p_ip text)
+returns inet
+language plpgsql
+immutable
+set search_path = ''
+as $fn$
+begin
+  if p_ip is null or btrim(p_ip) = '' then
+    return null;
+  end if;
+  return btrim(split_part(p_ip, ',', 1))::inet;
+exception when others then
+  return null;
+end
+$fn$;
+
+create or replace function public.admin_actor_name(p_user_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select coalesce(
+    nullif(btrim((select p.full_name from public.profiles p where p.id = p_user_id)), ''),
+    (select u.email from auth.users u where u.id = p_user_id),
+    'Admin'
+  )
+$fn$;
+
+-- Internal writer for admin actions. Actor always comes from auth.uid().
+create or replace function public.admin_audit_write(
+  p_action text,
+  p_summary text,
+  p_reason text,
+  p_target_type text default null,
+  p_target_id text default null,
+  p_target_label text default null,
+  p_ip text default null,
+  p_user_agent text default null,
+  p_metadata jsonb default '{}'::jsonb,
+  p_dangerous boolean default false
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_id bigint;
+  v_role text := public.app_admin_role();
+begin
+  if auth.uid() is null or v_role is null then
+    raise exception 'ADMIN_FORBIDDEN' using errcode = '42501';
+  end if;
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  insert into public.admin_audit_log (
+    actor_id, actor_name, actor_role, action, summary, target_type, target_id,
+    target_label, reason, ip, user_agent, metadata, dangerous
+  ) values (
+    auth.uid(), public.admin_actor_name(auth.uid()), v_role, p_action, left(p_summary, 300),
+    p_target_type, p_target_id, left(p_target_label, 200), btrim(p_reason),
+    public.admin_safe_inet(p_ip), left(p_user_agent, 400), coalesce(p_metadata, '{}'::jsonb),
+    coalesce(p_dangerous, false)
+  )
+  returning id into v_id;
+  return v_id;
+end
+$fn$;
+
+-- Narrow system writer (migrations, on-read repairs). Not callable by clients.
+create or replace function public.admin_audit_system(
+  p_action text,
+  p_summary text,
+  p_reason text,
+  p_metadata jsonb default '{}'::jsonb
+)
+returns bigint
+language sql
+security definer
+set search_path = ''
+as $fn$
+  insert into public.admin_audit_log (actor_id, actor_name, actor_role, action, summary, reason, metadata)
+  values (null, 'Sistem', null, p_action, left(p_summary, 300), p_reason, coalesce(p_metadata, '{}'::jsonb))
+  returning id
+$fn$;
+
+-- Admin-facing logger for actions executed outside SQL (Auth mailer calls).
+create or replace function public.admin_log_action(
+  p_action text,
+  p_target_user uuid,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_label text;
+  v_summary text;
+begin
+  perform public.admin_require('support');
+  if p_action not in ('user.password_reset', 'user.resend_confirmation') then
+    raise exception 'ADMIN_UNKNOWN_ACTION' using errcode = '22023';
+  end if;
+  select public.admin_actor_name(p_target_user) into v_label;
+  v_summary := case p_action
+    when 'user.password_reset' then 'Poslao link za reset lozinke · ' || v_label
+    else 'Ponovo poslao potvrdu · ' || v_label
+  end;
+  return public.admin_audit_write(p_action, v_summary, p_reason, 'user', p_target_user::text,
+    v_label, p_ip, p_user_agent, '{}'::jsonb, false);
+end
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- app_settings (singleton)
+-- ---------------------------------------------------------------------
+create table if not exists public.app_settings (
+  id boolean primary key default true check (id),
+  login_enabled boolean not null default true,
+  signup_enabled boolean not null default true,
+  email_confirmation_required boolean not null default true,
+  email_confirmation_resume_at timestamptz,
+  maintenance_enabled boolean not null default false,
+  maintenance_title text not null default '' check (char_length(maintenance_title) <= 80),
+  maintenance_message text not null default '' check (char_length(maintenance_message) <= 240),
+  maintenance_eta timestamptz,
+  maintenance_auto_off_at timestamptz,
+  maintenance_last_on_at timestamptz,
+  maintenance_last_off_at timestamptz,
+  maintenance_last_by text,
+  updated_at timestamptz not null default now(),
+  updated_by uuid,
+  constraint app_settings_confirmation_temporary check (
+    email_confirmation_required or email_confirmation_resume_at is not null
+  )
+);
+insert into public.app_settings (id) values (true) on conflict (id) do nothing;
+
+alter table public.app_settings enable row level security;
+alter table public.app_settings force row level security;
+revoke all on table public.app_settings from public, anon, authenticated;
+grant select on table public.app_settings to authenticated;
+drop policy if exists app_settings_select_admin on public.app_settings;
+create policy app_settings_select_admin on public.app_settings
+  for select to authenticated
+  using (public.admin_has('reader'));
+
+-- Expiry on read: confirmation turns itself back on, maintenance switches off.
+create or replace function public.app_settings_repair()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_count integer;
+begin
+  update public.app_settings
+  set email_confirmation_required = true,
+      email_confirmation_resume_at = null,
+      updated_at = now(),
+      updated_by = null
+  where id
+    and not email_confirmation_required
+    and email_confirmation_resume_at <= now();
+  get diagnostics v_count = row_count;
+  if v_count > 0 then
+    perform public.admin_audit_system('settings.confirmation_auto_on',
+      'Potvrda emaila se sama uključila', 'Automatsko uključivanje posle isteka');
+  end if;
+
+  update public.app_settings
+  set maintenance_enabled = false,
+      maintenance_last_off_at = now(),
+      updated_at = now(),
+      updated_by = null
+  where id
+    and maintenance_enabled
+    and maintenance_auto_off_at <= now();
+  get diagnostics v_count = row_count;
+  if v_count > 0 then
+    perform public.admin_audit_system('settings.maintenance_auto_off',
+      'Održavanje se samo isključilo', 'Automatsko isključivanje posle isteka');
+  end if;
+end
+$fn$;
+
+-- Flags needed by login/register/middleware. Contains no personal data.
+create or replace function public.app_public_settings()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  s public.app_settings;
+begin
+  perform public.app_settings_repair();
+  select * into s from public.app_settings where id;
+  if not found then
+    return jsonb_build_object('login_enabled', true, 'signup_enabled', true,
+      'email_confirmation_required', true,
+      'maintenance', jsonb_build_object('enabled', false));
+  end if;
+  return jsonb_build_object(
+    'login_enabled', s.login_enabled,
+    'signup_enabled', s.signup_enabled,
+    'email_confirmation_required', s.email_confirmation_required,
+    'email_confirmation_resume_at', s.email_confirmation_resume_at,
+    'maintenance', jsonb_build_object(
+      'enabled', s.maintenance_enabled,
+      'title', s.maintenance_title,
+      'message', s.maintenance_message,
+      'eta', s.maintenance_eta
+    )
+  );
+end
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- admin_notes (append-only for v1)
+-- ---------------------------------------------------------------------
+create table if not exists public.admin_notes (
+  id uuid primary key default gen_random_uuid(),
+  account_user_id uuid not null references auth.users (id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 2000),
+  author_id uuid,
+  author_name text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_notes_account_idx on public.admin_notes (account_user_id, created_at desc);
+alter table public.admin_notes enable row level security;
+alter table public.admin_notes force row level security;
+revoke all on table public.admin_notes from public, anon, authenticated;
+grant select on table public.admin_notes to authenticated;
+drop policy if exists admin_notes_select_support on public.admin_notes;
+create policy admin_notes_select_support on public.admin_notes
+  for select to authenticated
+  using (public.admin_has('support'));
+
+alter table public.account_suspensions enable row level security;
+alter table public.account_suspensions force row level security;
+revoke all on table public.account_suspensions from public, anon, authenticated;
+grant select on table public.account_suspensions to authenticated;
+drop policy if exists account_suspensions_select_support on public.account_suspensions;
+create policy account_suspensions_select_support on public.account_suspensions
+  for select to authenticated
+  using (public.admin_has('support'));
+
+-- ---------------------------------------------------------------------
+-- admin_banners
+-- ---------------------------------------------------------------------
+create table if not exists public.admin_banners (
+  id uuid primary key default gen_random_uuid(),
+  body text not null check (char_length(btrim(body)) between 1 and 160),
+  kind text not null check (kind in ('info', 'novo', 'upozorenje')),
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  target_plans text[] not null,
+  -- Internal relative paths only (no open redirect).
+  link_url text check (
+    link_url is null
+    or (link_url ~ '^/[A-Za-z0-9/_.~%?=&-]*$' and link_url !~ '^//' and char_length(link_url) <= 200)
+  ),
+  status text not null default 'draft' check (status in ('draft', 'scheduled', 'ended')),
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint admin_banners_window check (ends_at > starts_at),
+  constraint admin_banners_plans check (
+    cardinality(target_plans) > 0
+    and target_plans <@ array['free', 'starter', 'pro', 'team', 'business']::text[]
+  )
+);
+create index if not exists admin_banners_live_idx on public.admin_banners (starts_at, ends_at) where status = 'scheduled';
+alter table public.admin_banners enable row level security;
+alter table public.admin_banners force row level security;
+revoke all on table public.admin_banners from public, anon, authenticated;
+grant select on table public.admin_banners to authenticated;
+drop policy if exists admin_banners_select_owner on public.admin_banners;
+create policy admin_banners_select_owner on public.admin_banners
+  for select to authenticated
+  using (public.admin_has('owner'));
+
+-- Per-user banner dismissal (§18 Q5 default: yes; needs confirmation).
+-- Hides a banner for that user only; the banner itself stays for others.
+create table if not exists public.admin_banner_dismissals (
+  banner_id uuid not null references public.admin_banners(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  dismissed_at timestamptz not null default now(),
+  primary key (user_id, banner_id)
+);
+alter table public.admin_banner_dismissals enable row level security;
+alter table public.admin_banner_dismissals force row level security;
+revoke all on table public.admin_banner_dismissals from public, anon, authenticated, service_role;
+
+create or replace function public.dismiss_admin_banner(p_banner uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if auth.uid() is null then
+    raise exception 'ADMIN_UNAUTHORIZED' using errcode = '42501';
+  end if;
+  insert into public.admin_banner_dismissals (banner_id, user_id)
+  select b.id, auth.uid() from public.admin_banners b where b.id = p_banner
+  on conflict do nothing;
+end
+$fn$;
+revoke all on function public.dismiss_admin_banner(uuid) from public, anon;
+grant execute on function public.dismiss_admin_banner(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Per-request gate for the kitchen app (maintenance, suspension, banners).
+-- p_plan only filters which banners are returned; banners are not secret.
+-- ---------------------------------------------------------------------
+create or replace function public.app_request_gate(p_plan text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_uid uuid := auth.uid();
+  v_settings jsonb;
+  v_banners jsonb := '[]'::jsonb;
+begin
+  v_settings := public.app_public_settings();
+  if p_plan is not null then
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id', b.id, 'body', b.body, 'kind', b.kind, 'link', b.link_url, 'ends_at', b.ends_at
+    ) order by b.starts_at desc), '[]'::jsonb)
+    into v_banners
+    from (
+      select * from public.admin_banners b
+      where b.status = 'scheduled'
+        and b.starts_at <= now()
+        and b.ends_at > now()
+        and p_plan = any (b.target_plans)
+        and not exists (select 1 from public.admin_banner_dismissals d
+                        where d.banner_id = b.id and d.user_id = v_uid)
+      order by b.starts_at desc
+      limit 3
+    ) b;
+  end if;
+  return jsonb_build_object(
+    'maintenance', coalesce((v_settings #>> '{maintenance,enabled}')::boolean, false),
+    'login_enabled', coalesce((v_settings ->> 'login_enabled')::boolean, true),
+    'is_admin', v_uid is not null and public.is_app_admin(),
+    'suspended', v_uid is not null and public.is_user_suspended(v_uid),
+    'banners', v_banners
+  );
+end
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- Supabase Auth hooks (enable in Dashboard -> Authentication -> Hooks).
+-- ---------------------------------------------------------------------
+-- before-user-created: closed registration. Pending workspace invites keep
+-- working, so "pozivi u tim rade normalno".
+create or replace function public.auth_hook_before_user_created(event jsonb)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_email text := lower(btrim(coalesce(event #>> '{user,email}', '')));
+begin
+  if coalesce((select s.signup_enabled from public.app_settings s where s.id), true) then
+    return '{}'::jsonb;
+  end if;
+  if v_email <> '' and exists (
+    select 1 from public.workspace_invites wi
+    where wi.email = v_email and wi.accepted_at is null and wi.expires_at > now()
+  ) then
+    return '{}'::jsonb;
+  end if;
+  return jsonb_build_object('error', jsonb_build_object(
+    'http_code', 403, 'message', 'Registracija je trenutno zatvorena'));
+end
+$fn$;
+
+-- custom-access-token: suspended users get no token (sign-in and refresh);
+-- with sign-in disabled only NEW sign-ins of non-admins fail, refreshes of
+-- existing sessions keep working (binding decision §0.3 #6).
+create or replace function public.auth_hook_custom_access_token(event jsonb)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_user uuid;
+  v_method text := coalesce(event ->> 'authentication_method', '');
+  v_is_admin boolean;
+begin
+  begin
+    v_user := (event ->> 'user_id')::uuid;
+  exception when others then
+    return jsonb_build_object('claims', event -> 'claims');
+  end;
+  -- M4: any unexpected error here must not lock every user (admins too) out
+  -- of sign-in and refresh. Fail open to the original claims and log it; the
+  -- app layer (login action, callback, gate) still blocks suspended users.
+  begin
+    v_is_admin := exists (select 1 from public.app_admins a where a.user_id = v_user);
+    if public.is_user_suspended(v_user) then
+      return jsonb_build_object('error', jsonb_build_object(
+        'http_code', 403, 'message', 'Nalog je suspendovan'));
+    end if;
+    if not v_is_admin
+       and v_method not in ('token_refresh', 'totp', 'mfa/totp')
+       and not coalesce((select s.login_enabled from public.app_settings s where s.id), true) then
+      return jsonb_build_object('error', jsonb_build_object(
+        'http_code', 403, 'message', 'Prijava je trenutno isključena'));
+    end if;
+  exception when others then
+    raise warning 'auth_hook_custom_access_token failed open: % (%)', sqlerrm, sqlstate;
+  end;
+  return jsonb_build_object('claims', event -> 'claims');
+end
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- Grants for helpers / hooks
+-- ---------------------------------------------------------------------
+revoke all on function public.app_admin_rank(text) from public, anon;
+grant execute on function public.app_admin_rank(text) to authenticated;
+revoke all on function public.is_user_suspended(uuid) from public, anon, authenticated, service_role;
+revoke all on function public.app_admin_role() from public, anon;
+grant execute on function public.app_admin_role() to authenticated;
+revoke all on function public.is_app_admin() from public, anon;
+grant execute on function public.is_app_admin() to authenticated;
+revoke all on function public.is_app_admin_role(text) from public, anon;
+grant execute on function public.is_app_admin_role(text) to authenticated;
+revoke all on function public.admin_jwt_is_aal2() from public, anon;
+grant execute on function public.admin_jwt_is_aal2() to authenticated;
+revoke all on function public.admin_jwt_fresh_mfa(integer) from public, anon;
+grant execute on function public.admin_jwt_fresh_mfa(integer) to authenticated;
+revoke all on function public.admin_has(text) from public, anon;
+grant execute on function public.admin_has(text) to authenticated;
+revoke all on function public.admin_require(text, boolean) from public, anon, authenticated;
+revoke all on function public.app_admins_guard() from public, anon, authenticated;
+revoke all on function public.admin_audit_log_immutable() from public, anon, authenticated;
+revoke all on function public.admin_safe_inet(text) from public, anon, authenticated;
+revoke all on function public.admin_actor_name(uuid) from public, anon, authenticated;
+revoke all on function public.admin_audit_write(text, text, text, text, text, text, text, text, jsonb, boolean) from public, anon, authenticated;
+revoke all on function public.admin_audit_system(text, text, text, jsonb) from public, anon, authenticated, service_role;
+revoke all on function public.admin_log_action(text, uuid, text, text, text) from public, anon;
+grant execute on function public.admin_log_action(text, uuid, text, text, text) to authenticated;
+revoke all on function public.app_settings_repair() from public, anon, authenticated;
+revoke all on function public.app_public_settings() from public;
+grant execute on function public.app_public_settings() to anon, authenticated, service_role;
+revoke all on function public.app_request_gate(text) from public, anon;
+grant execute on function public.app_request_gate(text) to authenticated;
+revoke all on function public.auth_hook_before_user_created(jsonb) from public, anon, authenticated;
+revoke all on function public.auth_hook_custom_access_token(jsonb) from public, anon, authenticated;
+do $grant$
+begin
+  if exists (select 1 from pg_roles where rolname = 'supabase_auth_admin') then
+    execute 'grant usage on schema public to supabase_auth_admin';
+    execute 'grant execute on function public.auth_hook_before_user_created(jsonb) to supabase_auth_admin';
+    execute 'grant execute on function public.auth_hook_custom_access_token(jsonb) to supabase_auth_admin';
+  end if;
+end
+$grant$;
+
+$migration_sql$;
+end
+$apply_migration$;
+-- END MIGRATION: 20261227120000_admin_panel_core.sql
+
+-- BEGIN MIGRATION: 20261227120100_manual_entitlements.sql
+-- manual_entitlements + entitlement merge (manual plan wins over Paddle; binding, round 2).
+--
+-- Editor-safe: the whole migration is ONE statement (a DO block that executes
+-- the body), so it applies completely or not at all even when the Supabase
+-- SQL editor runs statements separately. The body is also re-runnable.
+-- No temp tables. Not part of supabase/migrations.sql.
+do $apply_migration$
+begin
+  execute $migration_sql$
+-- =====================================================================
+-- manual_entitlements: admin-granted plans, separate from Paddle data.
+-- Binding (Ivan, round 2): an ACTIVE manual grant sets the effective plan,
+-- even over an active Paddle subscription. Paddle rows are never touched.
+-- When the grant expires or is revoked, the Paddle/grace logic applies, else Free.
+-- =====================================================================
+
+create table if not exists public.manual_entitlements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  plan text not null check (plan in ('starter', 'pro', 'team', 'business')),
+  starts_at timestamptz not null default now(),
+  ends_at timestamptz,
+  reason text not null check (char_length(btrim(reason)) > 0),
+  granted_by uuid,
+  created_at timestamptz not null default now(),
+  revoked_at timestamptz,
+  revoked_by uuid,
+  revoke_reason text,
+  source text not null default 'admin' check (source in ('admin', 'pilot_access')),
+  constraint manual_entitlements_window check (ends_at is null or ends_at > starts_at)
+);
+create index if not exists manual_entitlements_user_idx
+  on public.manual_entitlements (user_id, starts_at desc) where revoked_at is null;
+create index if not exists manual_entitlements_ends_at_idx
+  on public.manual_entitlements (ends_at) where revoked_at is null;
+-- Idempotency marker for the pilot_access copy.
+create unique index if not exists manual_entitlements_pilot_source_key
+  on public.manual_entitlements (user_id, plan, starts_at, coalesce(ends_at, 'infinity'::timestamptz))
+  where source = 'pilot_access';
+
+-- At most one non-revoked grant per user may overlap in time (covers "one active").
+create or replace function public.manual_entitlements_no_overlap()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if new.revoked_at is not null then
+    return new;
+  end if;
+  perform pg_advisory_xact_lock(hashtext('manual_entitlements:' || new.user_id::text));
+  if exists (
+    select 1 from public.manual_entitlements m
+    where m.user_id = new.user_id
+      and m.id <> new.id
+      and m.revoked_at is null
+      and tstzrange(m.starts_at, coalesce(m.ends_at, 'infinity'::timestamptz))
+          && tstzrange(new.starts_at, coalesce(new.ends_at, 'infinity'::timestamptz))
+  ) then
+    raise exception 'MANUAL_GRANT_OVERLAP' using errcode = '23P01';
+  end if;
+  return new;
+end
+$fn$;
+
+drop trigger if exists manual_entitlements_no_overlap on public.manual_entitlements;
+create trigger manual_entitlements_no_overlap
+  before insert or update of starts_at, ends_at, revoked_at, user_id on public.manual_entitlements
+  for each row execute function public.manual_entitlements_no_overlap();
+
+alter table public.manual_entitlements enable row level security;
+alter table public.manual_entitlements force row level security;
+revoke all on table public.manual_entitlements from public, anon, authenticated, service_role;
+grant select on table public.manual_entitlements to authenticated;
+drop policy if exists manual_entitlements_select_support on public.manual_entitlements;
+create policy manual_entitlements_select_support on public.manual_entitlements
+  for select to authenticated
+  using (public.admin_has('support'));
+revoke all on function public.manual_entitlements_no_overlap() from public, anon, authenticated;
+
+-- Currently active manual grant (or none).
+create or replace function public.active_manual_entitlement(p_user_id uuid)
+returns public.manual_entitlements
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select m.*
+  from public.manual_entitlements m
+  where m.user_id = p_user_id
+    and m.revoked_at is null
+    and m.starts_at <= now()
+    and (m.ends_at is null or m.ends_at > now())
+  order by m.starts_at desc, m.created_at desc
+  limit 1
+$fn$;
+revoke all on function public.active_manual_entitlement(uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- Entitlement merge. Same signature and Paddle logic as
+-- 20261223120000_pilot_entitlements.sql; pilot_access is no longer read.
+-- ---------------------------------------------------------------------
+create or replace function public.billing_entitlement_row(p_user_id uuid)
+returns table (plan text, subscription public.subscriptions, grace boolean)
+language sql
+stable
+set search_path = public
+as $fn$
+  with paid as (
+    select
+      case effective.plan when 'advanced' then 'business' else effective.plan end as plan,
+      s as subscription,
+      timing.in_grace and effective.plan <> 'free' as grace
+    from public.subscriptions s
+    cross join lateral (
+      select coalesce(s.status = 'past_due' and now() < s.current_period_end + interval '72 hours', false) as in_grace,
+             coalesce(s.status = 'canceled' and now() < s.current_period_end, false) as paid_canceled
+    ) timing
+    cross join lateral (
+      select case
+        when s.status in ('active', 'trialing') and s.paid_access_until > now()
+          then coalesce(s.paid_access_plan, s.plan_key)
+        when s.status in ('active', 'trialing') or timing.in_grace or timing.paid_canceled then s.plan_key
+        else 'free'
+      end as plan
+    ) effective
+    where s.user_id = p_user_id
+    order by case effective.plan
+        when 'business' then 4 when 'advanced' then 4 when 'team' then 3
+        when 'pro' then 2 when 'starter' then 1 else 0 end desc,
+      (s.status in ('active', 'trialing')) desc,
+      s.paddle_event_at desc nulls last, s.current_period_end desc nulls last, s.created_at desc, s.id
+    limit 1
+  ),
+  manual as (
+    select m.plan
+    from public.manual_entitlements m
+    where m.user_id = p_user_id
+      and m.revoked_at is null
+      and m.starts_at <= now()
+      and (m.ends_at is null or m.ends_at > now())
+    order by m.starts_at desc, m.created_at desc
+    limit 1
+  )
+  select q.plan, q.subscription, q.grace
+  from (
+    -- 1. Active manual grant wins; keep the Paddle row so manageSubscription
+    --    stays true while Paddle keeps billing.
+    select 1 as pref, m.plan, (select p.subscription from paid p) as subscription, false as grace
+    from manual m
+    union all
+    select 2, p.plan, p.subscription, p.grace
+    from paid p
+    where p.plan is not null and p.plan <> 'free'
+      and not exists (select 1 from manual)
+    union all
+    select 3, 'free'::text, p.subscription, false
+    from paid p
+    where p.plan = 'free'
+      and not exists (select 1 from manual)
+  ) q
+  order by q.pref
+  limit 1
+$fn$;
+revoke all on function public.billing_entitlement_row(uuid) from public, anon, authenticated;
+
+$migration_sql$;
+end
+$apply_migration$;
+-- END MIGRATION: 20261227120100_manual_entitlements.sql
+
+-- BEGIN MIGRATION: 20261227120200_migrate_pilot_access.sql
+-- Idempotent data migration: pilot_access -> manual_entitlements (binding, round 2).
+--
+-- Editor-safe: the whole migration is ONE statement (a DO block that executes
+-- the body), so it applies completely or not at all even when the Supabase
+-- SQL editor runs statements separately. The body is also re-runnable.
+-- No temp tables. Not part of supabase/migrations.sql.
+do $apply_migration$
+begin
+  execute $migration_sql$
+-- =====================================================================
+-- Binding (Ivan, round 2): copy pilot_access into manual_entitlements.
+-- Idempotent: rows already copied are matched by (user_id, plan, starts_at,
+-- ends_at, source = 'pilot_access'); a second run inserts 0 rows and writes
+-- no audit row. A pilot that would overlap an existing manual grant is
+-- skipped and listed in the audit metadata. pilot_access itself is left in
+-- place (deprecated; dropped in a follow-up).
+-- =====================================================================
+do $copy$
+declare
+  v_copied integer := 0;
+  v_skipped uuid[] := '{}';
+  r record;
+begin
+  if to_regclass('public.pilot_access') is null then
+    return;
+  end if;
+
+  for r in
+    select pa.user_id,
+      case
+        when pa.plan = 'advanced' then 'business'
+        when pa.plan in ('starter', 'pro', 'team', 'business') then pa.plan
+        else 'pro'
+      end as plan,
+      pa.starts_at,
+      pa.ends_at,
+      coalesce(nullif(btrim(pa.note), ''), 'Migracija iz pilot_access') as reason
+    from public.pilot_access pa
+    where exists (select 1 from auth.users u where u.id = pa.user_id)
+    order by pa.starts_at, pa.user_id
+  loop
+    if exists (
+      select 1 from public.manual_entitlements m
+      where m.source = 'pilot_access'
+        and m.user_id = r.user_id
+        and m.plan = r.plan
+        and m.starts_at = r.starts_at
+        and m.ends_at is not distinct from r.ends_at
+    ) then
+      continue;
+    end if;
+    if r.ends_at is not null and r.ends_at <= r.starts_at then
+      v_skipped := v_skipped || r.user_id;
+      continue;
+    end if;
+    if exists (
+      select 1 from public.manual_entitlements m
+      where m.user_id = r.user_id
+        and m.revoked_at is null
+        and tstzrange(m.starts_at, coalesce(m.ends_at, 'infinity'::timestamptz))
+            && tstzrange(r.starts_at, coalesce(r.ends_at, 'infinity'::timestamptz))
+    ) then
+      v_skipped := v_skipped || r.user_id;
+      continue;
+    end if;
+    insert into public.manual_entitlements (user_id, plan, starts_at, ends_at, reason, granted_by, source)
+    values (r.user_id, r.plan, r.starts_at, r.ends_at, r.reason, null, 'pilot_access');
+    v_copied := v_copied + 1;
+  end loop;
+
+  -- One system row per effective run: re-runs that copy nothing and only
+  -- re-detect the same skipped pilots do not log again.
+  if v_copied > 0 or (cardinality(v_skipped) > 0 and not exists (
+    select 1 from public.admin_audit_log l where l.action = 'migrate_pilot_access'
+  )) then
+    perform public.admin_audit_system(
+      'migrate_pilot_access',
+      'Migracija pilot_access u manual_entitlements',
+      'Migracija pilot_access u manual_entitlements',
+      jsonb_build_object('copied', v_copied, 'skipped', cardinality(v_skipped), 'skipped_user_ids', to_jsonb(v_skipped))
+    );
+  end if;
+end
+$copy$;
+
+comment on table public.pilot_access is
+  'DEPRECATED: copied into public.manual_entitlements (20261227120200). Not read by billing_entitlement_row; drop in a follow-up.';
+
+$migration_sql$;
+end
+$apply_migration$;
+-- END MIGRATION: 20261227120200_migrate_pilot_access.sql
+
+-- BEGIN MIGRATION: 20261227120300_admin_panel_rpcs.sql
+-- Admin panel loaders and mutations (definer RPCs, role + aal2 + step-up checks).
+--
+-- Editor-safe: the whole migration is ONE statement (a DO block that executes
+-- the body), so it applies completely or not at all even when the Supabase
+-- SQL editor runs statements separately. The body is also re-runnable.
+-- No temp tables. Not part of supabase/migrations.sql.
+do $apply_migration$
+begin
+  execute $migration_sql$
+-- =====================================================================
+-- Admin panel RPCs. Every function calls public.admin_require(min, fresh)
+-- first: role from app_admins (never from the client), aal2 session, and a
+-- TOTP verification in the last 5 minutes for dangerous actions.
+-- Reader-facing loaders return aggregates only (no names, emails, venues).
+-- =====================================================================
+
+-- Indexes used by the loaders.
+create index if not exists profiles_created_at_idx on public.profiles (created_at);
+create index if not exists subscriptions_status_plan_price_idx on public.subscriptions (status, plan_key, price_id);
+create index if not exists workspace_members_workspace_user_idx on public.workspace_members (workspace_id, user_id);
+create index if not exists venues_owner_created_idx on public.venues (owner_id, created_at);
+
+-- Who am I (no aal2 required; used to route to enrollment). Own data only.
+create or replace function public.admin_me()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_role text := public.app_admin_role();
+begin
+  if auth.uid() is null or v_role is null then
+    return jsonb_build_object('role', null);
+  end if;
+  return jsonb_build_object(
+    'role', v_role,
+    'name', public.admin_actor_name(auth.uid()),
+    'email', (select u.email from auth.users u where u.id = auth.uid()),
+    'aal2', public.admin_jwt_is_aal2()
+  );
+end
+$fn$;
+
+-- Venue label for an account: "{first venue}" or "{first venue} · {n} lokala".
+create or replace function public.admin_account_venue_label(p_user_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select case
+    when count(*) = 0 then null
+    when count(*) = 1 then min(v.name)
+    else (array_agg(v.name order by v.created_at, v.id))[1] || ' · ' || count(*) || ' lokala'
+  end
+  from public.venues v
+  where v.owner_id = p_user_id
+$fn$;
+
+-- Active venues (binding): a member (or the owner) signed in within 7 days.
+create or replace function public.admin_active_venue_count(p_since timestamptz)
+returns bigint
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select count(distinct v.id)
+  from public.venues v
+  where exists (
+    select 1
+    from auth.users u
+    where u.last_sign_in_at >= p_since
+      and (
+        exists (
+          select 1 from public.workspace_members wm
+          where wm.workspace_id = v.workspace_id and wm.user_id = u.id
+        )
+        or v.owner_id = u.id
+      )
+  )
+$fn$;
+
+create or replace function public.admin_overview()
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_role text := public.admin_require('reader');
+  v_support boolean := public.app_admin_rank(v_role) >= 2;
+  v_today date := (now() at time zone 'Europe/Belgrade')::date;
+  v_month_base timestamptz := (date_trunc('month', (now() at time zone 'Europe/Belgrade')) - interval '1 month') at time zone 'Europe/Belgrade';
+  v_settings jsonb;
+  v_result jsonb;
+begin
+  v_settings := public.app_public_settings();
+
+  with total as (select count(*) as n from public.profiles),
+  series as (
+    select d::date as day,
+      (select count(*) from public.profiles p
+        where (p.created_at at time zone 'Europe/Belgrade')::date = d::date) as registrations,
+      -- last_sign_in_at keeps only the latest sign-in, so this daily line is a
+      -- lower bound for days before each user's current last login.
+      (select count(distinct v.id) from public.venues v
+        where exists (
+          select 1 from auth.users u
+          where (u.last_sign_in_at at time zone 'Europe/Belgrade')::date = d::date
+            and (exists (select 1 from public.workspace_members wm
+                          where wm.workspace_id = v.workspace_id and wm.user_id = u.id)
+                 or v.owner_id = u.id))) as active_venues
+    from generate_series(v_today - 29, v_today, interval '1 day') d
+  ),
+  manual_active as (
+    select m.user_id, m.plan, m.ends_at from public.manual_entitlements m
+    where m.revoked_at is null and m.starts_at <= now() and (m.ends_at is null or m.ends_at > now())
+  ),
+  paddle_active as (
+    select distinct on (s.user_id) s.user_id, s.plan_key
+    from public.subscriptions s
+    where s.status in ('active', 'trialing') and s.plan_key <> 'free'
+    order by s.user_id, s.updated_at desc
+  ),
+  expired_manual as (
+    select m.user_id, m.ends_at from public.manual_entitlements m
+    where m.revoked_at is null and m.ends_at <= now() and m.ends_at > now() - interval '30 days'
+      and not exists (select 1 from manual_active a where a.user_id = m.user_id)
+  )
+  select jsonb_build_object(
+    'role', v_role,
+    'now', now(),
+    'settings', v_settings || jsonb_build_object(
+      'maintenance_auto_off_at', (select s.maintenance_auto_off_at from public.app_settings s where s.id),
+      'maintenance_last_on_at', (select s.maintenance_last_on_at from public.app_settings s where s.id),
+      'maintenance_last_off_at', (select s.maintenance_last_off_at from public.app_settings s where s.id),
+      'maintenance_last_by', case when v_support then (select s.maintenance_last_by from public.app_settings s where s.id) else null end
+    ),
+    'last_changes', case when v_support then (
+      select coalesce(jsonb_object_agg(x.action, jsonb_build_object(
+        'at', x.occurred_at, 'by', x.actor_name, 'reason', x.reason)), '{}'::jsonb)
+      from (
+        select distinct on (l.action) l.action, l.occurred_at, l.actor_name, l.reason
+        from public.admin_audit_log l
+        where l.action in ('settings.login_off', 'settings.signup_off', 'settings.confirmation_off', 'settings.maintenance_on')
+        order by l.action, l.occurred_at desc
+      ) x) else null end,
+    'kpis', jsonb_build_object(
+      'total_users', (select n from total),
+      'new_30d', (select count(*) from public.profiles p where p.created_at >= now() - interval '30 days'),
+      'new_today', (select registrations from series where day = v_today),
+      'new_7d', (select coalesce(sum(registrations), 0) from series where day > v_today - 7),
+      'venues_total', (select count(*) from public.venues),
+      'active_venues_7d', public.admin_active_venue_count(now() - interval '7 days')
+    ),
+    'series', (select jsonb_agg(jsonb_build_object('day', day, 'registrations', registrations,
+      'active_venues', active_venues) order by day) from series),
+    'subscriptions', (
+      select coalesce(jsonb_agg(jsonb_build_object('plan', g.plan_key, 'price_id', g.price_id,
+        'status', g.status, 'count', g.n)), '[]'::jsonb)
+      from (select s.plan_key, s.price_id, s.status, count(*) as n from public.subscriptions s
+            where s.status in ('active', 'trialing', 'past_due') group by 1, 2, 3) g),
+    -- Approximation for the MoM delta: subscriptions that existed and were not
+    -- canceled on the first day of the previous month (current price_id).
+    'subscriptions_base', jsonb_build_object('at', v_month_base, 'rows', (
+      select coalesce(jsonb_agg(jsonb_build_object('plan', g.plan_key, 'price_id', g.price_id, 'count', g.n)), '[]'::jsonb)
+      from (select s.plan_key, s.price_id, count(*) as n from public.subscriptions s
+            where s.created_at <= v_month_base
+              and (s.canceled_at is null or s.canceled_at > v_month_base)
+              and s.plan_key <> 'free'
+            group by 1, 2) g)),
+    'plan_mix', jsonb_build_object(
+      'paddle', (select coalesce(jsonb_object_agg(x.plan_key, x.n), '{}'::jsonb) from (
+        select p.plan_key, count(*) as n from paddle_active p
+        where not exists (select 1 from manual_active m where m.user_id = p.user_id) group by 1) x),
+      'manual', (select coalesce(jsonb_object_agg(x.plan, x.n), '{}'::jsonb) from (
+        select m.plan, count(*) as n from manual_active m group by 1) x)
+    ),
+    'attention', jsonb_build_object(
+      'manual_expired', (select count(*) from expired_manual),
+      'manual_expired_example', case when v_support then (
+        select jsonb_build_object('label', public.admin_account_venue_label(e.user_id), 'ended_at', e.ends_at)
+        from expired_manual e order by e.ends_at desc limit 1) else null end,
+      'manual_expiring_7d', (select count(*) from manual_active m where m.ends_at <= now() + interval '7 days'),
+      'failed_payments', (select count(*) from public.subscriptions s where s.status = 'past_due'),
+      'failed_oldest_at', (select min(coalesce(s.paddle_event_at, s.updated_at)) from public.subscriptions s where s.status = 'past_due'),
+      'unconfirmed_48h', (select count(*) from auth.users u
+        where u.email_confirmed_at is null and u.created_at < now() - interval '48 hours'
+          and coalesce(u.is_anonymous, false) = false)
+    ),
+    'recent_actions', case when v_support then (
+      select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'action', l.action, 'summary', l.summary,
+        'actor', l.actor_name, 'at', l.occurred_at, 'dangerous', l.dangerous) order by l.occurred_at desc), '[]'::jsonb)
+      from (select * from public.admin_audit_log order by occurred_at desc limit 4) l) else null end
+  ) into v_result;
+  return v_result;
+end
+$fn$;
+
+create or replace function public.admin_paketi()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_role text := public.admin_require('reader');
+  v_support boolean := public.app_admin_rank(v_role) >= 2;
+begin
+  return jsonb_build_object(
+    'role', v_role,
+    'total_users', (select count(*) from public.profiles),
+    'subscriptions', (
+      select coalesce(jsonb_agg(jsonb_build_object('plan', g.plan_key, 'price_id', g.price_id,
+        'status', g.status, 'count', g.n)), '[]'::jsonb)
+      from (select s.plan_key, s.price_id, s.status, count(*) as n from public.subscriptions s
+            where s.status in ('active', 'trialing', 'past_due') group by 1, 2, 3) g),
+    'paid_accounts', (select count(distinct s.user_id) from public.subscriptions s
+      where s.status in ('active', 'trialing') and s.plan_key <> 'free'),
+    'manual', (select coalesce(jsonb_object_agg(x.plan, x.n), '{}'::jsonb) from (
+      select m.plan, count(*) as n from public.manual_entitlements m
+      where m.revoked_at is null and m.starts_at <= now() and (m.ends_at is null or m.ends_at > now())
+      group by 1) x),
+    'manual_expiring_14d', (select count(*) from public.manual_entitlements m
+      where m.revoked_at is null and m.starts_at <= now() and m.ends_at > now() and m.ends_at <= now() + interval '14 days'),
+    'failed', case when v_support then (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'user_id', s.user_id, 'label', coalesce(public.admin_account_venue_label(s.user_id), public.admin_actor_name(s.user_id)),
+        'plan', s.plan_key, 'price_id', s.price_id, 'since', coalesce(s.paddle_event_at, s.updated_at))
+        order by coalesce(s.paddle_event_at, s.updated_at)), '[]'::jsonb)
+      from public.subscriptions s where s.status = 'past_due')
+    else null end,
+    'failed_rows', (select count(*) from public.subscriptions s where s.status = 'past_due'),
+    'failed_price_ids', (select coalesce(jsonb_agg(jsonb_build_object('plan', s.plan_key, 'price_id', s.price_id)), '[]'::jsonb)
+      from public.subscriptions s where s.status = 'past_due'),
+    'expiring', case when v_support then (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'user_id', m.user_id, 'label', coalesce(public.admin_account_venue_label(m.user_id), public.admin_actor_name(m.user_id)),
+        'plan', m.plan, 'ends_at', m.ends_at,
+        'granted_by', case when m.granted_by is null then 'Sistem' else public.admin_actor_name(m.granted_by) end)
+        order by m.ends_at), '[]'::jsonb)
+      from public.manual_entitlements m
+      where m.revoked_at is null and m.ends_at is not null
+        and m.ends_at <= now() + interval '60 days' and m.ends_at > now() - interval '30 days'
+        and not exists (
+          select 1 from public.manual_entitlements a
+          where a.user_id = m.user_id and a.id <> m.id and a.revoked_at is null
+            and a.starts_at <= now() and (a.ends_at is null or a.ends_at > now())
+            and m.ends_at <= now()))
+    else null end
+  );
+end
+$fn$;
+
+create or replace function public.admin_account_status(p_user_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select case
+    when exists (select 1 from public.account_suspensions s where s.user_id = p_user_id and s.lifted_at is null) then 'suspended'
+    when exists (select 1 from public.subscriptions s where s.user_id = p_user_id and s.status = 'past_due') then 'past_due'
+    when exists (select 1 from public.manual_entitlements m where m.user_id = p_user_id and m.revoked_at is null
+                   and m.ends_at <= now() and m.ends_at > now() - interval '30 days')
+         and public.active_manual_entitlement(p_user_id) is null then 'manual_expired'
+    when exists (select 1 from auth.users u where u.id = p_user_id and u.email_confirmed_at is null) then 'unconfirmed'
+    else 'active'
+  end
+$fn$;
+
+create or replace function public.admin_list_accounts(
+  p_search text default null,
+  p_plan text default null,
+  p_source text default null,
+  p_status text default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_search text := nullif(btrim(coalesce(p_search, '')), '');
+  v_pattern text;
+  v_limit integer := least(greatest(coalesce(p_limit, 25), 1), 100);
+  v_offset integer := greatest(coalesce(p_offset, 0), 0);
+  v_result jsonb;
+  v_unfiltered boolean;
+begin
+  perform public.admin_require('support');
+  if v_search is not null then
+    v_pattern := '%' || replace(replace(replace(left(v_search, 100), '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  end if;
+
+  -- Without plan/source/status filters, paginate first and only enrich the
+  -- page (the entitlement merge per row is the expensive part).
+  v_unfiltered := p_plan is null and p_source is null and p_status is null;
+  with base_all as (
+    select p.id, p.full_name, u.email, p.created_at, u.last_sign_in_at
+    from public.profiles p
+    join auth.users u on u.id = p.id
+    where v_pattern is null
+       or p.full_name ilike v_pattern
+       or u.email ilike v_pattern
+       or exists (select 1 from public.venues v where v.owner_id = p.id and v.name ilike v_pattern)
+  ),
+  base as (
+    select * from base_all
+    where not v_unfiltered
+    union all
+    select * from (select * from base_all where v_unfiltered
+                   order by created_at desc, id limit v_limit offset v_offset) q
+  ),
+  enriched as (
+    select b.*,
+      ent.plan as plan,
+      (ent.subscription).price_id as price_id,
+      (ent.subscription).status as sub_status,
+      public.active_manual_entitlement(b.id) as manual,
+      public.admin_account_status(b.id) as status
+    from base b
+    left join lateral public.billing_entitlement_row(b.id) ent on true
+  ),
+  filtered as (
+    select e.*,
+      case when (e.manual).id is not null then 'manual'
+           when e.sub_status in ('active', 'trialing', 'past_due') and coalesce(e.plan, 'free') <> 'free' then 'paddle'
+           else 'free' end as source
+    from enriched e
+    where (p_plan is null or coalesce(e.plan, 'free') = p_plan)
+      and (p_status is null or e.status = p_status)
+  ),
+  sourced as (
+    select * from filtered f where p_source is null or f.source = p_source
+  ),
+  page as (
+    select * from sourced
+    order by created_at desc, id
+    limit v_limit offset case when v_unfiltered then 0 else v_offset end
+  )
+  select jsonb_build_object(
+    'total', case when v_unfiltered then (select count(*) from base_all) else (select count(*) from sourced) end,
+    'venues_total', (select count(*) from public.venues),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object(
+      'user_id', pg.id,
+      'name', nullif(btrim(pg.full_name), ''),
+      'email', pg.email,
+      'venue', public.admin_account_venue_label(pg.id),
+      'plan', coalesce(pg.plan, 'free'),
+      'source', pg.source,
+      'price_id', pg.price_id,
+      'status', pg.status,
+      'created_at', pg.created_at,
+      'last_sign_in_at', pg.last_sign_in_at
+    ) order by pg.created_at desc, pg.id) from page pg), '[]'::jsonb)
+  ) into v_result;
+  return v_result;
+end
+$fn$;
+
+create or replace function public.admin_account_detail(p_user_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_role text := public.admin_require('support');
+  v_workspace uuid;
+  v_ent record;
+  v_manual public.manual_entitlements;
+  v_result jsonb;
+begin
+  if not exists (select 1 from public.profiles p where p.id = p_user_id) then
+    return null;
+  end if;
+  select wm.workspace_id into v_workspace from public.workspace_members wm
+  where wm.user_id = p_user_id and wm.role = 'owner' order by wm.created_at, wm.workspace_id limit 1;
+  select * into v_ent from public.billing_entitlement_row(p_user_id);
+  v_manual := public.active_manual_entitlement(p_user_id);
+
+  select jsonb_build_object(
+    'role', v_role,
+    'user_id', p.id,
+    'name', nullif(btrim(p.full_name), ''),
+    'email', u.email,
+    'created_at', p.created_at,
+    'last_sign_in_at', u.last_sign_in_at,
+    'email_confirmed_at', u.email_confirmed_at,
+    'confirmation_sent_at', u.confirmation_sent_at,
+    'providers', (select coalesce(jsonb_agg(distinct i.provider), '[]'::jsonb) from auth.identities i where i.user_id = p.id),
+    'venue', public.admin_account_venue_label(p.id),
+    'members', (select count(*) from public.workspace_members wm where wm.workspace_id = v_workspace),
+    'plan', coalesce(v_ent.plan, 'free'),
+    'member_limit', public.plan_member_limit(coalesce(v_ent.plan, 'free')),
+    'status', public.admin_account_status(p.id),
+    'manual', case when v_manual.id is null then null else jsonb_build_object(
+      'plan', v_manual.plan, 'starts_at', v_manual.starts_at, 'ends_at', v_manual.ends_at) end,
+    'manual_last_expired', (select jsonb_build_object('plan', m.plan, 'ends_at', m.ends_at)
+      from public.manual_entitlements m where m.user_id = p.id and m.revoked_at is null and m.ends_at <= now()
+      order by m.ends_at desc limit 1),
+    'subscription', (select jsonb_build_object('plan', s.plan_key, 'status', s.status, 'price_id', s.price_id,
+        'current_period_end', s.current_period_end, 'since', coalesce(s.paddle_event_at, s.updated_at),
+        'cancel_at_period_end', s.cancel_at_period_end)
+      from public.subscriptions s where s.user_id = p.id
+      order by (s.status in ('active', 'trialing', 'past_due')) desc, s.updated_at desc limit 1),
+    'suspension', (select jsonb_build_object('reason', s.reason, 'at', s.suspended_at)
+      from public.account_suspensions s where s.user_id = p.id and s.lifted_at is null),
+    'notes', (select coalesce(jsonb_agg(jsonb_build_object('id', n.id, 'body', n.body, 'author', n.author_name,
+        'at', n.created_at) order by n.created_at desc), '[]'::jsonb)
+      from public.admin_notes n where n.account_user_id = p.id),
+    'is_admin', exists (select 1 from public.app_admins a where a.user_id = p.id)
+  ) into v_result
+  from public.profiles p join auth.users u on u.id = p.id
+  where p.id = p_user_id;
+  return v_result;
+end
+$fn$;
+
+create or replace function public.admin_list_audit(
+  p_search text default null,
+  p_actor uuid default null,
+  p_action text default null,
+  p_days integer default 30,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_search text := nullif(btrim(coalesce(p_search, '')), '');
+  v_pattern text;
+  v_days integer := least(greatest(coalesce(p_days, 30), 1), 3660);
+  v_limit integer := least(greatest(coalesce(p_limit, 25), 1), 5000);
+  v_offset integer := greatest(coalesce(p_offset, 0), 0);
+  v_action text := nullif(btrim(coalesce(p_action, '')), '');
+  v_result jsonb;
+begin
+  perform public.admin_require('support');
+  if v_search is not null then
+    v_pattern := '%' || replace(replace(replace(left(v_search, 100), '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  end if;
+  with f as (
+    select * from public.admin_audit_log l
+    where l.occurred_at >= now() - make_interval(days => v_days)
+      and (p_actor is null or l.actor_id = p_actor)
+      and (v_action is null or l.action like replace(replace(v_action, '%', ''), '_', '\_') || '%')
+      and (v_pattern is null or l.summary ilike v_pattern or l.reason ilike v_pattern
+           or coalesce(l.target_label, '') ilike v_pattern or l.actor_name ilike v_pattern)
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from f),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object(
+      'id', x.id, 'at', x.occurred_at, 'actor_id', x.actor_id, 'actor', x.actor_name, 'actor_role', x.actor_role,
+      'action', x.action, 'summary', x.summary, 'target_id', x.target_id, 'reason', x.reason,
+      'ip', host(x.ip), 'dangerous', x.dangerous) order by x.occurred_at desc, x.id desc)
+      from (select * from f order by occurred_at desc, id desc limit v_limit offset v_offset) x), '[]'::jsonb),
+    'actors', (select coalesce(jsonb_agg(distinct jsonb_build_object('id', l.actor_id, 'name', l.actor_name)), '[]'::jsonb)
+      from public.admin_audit_log l where l.actor_id is not null)
+  ) into v_result;
+  return v_result;
+end
+$fn$;
+
+create or replace function public.admin_list_admins()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+begin
+  perform public.admin_require('owner');
+  return jsonb_build_object(
+    'me', auth.uid(),
+    'admins', (select coalesce(jsonb_agg(jsonb_build_object(
+      'user_id', a.user_id, 'role', a.role, 'name', public.admin_actor_name(a.user_id), 'email', u.email,
+      'last_sign_in_at', u.last_sign_in_at,
+      'mfa', exists (select 1 from auth.mfa_factors f where f.user_id = a.user_id
+                     and f.factor_type = 'totp' and f.status = 'verified'),
+      'last_ip', (select host(l.ip) from public.admin_audit_log l where l.actor_id = a.user_id and l.ip is not null
+                  order by l.occurred_at desc limit 1)
+    ) order by public.app_admin_rank(a.role) desc, a.created_at), '[]'::jsonb)
+    from public.app_admins a join auth.users u on u.id = a.user_id),
+    'invites', (select coalesce(jsonb_agg(jsonb_build_object(
+      'id', i.id, 'email', i.email, 'role', i.role, 'created_at', i.created_at, 'expires_at', i.expires_at)
+      order by i.created_at desc), '[]'::jsonb)
+    from public.admin_invites i where i.accepted_at is null and i.revoked_at is null and i.expires_at > now())
+  );
+end
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- Mutations
+-- ---------------------------------------------------------------------
+create or replace function public.admin_set_access(
+  p_key text,
+  p_enabled boolean,
+  p_reason text,
+  p_hours integer default null,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_dangerous boolean := not coalesce(p_enabled, true);
+  v_action text;
+  v_summary text;
+  v_resume timestamptz;
+begin
+  if p_key not in ('login', 'signup', 'confirmation') or p_enabled is null then
+    raise exception 'ADMIN_INVALID_INPUT' using errcode = '22023';
+  end if;
+  perform public.admin_require('owner', v_dangerous);
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  if p_key = 'login' then
+    update public.app_settings set login_enabled = p_enabled, updated_at = now(), updated_by = auth.uid() where id;
+    v_action := case when p_enabled then 'settings.login_on' else 'settings.login_off' end;
+    v_summary := case when p_enabled then 'Uključio prijavu' else 'Isključio prijavu' end;
+  elsif p_key = 'signup' then
+    update public.app_settings set signup_enabled = p_enabled, updated_at = now(), updated_by = auth.uid() where id;
+    v_action := case when p_enabled then 'settings.signup_on' else 'settings.signup_off' end;
+    v_summary := case when p_enabled then 'Uključio registraciju' else 'Isključio registraciju' end;
+  else
+    if not p_enabled then
+      if p_hours is null or p_hours not in (1, 6, 24) then
+        raise exception 'ADMIN_INVALID_DURATION' using errcode = '22023';
+      end if;
+      v_resume := now() + make_interval(hours => p_hours);
+    end if;
+    update public.app_settings
+    set email_confirmation_required = p_enabled,
+        email_confirmation_resume_at = v_resume,
+        updated_at = now(), updated_by = auth.uid()
+    where id;
+    v_action := case when p_enabled then 'settings.confirmation_on' else 'settings.confirmation_off' end;
+    v_summary := case when p_enabled then 'Uključio potvrdu emaila'
+      else 'Privremeno isključio potvrdu emaila (' || p_hours || ' h)' end;
+  end if;
+  perform public.admin_audit_write(v_action, v_summary, p_reason, 'settings', p_key, null,
+    p_ip, p_user_agent, jsonb_build_object('enabled', p_enabled, 'hours', p_hours), v_dangerous);
+  return public.app_public_settings();
+end
+$fn$;
+
+create or replace function public.admin_set_maintenance(
+  p_enabled boolean,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_auto timestamptz;
+begin
+  if p_enabled is null then
+    raise exception 'ADMIN_INVALID_INPUT' using errcode = '22023';
+  end if;
+  perform public.admin_require('owner', p_enabled);
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  select s.maintenance_auto_off_at into v_auto from public.app_settings s where s.id;
+  if p_enabled and (v_auto is null or v_auto <= now()) then
+    raise exception 'ADMIN_AUTO_OFF_REQUIRED' using errcode = '22023';
+  end if;
+  update public.app_settings
+  set maintenance_enabled = p_enabled,
+      maintenance_last_on_at = case when p_enabled then now() else maintenance_last_on_at end,
+      maintenance_last_off_at = case when p_enabled then maintenance_last_off_at else now() end,
+      maintenance_last_by = public.admin_actor_name(auth.uid()),
+      updated_at = now(), updated_by = auth.uid()
+  where id;
+  perform public.admin_audit_write(
+    case when p_enabled then 'settings.maintenance_on' else 'settings.maintenance_off' end,
+    case when p_enabled then 'Uključio održavanje (auto-isključenje ' ||
+      to_char(v_auto at time zone 'Europe/Belgrade', 'HH24:MI') || ')' else 'Isključio održavanje' end,
+    p_reason, 'settings', 'maintenance', null, p_ip, p_user_agent,
+    jsonb_build_object('enabled', p_enabled, 'auto_off_at', v_auto), p_enabled);
+  return public.app_public_settings();
+end
+$fn$;
+
+create or replace function public.admin_save_maintenance_message(
+  p_title text,
+  p_message text,
+  p_eta timestamptz,
+  p_auto_off_at timestamptz,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  perform public.admin_require('owner');
+  if char_length(coalesce(p_title, '')) > 80 or char_length(coalesce(p_message, '')) > 240 then
+    raise exception 'ADMIN_INVALID_INPUT' using errcode = '22023';
+  end if;
+  if p_auto_off_at is not null and p_auto_off_at <= now() then
+    raise exception 'ADMIN_AUTO_OFF_PAST' using errcode = '22023';
+  end if;
+  update public.app_settings
+  set maintenance_title = btrim(coalesce(p_title, '')),
+      maintenance_message = btrim(coalesce(p_message, '')),
+      maintenance_eta = p_eta,
+      maintenance_auto_off_at = p_auto_off_at,
+      updated_at = now(), updated_by = auth.uid()
+  where id;
+  perform public.admin_audit_write('settings.maintenance_message', 'Sačuvao poruku održavanja', p_reason,
+    'settings', 'maintenance', null, p_ip, p_user_agent,
+    jsonb_build_object('eta', p_eta, 'auto_off_at', p_auto_off_at), false);
+end
+$fn$;
+
+create or replace function public.admin_save_banner(
+  p_id uuid,
+  p_body text,
+  p_kind text,
+  p_starts_at timestamptz,
+  p_ends_at timestamptz,
+  p_plans text[],
+  p_link text,
+  p_schedule boolean,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_id uuid;
+  v_status text := case when coalesce(p_schedule, false) then 'scheduled' else 'draft' end;
+begin
+  perform public.admin_require('owner');
+  if p_id is null then
+    insert into public.admin_banners (body, kind, starts_at, ends_at, target_plans, link_url, status, created_by)
+    values (btrim(p_body), p_kind, p_starts_at, p_ends_at, p_plans, nullif(btrim(coalesce(p_link, '')), ''), v_status, auth.uid())
+    returning id into v_id;
+  else
+    update public.admin_banners
+    set body = btrim(p_body), kind = p_kind, starts_at = p_starts_at, ends_at = p_ends_at,
+        target_plans = p_plans, link_url = nullif(btrim(coalesce(p_link, '')), ''), status = v_status,
+        updated_at = now()
+    where id = p_id and status <> 'ended'
+    returning id into v_id;
+    if v_id is null then
+      raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+    end if;
+  end if;
+  perform public.admin_audit_write(
+    case when v_status = 'scheduled' then 'banner.schedule' else 'banner.draft' end,
+    case when v_status = 'scheduled' then 'Zakazao baner · ' else 'Sačuvao nacrt banera · ' end || left(btrim(p_body), 60),
+    p_reason, 'banner', v_id::text, left(btrim(p_body), 60), p_ip, p_user_agent,
+    jsonb_build_object('plans', p_plans, 'starts_at', p_starts_at, 'ends_at', p_ends_at), false);
+  return v_id;
+end
+$fn$;
+
+create or replace function public.admin_end_banner(
+  p_id uuid,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_body text;
+begin
+  perform public.admin_require('owner');
+  update public.admin_banners set status = 'ended', updated_at = now()
+  where id = p_id and status <> 'ended' returning body into v_body;
+  if v_body is null then
+    raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  perform public.admin_audit_write('banner.end', 'Završio baner · ' || left(v_body, 60), p_reason,
+    'banner', p_id::text, left(v_body, 60), p_ip, p_user_agent, '{}'::jsonb, false);
+end
+$fn$;
+
+create or replace function public.admin_list_banners()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+begin
+  perform public.admin_require('owner');
+  return jsonb_build_object(
+    'banners', (select coalesce(jsonb_agg(jsonb_build_object(
+      'id', b.id, 'body', b.body, 'kind', b.kind, 'starts_at', b.starts_at, 'ends_at', b.ends_at,
+      'plans', b.target_plans, 'link', b.link_url, 'status', b.status) order by b.starts_at), '[]'::jsonb)
+      from public.admin_banners b where b.status <> 'ended' and b.ends_at > now()),
+    'audience', (
+      select coalesce(jsonb_object_agg(x.plan, x.n), '{}'::jsonb)
+      from (select coalesce(e.plan, 'free') as plan, count(*) as n
+            from public.profiles p left join lateral public.billing_entitlement_row(p.id) e on true
+            group by 1) x)
+  );
+end
+$fn$;
+
+create or replace function public.admin_add_note(
+  p_user_id uuid,
+  p_body text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_id uuid;
+begin
+  perform public.admin_require('support');
+  if not exists (select 1 from public.profiles p where p.id = p_user_id) then
+    raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  insert into public.admin_notes (account_user_id, body, author_id, author_name)
+  values (p_user_id, btrim(p_body), auth.uid(), public.admin_actor_name(auth.uid()))
+  returning id into v_id;
+  perform public.admin_audit_write('user.note', 'Dodao internu belešku · ' || public.admin_actor_name(p_user_id),
+    'Interna beleška', 'user', p_user_id::text, public.admin_actor_name(p_user_id), p_ip, p_user_agent,
+    jsonb_build_object('note_id', v_id), false);
+  return v_id;
+end
+$fn$;
+
+-- Suspension: owner and support (binding). Returns the user ids the server
+-- must ban in Supabase Auth (admins are never banned through this path).
+create or replace function public.admin_suspend_account(
+  p_user_id uuid,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns uuid[]
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_members uuid[];
+  v_label text;
+begin
+  perform public.admin_require('support', true);
+  if p_user_id = auth.uid() then
+    raise exception 'ADMIN_SELF_SUSPEND' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.app_admins a where a.user_id = p_user_id) then
+    raise exception 'ADMIN_TARGET_IS_ADMIN' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.profiles p where p.id = p_user_id) then
+    raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  select coalesce(array_agg(distinct mem.user_id), '{}') into v_members
+  from public.workspace_members own
+  join public.workspace_members mem on mem.workspace_id = own.workspace_id
+  where own.user_id = p_user_id and own.role = 'owner'
+    and not exists (select 1 from public.app_admins a where a.user_id = mem.user_id);
+  v_members := array(select distinct x from unnest(v_members || p_user_id) x);
+  insert into public.account_suspensions (user_id, reason, member_ids, suspended_by)
+  values (p_user_id, btrim(p_reason), v_members, auth.uid());
+  -- Revoke refresh tokens / sessions where the platform allows it; the Auth
+  -- ban and the access-token hook enforce the rest.
+  begin
+    delete from auth.sessions where user_id = any (v_members);
+  exception when insufficient_privilege or undefined_table then
+    null;
+  end;
+  v_label := coalesce(public.admin_account_venue_label(p_user_id), public.admin_actor_name(p_user_id));
+  perform public.admin_audit_write('user.suspend', 'Suspendovao nalog · ' || public.admin_actor_name(p_user_id),
+    p_reason, 'user', p_user_id::text, v_label, p_ip, p_user_agent,
+    jsonb_build_object('members', cardinality(v_members)), true);
+  return v_members;
+end
+$fn$;
+
+-- Unsuspend (§18 default, needs confirmation): owner and support, reason + audit.
+create or replace function public.admin_lift_suspension(
+  p_user_id uuid,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns uuid[]
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_members uuid[];
+  v_free uuid[];
+begin
+  perform public.admin_require('support');
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  update public.account_suspensions
+  set lifted_at = now(), lifted_by = auth.uid(), lift_reason = btrim(p_reason)
+  where user_id = p_user_id and lifted_at is null
+  returning member_ids into v_members;
+  if v_members is null then
+    raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  select coalesce(array_agg(m), '{}') into v_free
+  from unnest(v_members) m
+  where not public.is_user_suspended(m);
+  perform public.admin_audit_write('user.unsuspend', 'Ukinuo suspenziju · ' || public.admin_actor_name(p_user_id),
+    p_reason, 'user', p_user_id::text, public.admin_actor_name(p_user_id), p_ip, p_user_agent,
+    jsonb_build_object('members', cardinality(v_free)), false);
+  return v_free;
+end
+$fn$;
+
+-- Manual plan (binding precedence). 'free' revokes the active grant (§18 default).
+create or replace function public.admin_grant_manual(
+  p_user_id uuid,
+  p_plan text,
+  p_ends_at timestamptz,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_id uuid;
+  v_label text;
+  v_plan_name text;
+begin
+  perform public.admin_require('support', true);
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  if p_plan not in ('free', 'starter', 'pro', 'team', 'business') then
+    raise exception 'ADMIN_INVALID_INPUT' using errcode = '22023';
+  end if;
+  if p_ends_at is not null and p_ends_at <= now() then
+    raise exception 'ADMIN_INVALID_DURATION' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.profiles p where p.id = p_user_id) then
+    raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  v_label := public.admin_actor_name(p_user_id);
+  perform pg_advisory_xact_lock(hashtext('manual_entitlements:' || p_user_id::text));
+  -- Close the current and any future grant; history stays.
+  update public.manual_entitlements
+  set revoked_at = now(), revoked_by = auth.uid(),
+      revoke_reason = case when p_plan = 'free' then btrim(p_reason) else 'Zamenjen novim ručnim paketom' end
+  where user_id = p_user_id and revoked_at is null and (ends_at is null or ends_at > now());
+
+  if p_plan = 'free' then
+    perform public.admin_audit_write('user.manual_revoke', 'Ukinuo ručni paket · ' || v_label, p_reason,
+      'user', p_user_id::text, v_label, p_ip, p_user_agent, '{}'::jsonb, false);
+    return null;
+  end if;
+
+  insert into public.manual_entitlements (user_id, plan, starts_at, ends_at, reason, granted_by, source)
+  values (p_user_id, p_plan, now(), p_ends_at, btrim(p_reason), auth.uid(), 'admin')
+  returning id into v_id;
+  v_plan_name := initcap(p_plan);
+  perform public.admin_audit_write('user.manual_grant',
+    'Dodelio ' || v_plan_name || ' (ručno) · ' || v_label, p_reason, 'user', p_user_id::text, v_label,
+    p_ip, p_user_agent, jsonb_build_object('plan', p_plan, 'ends_at', p_ends_at, 'grant_id', v_id), false);
+  return v_id;
+end
+$fn$;
+
+create or replace function public.admin_create_invite(
+  p_email text,
+  p_role text,
+  p_token_hash text,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_id uuid;
+begin
+  perform public.admin_require('owner', true);
+  if p_role not in ('support', 'reader') then
+    raise exception 'ADMIN_INVALID_ROLE' using errcode = '22023';
+  end if;
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.app_admins a join auth.users u on u.id = a.user_id where lower(u.email) = v_email) then
+    raise exception 'ADMIN_ALREADY_ADMIN' using errcode = '23505';
+  end if;
+  update public.admin_invites set revoked_at = now(), revoked_by = auth.uid()
+  where email = v_email and accepted_at is null and revoked_at is null;
+  insert into public.admin_invites (email, role, token_hash, expires_at, invited_by)
+  values (v_email, p_role, p_token_hash, now() + interval '7 days', auth.uid())
+  returning id into v_id;
+  perform public.admin_audit_write('admin.invite', 'Pozvao admina · ' || v_email, p_reason, 'admin_invite',
+    v_id::text, v_email, p_ip, p_user_agent, jsonb_build_object('role', p_role), true);
+  return v_id;
+end
+$fn$;
+
+create or replace function public.admin_revoke_invite(
+  p_id uuid,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_email text;
+begin
+  perform public.admin_require('owner');
+  update public.admin_invites set revoked_at = now(), revoked_by = auth.uid()
+  where id = p_id and accepted_at is null and revoked_at is null
+  returning email into v_email;
+  if v_email is null then
+    raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  perform public.admin_audit_write('admin.invite_revoke', 'Povukao poziv · ' || v_email, p_reason,
+    'admin_invite', p_id::text, v_email, p_ip, p_user_agent, '{}'::jsonb, false);
+end
+$fn$;
+
+-- Accept an invite for yourself. Requires the signed-in email to match.
+create or replace function public.admin_accept_invite(p_token_hash text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_inv public.admin_invites;
+  v_email text;
+begin
+  if auth.uid() is null then
+    raise exception 'ADMIN_UNAUTHORIZED' using errcode = '42501';
+  end if;
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'ADMIN_INVITE_INVALID' using errcode = '22023';
+  end if;
+  -- L1: only a confirmed e-mail may accept (the invite is bound to the address).
+  select lower(u.email) into v_email from auth.users u
+  where u.id = auth.uid() and u.email_confirmed_at is not null;
+  if v_email is null then
+    raise exception 'ADMIN_INVITE_INVALID' using errcode = '22023';
+  end if;
+  select * into v_inv from public.admin_invites i
+  where i.token_hash = p_token_hash and i.accepted_at is null and i.revoked_at is null and i.expires_at > now()
+  for update;
+  if v_inv.id is null or v_inv.email <> v_email then
+    raise exception 'ADMIN_INVITE_INVALID' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.app_admins a where a.user_id = auth.uid()) then
+    raise exception 'ADMIN_ALREADY_ADMIN' using errcode = '23505';
+  end if;
+  insert into public.app_admins (user_id, role, created_by) values (auth.uid(), v_inv.role, v_inv.invited_by);
+  update public.admin_invites set accepted_at = now(), accepted_by = auth.uid() where id = v_inv.id;
+  perform public.admin_audit_write('admin.invite_accept', 'Prihvatio poziv za admina', 'Prihvaćen poziv',
+    'admin', auth.uid()::text, v_email, null, null, jsonb_build_object('role', v_inv.role), false);
+  return v_inv.role;
+end
+$fn$;
+
+create or replace function public.admin_set_role(
+  p_user_id uuid,
+  p_role text,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_old text;
+  v_revoked integer := 0;
+begin
+  perform public.admin_require('owner', true);
+  if p_user_id = auth.uid() then
+    raise exception 'ADMIN_SELF_ROLE_CHANGE' using errcode = '42501';
+  end if;
+  if p_role not in ('owner', 'support', 'reader') then
+    raise exception 'ADMIN_INVALID_ROLE' using errcode = '22023';
+  end if;
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  select role into v_old from public.app_admins where user_id = p_user_id for update;
+  if v_old is null then
+    raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  if v_old = p_role then
+    return;
+  end if;
+  update public.app_admins set role = p_role where user_id = p_user_id;
+  -- L2: only owners invite; a demoted owner's pending invites are revoked.
+  if p_role <> 'owner' then
+    update public.admin_invites set revoked_at = now(), revoked_by = auth.uid()
+    where invited_by = p_user_id and accepted_at is null and revoked_at is null;
+    get diagnostics v_revoked = row_count;
+  end if;
+  perform public.admin_audit_write('admin.role', 'Dodelio ulogu ' ||
+      case p_role when 'owner' then 'Vlasnik' when 'support' then 'Podrška' else 'Čitalac' end ||
+      ' · ' || public.admin_actor_name(p_user_id),
+    p_reason, 'admin', p_user_id::text, public.admin_actor_name(p_user_id), p_ip, p_user_agent,
+    jsonb_build_object('from', v_old, 'to', p_role, 'revoked_invites', v_revoked), true);
+end
+$fn$;
+
+create or replace function public.admin_remove(
+  p_user_id uuid,
+  p_reason text,
+  p_ip text default null,
+  p_user_agent text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_name text := public.admin_actor_name(p_user_id);
+  v_revoked integer := 0;
+begin
+  perform public.admin_require('owner', true);
+  if p_user_id = auth.uid() then
+    raise exception 'ADMIN_SELF_ROLE_CHANGE' using errcode = '42501';
+  end if;
+  if p_reason is null or char_length(btrim(p_reason)) = 0 then
+    raise exception 'ADMIN_REASON_REQUIRED' using errcode = '22023';
+  end if;
+  delete from public.app_admins where user_id = p_user_id;
+  if not found then
+    raise exception 'ADMIN_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  -- L2: invites created by a removed admin die with their access.
+  update public.admin_invites set revoked_at = now(), revoked_by = auth.uid()
+  where invited_by = p_user_id and accepted_at is null and revoked_at is null;
+  get diagnostics v_revoked = row_count;
+  perform public.admin_audit_write('admin.remove', 'Uklonio pristup · ' || v_name, p_reason, 'admin',
+    p_user_id::text, v_name, p_ip, p_user_agent, jsonb_build_object('revoked_invites', v_revoked), true);
+end
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- Grants: callable RPCs to authenticated only; internals to nobody.
+-- ---------------------------------------------------------------------
+revoke all on function public.admin_account_venue_label(uuid) from public, anon, authenticated;
+revoke all on function public.admin_active_venue_count(timestamptz) from public, anon, authenticated;
+revoke all on function public.admin_account_status(uuid) from public, anon, authenticated;
+do $grants$
+declare
+  f text;
+begin
+  foreach f in array array[
+    'public.admin_me()',
+    'public.admin_overview()',
+    'public.admin_paketi()',
+    'public.admin_list_accounts(text, text, text, text, integer, integer)',
+    'public.admin_account_detail(uuid)',
+    'public.admin_list_audit(text, uuid, text, integer, integer, integer)',
+    'public.admin_list_admins()',
+    'public.admin_set_access(text, boolean, text, integer, text, text)',
+    'public.admin_set_maintenance(boolean, text, text, text)',
+    'public.admin_save_maintenance_message(text, text, timestamptz, timestamptz, text, text, text)',
+    'public.admin_save_banner(uuid, text, text, timestamptz, timestamptz, text[], text, boolean, text, text, text)',
+    'public.admin_end_banner(uuid, text, text, text)',
+    'public.admin_list_banners()',
+    'public.admin_add_note(uuid, text, text, text)',
+    'public.admin_suspend_account(uuid, text, text, text)',
+    'public.admin_lift_suspension(uuid, text, text, text)',
+    'public.admin_grant_manual(uuid, text, timestamptz, text, text, text)',
+    'public.admin_create_invite(text, text, text, text, text, text)',
+    'public.admin_revoke_invite(uuid, text, text, text)',
+    'public.admin_accept_invite(text)',
+    'public.admin_set_role(uuid, text, text, text, text)',
+    'public.admin_remove(uuid, text, text, text)'
+  ] loop
+    execute format('revoke all on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end
+$grants$;
+
+-- ---------------------------------------------------------------------
+-- L4 (security review): Supabase default privileges give service_role
+-- EXECUTE on every new function and ALL on every new table. The admin panel
+-- never needs service_role for these (the app's service-role client only
+-- calls the Auth admin API), so internals and admin RPCs are revoked from it
+-- and direct writes incl. TRUNCATE (which bypasses row triggers) are revoked
+-- on admin tables.
+-- Kept: app_public_settings() (anon-safe flags) and billing_entitlement_row()
+-- (billing paths). Hooks keep only supabase_auth_admin.
+-- ---------------------------------------------------------------------
+do $service_role_hygiene$
+declare
+  f regprocedure;
+  t text;
+begin
+  for f in
+    select p.oid::regprocedure
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and (
+        p.proname like 'admin\_%'
+        or p.proname in (
+          'app_admin_rank', 'app_admin_role', 'is_app_admin', 'is_app_admin_role',
+          'app_admins_guard', 'app_settings_repair', 'app_request_gate',
+          'is_user_suspended', 'dismiss_admin_banner',
+          'active_manual_entitlement', 'manual_entitlements_no_overlap',
+          'auth_hook_before_user_created', 'auth_hook_custom_access_token'
+        )
+      )
+  loop
+    execute format('revoke execute on function %s from service_role', f);
+  end loop;
+  foreach t in array array[
+    'app_admins', 'admin_invites', 'admin_audit_log', 'app_settings', 'admin_notes',
+    'account_suspensions', 'admin_banners', 'admin_banner_dismissals', 'manual_entitlements'
+  ] loop
+    -- Writes go only through the audited definer RPCs (or the SQL editor as postgres).
+    execute format('revoke insert, update, delete, truncate, references, trigger on table public.%I from service_role', t);
+  end loop;
+  -- Only the definer audit writer uses this sequence.
+  revoke all on sequence public.admin_audit_log_id_seq from public, anon, authenticated, service_role;
+end
+$service_role_hygiene$;
+
+$migration_sql$;
+end
+$apply_migration$;
+-- END MIGRATION: 20261227120300_admin_panel_rpcs.sql
+
+-- BEGIN MIGRATION: 20261228120000_cook_price_isolation.sql
+-- Redesign PR 2: price isolation for cooks (chef-only SELECT on money tables, cook RPCs, definer audit).
+--
+-- Editor-safe: the whole migration is ONE statement (a DO block that executes
+-- the body), so it applies completely or not at all even when the Supabase
+-- SQL editor runs statements separately. The body is also re-runnable.
+-- No temp tables. Not part of supabase/migrations.sql.
+do $apply_migration$
+begin
+  execute $migration_sql$
+-- =====================================================================
+-- Redesign PR 2 — price isolation for cooks (decision 3, prompt §6.3).
+-- Permissions only, no data changes. Re-runnable.
+--
+-- 1. SELECT on money-bearing tables is raised from cook to chef.
+--    Cook keeps SELECT on stock_levels, suppliers, venues (no money).
+-- 2. Cook RPCs (definer, search_path '', is_member(…, 'cook')) return
+--    recipes / ingredients / shortages WITHOUT any price or cost column.
+-- 3. Audit: definer functions that accepted cook and read or return
+--    cost data are raised to chef (apply_pos_import, undo_pos_import,
+--    normativ_sales, refresh_recipe_cost_snapshot).
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. SELECT policies → chef (+ existing feature conditions unchanged)
+-- ---------------------------------------------------------------------
+drop policy if exists recipes_select_member on public.recipes;
+drop policy if exists recipes_select_chef on public.recipes;
+create policy recipes_select_chef on public.recipes
+  for select to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+drop policy if exists recipe_items_select_member on public.recipe_items;
+drop policy if exists recipe_items_select_chef on public.recipe_items;
+create policy recipe_items_select_chef on public.recipe_items
+  for select to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+drop policy if exists ingredients_select_member on public.ingredients;
+drop policy if exists ingredients_select_chef on public.ingredients;
+create policy ingredients_select_chef on public.ingredients
+  for select to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+drop policy if exists ingredient_price_history_select_member on public.ingredient_price_history;
+drop policy if exists ingredient_price_history_select_chef on public.ingredient_price_history;
+create policy ingredient_price_history_select_chef on public.ingredient_price_history
+  for select to authenticated
+  using (
+    public.is_member(workspace_id, 'chef')
+    and public.workspace_has_feature(workspace_id, 'priceHistory')
+  );
+
+drop policy if exists recipe_cost_snapshot_select_member on public.recipe_cost_snapshot;
+drop policy if exists recipe_cost_snapshot_select_chef on public.recipe_cost_snapshot;
+create policy recipe_cost_snapshot_select_chef on public.recipe_cost_snapshot
+  for select to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+drop policy if exists recipe_sales_select_member on public.recipe_sales;
+drop policy if exists recipe_sales_select_chef on public.recipe_sales;
+create policy recipe_sales_select_chef on public.recipe_sales
+  for select to authenticated
+  using (
+    public.is_member(workspace_id, 'chef')
+    and (
+      public.workspace_has_feature(workspace_id, 'pos_import')
+      or public.workspace_has_feature(workspace_id, 'accounting_norms')
+    )
+  );
+
+drop policy if exists stock_moves_select_member on public.stock_moves;
+drop policy if exists stock_moves_select_chef on public.stock_moves;
+create policy stock_moves_select_chef on public.stock_moves
+  for select to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+drop policy if exists stock_movements_select_cook on public.stock_movements;
+drop policy if exists stock_movements_select_chef on public.stock_movements;
+create policy stock_movements_select_chef on public.stock_movements
+  for select to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+drop policy if exists alerts_select_member on public.alerts;
+drop policy if exists alerts_select_chef on public.alerts;
+create policy alerts_select_chef on public.alerts
+  for select to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+-- waste_entries stores unit_cost_snapshot / cost_rsd.
+drop policy if exists waste_entries_select_member on public.waste_entries;
+drop policy if exists waste_entries_select_chef on public.waste_entries;
+create policy waste_entries_select_chef on public.waste_entries
+  for select to authenticated
+  using (
+    public.is_member(workspace_id, 'chef')
+    and public.workspace_has_feature(workspace_id, 'waste_log')
+  );
+
+-- ---------------------------------------------------------------------
+-- 2. Cook RPCs — no money columns, ever.
+-- ---------------------------------------------------------------------
+
+-- Allergen codes of one recipe (respects the 'allergens' plan feature, as
+-- the ingredient_allergens SELECT policy does). Internal helper.
+create or replace function public.cook_recipe_allergen_codes(p_workspace_id uuid, p_recipe_id uuid)
+returns text[]
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select case
+    when public.workspace_has_feature(p_workspace_id, 'allergens') then
+      coalesce((
+        select array_agg(distinct ia.allergen_code order by ia.allergen_code)
+        from public.recipe_items ri
+        join public.ingredient_allergens ia on ia.ingredient_id = ri.ingredient_id
+        where ri.recipe_id = p_recipe_id
+      ), '{}'::text[])
+    else '{}'::text[]
+  end
+$fn$;
+
+create or replace function public.cook_recipes(p_workspace_id uuid)
+returns table (
+  id uuid,
+  name text,
+  portions numeric,
+  ingredient_count integer,
+  allergens text[],
+  updated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+#variable_conflict use_column
+begin
+  if auth.uid() is null or p_workspace_id is null
+     or not public.is_member(p_workspace_id, 'cook') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    r.id,
+    r.name,
+    r.portions::numeric,
+    (select count(*)::integer from public.recipe_items ri where ri.recipe_id = r.id),
+    public.cook_recipe_allergen_codes(r.workspace_id, r.id),
+    r.updated_at
+  from public.recipes r
+  where r.workspace_id = p_workspace_id
+  order by lower(r.name), r.id;
+end;
+$fn$;
+
+create or replace function public.cook_recipe_detail(p_recipe_id uuid)
+returns table (
+  id uuid,
+  name text,
+  description text,
+  portions numeric,
+  updated_at timestamptz,
+  allergens text[],
+  items jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+#variable_conflict use_column
+declare
+  v_workspace uuid;
+begin
+  if auth.uid() is null or p_recipe_id is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  select r.workspace_id into v_workspace
+  from public.recipes r
+  where r.id = p_recipe_id;
+
+  -- Same error for "missing" and "not yours": no existence oracle.
+  if v_workspace is null or not public.is_member(v_workspace, 'cook') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    r.id,
+    r.name,
+    r.description,
+    r.portions::numeric,
+    r.updated_at,
+    public.cook_recipe_allergen_codes(r.workspace_id, r.id),
+    coalesce((
+      select jsonb_agg(
+        jsonb_build_object('name', i.name, 'qty', ri.quantity, 'unit', i.unit)
+        order by ri.created_at, i.name
+      )
+      from public.recipe_items ri
+      join public.ingredients i on i.id = ri.ingredient_id
+      where ri.recipe_id = r.id
+    ), '[]'::jsonb)
+  from public.recipes r
+  where r.id = p_recipe_id;
+end;
+$fn$;
+
+create or replace function public.cook_ingredient_options(p_workspace_id uuid)
+returns table (id uuid, name text, unit text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+#variable_conflict use_column
+begin
+  if auth.uid() is null or p_workspace_id is null
+     or not public.is_member(p_workspace_id, 'cook') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  return query
+  select i.id, i.name, i.unit
+  from public.ingredients i
+  where i.workspace_id = p_workspace_id
+  order by lower(i.name), i.id;
+end;
+$fn$;
+
+-- "Fali za danas": items out of stock (nestalo) or below minimum (nisko).
+-- PR 4 replaces this to add pending stock_requests rows (status 'zahtev').
+create or replace function public.cook_shortages(p_venue_id uuid)
+returns table (
+  ingredient_id uuid,
+  name text,
+  unit text,
+  qty numeric,
+  min_qty numeric,
+  status text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+#variable_conflict use_column
+declare
+  v_workspace uuid;
+begin
+  if auth.uid() is null or p_venue_id is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  select v.workspace_id into v_workspace
+  from public.venues v
+  where v.id = p_venue_id;
+
+  if v_workspace is null or not public.is_member(v_workspace, 'cook') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    s.ingredient_id,
+    i.name,
+    i.unit,
+    s.qty::numeric,
+    s.min_qty::numeric,
+    case when s.qty <= 0 then 'nestalo' else 'nisko' end
+  from public.stock_levels s
+  join public.ingredients i on i.id = s.ingredient_id
+  where s.venue_id = p_venue_id
+    and (s.qty <= 0 or (s.min_qty > 0 and s.qty < s.min_qty))
+  order by (s.qty <= 0) desc, lower(i.name);
+end;
+$fn$;
+
+revoke all on function public.cook_recipe_allergen_codes(uuid, uuid) from public, anon, authenticated;
+do $cook_grants$
+declare
+  f text;
+begin
+  foreach f in array array[
+    'public.cook_recipes(uuid)',
+    'public.cook_recipe_detail(uuid)',
+    'public.cook_ingredient_options(uuid)',
+    'public.cook_shortages(uuid)'
+  ] loop
+    execute format('revoke all on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end
+$cook_grants$;
+
+-- ---------------------------------------------------------------------
+-- 3. Audit of existing definer functions that accepted cook (§6.3 step 4)
+--    Bodies are unchanged except the role check (cook → chef).
+-- ---------------------------------------------------------------------
+-- apply_pos_import: was is_member(..., 'cook') in 20261221120000_pos_import.sql; returns cost/price data -> chef.
+create or replace function public.apply_pos_import(
+  p_venue_id uuid,
+  p_sale_date date,
+  p_file_name text,
+  p_file_sha256 text,
+  p_lines jsonb,
+  p_remember jsonb default '[]'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_workspace uuid;
+  v_sale_id uuid := gen_random_uuid();
+  v_import_id uuid := gen_random_uuid();
+  v_today date := (timezone('Europe/Belgrade', now()))::date;
+  v_line jsonb;
+  v_pos_name text;
+  v_recipe_id uuid;
+  v_portions numeric;
+  v_norm text;
+  v_recipe record;
+  v_item record;
+  v_level record;
+  v_deduct numeric;
+  v_next_qty numeric;
+  v_next_used numeric;
+  v_unit_cost numeric;
+  v_line_count integer := 0;
+  v_portion_total numeric := 0;
+  v_remember jsonb;
+  v_action text;
+  v_existing_sha uuid;
+begin
+  if v_uid is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if p_venue_id is null then
+    raise exception 'VENUE_REQUIRED' using errcode = '22023';
+  end if;
+
+  if p_sale_date is null then
+    raise exception 'SALE_DATE_REQUIRED' using errcode = '22023';
+  end if;
+
+  if p_file_name is null or length(trim(p_file_name)) = 0 or length(trim(p_file_name)) > 260 then
+    raise exception 'INVALID_FILE_NAME' using errcode = '22023';
+  end if;
+
+  if p_file_sha256 is null or p_file_sha256 !~ '^[a-f0-9]{64}$' then
+    raise exception 'INVALID_FILE_SHA' using errcode = '22023';
+  end if;
+
+  if p_lines is null or jsonb_typeof(p_lines) <> 'array' then
+    raise exception 'INVALID_LINES' using errcode = '22023';
+  end if;
+
+  if jsonb_array_length(p_lines) < 1 or jsonb_array_length(p_lines) > 500 then
+    raise exception 'INVALID_LINE_COUNT' using errcode = '22023';
+  end if;
+
+  if p_remember is not null and jsonb_typeof(p_remember) <> 'array' then
+    raise exception 'INVALID_REMEMBER' using errcode = '22023';
+  end if;
+
+  select v.workspace_id into v_workspace
+  from public.venues v
+  where v.id = p_venue_id;
+
+  if v_workspace is null then
+    raise exception 'VENUE_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if not public.is_member(v_workspace, 'chef') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if not public.workspace_has_feature(v_workspace, 'pos_import') then
+    raise exception 'UPGRADE_REQUIRED' using errcode = 'P0001';
+  end if;
+
+  -- Reject any prior import of the same file (applied or undone).
+  select pi.id into v_existing_sha
+  from public.pos_imports pi
+  where pi.venue_id = p_venue_id
+    and pi.file_sha256 = p_file_sha256
+  limit 1;
+
+  if v_existing_sha is not null then
+    raise exception 'DUPLICATE_IMPORT' using errcode = 'P0001';
+  end if;
+
+  -- Aggregate portions by recipe on the server (never trust client ingredient qty).
+  create temporary table if not exists tmp_pos_recipe_portions (
+    recipe_id uuid primary key,
+    portions numeric(14, 4) not null,
+    price numeric(14, 2) not null default 0
+  ) on commit drop;
+
+  create temporary table if not exists tmp_pos_sale_lines (
+    pos_name text not null,
+    recipe_id uuid not null,
+    portions numeric(14, 4) not null
+  ) on commit drop;
+
+  create temporary table if not exists tmp_pos_deductions (
+    ingredient_id uuid primary key,
+    qty numeric(14, 4) not null,
+    unit_cost numeric(14, 4) not null default 0
+  ) on commit drop;
+
+  truncate tmp_pos_recipe_portions;
+  truncate tmp_pos_sale_lines;
+  truncate tmp_pos_deductions;
+
+  for v_line in
+    select value from jsonb_array_elements(p_lines)
+  loop
+    v_pos_name := nullif(trim(coalesce(v_line->>'pos_name', v_line->>'name', '')), '');
+    begin
+      v_recipe_id := nullif(v_line->>'recipe_id', '')::uuid;
+    exception
+      when others then
+        raise exception 'INVALID_RECIPE_ID' using errcode = '22023';
+    end;
+
+    begin
+      v_portions := coalesce(
+        nullif(v_line->>'portions', '')::numeric,
+        nullif(v_line->>'quantity', '')::numeric
+      );
+    exception
+      when others then
+        raise exception 'INVALID_PORTIONS' using errcode = '22023';
+    end;
+
+    if v_pos_name is null or length(v_pos_name) > 200 then
+      raise exception 'INVALID_POS_NAME' using errcode = '22023';
+    end if;
+
+    if v_recipe_id is null then
+      raise exception 'RECIPE_REQUIRED' using errcode = '22023';
+    end if;
+
+    if v_portions is null
+       or v_portions <= 0
+       or v_portions > 1000000
+       or round(v_portions, 4) <> v_portions then
+      raise exception 'INVALID_PORTIONS' using errcode = '22023';
+    end if;
+
+    select r.id, r.name, r.selling_price, r.workspace_id, r.venue_id
+      into v_recipe
+    from public.recipes r
+    where r.id = v_recipe_id
+      and r.venue_id = p_venue_id
+      and r.workspace_id = v_workspace;
+
+    if not found then
+      raise exception 'RECIPE_NOT_FOUND' using errcode = 'P0002';
+    end if;
+
+    insert into tmp_pos_sale_lines (pos_name, recipe_id, portions)
+    values (v_pos_name, v_recipe_id, v_portions);
+
+    insert into tmp_pos_recipe_portions (recipe_id, portions, price)
+    values (v_recipe_id, v_portions, coalesce(v_recipe.selling_price, 0))
+    on conflict (recipe_id) do update
+      set portions = tmp_pos_recipe_portions.portions + excluded.portions;
+
+    v_line_count := v_line_count + 1;
+    v_portion_total := v_portion_total + v_portions;
+  end loop;
+
+  if v_line_count = 0 then
+    raise exception 'INVALID_LINE_COUNT' using errcode = '22023';
+  end if;
+
+  -- Build ingredient deductions from recipe_items only.
+  for v_recipe in
+    select recipe_id, portions from tmp_pos_recipe_portions
+  loop
+    for v_item in
+      select ri.ingredient_id, ri.quantity, coalesce(i.price, 0) as unit_cost
+      from public.recipe_items ri
+      join public.ingredients i on i.id = ri.ingredient_id
+      where ri.recipe_id = v_recipe.recipe_id
+        and i.venue_id = p_venue_id
+        and i.workspace_id = v_workspace
+    loop
+      v_deduct := round(v_item.quantity * v_recipe.portions, 4);
+      if v_deduct <= 0 then
+        continue;
+      end if;
+
+      insert into tmp_pos_deductions (ingredient_id, qty, unit_cost)
+      values (v_item.ingredient_id, v_deduct, v_item.unit_cost)
+      on conflict (ingredient_id) do update
+        set qty = round(tmp_pos_deductions.qty + excluded.qty, 4);
+    end loop;
+  end loop;
+
+  -- Ensure + lock stock levels, then deduct (negative stock allowed).
+  for v_item in
+    select ingredient_id, qty, unit_cost
+    from tmp_pos_deductions
+    order by ingredient_id
+  loop
+    insert into public.stock_levels (
+      venue_id, workspace_id, ingredient_id, qty, min_qty, used_today, used_on
+    )
+    values (
+      p_venue_id, v_workspace, v_item.ingredient_id, 0, 0, 0, v_today
+    )
+    on conflict (venue_id, ingredient_id) do nothing;
+
+    select sl.id, sl.qty, sl.used_today, sl.used_on
+      into v_level
+    from public.stock_levels sl
+    where sl.venue_id = p_venue_id
+      and sl.ingredient_id = v_item.ingredient_id
+    for update;
+
+    if not found then
+      raise exception 'LEVEL_MISSING' using errcode = 'P0001';
+    end if;
+
+    -- Roll used_today when the calendar day changed.
+    if v_level.used_on is distinct from v_today then
+      update public.stock_levels
+      set used_today = 0, used_on = v_today
+      where id = v_level.id;
+      v_level.used_today := 0;
+      v_level.used_on := v_today;
+    end if;
+
+    v_next_qty := round(v_level.qty - v_item.qty, 4);
+    if p_sale_date = v_today then
+      v_next_used := round(v_level.used_today + v_item.qty, 4);
+    else
+      v_next_used := v_level.used_today;
+    end if;
+
+    update public.stock_levels
+    set
+      qty = v_next_qty,
+      used_today = v_next_used,
+      used_on = v_today
+    where id = v_level.id;
+
+    insert into public.stock_moves (
+      venue_id,
+      workspace_id,
+      ingredient_id,
+      type,
+      qty_delta,
+      unit_cost,
+      reason,
+      note,
+      sale_id,
+      user_id,
+      undone
+    )
+    values (
+      p_venue_id,
+      v_workspace,
+      v_item.ingredient_id,
+      'prodaja',
+      -v_item.qty,
+      v_item.unit_cost,
+      'pos_import',
+      left(trim(p_file_name), 200),
+      v_sale_id,
+      v_uid,
+      false
+    );
+  end loop;
+
+  insert into public.pos_imports (
+    id,
+    venue_id,
+    workspace_id,
+    sale_id,
+    sale_date,
+    file_name,
+    file_sha256,
+    status,
+    line_count,
+    portion_count,
+    created_by
+  )
+  values (
+    v_import_id,
+    p_venue_id,
+    v_workspace,
+    v_sale_id,
+    p_sale_date,
+    trim(p_file_name),
+    p_file_sha256,
+    'applied',
+    v_line_count,
+    round(v_portion_total, 4),
+    v_uid
+  );
+
+  insert into public.recipe_sales (
+    venue_id,
+    workspace_id,
+    recipe_id,
+    sale_id,
+    import_id,
+    sale_date,
+    portions,
+    price,
+    pos_name,
+    undone
+  )
+  select
+    p_venue_id,
+    v_workspace,
+    sl.recipe_id,
+    v_sale_id,
+    v_import_id,
+    p_sale_date,
+    sl.portions,
+    coalesce(rp.price, 0),
+    sl.pos_name,
+    false
+  from tmp_pos_sale_lines sl
+  join tmp_pos_recipe_portions rp on rp.recipe_id = sl.recipe_id;
+
+  -- Remember mappings only for rows the client opted in.
+  for v_remember in
+    select value from jsonb_array_elements(coalesce(p_remember, '[]'::jsonb))
+  loop
+    v_pos_name := nullif(trim(coalesce(v_remember->>'pos_name', v_remember->>'name', '')), '');
+    v_norm := public.normalize_pos_name(v_pos_name);
+    if v_norm is null then
+      continue;
+    end if;
+
+    v_action := coalesce(nullif(trim(v_remember->>'action'), ''), 'recipe');
+    if v_action not in ('recipe', 'skip') then
+      raise exception 'INVALID_REMEMBER_ACTION' using errcode = '22023';
+    end if;
+
+    v_recipe_id := null;
+    if v_action = 'recipe' then
+      begin
+        v_recipe_id := nullif(v_remember->>'recipe_id', '')::uuid;
+      exception
+        when others then
+          raise exception 'INVALID_REMEMBER_RECIPE' using errcode = '22023';
+      end;
+      if v_recipe_id is null then
+        continue;
+      end if;
+      if not exists (
+        select 1
+        from public.recipes r
+        where r.id = v_recipe_id
+          and r.venue_id = p_venue_id
+          and r.workspace_id = v_workspace
+      ) then
+        raise exception 'RECIPE_NOT_FOUND' using errcode = 'P0002';
+      end if;
+    end if;
+
+    insert into public.pos_item_mappings (
+      venue_id,
+      workspace_id,
+      pos_name,
+      pos_name_norm,
+      action,
+      recipe_id
+    )
+    values (
+      p_venue_id,
+      v_workspace,
+      left(v_pos_name, 200),
+      v_norm,
+      v_action,
+      v_recipe_id
+    )
+    on conflict (venue_id, pos_name_norm) do update
+      set
+        pos_name = excluded.pos_name,
+        action = excluded.action,
+        recipe_id = excluded.recipe_id,
+        updated_at = now();
+  end loop;
+
+  return jsonb_build_object(
+    'import_id', v_import_id,
+    'sale_id', v_sale_id,
+    'line_count', v_line_count,
+    'portion_count', round(v_portion_total, 4)
+  );
+end;
+$$;
+
+-- undo_pos_import: was is_member(..., 'cook') in 20261221120000_pos_import.sql; returns cost/price data -> chef.
+create or replace function public.undo_pos_import(p_import_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_import public.pos_imports%rowtype;
+  v_move record;
+  v_level record;
+  v_today date := (timezone('Europe/Belgrade', now()))::date;
+  v_restore numeric;
+  v_next_qty numeric;
+  v_next_used numeric;
+  v_move_count integer := 0;
+begin
+  if v_uid is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if p_import_id is null then
+    raise exception 'IMPORT_REQUIRED' using errcode = '22023';
+  end if;
+
+  select * into v_import
+  from public.pos_imports pi
+  where pi.id = p_import_id
+  for update;
+
+  if not found then
+    raise exception 'IMPORT_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if not public.is_member(v_import.workspace_id, 'chef') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if not public.workspace_has_feature(v_import.workspace_id, 'pos_import') then
+    raise exception 'UPGRADE_REQUIRED' using errcode = 'P0001';
+  end if;
+
+  if v_import.status = 'undone' then
+    return jsonb_build_object(
+      'import_id', v_import.id,
+      'sale_id', v_import.sale_id,
+      'status', 'undone',
+      'already_undone', true
+    );
+  end if;
+
+  for v_move in
+    select sm.id, sm.ingredient_id, sm.qty_delta, sm.undone
+    from public.stock_moves sm
+    where sm.venue_id = v_import.venue_id
+      and sm.sale_id = v_import.sale_id
+      and sm.type = 'prodaja'
+      and sm.undone = false
+    order by sm.ingredient_id, sm.id
+    for update
+  loop
+    v_restore := abs(v_move.qty_delta);
+
+    insert into public.stock_levels (
+      venue_id, workspace_id, ingredient_id, qty, min_qty, used_today, used_on
+    )
+    values (
+      v_import.venue_id, v_import.workspace_id, v_move.ingredient_id, 0, 0, 0, v_today
+    )
+    on conflict (venue_id, ingredient_id) do nothing;
+
+    select sl.id, sl.qty, sl.used_today, sl.used_on
+      into v_level
+    from public.stock_levels sl
+    where sl.venue_id = v_import.venue_id
+      and sl.ingredient_id = v_move.ingredient_id
+    for update;
+
+    if not found then
+      raise exception 'LEVEL_MISSING' using errcode = 'P0001';
+    end if;
+
+    if v_level.used_on is distinct from v_today then
+      update public.stock_levels
+      set used_today = 0, used_on = v_today
+      where id = v_level.id;
+      v_level.used_today := 0;
+      v_level.used_on := v_today;
+    end if;
+
+    v_next_qty := round(v_level.qty + v_restore, 4);
+    v_next_used := greatest(0, round(v_level.used_today - v_restore, 4));
+
+    update public.stock_levels
+    set qty = v_next_qty, used_today = v_next_used, used_on = v_today
+    where id = v_level.id;
+
+    update public.stock_moves
+    set undone = true
+    where id = v_move.id;
+
+    v_move_count := v_move_count + 1;
+  end loop;
+
+  update public.recipe_sales
+  set undone = true
+  where import_id = v_import.id
+    and undone = false;
+
+  update public.pos_imports
+  set status = 'undone', undone_at = now()
+  where id = v_import.id;
+
+  return jsonb_build_object(
+    'import_id', v_import.id,
+    'sale_id', v_import.sale_id,
+    'status', 'undone',
+    'moves_restored', v_move_count,
+    'already_undone', false
+  );
+end;
+$$;
+
+-- normativ_sales: was is_member(..., 'cook') in 20261222120000_normativ_sales.sql; returns cost/price data -> chef.
+create or replace function public.normativ_sales(
+  p_venue_id uuid,
+  p_from date,
+  p_to date
+)
+returns table (
+  recipe_id uuid,
+  portions numeric
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_workspace uuid;
+begin
+  if v_uid is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if p_venue_id is null or p_from is null or p_to is null then
+    raise exception 'INVALID_ARGS' using errcode = '22023';
+  end if;
+
+  if p_from > p_to then
+    raise exception 'INVALID_PERIOD' using errcode = '22023';
+  end if;
+
+  select v.workspace_id into v_workspace
+  from public.venues v
+  where v.id = p_venue_id;
+
+  if v_workspace is null then
+    raise exception 'VENUE_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if not public.is_member(v_workspace, 'chef') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if not public.workspace_has_feature(v_workspace, 'accounting_norms')
+     and not public.workspace_has_feature(v_workspace, 'pos_import') then
+    raise exception 'UPGRADE_REQUIRED' using errcode = 'P0001';
+  end if;
+
+  return query
+  select
+    rs.recipe_id,
+    sum(rs.portions)::numeric as portions
+  from public.recipe_sales rs
+  where rs.venue_id = p_venue_id
+    and rs.workspace_id = v_workspace
+    and rs.undone = false
+    and rs.sale_date >= p_from
+    and rs.sale_date <= p_to
+  group by rs.recipe_id
+  order by rs.recipe_id;
+end;
+$$;
+
+-- refresh_recipe_cost_snapshot: was is_member(..., 'cook') in 20261213120300_premium_feature_guards.sql; returns cost/price data -> chef.
+create or replace function public.refresh_recipe_cost_snapshot(p_recipe_id uuid)
+returns table (
+  recipe_id uuid,
+  workspace_id uuid,
+  portion_cost numeric,
+  selling_price_net numeric,
+  food_cost_pct numeric,
+  target_food_cost_pct numeric,
+  old_food_cost_pct numeric,
+  skipped boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_workspace uuid;
+  v_portions numeric;
+  v_selling numeric;
+  v_target numeric;
+  v_name text;
+  v_old_pct numeric;
+  v_batch numeric := 0;
+  v_line numeric;
+  v_has_items boolean := false;
+  v_portion numeric;
+  v_pct numeric;
+  v_item record;
+begin
+  if p_recipe_id is null then
+    return;
+  end if;
+
+  select r.workspace_id, r.portions, r.selling_price_net, r.target_food_cost_pct, r.name
+  into v_workspace, v_portions, v_selling, v_target, v_name
+  from public.recipes r
+  where r.id = p_recipe_id and (
+    current_setting('role') in ('none', 'service_role')
+    or public.is_member(r.workspace_id, 'chef')
+  );
+
+  if v_workspace is null then
+    if current_setting('role') not in ('none', 'service_role') then
+      raise exception 'Access denied' using errcode = '42501';
+    end if;
+    return;
+  end if;
+
+  if current_setting('role') = 'authenticated' then
+    perform tenant_private.require_billing_feature(v_workspace, 'foodCostAlarm');
+  end if;
+
+  select s.food_cost_pct into v_old_pct
+  from public.recipe_cost_snapshot s
+  where s.recipe_id = p_recipe_id;
+
+  if v_portions is null or v_portions <= 0 then
+    recipe_id := p_recipe_id;
+    workspace_id := v_workspace;
+    portion_cost := null;
+    selling_price_net := v_selling;
+    food_cost_pct := null;
+    target_food_cost_pct := v_target;
+    old_food_cost_pct := v_old_pct;
+    skipped := true;
+    return next;
+    return;
+  end if;
+
+  for v_item in
+    select ri.quantity, i.unit, i.price, i.waste_percent
+    from public.recipe_items ri
+    join public.ingredients i on i.id = ri.ingredient_id
+    where ri.recipe_id = p_recipe_id
+  loop
+    v_has_items := true;
+    -- Stored recipe quantities use the ingredient unit (app convention).
+    v_line := public.calc_line_cost(
+      v_item.quantity,
+      v_item.unit,
+      v_item.price,
+      v_item.unit,
+      coalesce(v_item.waste_percent, 0)
+    );
+    if v_line is null then
+      -- Unpriced / invalid ingredient → skip entire recipe (do not write zeros).
+      recipe_id := p_recipe_id;
+      workspace_id := v_workspace;
+      portion_cost := null;
+      selling_price_net := v_selling;
+      food_cost_pct := null;
+      target_food_cost_pct := v_target;
+      old_food_cost_pct := v_old_pct;
+      skipped := true;
+      return next;
+      return;
+    end if;
+    v_batch := v_batch + v_line;
+  end loop;
+
+  if not v_has_items then
+    recipe_id := p_recipe_id;
+    workspace_id := v_workspace;
+    portion_cost := null;
+    selling_price_net := v_selling;
+    food_cost_pct := null;
+    target_food_cost_pct := v_target;
+    old_food_cost_pct := v_old_pct;
+    skipped := true;
+    return next;
+    return;
+  end if;
+
+  v_portion := v_batch / v_portions;
+
+  if v_selling is not null and v_selling > 0 then
+    v_pct := (v_portion / v_selling) * 100;
+  else
+    v_pct := null;
+  end if;
+
+  insert into public.recipe_cost_snapshot as s (
+    recipe_id,
+    workspace_id,
+    portion_cost,
+    selling_price_net,
+    food_cost_pct,
+    target_food_cost_pct,
+    computed_at
+  )
+  values (
+    p_recipe_id,
+    v_workspace,
+    v_portion,
+    v_selling,
+    v_pct,
+    coalesce(v_target, 30),
+    now()
+  )
+  on conflict on constraint recipe_cost_snapshot_pkey do update
+  set
+    workspace_id = excluded.workspace_id,
+    portion_cost = excluded.portion_cost,
+    selling_price_net = excluded.selling_price_net,
+    food_cost_pct = excluded.food_cost_pct,
+    target_food_cost_pct = excluded.target_food_cost_pct,
+    computed_at = excluded.computed_at;
+
+  recipe_id := p_recipe_id;
+  workspace_id := v_workspace;
+  portion_cost := v_portion;
+  selling_price_net := v_selling;
+  food_cost_pct := v_pct;
+  target_food_cost_pct := coalesce(v_target, 30);
+  old_food_cost_pct := v_old_pct;
+  skipped := false;
+  return next;
+end;
+$$;
+
+$migration_sql$;
+end
+$apply_migration$;
+-- END MIGRATION: 20261228120000_cook_price_isolation.sql
+
+-- BEGIN MIGRATION: 20261228120100_stock_storage_location.sql
+-- Redesign PR 3: stock_levels.storage_location (frizider | magacin | zamrzivac).
+--
+-- Editor-safe: the whole migration is ONE statement (a DO block that executes
+-- the body), so it applies completely or not at all even when the Supabase
+-- SQL editor runs statements separately. The body is also re-runnable.
+-- No temp tables. Not part of supabase/migrations.sql.
+do $apply_migration$
+begin
+  execute $migration_sql$
+-- =====================================================================
+-- Redesign PR 3 — storage location per stock item (decision 5, §6.1).
+-- Location lives on stock_levels (venue × ingredient). No new policy: the
+-- column inherits stock_levels RLS (select cook+, insert/update chef+).
+-- =====================================================================
+alter table public.stock_levels
+  add column if not exists storage_location text;
+
+alter table public.stock_levels
+  drop constraint if exists stock_levels_storage_location_check;
+
+alter table public.stock_levels
+  add constraint stock_levels_storage_location_check
+  check (storage_location is null or storage_location in ('frizider', 'magacin', 'zamrzivac'));
+
+comment on column public.stock_levels.storage_location is
+  'Mesto u skladištu: frizider | magacin | zamrzivac. NULL = nije dodeljeno.';
+
+create index if not exists stock_levels_venue_location_idx
+  on public.stock_levels (venue_id, storage_location);
+
+$migration_sql$;
+end
+$apply_migration$;
+-- END MIGRATION: 20261228120100_stock_storage_location.sql
+
+-- BEGIN MIGRATION: 20261228120200_stock_requests.sql
+-- Redesign PR 4: stock_requests (Trebovanje) + create_stock_request, cook_my_requests, cook_shortages with requests.
+--
+-- Editor-safe: the whole migration is ONE statement (a DO block that executes
+-- the body), so it applies completely or not at all even when the Supabase
+-- SQL editor runs statements separately. The body is also re-runnable.
+-- No temp tables. Not part of supabase/migrations.sql.
+do $apply_migration$
+begin
+  execute $migration_sql$
+-- =====================================================================
+-- Redesign PR 4 — cook requests (Trebovanje), decision 4 / D1 / D2.
+-- Table stock_requests + RLS, cook-safe RPCs create_stock_request and
+-- cook_my_requests, and cook_shortages extended with pending requests.
+-- =====================================================================
+create table if not exists public.stock_requests (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references public.workspaces (id) on delete cascade,
+  venue_id uuid not null references public.venues (id) on delete cascade,
+  ingredient_id uuid not null references public.ingredients (id) on delete cascade,
+  qty numeric(12, 3) not null constraint stock_requests_qty_check check (qty > 0 and qty <= 100000),
+  unit text not null,
+  needed_by text not null
+    constraint stock_requests_needed_by_check
+    check (needed_by in ('sutra_ujutru', 'danas_do_15', 'za_vikend')),
+  reason text constraint stock_requests_reason_len check (reason is null or char_length(reason) <= 200),
+  status text not null default 'na_cekanju'
+    constraint stock_requests_status_check
+    check (status in ('na_cekanju', 'naruceno', 'primljeno', 'odbijeno')),
+  purchase_order_id uuid references public.purchase_orders (id) on delete set null,
+  requested_by uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  decided_by uuid references auth.users (id) on delete set null,
+  decided_at timestamptz
+);
+
+create index if not exists stock_requests_ws_status_idx
+  on public.stock_requests (workspace_id, venue_id, status, created_at desc);
+create index if not exists stock_requests_requester_idx
+  on public.stock_requests (requested_by, created_at desc);
+create index if not exists stock_requests_po_idx
+  on public.stock_requests (purchase_order_id) where purchase_order_id is not null;
+
+alter table public.stock_requests enable row level security;
+
+revoke all on table public.stock_requests from anon;
+revoke all on table public.stock_requests from public;
+grant select, insert, update, delete on table public.stock_requests to authenticated;
+
+drop policy if exists stock_requests_select_own on public.stock_requests;
+create policy stock_requests_select_own on public.stock_requests
+  for select to authenticated
+  using (requested_by = (select auth.uid()) and public.is_member(workspace_id, 'cook'));
+
+drop policy if exists stock_requests_select_chef on public.stock_requests;
+create policy stock_requests_select_chef on public.stock_requests
+  for select to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+drop policy if exists stock_requests_insert_member on public.stock_requests;
+create policy stock_requests_insert_member on public.stock_requests
+  for insert to authenticated
+  with check (
+    public.is_member(workspace_id, 'cook')
+    and requested_by = (select auth.uid())
+    and status = 'na_cekanju'
+    and purchase_order_id is null
+    and decided_by is null
+    and exists (select 1 from public.venues v
+                where v.id = venue_id and v.workspace_id = stock_requests.workspace_id)
+    and exists (select 1 from public.ingredients i
+                where i.id = ingredient_id and i.workspace_id = stock_requests.workspace_id)
+  );
+
+-- D2: no UPDATE / DELETE policy for cooks.
+drop policy if exists stock_requests_update_chef on public.stock_requests;
+create policy stock_requests_update_chef on public.stock_requests
+  for update to authenticated
+  using (public.is_member(workspace_id, 'chef'))
+  with check (public.is_member(workspace_id, 'chef'));
+
+drop policy if exists stock_requests_delete_chef on public.stock_requests;
+create policy stock_requests_delete_chef on public.stock_requests
+  for delete to authenticated
+  using (public.is_member(workspace_id, 'chef'));
+
+comment on table public.stock_requests is
+  'Trebovanje: namirnice koje kuvar ili šef traži. Kuvar ne menja niti povlači zahtev (D2).';
+
+-- ---------------------------------------------------------------------
+-- create_stock_request: the only insert path for cooks (§6.3 step 5).
+-- ---------------------------------------------------------------------
+create or replace function public.create_stock_request(
+  p_venue_id uuid,
+  p_ingredient_id uuid,
+  p_qty numeric,
+  p_needed_by text,
+  p_reason text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_uid uuid := auth.uid();
+  v_workspace uuid;
+  v_unit text;
+  v_reason text := nullif(btrim(coalesce(p_reason, '')), '');
+  v_pending integer;
+  v_id uuid;
+begin
+  if v_uid is null or p_venue_id is null or p_ingredient_id is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  select v.workspace_id into v_workspace
+  from public.venues v
+  where v.id = p_venue_id;
+
+  if v_workspace is null or not public.is_member(v_workspace, 'cook') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  select i.unit into v_unit
+  from public.ingredients i
+  where i.id = p_ingredient_id and i.workspace_id = v_workspace;
+  if v_unit is null then
+    raise exception 'INGREDIENT_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if p_qty is null or p_qty <= 0 or p_qty > 100000 or round(p_qty, 3) <> p_qty then
+    raise exception 'INVALID_QUANTITY' using errcode = '22023';
+  end if;
+  if p_needed_by is null or p_needed_by not in ('sutra_ujutru', 'danas_do_15', 'za_vikend') then
+    raise exception 'INVALID_NEEDED_BY' using errcode = '22023';
+  end if;
+  if v_reason is not null and char_length(v_reason) > 200 then
+    raise exception 'INVALID_REASON' using errcode = '22023';
+  end if;
+
+  -- Serialise per user+venue so the cap cannot be raced.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('stock_requests:' || v_uid::text || ':' || p_venue_id::text, 0)
+  );
+  select count(*) into v_pending
+  from public.stock_requests r
+  where r.requested_by = v_uid and r.venue_id = p_venue_id and r.status = 'na_cekanju';
+  if v_pending >= 30 then
+    raise exception 'TOO_MANY_PENDING' using errcode = 'P0001';
+  end if;
+
+  insert into public.stock_requests (
+    workspace_id, venue_id, ingredient_id, qty, unit, needed_by, reason, requested_by
+  ) values (
+    v_workspace, p_venue_id, p_ingredient_id, p_qty, v_unit, p_needed_by, v_reason, v_uid
+  )
+  returning id into v_id;
+
+  return v_id;
+end;
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- cook_my_requests: caller's own last 20 requests, no prices.
+-- ---------------------------------------------------------------------
+create or replace function public.cook_my_requests(p_venue_id uuid)
+returns table (
+  id uuid,
+  ingredient_name text,
+  qty numeric,
+  unit text,
+  needed_by text,
+  reason text,
+  status text,
+  created_at timestamptz,
+  purchase_order_number text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+#variable_conflict use_column
+declare
+  v_workspace uuid;
+begin
+  if auth.uid() is null or p_venue_id is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  select v.workspace_id into v_workspace
+  from public.venues v
+  where v.id = p_venue_id;
+
+  if v_workspace is null or not public.is_member(v_workspace, 'cook') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    r.id,
+    i.name,
+    r.qty::numeric,
+    r.unit,
+    r.needed_by,
+    r.reason,
+    r.status,
+    r.created_at,
+    po.number::text
+  from public.stock_requests r
+  join public.ingredients i on i.id = r.ingredient_id
+  left join public.purchase_orders po on po.id = r.purchase_order_id
+  where r.venue_id = p_venue_id
+    and r.requested_by = auth.uid()
+  order by r.created_at desc
+  limit 20;
+end;
+$fn$;
+
+-- ---------------------------------------------------------------------
+-- cook_shortages: below minimum / out (PR 2) + pending requests (status
+-- 'zahtev', summed qty, no requester). Same signature as PR 2.
+-- ---------------------------------------------------------------------
+create or replace function public.cook_shortages(p_venue_id uuid)
+returns table (
+  ingredient_id uuid,
+  name text,
+  unit text,
+  qty numeric,
+  min_qty numeric,
+  status text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+#variable_conflict use_column
+declare
+  v_workspace uuid;
+begin
+  if auth.uid() is null or p_venue_id is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  select v.workspace_id into v_workspace
+  from public.venues v
+  where v.id = p_venue_id;
+
+  if v_workspace is null or not public.is_member(v_workspace, 'cook') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  return query
+  select x.ingredient_id, x.name, x.unit, x.qty, x.min_qty, x.status
+  from (
+    select
+      s.ingredient_id,
+      i.name,
+      i.unit::text as unit,
+      s.qty::numeric as qty,
+      s.min_qty::numeric as min_qty,
+      case when s.qty <= 0 then 'nestalo' else 'nisko' end as status,
+      case when s.qty <= 0 then 0 else 1 end as rank
+    from public.stock_levels s
+    join public.ingredients i on i.id = s.ingredient_id
+    where s.venue_id = p_venue_id
+      and (s.qty <= 0 or (s.min_qty > 0 and s.qty < s.min_qty))
+    union all
+    select
+      r.ingredient_id,
+      i.name,
+      min(r.unit) as unit,
+      sum(r.qty)::numeric as qty,
+      null::numeric as min_qty,
+      'zahtev' as status,
+      2 as rank
+    from public.stock_requests r
+    join public.ingredients i on i.id = r.ingredient_id
+    where r.venue_id = p_venue_id and r.status = 'na_cekanju'
+    group by r.ingredient_id, i.name
+  ) x
+  order by x.rank, lower(x.name);
+end;
+$fn$;
+
+do $grants$
+declare
+  f text;
+begin
+  foreach f in array array[
+    'public.create_stock_request(uuid, uuid, numeric, text, text)',
+    'public.cook_my_requests(uuid)',
+    'public.cook_shortages(uuid)'
+  ] loop
+    execute format('revoke all on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end
+$grants$;
+
+$migration_sql$;
+end
+$apply_migration$;
+-- END MIGRATION: 20261228120200_stock_requests.sql
+
+-- BEGIN MIGRATION: 20261228120300_cook_waste_entry.sql
+-- Redesign PR 4: cook_add_waste_entry (price-free cook waste path after cook price isolation).
+--
+-- Editor-safe: the whole migration is ONE statement (a DO block that executes
+-- the body), so it applies completely or not at all even when the Supabase
+-- SQL editor runs statements separately. The body is also re-runnable.
+-- No temp tables. Not part of supabase/migrations.sql.
+do $apply_migration$
+begin
+  execute $migration_sql$
+-- =====================================================================
+-- Cook waste entry after price isolation (fix for 20261228120000).
+-- §5.2 keeps the cook's minimum role for waste INSERT, but add_waste_entry
+-- is SECURITY INVOKER and reads ingredients / recipes / recipe_cost_snapshot,
+-- which are chef-only since PR 2, and it returns the full row with cost.
+-- cook_add_waste_entry is the cook path: SECURITY DEFINER, search_path '',
+-- is_member(..., 'cook') + waste_log feature check, cost computed server-side
+-- (never accepted from the caller), returns no money columns, no stock
+-- adjustment (adjust_stock stays chef-only).
+-- =====================================================================
+create or replace function public.cook_add_waste_entry(
+  p_ingredient_id uuid default null,
+  p_recipe_id uuid default null,
+  p_quantity numeric default null,
+  p_unit text default null,
+  p_reason text default null,
+  p_note text default null,
+  p_client_id uuid default null
+)
+returns table (
+  id uuid,
+  workspace_id uuid,
+  ingredient_id uuid,
+  recipe_id uuid,
+  name text,
+  quantity numeric,
+  unit text,
+  reason text,
+  client_id uuid,
+  created_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+#variable_conflict use_column
+declare
+  v_uid uuid := auth.uid();
+  v_workspace uuid;
+  v_name text;
+  v_unit text;
+  v_cost numeric;
+  v_row public.waste_entries;
+begin
+  if v_uid is null then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+  if (p_ingredient_id is not null) = (p_recipe_id is not null) then
+    raise exception 'SUBJECT_XOR_REQUIRED' using errcode = '22023';
+  end if;
+  if p_quantity is null or p_quantity <= 0 or abs(p_quantity) > 1000000
+     or round(p_quantity, 3) <> p_quantity then
+    raise exception 'INVALID_QUANTITY' using errcode = '22023';
+  end if;
+  if p_reason is null or p_reason not in ('istek', 'pokvareno', 'ostatak', 'greška', 'ostalo') then
+    raise exception 'INVALID_REASON' using errcode = '22023';
+  end if;
+  if p_note is not null and char_length(p_note) > 500 then
+    raise exception 'INVALID_NOTE' using errcode = '22023';
+  end if;
+  if p_unit is not null and p_unit not in ('g', 'kg', 'ml', 'l', 'kom', 'pak') then
+    raise exception 'INVALID_UNIT' using errcode = '22023';
+  end if;
+
+  if p_ingredient_id is not null then
+    select i.workspace_id, i.name, i.unit::text, coalesce(i.price, 0)
+      into v_workspace, v_name, v_unit, v_cost
+    from public.ingredients i
+    where i.id = p_ingredient_id;
+  else
+    select r.workspace_id, r.name into v_workspace, v_name
+    from public.recipes r
+    where r.id = p_recipe_id;
+    v_unit := 'kom';
+  end if;
+
+  -- Same error for "missing" and "not yours": no existence oracle.
+  if v_workspace is null or not public.is_member(v_workspace, 'cook') then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+  if not public.workspace_has_feature(v_workspace, 'waste_log') then
+    raise exception 'UPGRADE_REQUIRED' using errcode = 'P0001';
+  end if;
+
+  if p_recipe_id is not null then
+    select s.portion_cost into v_cost
+    from public.recipe_cost_snapshot s
+    where s.recipe_id = p_recipe_id;
+    if v_cost is null then
+      raise exception 'RECIPE_COST_UNAVAILABLE' using errcode = 'P0001';
+    end if;
+  end if;
+
+  -- Offline retry: only the caller's own entry is returned.
+  if p_client_id is not null then
+    select * into v_row from public.waste_entries w
+    where w.client_id = p_client_id and w.created_by = v_uid;
+    if found then
+      return query select v_row.id, v_row.workspace_id, v_row.ingredient_id, v_row.recipe_id,
+        v_row.ingredient_name_snapshot, v_row.quantity, v_row.unit, v_row.reason,
+        v_row.client_id, v_row.created_at;
+      return;
+    end if;
+  end if;
+
+  insert into public.waste_entries (
+    workspace_id, ingredient_id, recipe_id, ingredient_name_snapshot, quantity, unit,
+    reason, unit_cost_snapshot, is_correction, note, created_by, client_id
+  ) values (
+    v_workspace, p_ingredient_id, p_recipe_id, v_name, p_quantity, coalesce(p_unit, v_unit),
+    p_reason, v_cost, false, nullif(btrim(coalesce(p_note, '')), ''), v_uid, p_client_id
+  )
+  returning * into v_row;
+
+  return query select v_row.id, v_row.workspace_id, v_row.ingredient_id, v_row.recipe_id,
+    v_row.ingredient_name_snapshot, v_row.quantity, v_row.unit, v_row.reason,
+    v_row.client_id, v_row.created_at;
+end;
+$fn$;
+
+revoke all on function public.cook_add_waste_entry(uuid, uuid, numeric, text, text, text, uuid) from public, anon;
+grant execute on function public.cook_add_waste_entry(uuid, uuid, numeric, text, text, text, uuid) to authenticated;
+
+$migration_sql$;
+end
+$apply_migration$;
+-- END MIGRATION: 20261228120300_cook_waste_entry.sql
 
 commit;

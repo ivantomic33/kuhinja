@@ -25,6 +25,7 @@ export type AdminPageKey =
   | "pristup"
   | "odrzavanje"
   | "obavestenja"
+  | "tiketi"
   | "dnevnik"
   | "admini";
 
@@ -36,17 +37,19 @@ export const ADMIN_PAGE_MIN_ROLE: Record<AdminPageKey, AdminRole> = {
   pristup: "owner",
   odrzavanje: "owner",
   obavestenja: "owner",
+  tiketi: "support",
   dnevnik: "support",
   admini: "owner",
 };
 
-export const ADMIN_NAV: { key: AdminPageKey; href: string; label: string; short: string; icon: "dash" | "users" | "card" | "shield" | "wrench" | "bell" | "file" | "crown" }[] = [
+export const ADMIN_NAV: { key: AdminPageKey; href: string; label: string; short: string; icon: "dash" | "users" | "card" | "shield" | "wrench" | "bell" | "mail" | "file" | "crown" }[] = [
   { key: "pregled", href: "/admin", label: "Pregled", short: "Pregled", icon: "dash" },
   { key: "korisnici", href: "/admin/korisnici", label: "Korisnici i lokali", short: "Korisnici", icon: "users" },
   { key: "paketi", href: "/admin/paketi", label: "Paketi i naplata", short: "Paketi", icon: "card" },
   { key: "pristup", href: "/admin/pristup", label: "Pristup", short: "Pristup", icon: "shield" },
   { key: "odrzavanje", href: "/admin/odrzavanje", label: "Održavanje", short: "Održavanje", icon: "wrench" },
   { key: "obavestenja", href: "/admin/obavestenja", label: "Obaveštenja", short: "Obaveštenja", icon: "bell" },
+  { key: "tiketi", href: "/admin/tiketi", label: "Tiketi", short: "Tiketi", icon: "mail" },
   { key: "dnevnik", href: "/admin/dnevnik", label: "Dnevnik akcija", short: "Dnevnik", icon: "file" },
   { key: "admini", href: "/admin/admini", label: "Admini i uloge", short: "Admini", icon: "crown" },
 ];

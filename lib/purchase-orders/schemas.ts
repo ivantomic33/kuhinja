@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** Positive quantity, max 4 decimal places. */
 export const qty4Schema = z
-  .number({ invalid_type_error: "Quantity must be a number" })
+  .number({ error: (issue) => (issue.input === undefined ? undefined : "Quantity must be a number") })
   .finite()
   .positive()
   .max(9_999_999_999.9999)
@@ -12,7 +12,7 @@ export const qty4Schema = z
 
 /** Non-negative quantity (receive may be 0), max 4 decimals. */
 export const qtyReceivedSchema = z
-  .number({ invalid_type_error: "Quantity must be a number" })
+  .number({ error: (issue) => (issue.input === undefined ? undefined : "Quantity must be a number") })
   .finite()
   .nonnegative()
   .max(9_999_999_999.9999)
@@ -145,7 +145,8 @@ export const purchaseOrderIdSchema = z.string().uuid();
 export const sendPurchaseOrderEmailSchema = z
   .object({
     orderId: z.string().uuid(),
-    to: emailSchema,
+    // Server sends to the supplier on file; `to` is only a confirmation and cc/replyTo must be the caller.
+    to: emailSchema.optional(),
     cc: emailSchema.optional(),
     replyTo: emailSchema.optional(),
   })

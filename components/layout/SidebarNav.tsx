@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ChevronRight, ShieldCheck } from "lucide-react";
+import { Building2, ChevronRight, LifeBuoy, ShieldCheck } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { LockChip } from "@/components/plan/LockChip";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { APP_NAME } from "@/lib/config/app";
 import { appShellSr } from "@/lib/i18n/app-shell";
 import { getEntitlements, planDisplayName } from "@/lib/plan/entitlements";
+import { SUPPORT_PATH, unreadSupportLabel } from "@/lib/support/tickets";
 import {
   activeNavKey,
   formatBadge,
@@ -21,7 +22,7 @@ import {
 } from "./nav-routes";
 import type { ShellContext } from "./shell-types";
 
-export type SidebarNavProps = { shell: ShellContext };
+export type SidebarNavProps = { shell: ShellContext; supportUnread?: number };
 
 /** Sub-line under the venue name in the sidebar foot (D21: no switcher). */
 export function venueSubline(shell: Pick<ShellContext, "role" | "plan" | "venueCount">): string {
@@ -33,7 +34,7 @@ export function venueSubline(shell: Pick<ShellContext, "role" | "plan" | "venueC
 }
 
 /** Desktop sidebar (≥1024 px): 4 groups, lock chips, Trebovanje badge, venue + user cards. */
-export function SidebarNav({ shell }: SidebarNavProps) {
+export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
   const pathname = usePathname() || "/dashboard";
   const active = activeNavKey(pathname, shell.role);
   const cook = isCookRole(shell.role);
@@ -85,6 +86,12 @@ export function SidebarNav({ shell }: SidebarNavProps) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-2 pt-3">
+        <Link href={SUPPORT_PATH} prefetch={false} aria-current={pathname === SUPPORT_PATH ? "page" : undefined}
+          aria-label={unreadSupportLabel(supportUnread)} className="tp-sidebar-item focus-ring">
+          <LifeBuoy className="size-5 shrink-0" aria-hidden="true" />
+          <span>Podrška</span>
+          {supportUnread > 0 ? <span className="tp-count ml-auto" title={unreadSupportLabel(supportUnread)}>{formatBadge(supportUnread)}</span> : null}
+        </Link>
         {shell.isAdmin ? (
           <Link href="/admin" className="tp-sidebar-item focus-ring">
             <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />

@@ -43,12 +43,12 @@ it("sends signed-in users away from guest auth entry pages", () => {
   expect(isPublicPath("/login")).toBe(true);
 });
 
-it("keeps the admin panel and maintenance page behind sign-in and out of robots", async () => {
+it("keeps admin routes behind sign-in and out of public crawler lists", async () => {
   const { isRobotsDisallowed, SITEMAP_PATHS } = await import("./routes");
   for (const route of ["/admin", "/admin/korisnici", "/admin/2fa", "/admin/pozivnica", "/admin/dnevnik/csv"]) {
     expect(classifyRoute(route), route).toBe("auth");
     expect(isPublicPath(route), route).toBe(false);
-    expect(isRobotsDisallowed(route), route).toBe(true);
+    expect(isRobotsDisallowed(route), route).toBe(false);
   }
   expect((SITEMAP_PATHS as readonly string[]).some((p) => p.startsWith("/admin"))).toBe(false);
 });

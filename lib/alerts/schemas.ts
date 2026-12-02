@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** target_food_cost_pct: 1–100 inclusive, at most two decimal places. */
 export const targetFoodCostPctSchema = z
-  .number({ invalid_type_error: "target_food_cost_pct must be a number" })
+  .number({ error: (issue) => (issue.input === undefined ? undefined : "target_food_cost_pct must be a number") })
   .finite()
   .gt(0, { message: "target_food_cost_pct must be greater than 0" })
   .max(100, { message: "target_food_cost_pct must be at most 100" })

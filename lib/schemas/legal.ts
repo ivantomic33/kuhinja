@@ -11,9 +11,7 @@ export const pendingLegalConsentSchema = z.object({
 
 export const registerLegalConsentSchema = z
   .object({
-    acceptTerms: z.literal(true, {
-      errorMap: () => ({ message: sr.auth.errors.acceptTermsRequired }),
-    }),
+    acceptTerms: z.literal(true, { error: sr.auth.errors.acceptTermsRequired }),
     marketingOptIn: z.boolean().optional().default(false),
   })
   .strict();

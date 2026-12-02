@@ -17,7 +17,11 @@ vi.mock("@/lib/supabase/server", () => ({
   createAnonClient: () => ({ rpc }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ auth: { admin: { createUser } }, from: () => ({ upsert: vi.fn() }) }),
+  createAdminClient: () => ({
+    auth: { admin: { createUser } },
+    from: () => ({ upsert: vi.fn() }),
+    rpc: async () => ({ data: true, error: null }),
+  }),
 }));
 vi.mock("@/lib/admin/settings", () => ({ getPublicSettings: settings }));
 

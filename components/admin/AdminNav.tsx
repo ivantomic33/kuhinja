@@ -4,10 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminIcon, AdminLogo } from "@/components/admin/AdminIcon";
-import type { AdminPageKey } from "@/lib/admin/roles";
+import type { ADMIN_NAV, AdminPageKey } from "@/lib/admin/roles";
 import { sr } from "@/lib/i18n/sr";
 
-type NavItem = { key: AdminPageKey; href: string; label: string; short: string; icon: "dash" | "users" | "card" | "shield" | "wrench" | "bell" | "file" | "crown" };
+type NavItem = (typeof ADMIN_NAV)[number];
+
+function TicketCount({ count }: { count: number }) {
+  return count > 0 ? <span className="tp-count" aria-label={`Čeka odgovor: ${count}`}>{count}</span> : null;
+}
 
 function isCurrent(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
@@ -17,6 +21,7 @@ function isCurrent(pathname: string, href: string) {
 export function AdminSideNav({
   items,
   flags,
+  waitingTickets = 0,
   roleLabel,
   name,
   email,
@@ -24,6 +29,7 @@ export function AdminSideNav({
 }: {
   items: NavItem[];
   flags: Partial<Record<AdminPageKey, boolean>>;
+  waitingTickets?: number;
   roleLabel: string;
   name: string;
   email: string | null;
@@ -40,6 +46,7 @@ export function AdminSideNav({
         <Link key={item.key} className="it" href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
           <AdminIcon name={item.icon} className="ico-5" />
           <span>{item.label}</span>
+          {item.key === "tiketi" ? <TicketCount count={waitingTickets} /> : null}
           {flags[item.key] ? <span className="dot-r" title={sr.admin.chrome.abnormalDot} /> : null}
         </Link>
       ))}
@@ -67,10 +74,12 @@ export function AdminBottomNav({
   tabs,
   more,
   flags,
+  waitingTickets = 0,
 }: {
   tabs: NavItem[];
   more: NavItem[];
   flags: Partial<Record<AdminPageKey, boolean>>;
+  waitingTickets?: number;
 }) {
   const pathname = usePathname() ?? "/admin";
   const [open, setOpen] = useState(false);
@@ -85,6 +94,7 @@ export function AdminBottomNav({
             <AdminIcon name={item.icon} />
             {flags[item.key] ? <span className="rd" /> : null}
             {item.short}
+            {item.key === "tiketi" ? <TicketCount count={waitingTickets} /> : null}
           </Link>
         ))}
         {more.length ? (
@@ -101,6 +111,7 @@ export function AdminBottomNav({
             <AdminIcon name="menu" />
             {moreFlag ? <span className="rd" /> : null}
             {sr.admin.chrome.more}
+            {more.some((item) => item.key === "tiketi") ? <TicketCount count={waitingTickets} /> : null}
           </a>
         ) : null}
       </nav>
@@ -110,6 +121,7 @@ export function AdminBottomNav({
             <Link key={item.key} href={item.href}>
               <AdminIcon name={item.icon} className="ico-5" />
               {item.label}
+              {item.key === "tiketi" ? <TicketCount count={waitingTickets} /> : null}
             </Link>
           ))}
         </div>

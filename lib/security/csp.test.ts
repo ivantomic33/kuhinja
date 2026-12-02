@@ -30,3 +30,13 @@ it("skips upgrade-insecure-requests outside production so local HTTP Supabase wo
   expect(csp).toContain("worker-src 'self'");
   expect(csp).toContain("font-src 'self'");
 });
+
+it("lets the Cloudflare Turnstile challenge iframe load", () => {
+  const csp = buildCsp("n0nce", true);
+  expect(csp).toContain("frame-src 'self' https://*.paddle.com https://challenges.cloudflare.com");
+});
+
+it("reports violations to the scrubbing endpoint", () => {
+  expect(buildCsp("n0nce", true)).toContain("report-uri /api/csp-report");
+  expect(buildCsp("n0nce", false)).toContain("report-uri /api/csp-report");
+});

@@ -24,6 +24,7 @@ beforeEach(() => {
 function patch(resource: string, input: unknown) {
   return PATCH(new Request("http://localhost/api/versioned-update", {
     method: "PATCH",
+    headers: { host: "localhost", origin: "http://localhost" },
     body: JSON.stringify({ resource, input }),
   }));
 }

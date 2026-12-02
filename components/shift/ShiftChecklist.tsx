@@ -20,9 +20,12 @@ import {
   ChevronRight,
   ClipboardList,
   CloudOff,
+  ListChecks,
   Lock,
+  PackageOpen,
   Printer,
   Receipt,
+  Users,
   Wifi,
 } from "lucide-react";
 import { LockChip } from "@/components/plan/LockChip";
@@ -31,7 +34,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { shiftPageSr as S } from "@/lib/i18n/people-pages";
 import type { PlanId } from "@/lib/plan/entitlements";
-import { shifts } from "@/lib/schedule/math";
+import { shiftCatalog } from "@/lib/schedule/math";
+import type { ShiftTimes } from "@/lib/schedule/types";
 import { belgradeTime, SHIFT_TEMPLATE_COOKIE } from "@/lib/shift/template-cookie";
 import type { CrewShift, ShiftCrew } from "@/lib/shift/today";
 import { usePlanUiOptional } from "@/components/plan/PlanProvider";
@@ -74,6 +78,8 @@ export type ShiftChecklistProps = {
   templateLimit?: { used: number; max: number } | null;
   myShift?: CrewShift | null;
   crew?: ShiftCrew | null;
+  /** Location template times from the schedule (null = defaults). */
+  shiftTimes?: ShiftTimes | null;
   shortages?: ShiftShortage[];
   headerExtra?: ReactNode;
 };
@@ -123,6 +129,7 @@ export function ShiftChecklist({
   templateLimit = null,
   myShift = null,
   crew = null,
+  shiftTimes = null,
   shortages = [],
   headerExtra,
 }: ShiftChecklistProps) {
@@ -400,6 +407,7 @@ export function ShiftChecklist({
 
   // The mockup has no status line; show it only when there is news.
   const statusIdle = !completed && online && !syncing && !queued && !savingProgress;
+  const shifts = shiftCatalog(shiftTimes);
   const shiftChip = myShift ? `${shifts[myShift].name} ${shifts[myShift].time}` : null;
   const startedAt = belgradeTime(run?.started_at);
   const remaining = items.length - doneCount;
@@ -407,7 +415,7 @@ export function ShiftChecklist({
   const crewCard = crew?.current ? (
     <section className="tp-card sh-side">
       <div className="sh-side-head">
-        <h2>{S.onShift} <span className="count-pill">{crew.current.people.length}</span></h2>
+        <h2><span className="sh-side-ic" aria-hidden="true"><Users /></span>{S.onShift} <span className="count-pill">{crew.current.people.length}</span></h2>
         <Link className="sh-link" href="/raspored">{isChef ? S.scheduleLink : S.myShiftsLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
       </div>
       <ul className="sh-list">
@@ -429,7 +437,7 @@ export function ShiftChecklist({
   const shortageCard = shortages.length ? (
     <section className="tp-card sh-side">
       <div className="sh-side-head">
-        <h2>{S.shortages}</h2>
+        <h2><span className="sh-side-ic" aria-hidden="true"><PackageOpen /></span>{S.shortages}</h2>
         <Link className="sh-link" href="/trebovanje">{S.trebovanjeLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
       </div>
       <ul className="sh-list">
@@ -493,10 +501,14 @@ export function ShiftChecklist({
 
       <div className="sh-grid">
         <div className="grid gap-4">
-          <section className="tp-card sh-progress">
+          <section className={cn("tp-card sh-progress", (completed || allDone) && "is-done")}>
             <div className="sh-progress-row">
-              <b>{S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}</b>
-              <span>{completed ? sr.shift.shiftCompleted : allDone ? sr.shift.allDone : S.remaining.replace("{n}", String(remaining))}</span>
+              <span className="sh-hero-ic" aria-hidden="true"><ListChecks /></span>
+              <span className="sh-progress-txt">
+                <b>{S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}</b>
+                <span>{completed ? sr.shift.shiftCompleted : allDone ? sr.shift.allDone : S.remaining.replace("{n}", String(remaining))}</span>
+              </span>
+              <strong className="sh-pct" aria-hidden="true">{pct}%</strong>
             </div>
             <div className="sh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={doneCount} aria-label={S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}>
               <span style={{ width: `${pct}%` }} />

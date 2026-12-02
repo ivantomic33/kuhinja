@@ -1,40 +1,37 @@
 // Supabase Edge Function: send-purchase-order
 // Marks draft → poslato then attempts email. No provider → 501.
 // Auth: user JWT (chef+). Never emails real suppliers from automated tests.
+// Recipients are decided here, never by the client: `to` is always the order's
+// supplier contact_email, `cc` / `reply_to` may only be the caller's own email.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
-import { z } from "https://esm.sh/zod@3.25.76";
+import { withCors } from "../_shared/cors.ts";
+import { z } from "https://esm.sh/zod@4.6.7";
+
+const emailField = z
+  .string()
+  .trim()
+  .email()
+  .max(320)
+  .transform((v) => v.toLowerCase());
 
 const bodySchema = z
   .object({
     order_id: z.string().uuid(),
-    to: z.string().trim().email().max(320).transform((v) => v.toLowerCase()),
-    cc: z
-      .string()
-      .trim()
-      .email()
-      .max(320)
-      .transform((v) => v.toLowerCase())
-      .optional(),
-    reply_to: z
-      .string()
-      .trim()
-      .email()
-      .max(320)
-      .transform((v) => v.toLowerCase())
-      .optional(),
+    // Optional confirmation only; must match the supplier on file.
+    to: emailField.optional(),
+    cc: emailField.optional(),
+    reply_to: emailField.optional(),
   })
   .strict();
 
-const corsHeaders: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+/** Sent purchase-order emails per workspace in a rolling 24 h window. */
+const DAILY_SEND_LIMIT = 50;
+
+const CORS_ALLOW_HEADERS = "authorization, x-client-info, apikey, content-type";
 
 function json(body: object, status = 200) {
-  return Response.json(body, { status, headers: corsHeaders });
+  return Response.json(body, { status });
 }
 
 function emailConfigured(getEnv: (k: string) => string | undefined): boolean {
@@ -45,10 +42,7 @@ function emailConfigured(getEnv: (k: string) => string | undefined): boolean {
   );
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+Deno.serve(withCors(CORS_ALLOW_HEADERS, async (req) => {
   if (req.method !== "POST") {
     return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   }
@@ -116,16 +110,37 @@ Deno.serve(async (req) => {
       .from("suppliers")
       .select("contact_email, name")
       .eq("id", order.supplier_id)
+      .eq("workspace_id", order.workspace_id)
       .maybeSingle();
 
-    if (!supplier?.contact_email) {
+    const supplierEmail = supplier?.contact_email?.trim().toLowerCase();
+    if (!supplierEmail) {
       return json({ error: "NO_SUPPLIER_EMAIL" }, 400);
+    }
+    if (to && to !== supplierEmail) {
+      return json({ error: "RECIPIENT_MISMATCH" }, 400);
+    }
+
+    const ownEmail = user.email?.trim().toLowerCase() ?? null;
+    if ((cc && cc !== ownEmail) || (reply_to && reply_to !== ownEmail)) {
+      return json({ error: "RECIPIENT_NOT_ALLOWED" }, 400);
+    }
+
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count: sentToday, error: countError } = await supabase
+      .from("purchase_orders")
+      .select("id", { count: "exact", head: true })
+      .eq("workspace_id", order.workspace_id)
+      .gte("sent_at", since);
+    if (countError) return json({ error: "INTERNAL" }, 500);
+    if ((sentToday ?? 0) >= DAILY_SEND_LIMIT) {
+      return json({ error: "RATE_LIMITED" }, 429);
     }
 
     // Atomic draft → poslato before send (idempotent).
     const { data: marked, error: markError } = await supabase.rpc(
       "mark_purchase_order_sent",
-      { p_order_id: order_id, p_sent_to: to },
+      { p_order_id: order_id, p_sent_to: supplierEmail },
     );
 
     if (markError) {
@@ -133,7 +148,8 @@ Deno.serve(async (req) => {
       if (msg.includes("ORDER_NOT_DRAFT")) {
         return json({ error: "ALREADY_SENT" }, 409);
       }
-      return json({ error: "MARK_FAILED", message: msg }, 400);
+      console.error("send_purchase_order_mark_failed", { order_id, code: markError.code ?? null });
+      return json({ error: "MARK_FAILED" }, 400);
     }
 
     // Provider path intentionally not implemented beyond config gate.
@@ -146,9 +162,9 @@ Deno.serve(async (req) => {
         JSON.stringify({
           event: "send_purchase_order_stub",
           order_id,
-          to,
-          cc: cc ?? null,
-          reply_to: reply_to ?? null,
+          // Addresses are personal data: log only whether a copy was requested.
+          has_cc: Boolean(cc),
+          has_reply_to: Boolean(reply_to),
           marked_id: (marked as { id?: string } | null)?.id ?? null,
         }),
       );
@@ -168,4 +184,4 @@ Deno.serve(async (req) => {
     console.error("send_purchase_order_crash", error);
     return json({ error: "INTERNAL" }, 500);
   }
-});
+}));

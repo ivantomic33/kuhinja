@@ -7,6 +7,7 @@ import {
 } from "@/lib/billing/apply-paddle-snapshot";
 import { paddleClient } from "@/lib/billing/paddle-server";
 import { isEntitledPaddleStatus } from "@/lib/billing/paddle-status";
+import { hitRateLimit, PADDLE_SYNC_LIMIT } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { customerSubscriptions } from "@/supabase/functions/_shared/paddle-checkout";
 
@@ -34,6 +35,9 @@ export async function syncPaddleSubscriptionForUser(userId: string): Promise<boo
     .limit(1)
     .maybeSingle();
   if (localEntitled) return true;
+
+  // Throttle outbound Paddle calls per user (see PADDLE_SYNC_LIMIT).
+  if (!(await hitRateLimit(PADDLE_SYNC_LIMIT, userId))) return false;
 
   const api = paddleClient();
   let synced = false;

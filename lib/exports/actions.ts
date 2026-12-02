@@ -6,6 +6,7 @@ import {
   actionError,
   parseActionInput,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 import {
@@ -77,7 +78,7 @@ export async function exportKitchenData(
       .eq("workspace_id", member.workspaceId)
       .order("name", { ascending: true })
       .limit(1000);
-    if (error) return actionError("INTERNAL_ERROR", error.message);
+    if (error) return internalError("exports/actions", error);
     if ((count ?? 0) > 1000) {
       return actionError(
         "VALIDATION_ERROR",
@@ -110,7 +111,7 @@ export async function exportKitchenData(
     query = query.order("name", { ascending: true }).limit(500);
 
     const { data, error, count } = await query;
-    if (error) return actionError("INTERNAL_ERROR", error.message);
+    if (error) return internalError("exports/actions", error);
     if ((count ?? 0) > 500) {
       return actionError(
         "VALIDATION_ERROR",

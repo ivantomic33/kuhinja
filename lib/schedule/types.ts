@@ -3,6 +3,11 @@ import type { PlanId } from "@/lib/plan/entitlements";
 export type TemplateCode = "J" | "P" | "N" | "D";
 export type ShiftCode = TemplateCode | "X" | "O" | "B" | "G";
 
+/** Start/end ("HH:MM") for a shift template; end before start crosses midnight. */
+export type ShiftTime = { start: string; end: string };
+/** Per-location template times. Missing templates fall back to the defaults. */
+export type ShiftTimes = Partial<Record<TemplateCode, ShiftTime>>;
+
 export type PublicEmployee = { id: string; full_name: string };
 
 export type Employee = PublicEmployee & {
@@ -24,6 +29,8 @@ export type PublicSchedule = {
   monday: string;
   employees: PublicEmployee[];
   assignments: Assignment[];
+  /** Location template times; missing = defaults. */
+  shiftTimes?: ShiftTimes | null;
 };
 
 export type ScheduleRequestType = "slobodan" | "zamena" | "promena";
@@ -53,6 +60,8 @@ export type ScheduleWeek = {
   today: string;
   employees: Employee[];
   assignments: Assignment[];
+  /** Custom template times for this location (null = defaults). */
+  shiftTimes?: ShiftTimes | null;
   publishedAssignments?: Assignment[] | null;
   publication: { publishedAt: string; publisherName: string } | null;
   requests: ScheduleRequest[];

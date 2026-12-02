@@ -2,9 +2,10 @@
 // Verifies the caller before invoking the service-role-only deletion transaction.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
+import { withCors } from "../_shared/cors.ts";
 import { paddleApi } from "../_shared/paddle.ts";
 import { cancelCustomerBilling } from "../_shared/paddle-checkout.ts";
-import { z } from "https://esm.sh/zod@3.25.76";
+import { z } from "https://esm.sh/zod@4.6.7";
 import {
   BillingBusyError,
   withBillingLock,
@@ -13,15 +14,10 @@ import {
 const confirmationSchema = z.object({ confirmation: z.literal("OBRIŠI") }).strict();
 const sessionSchema = z.object({ session_id: z.string().uuid() });
 
-const corsHeaders: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+const CORS_ALLOW_HEADERS = "authorization, x-client-info, apikey, content-type";
 
 function json(body: object, status = 200) {
-  return Response.json(body, { status, headers: corsHeaders });
+  return Response.json(body, { status });
 }
 
 /** Decode JWT payload (base64url) and read session_id without trusting unverified claims alone. */
@@ -38,10 +34,7 @@ function readSessionId(token: string): string | null {
   }
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+Deno.serve(withCors(CORS_ALLOW_HEADERS, async (req) => {
 
   if (req.method !== "POST") {
     return json({ error: "METHOD_NOT_ALLOWED" }, 405);
@@ -158,4 +151,4 @@ Deno.serve(async (req) => {
     );
     return json({ error: "DELETE_FAILED" }, 500);
   }
-});
+}));

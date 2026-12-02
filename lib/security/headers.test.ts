@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { applySecurityHeaders, getSecurityHeaders, isProductionEnv } from "./headers";
+import { applySecurityHeaders, getSecurityHeaders, isProductionEnv, PERMISSIONS_POLICY } from "./headers";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -23,8 +23,14 @@ it("includes all hardening headers plus HSTS in production", () => {
   expect(headers.find((header) => header.key === "X-Content-Type-Options")?.value).toBe("nosniff");
   expect(headers.find((header) => header.key === "Referrer-Policy")?.value)
     .toBe("strict-origin-when-cross-origin");
-  expect(headers.find((header) => header.key === "Permissions-Policy")?.value)
-    .toBe("camera=(), microphone=(), geolocation=()");
+  expect(headers.find((header) => header.key === "Strict-Transport-Security")?.value)
+    .toBe("max-age=63072000; includeSubDomains; preload");
+  const permissions = headers.find((header) => header.key === "Permissions-Policy")?.value ?? "";
+  for (const feature of ["camera=()", "microphone=()", "geolocation=()", "usb=()", "browsing-topics=()"]) {
+    expect(permissions).toContain(feature);
+  }
+  // Copy buttons and Paddle checkout wallets must keep working.
+  expect(permissions).not.toMatch(/clipboard-write|payment/);
 });
 
 it("omits HSTS in development", () => {
@@ -39,7 +45,7 @@ it("omits HSTS in development", () => {
   expect(response.get("x-frame-options")).toBe("DENY");
   expect(response.get("x-content-type-options")).toBe("nosniff");
   expect(response.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
-  expect(response.get("permissions-policy")).toBe("camera=(), microphone=(), geolocation=()");
+  expect(response.get("permissions-policy")).toBe(PERMISSIONS_POLICY);
 });
 
 it("sets CSP in enforce mode and HSTS when production is true", () => {

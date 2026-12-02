@@ -34,6 +34,7 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/api/billing/transaction": "public",
   "/api/billing/portal": "public",
   "/api/billing/entitlements": "public",
+  "/api/csp-report": "public", // Browsers send violation reports without cookies.
   "/auth/legal-consent": "auth",
   "/robots.txt": "public",
   "/sitemap.xml": "public",
@@ -56,12 +57,12 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/settings/restoran": "auth",
   "/settings/tim": "auth",
   "/shift": "auth",
+  "/podrska": "auth",
   "/skladiste": "auth",
   "/trebovanje": "auth",
   "/uvoz": "auth",
   "/normativi": "auth",
-  // Internal admin panel: signed-in only here; app_admins + aal2 are checked
-  // in the (admin) layout, every page and every action (never only here).
+  // Middleware verifies admin membership. Pages and actions also enforce role and aal2.
   "/admin": "auth",
   // Also serves signed-out visitors during maintenance.
   "/odrzavanje": "public",
@@ -84,6 +85,11 @@ function normalizePath(pathname: string): string {
   const noQuery = pathname.split("?")[0] ?? pathname;
   if (noQuery.length > 1 && noQuery.endsWith("/")) return noQuery.slice(0, -1);
   return noQuery || "/";
+}
+
+export function isAdminPath(pathname: string): boolean {
+  const path = normalizePath(pathname);
+  return path === "/admin" || path.startsWith("/admin/");
 }
 
 /** Classify a URL pathname or an App Router page path such as `/recipes/[id]`. */
@@ -155,6 +161,7 @@ export const SITEMAP_PATHS = [
 export const ROBOTS_DISALLOW = [
   "/dashboard",
   "/settings",
+  "/podrska",
   "/ingredients",
   "/recipes",
   "/scaler",
@@ -166,7 +173,6 @@ export const ROBOTS_DISALLOW = [
   "/purchase-orders",
   "/uvoz",
   "/normativi",
-  "/admin",
   "/odrzavanje",
   "/premium/",
   "/api/",
@@ -181,16 +187,16 @@ export function isRobotsDisallowed(pathname: string): boolean {
   });
 }
 
-/** Auth allow-list entries that a crawler is still invited to fetch. */
+/** Auth routes that lack a crawler exclusion. Admin routes send a noindex header. */
 export function authRoutesMissingRobotsRule(): string[] {
   const missing: string[] = [];
   for (const [path, access] of Object.entries(EXACT_ROUTES)) {
-    if (access === "auth" && !isRobotsDisallowed(path)) missing.push(path);
+    if (access === "auth" && !isAdminPath(path) && !isRobotsDisallowed(path)) missing.push(path);
   }
   for (const { prefix, access } of PREFIX_ROUTES) {
     if (access !== "auth") continue;
     const sample = prefix.endsWith("/") ? `${prefix}x` : prefix;
-    if (!isRobotsDisallowed(sample)) missing.push(prefix);
+    if (!isAdminPath(sample) && !isRobotsDisallowed(sample)) missing.push(prefix);
   }
   return missing;
 }

@@ -1,0 +1,74 @@
+TREUPLATE — KOLIKO TE KOŠTA PORCIJA?
+
+Reklama od 20 sekundi za vlasnike restorana i šefove kuhinja.
+Format 9:16, 1080 × 1920, 30 fps. Naracija i natpisi na srpskom (latinica).
+
+REDOSLED KADROVA
+
+00:00–00:04 | 01-racun-dobavljaca.png
+Slika: Kuvar drži račun pored vage. Kamera se blago približava.
+Naracija: „Koliko te stvarno košta jedna porcija?“
+Natpis: Koliko te košta jedna porcija?
+Zvuk: Šuštanje papira i tih ambijent profesionalne kuhinje.
+
+00:04–00:11 | 02-treuplate-kalkulacija.webp
+Slika: Prikaži ceo snimak ekrana unutar vertikalnog kadra, centriran na tamnoj pozadini. Zatim rez na uvećan desni panel, sa čitljivim iznosom 364,40 din. Prikaži sitniju oznaku „Primer kalkulacije“ izvan interfejsa.
+Naracija: „U TreuPlate-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.“
+Natpis: Recept + nabavne cene
+Zvuk: Tih klik na prelazu na iznos.
+
+00:11–00:16 | 03-karadjordjeva-snicla.png
+Slika: Kuvar spušta tanjir na pult. Fokus se zadržava na preseku šnicle.
+Naracija: „Tako imaš osnovu da odrediš cenu na meniju.“
+Natpis: Odredi cenu na meniju.
+Zvuk: Blag dodir tanjira i metalne radne površine.
+
+00:16–00:20 | 04-treuplate-ikona.png
+Slika: Tamna podloga #0E0E10. Centriraj postojeću narandžastu ikonu i ispod nje prikaži ime i adresu. Drži završnu karticu sve četiri sekunde.
+Naracija: „Pogledaj kako radi na treuplate tačka er es.“
+Natpis, u tri reda:
+TreuPlate
+Pogledaj kako radi
+treuplate.rs
+
+NARACIJA ZA LEPLJENJE
+
+Koliko te stvarno košta jedna porcija?
+U TreuPlate-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.
+Tako imaš osnovu da odrediš cenu na meniju.
+Pogledaj kako radi na treuplate tačka er es.
+
+Glas: Srpski (Srbija), prirodan razgovorni ton, sa kratkom pauzom između rečenica. Naziv TreuPlate se u naraciji može izgovoriti „Treu Plejt“.
+
+GLAVNI PROMPT ZA AI VIDEO ALAT
+
+Create a 20-second vertical 9:16 Serbian restaurant software ad at 1080 × 1920 and 30 fps. Use the four attached files in the exact order below. Use direct cuts, warm amber kitchen lighting, charcoal tones and understated motion. Keep captions centered in the safe area, away from the lower and right edges. Apply graphics as crisp separate overlays. Use the original product screenshot and icon as static layers, preserving all UI text, figures and branding exactly.
+
+00–04: 01-racun-dobavljaca.png. Slow camera push toward the paper supplier invoice, subtle natural paper motion. Overlay “Koliko te košta jedna porcija?”
+04–11: 02-treuplate-kalkulacija.webp. First fit the full screenshot within the portrait frame on charcoal. Then cut to a larger crop of the right-hand “Cena porcije” panel so “364,40 din” is readable on mobile. Add “Recept + nabavne cene” and the smaller label “Primer kalkulacije” as separate overlays.
+11–16: 03-karadjordjeva-snicla.png. Make the smallest plausible movement as the plate settles onto the counter, then hold focus on the cutlet. Overlay “Odredi cenu na meniju.”
+16–20: 04-treuplate-ikona.png. Center the original icon on a solid #0E0E10 background. Set these three lines under the icon: “TreuPlate”, “Pogledaj kako radi”, “treuplate.rs”. Hold all three lines legible throughout the shot.
+
+Use a conversational Serbian (Serbia) voice. Read the four lines below, one in each time range above. Keep kitchen ambience low and any instrumental music under the voice:
+“Koliko te stvarno košta jedna porcija?”
+“U TreuPlate-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.”
+“Tako imaš osnovu da odrediš cenu na meniju.”
+“Pogledaj kako radi na treuplate tačka er es.”
+
+PROMPTOVI ZA ALATE KOJI ANIMIRAJU JEDNU SLIKU PO KLIPU
+
+01 | 4 s | Slow, subtle push-in toward the supplier invoice. A tiny natural flex of the paper, while the hand, scale and kitchen stay visually stable. Keep warm amber lighting. Preserve existing composition. No added lettering, logos or new objects.
+
+03 | 5 s | Continue the exact reference frame. The hands gently settle the plate onto the stainless counter, with only a small movement. Slow subtle push-in and hold focus on the sliced breaded cutlet. Preserve the food, props, anatomy and lighting. No added lettering or new objects.
+
+Kadrovi 02 i 04 se mogu napraviti direktno u montaži kao statične grafike. Za kadar 02 prvo postavi ceo ekran, pa napravi rez na uvećani isečak originalne slike. Zatim ubaci natpise i naraciju iz scenarija.
+
+PROMPTOVI KORIŠĆENI ZA SLIKE
+
+Kadrove 01 i 03 napravio je ugrađeni ImageGen. Kadar 02 i ikona 04 preuzeti su iz projekta.
+
+01
+Use case: ads-marketing. Generate ONE individual full-bleed portrait 9:16 realistic editorial still, opening frame for a premium short ad aimed at Serbian restaurant owners. Tight 45 degree closeup of a Serbian professional restaurant kitchen prep station, dark stainless steel counter. A single cook's realistic hand in a dark charcoal apron sleeve holds an unbranded pale paper supplier invoice with indistinct out-of-focus markings at center, beside a stainless ingredient bowl, small kitchen scale, and a few dry breadcrumbs. The invoice must have no readable text or numbers. Mid-prep moment before dinner service, warm amber practical light with deep charcoal shadows, no visible face, understated candid food-commercial cinematography, crisp tactile details and realistic steel. Central subject within safe crop, uncluttered dark upper center for captions, keep the bottom clear of any essential visual detail. No text overlay, no logo, no watermark. One single scene.
+
+03
+Use case: ads-marketing. Generate ONE individual full-bleed portrait 9:16 realistic editorial food still, payoff frame for a premium short ad aimed at Serbian restaurant owners. A chef wearing a charcoal apron sets one dark matte ceramic plate down on a dark brushed stainless restaurant pass, hands anatomically natural and partially visible. Authentic Serbian Karađorđeva šnicla, one long cylindrical golden breadcrumb-crusted rolled cutlet cut once near the end, small visible creamy kajmak center, a small ramekin of tartar sauce, lemon wedge, discreet fries. Keep food centerpiece near vertical middle for safe crop. The background is a softly blurred real professional kitchen in dark charcoal and warm amber practical light, with quiet dark upper center for captions. Side-lit natural textures and crumbs, candid premium food-commercial cinematography. No visible face, no text overlay, no logos, no watermark, no fake flares. One single scene.

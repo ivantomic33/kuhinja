@@ -20,7 +20,7 @@ const defaultTitle = "TreuPlate: kalkulator troška porcije za kuhinju";
 vi.mock("next/font/google", () => ({
   Inter: () => ({ className: "", variable: "" }),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 let layout: typeof import("@/app/layout");
@@ -86,7 +86,8 @@ it("renders one software schema and links directly to the canonical legal pages"
   expect([...footer.matchAll(/href="(\/[^"]+)"/g)].map(([, href]) => href)).toEqual([
     "/kako-poceti", "/premium", "/login", "/pravila-koriscenja", "/privatnost", "/povracaj-novca", "/faq",
   ]);
-  expect(footer).toContain(serviceProvider.pib);
+  if (serviceProvider.pib) expect(footer).toContain(serviceProvider.pib);
+  else expect(footer).not.toContain(">PIB<");
 });
 
 it("renders the configured name in the sidebar, mobile header, and authentication layout", () => {

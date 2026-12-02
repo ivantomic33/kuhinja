@@ -236,7 +236,7 @@ export const sr = {
     checkEmailTitle: "Proveri email",
     registeredTitle: "Nalog je kreiran",
     registerReady: "Sada možeš da se prijaviš.",
-    registerSuccess: "Potvrdi nalog preko emaila.",
+    registerSuccess: "Poslali smo link za potvrdu ako ova adresa još nema nalog. Ako već imaš nalog, prijavi se ili resetuj lozinku.",
     acceptTerms: "Prihvatam uslove korišćenja i politiku privatnosti",
     marketingOptIn: "Želim da primam novosti i ponude e-poštom (neobavezno)",
     legalConsentTitle: "Uslovi korišćenja i privatnost",
@@ -279,6 +279,12 @@ export const sr = {
       databaseSignup: "Nalog nije sačuvan u bazi. Proveri migracije.",
       signupsDisabled: "Registracija je trenutno isključena.",
       rateLimited: "Previše pokušaja. Sačekaj pa pokušaj ponovo.",
+      /** Turnstile token missing (widget still working or not solved yet). */
+      captchaRequired: "Sačekaj da se završi bezbednosna provera pa pokušaj ponovo.",
+      /** Turnstile token rejected by the server (expired, reused, invalid). */
+      captchaFailed: "Bezbednosna provera nije prošla. Pokušaj ponovo.",
+      /** Turnstile script blocked / failed to load. */
+      captchaUnavailable: "Bezbednosna provera nije mogla da se učita. Osveži stranicu ili isključi blokator reklama.",
       invalidRedirect: "Pogrešan redirect URL u Auth podešavanjima.",
       network: "Nema veze sa Auth servisom. Proveri mrežu i .env.",
       generic: "Došlo je do greške. Pokušaj ponovo.",
@@ -1075,10 +1081,9 @@ export const sr = {
   },
   marketing: {
     landing: {
-      heroLabel: "Za vlasnike restorana i šefove kuhinje",
-      heroTitle: "Drži trošak porcije pod kontrolom.",
+      heroTitle: "Znaj trošak svakog jela.",
       heroSubtitle:
-        "Izračunaj cenu porcije iz recepta i nabavnih cena. Na istom mestu prati zalihe, planiraj nabavku i organizuj smene.",
+        "Za nekoliko minuta izračunaj koliko te košta porcija iz recepta i nabavnih cena.",
       primaryCta: "Započni besplatno",
       secondaryCta: "Kako da počneš",
       deviceLine: "Radi u pregledaču i na telefonu. Bez instalacije.",
@@ -1086,12 +1091,23 @@ export const sr = {
       trustLine: ["Free plan ne traži karticu", "Recepti ostaju i posle isteka pretplate"],
       trialCta: "Započni besplatno",
       plansCta: "Pogledaj pakete",
-      previewCaption: "Primer obračuna u TreuPlate-u: 200 din po porciji za pileću supu",
+      previewAlt: "Kalkulator za pileću supu sa tabelom sastojaka i troškom od 200 din po porciji",
       problemTitle: "Šta ti otežava rad u kuhinji?",
+      howItWorksTitle: "Kako radi",
+      howItWorksSteps: [
+        { title: "Unesi recept", body: "Dodaj sastojke, njihove količine i broj porcija." },
+        { title: "Unesi nabavne cene", body: "Upiši koliko plaćaš sastojke po kilogramu, litru ili komadu." },
+        { title: "Vidi trošak porcije", body: "TreuPlate sabira troškove sastojaka i računa koliko košta jedna porcija." },
+      ],
       problemQuestions: [
         "Znaš li koliko te zapravo košta svaka porcija?",
         "Nabavne cene se menjaju, a cena na jelovniku ostaje ista?",
         "Da li zalihe još proveravaš na papiru?",
+      ],
+      problemAnswers: [
+        "Saberi stvarne troškove sastojaka po porciji na jednom mestu.",
+        "Kada ažuriraš nabavnu cenu, vidiš novi trošak u povezanim receptima.",
+        "Proveri stanje i koje namirnice su ispod minimuma.",
       ],
       featuresTitle: "Šta dobijaš u kuhinji",
       features: [

@@ -51,7 +51,7 @@ const saleDateSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Neispravan datum prodaje.");
 
 const portionsSchema = z
-  .number({ invalid_type_error: "Količina mora biti broj" })
+  .number({ error: (issue) => (issue.input === undefined ? undefined : "Količina mora biti broj") })
   .finite()
   .positive({ message: "Količina mora biti pozitivna" })
   .max(1_000_000, { message: "Količina je prevelika" })

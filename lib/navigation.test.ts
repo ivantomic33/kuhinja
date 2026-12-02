@@ -151,6 +151,15 @@ describe("sidebar", () => {
     expect(html).toContain('href="/admin"');
   });
 
+  it("links to support with the unread Support message count on desktop and mobile", () => {
+    for (const nav of [SidebarNav, MobileTopBar]) {
+      const html = renderToStaticMarkup(createElement(nav, { shell: shell(), supportUnread: 1 }));
+      expect(html).toContain('href="/podrska"');
+      expect(html).toContain('aria-label="1 nepročitana poruka od Support"');
+      expect(html).toMatch(/<span class="tp-count[^"]*"[^>]*>1<\/span>/);
+    }
+  });
+
   it.each([
     ["/recipes/123", ["/recipes"]],
     ["/settings/paket", ["/settings"]],

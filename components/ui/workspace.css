@@ -1,0 +1,84 @@
+/* Shared workspace skin (Sastojci, Recepti, Normativi, Trebovanje):
+   KPI tiles, table panel with the toolbar as its header, name cell with an initial tile. */
+
+/* KPI cards */
+.ws-page .tp-kpi {
+  position: relative;
+  gap: 6px;
+  padding: 16px 18px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--card-2), var(--card));
+}
+.ws-page .tp-kpi::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent-line), transparent 70%);
+  pointer-events: none;
+}
+.ws-page .tp-kpi-warn::after,
+.ws-page .tp-kpi-bad::after { background: linear-gradient(90deg, var(--warning-line), transparent 70%); }
+.ws-page .tp-kpi-l { color: var(--text-2); font-weight: 500; }
+.ws-page .tp-kpi-l > span:last-child:not(.truncate) {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ws-page .tp-kpi-v { font-size: 28px; }
+.ws-page .tp-kpi-muted .tp-kpi-v { font-size: var(--fs-md); }
+@media (max-width: 719px) {
+  .ws-page .tp-kpi { padding: 14px; }
+  .ws-page .tp-kpi-v { font-size: 22px; }
+}
+
+/* Table panel with the toolbar as its header */
+.ws-panel { border-radius: 16px; }
+.ws-panel .ws-panel-head { padding-block: 10px; background: var(--card-2); }
+.ws-panel .ws-fbar { width: 100%; margin-bottom: 0; }
+.ws-panel .ws-fbar .field-input { min-height: 40px; background: var(--background); }
+@media (min-width: 720px) {
+  .ws-panel .ws-fbar > div:first-child { max-width: 380px; }
+}
+.ws-panel .app-table thead th { background: var(--card); }
+
+/* Name cell: initial tile + name + meta line */
+.ws-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ws-tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.ws-tile > svg { width: 18px; height: 18px; }
+.ws-panel tbody tr:hover .ws-tile { border-color: var(--accent); background: var(--accent); color: var(--text-on-accent); }
+@media (prefers-reduced-motion: reduce) { .ws-tile { transition: none; } }
+.ws-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; margin-top: 2px; color: var(--text-3); font-size: var(--fs-xs); }
+.ws-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 18px;
+}
+.ws-chip > svg { width: 12px; height: 12px; }

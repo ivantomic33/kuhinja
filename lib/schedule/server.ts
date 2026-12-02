@@ -6,7 +6,8 @@ import {
 import { createAnonClient, createClient, getServerUser } from "@/lib/supabase/server";
 import { z } from "zod";
 import { parsePublicSchedule } from "./public-payload";
-import type { Assignment, Employee, PublicSchedule, ScheduleWeek } from "./types";
+import { parseShiftTimes } from "./math";
+import type { Assignment, Employee, PublicSchedule, ScheduleWeek, ShiftTimes } from "./types";
 
 const uuid = z.string().uuid();
 const date = z.string().date();
@@ -32,7 +33,25 @@ export async function loadSchedule(
     p_week: date.safeParse(week).data ?? null,
   });
   if (error) throw error;
-  return data as ScheduleWeek | null;
+  const schedule = data as ScheduleWeek | null;
+  if (!schedule) return null;
+  return { ...schedule, shiftTimes: await loadShiftTimes(supabase, schedule.venue.id) };
+}
+
+/**
+ * Custom template times for a location (owner or employee read).
+ * Falls back to defaults (null) when the RPC is missing or fails, so the
+ * schedule still opens before the shift-times migration is applied.
+ */
+async function loadShiftTimes(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  location: string
+): Promise<ShiftTimes | null> {
+  const { data, error } = await supabase.rpc("schedule_shift_times", {
+    p_location: location,
+  });
+  if (error) return null;
+  return parseShiftTimes(data);
 }
 
 /**

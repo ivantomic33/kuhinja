@@ -1,0 +1,44 @@
+/* Trebovanje: supplier group rows as a tinted band with a truck tile. */
+.ws-panel .treb-table .treb-grp > th {
+  padding: 10px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.ws-panel .treb-table tbody:first-of-type .treb-grp > th { border-top: 0; }
+.ws-panel .treb-grp-name { gap: 12px; font-weight: 600; }
+.tr-grp-tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.tr-grp-tile > svg { width: 15px; height: 15px; }
+.ws-panel .treb-grp-meta {
+  padding: 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+.ws-panel .treb-table .num { font-variant-numeric: tabular-nums; }
+.ws-panel .treb-table .treb-qty { background: var(--background); }
+@media (width < 45rem) {
+  .ws-panel .treb-table .treb-grp > th { padding: 8px 4px 2px; border-top: 0; background: transparent; }
+}
+@media print {
+  .tr-grp-tile, .ws-tile { display: none; }
+}
+
+/* Cook view: shortage list with a status dot */
+.tr-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 999px; background: var(--warning-ink); }
+li[data-status="nestalo"] > .tr-dot { background: var(--danger-text); }
+li[data-status="zahtev"] > .tr-dot { background: var(--accent); }

@@ -17,15 +17,17 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import { sr } from "@/lib/i18n/sr";
 import { getEntitlements, hasMinPlan, planDisplayName, type PlanId } from "@/lib/plan/entitlements";
-import { loadScheduleReport, updateSchedule } from "@/lib/schedule/actions";
+import { loadScheduleReport, updateSchedule, updateShiftTimes } from "@/lib/schedule/actions";
 import type { ScheduleAction } from "@/lib/schemas/schedule";
 import { scheduleSharePath } from "@/lib/schedule/exports-preview";
 import { printSchedule } from "@/lib/schedule/exports-print";
-import { addDays, analyzeWeek, formatHours, shifts, shortDate, weekNumber, weekStart, type ScheduleWarning } from "@/lib/schedule/math";
+import { addDays, analyzeWeek, formatHours, shiftCatalog, shortDate, weekNumber, weekStart, type ScheduleWarning } from "@/lib/schedule/math";
 import type { Assignment, Employee, ScheduleWeek } from "@/lib/schedule/types";
 import { cn } from "@/lib/utils/cn";
 import { ScheduleGrid, ScheduleLegend } from "./ScheduleGrid";
 import { MySchedule, ScheduleRequests } from "./ScheduleTeam";
+import { ShiftTemplatesSheet } from "./ShiftTemplatesSheet";
+import { ShiftCatalogContext } from "./shift-catalog";
 import "./schedule-workspace.css";
 import { formatDin } from "@/lib/utils/format";
 
@@ -33,7 +35,6 @@ const todayTime = new Intl.DateTimeFormat("sr-Latn-RS", { hour: "2-digit", minut
 const publishDate = new Intl.DateTimeFormat("sr-Latn-RS", { day: "2-digit", month: "2-digit", timeZone: "Europe/Belgrade" });
 const avgHours = new Intl.NumberFormat("sr-RS", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct1 = new Intl.NumberFormat("sr-RS", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const templates = ["J", "P", "N", "D"] as const;
 const copy = sr.listStates.schedule;
 
 type Dialog = { type: "employee"; employee?: Employee } | { type: "location" } | { type: "templates" };
@@ -101,8 +102,9 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
   const month = `${data.today.slice(0, 7)}-01`;
   const mine = data.mode === "employee" || (preview && team);
   const employee = data.employees.find((person) => person.id === previewEmployeeId) ?? data.employees[0];
-  const analysis = useMemo(() => mine ? null : analyzeWeek(data.employees, data.assignments, data.monday, pro),
-    [mine, data.employees, data.assignments, data.monday, pro]);
+  const catalog = useMemo(() => shiftCatalog(data.shiftTimes), [data.shiftTimes]);
+  const analysis = useMemo(() => mine ? null : analyzeWeek(data.employees, data.assignments, data.monday, pro, catalog),
+    [mine, data.employees, data.assignments, data.monday, pro, catalog]);
   const warningCount = analysis?.warnings.length ?? 0;
 
   async function mutate(action: ScheduleAction) {
@@ -155,7 +157,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
       ]);
       if (!token || !preview) throw new Error("Link nije napravljen. Pokušaj ponovo.");
       const url = `${window.location.origin}${scheduleSharePath(preview.venueName, preview.monday, token)}`;
-      setExportDialog(<ScheduleShare key="share" open onClose={() => setExportDialog(null)} url={url} schedule={preview} />);
+      setExportDialog(<ScheduleShare key="share" open onClose={() => setExportDialog(null)} url={url} schedule={{ ...preview, shiftTimes: data.shiftTimes ?? null }} />);
     });
   }
 
@@ -189,6 +191,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
         return { id, full_name: names.length > 1 ? `${names[0]} ${names.at(-1)?.[0]}.` : names[0] };
       }),
       assignments: data.assignments,
+      shiftTimes: data.shiftTimes ?? null,
     });
     if (!printed) toast("Štampa nije dostupna.", "danger");
   }
@@ -214,7 +217,14 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
   const laborShare = pro && analysis && weekSales && weekSales > 0 ? (analysis.cost / weekSales) * 100 : null;
   const warningsRef = useRef<HTMLDetailsElement>(null);
 
-  return <section className="screen r-screen" id="s-raspored">
+  async function saveShiftTimes(times: NonNullable<ScheduleWeek["shiftTimes"]>) {
+    const result = await updateShiftTimes(data.venue.id, times);
+    if ("error" in result) throw new Error(result.error.message);
+    toast("Šabloni smena su sačuvani", "success");
+    router.refresh();
+  }
+
+  return <ShiftCatalogContext value={catalog}><section className="screen r-screen" id="s-raspored">
     <div id="rRoot">
       {!mine ? <PageHeader
         title={P.title}
@@ -257,7 +267,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
         <MySchedule key={`${employee?.id}:${data.monday}`} data={data.mode === "employee" ? data : { ...data, requests: data.requests.filter((item) => item.employee_id === employee?.id) }} employee={employee} nav={weekNav} onRequest={async (action) => { await mutate(action); toast(myShiftsSr.sent); }} />
       </> : <>
         {/* KPI strip stays in the empty state too (Ivan, 01.12.: same card layout without data). */}
-        <div className="r-kpi-slot"><div className="r-kpis">
+        <div className="r-kpi-slot"><div className="r-kpis tb-kq">
           <KpiCard label={P.kpiHours} value={formatHours(analysis.hours)} suffix="h" icon={<Clock3 />} hint={P.kpiHoursHint.replace("{n}", String(data.employees.length)).replace("{x}", avgHours.format(data.employees.length ? analysis.hours / data.employees.length : 0))} />
           {pro
             ? <KpiCard label={P.kpiCost} value={formatDin(analysis.cost)} suffix="din" icon={<CreditCard />} hint={P.kpiCostHint} />
@@ -289,7 +299,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
 
         <div className="r-bottom">
           {pro && data.employees.length ? <details className="tp-card r-warns" ref={warningsRef}>
-            <summary><h2><AlertTriangle size={18} aria-hidden="true" /> {P.warningsTitle} <span className="count-pill">{warningCount}</span></h2><span className="r-warns-note">{P.warningsNote}<ChevronDown size={16} aria-hidden="true" /></span></summary>
+            <summary><h2><span className="tb-ic" aria-hidden="true"><AlertTriangle /></span> {P.warningsTitle} <span className="count-pill">{warningCount}</span></h2><span className="r-warns-note">{P.warningsNote}<ChevronDown size={16} aria-hidden="true" /></span></summary>
             {warningCount ? <ul className="r-panel-list">{analysis.warnings.map((warning) => <li key={warning.id}>
               <button type="button" className={cn("r-witem", warning.level)} onClick={() => focusWarning(warning)}>
                 <AlertTriangle size={19} aria-hidden="true" /><span><b>{warning.title}</b><small>{warning.text}</small></span><StatusChip tone={warning.level === "danger" ? "bad" : "warn"}>{warning.tag}</StatusChip>
@@ -305,14 +315,13 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
         </div>
       </>}
       <AnimatePresence>
-        {dialog?.type === "templates" ? <BottomSheet key="templates" open title="Šabloni smena" onClose={() => setDialog(null)}>
-          <div className="rp-tpls">{templates.map((code) => <div key={code} className={cn("r-cell", shifts[code].className)}>{shifts[code].name} <small>{shifts[code].time}</small></div>)}</div>
-        </BottomSheet> : dialog ? <ScheduleSetupSheet key="setup" dialog={dialog} pro={pro} team={team} onClose={() => setDialog(null)}
+        {dialog?.type === "templates" ? <ShiftTemplatesSheet key="templates" times={data.shiftTimes} editable={data.mode === "owner"}
+          onSave={saveShiftTimes} onClose={() => setDialog(null)} /> : dialog ? <ScheduleSetupSheet key="setup" dialog={dialog} pro={pro} team={team} onClose={() => setDialog(null)}
           onSave={async (action) => { const { id } = await mutate(action); if (action.type === "location" && id) move(data.monday, id); }} /> : null}
       </AnimatePresence>
       <AnimatePresence>{exportDialog}</AnimatePresence>
     </div>
-  </section>;
+  </section></ShiftCatalogContext>;
 }
 
 function Locked({ plan }: { plan: string }) {

@@ -1,0 +1,15 @@
+# Gitleaks config for the CI secret scan (.github/workflows/ci.yml).
+# Default rules, minus files that only hold documented placeholders or the
+# published test keys (Cloudflare Turnstile "1x000…", Paddle sandbox, etc.).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Tests, fixtures and documented placeholders"
+paths = [
+  '''(^|/)tests/''',
+  '''\.test\.tsx?$''',
+  '''(^|/)\.env\.example$''',
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)deno\.lock$''',
+]

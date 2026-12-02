@@ -1,0 +1,192 @@
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Headset, Inbox, Lightbulb, MessageSquareText, Plus, User } from "lucide-react";
+import { formatDateTime } from "@/lib/admin/format";
+import { ADMIN_TICKETS_PATH, SUPPORT_PATH, TICKET_STATUS_LABEL, type StaffSupportTicket, type SupportMessage, type SupportTicket, type TicketStatus } from "@/lib/support/tickets";
+import { MarkRepliesRead, ResolveTicket, TicketForm } from "./TicketForms";
+import "./support.css";
+
+type Props = {
+  staff?: boolean;
+  rows: (SupportTicket | StaffSupportTicket)[];
+  selected: SupportTicket | StaffSupportTicket | null;
+  requestedId: string | null;
+  page: number;
+  hasMore: boolean;
+  messages: { rows: SupportMessage[]; hasMore: boolean } | null;
+  messagesPage: number;
+  unreadIds?: string[];
+};
+
+const TIPS = [
+  "Na kojoj stranici se problem desio i šta si tada radio.",
+  "Korake kojima možemo da ponovimo problem.",
+  "Šta si očekivao da se desi, a šta se zaista desilo.",
+];
+
+function senderLabel(ticket: SupportTicket | StaffSupportTicket): string | null {
+  if (!("sender_name" in ticket)) return null;
+  const name = ticket.sender_name || ticket.sender_email || "Korisnik";
+  return ticket.sender_name && ticket.sender_email ? `${name} · ${ticket.sender_email}` : name;
+}
+
+function StatusPill({ status }: { status: TicketStatus }) {
+  return <span className="sp-status" data-status={status}>{TICKET_STATUS_LABEL[status]}</span>;
+}
+
+export function TicketDesk({
+  staff = false, rows, selected, requestedId, page, hasMore, messages, messagesPage, unreadIds = [],
+}: Props) {
+  const base = staff ? ADMIN_TICKETS_PATH : SUPPORT_PATH;
+  function href(id: string | null, listPage = page, threadPage = 1) {
+    const query = new URLSearchParams();
+    if (id) query.set("tiket", id);
+    if (listPage > 1) query.set("strana", String(listPage));
+    if (threadPage > 1) query.set("poruke", String(threadPage));
+    return query.size ? `${base}?${query}` : base;
+  }
+  const selectedSender = selected ? senderLabel(selected) : null;
+
+  return (
+    <div className="sp-desk">
+      <section aria-labelledby="support-inbox" className="sp-panel sp-inbox">
+        <div className="sp-panel-head">
+          <h2 id="support-inbox">{staff ? "Primljeni tiketi" : "Moji tiketi"}</h2>
+          {!staff && selected ? (
+            <Link href={href(null)} className="sp-btn is-accent focus-ring">
+              <Plus aria-hidden="true" />
+              Novi tiket
+            </Link>
+          ) : null}
+        </div>
+        {rows.length ? (
+          <ul className="sp-list">
+            {rows.map((ticket) => {
+              const sender = senderLabel(ticket);
+              return (
+                <li key={ticket.id}>
+                  <Link
+                    href={`${href(ticket.id)}#support-thread`}
+                    prefetch={false}
+                    aria-current={selected?.id === ticket.id ? "page" : undefined}
+                    className="sp-item focus-ring"
+                  >
+                    <span className="sp-item-ic" aria-hidden="true"><MessageSquareText /></span>
+                    <span className="sp-item-top">
+                      <span className="sp-item-subject">{ticket.subject}</span>
+                      <time dateTime={ticket.updated_at}>{formatDateTime(ticket.updated_at)}</time>
+                    </span>
+                    {sender ? <span className="sp-item-sub">{sender}</span> : null}
+                    {"problem_preview" in ticket && ticket.problem_preview ? (
+                      <span className="sp-item-preview">{ticket.problem_preview}</span>
+                    ) : null}
+                    {ticket.status || unreadIds.includes(ticket.id) ? (
+                      <span className="sp-item-meta">
+                        {ticket.status ? <StatusPill status={ticket.status} /> : null}
+                        {unreadIds.includes(ticket.id) ? <span className="sp-unread">Nova poruka od Support</span> : null}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="sp-empty">
+            <span className="sp-empty-ic" aria-hidden="true"><Inbox /></span>
+            <b>{page > 1 ? "Na ovoj strani nema tiketa." : "Još nema tiketa."}</b>
+            {!staff && page <= 1 ? <p>Kada pošalješ tiket, ovde pratiš status i odgovore.</p> : null}
+          </div>
+        )}
+        {page > 1 || hasMore ? (
+          <nav aria-label="Strane tiketa" className="sp-pager">
+            {page > 1 ? <Link href={href(requestedId, page - 1, messagesPage)} className="sp-link focus-ring"><ChevronLeft aria-hidden="true" />Prethodna</Link> : null}
+            {hasMore ? <Link href={href(requestedId, page + 1, messagesPage)} className="sp-link focus-ring">Sledeća<ChevronRight aria-hidden="true" /></Link> : null}
+          </nav>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="support-thread" className="sp-panel">
+        {selected ? (
+          <>
+            <div className="sp-panel-head sp-thread-head">
+              <div>
+                <h2 id="support-thread" tabIndex={-1} className="sp-thread-title">{selected.subject}</h2>
+                {selected.status || selectedSender ? (
+                  <div className="sp-thread-meta">
+                    {selected.status ? <StatusPill status={selected.status} /> : null}
+                    {selectedSender ? <span className="min-w-0 break-words">{selectedSender}</span> : null}
+                  </div>
+                ) : null}
+              </div>
+              {staff && selected.status && selected.status !== "resolved" ? <ResolveTicket key={selected.id} ticketId={selected.id} /> : null}
+            </div>
+            {messages ? (
+              <>
+                <div className="sp-panel-body">
+                  {messages.hasMore || messagesPage > 1 ? (
+                    <nav aria-label="Strane razgovora" className="flex flex-wrap justify-center gap-2">
+                      {messages.hasMore ? <Link href={`${href(selected.id, page, messagesPage + 1)}#support-thread`} className="sp-link focus-ring">Starije poruke</Link> : null}
+                      {messagesPage > 1 ? <Link href={`${href(selected.id, page, messagesPage - 1)}#support-thread`} className="sp-link focus-ring">Novije poruke</Link> : null}
+                    </nav>
+                  ) : null}
+                  <ol className="sp-msgs">
+                    {messages.rows.map((message) => {
+                      const fromSupport = message.sender === "support";
+                      const mine = staff ? fromSupport : !fromSupport;
+                      return (
+                        <li
+                          key={message.id}
+                          id={`support-reply-${message.id}`}
+                          data-support-reply={message.id}
+                          className={`sp-msg${mine ? " is-mine" : ""}${fromSupport ? " is-support" : ""}`}
+                        >
+                          <span className="sp-avatar" aria-hidden="true">{fromSupport ? <Headset /> : <User />}</span>
+                          <div className="sp-bubble">
+                            <div className="sp-bubble-meta">
+                              <strong>{fromSupport ? "Support" : staff ? "Korisnik" : "Ti"}</strong>
+                              <time dateTime={message.created_at}>{formatDateTime(message.created_at)}</time>
+                            </div>
+                            <p>{message.body}</p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+                {!staff ? <MarkRepliesRead ticketId={selected.id} messageIds={messages.rows.filter((message) => message.sender === "support" && !message.read_at).map((message) => message.id)} /> : null}
+                <div className="sp-composer">
+                  <TicketForm key={selected.id} ticketId={selected.id} staff={staff} latestHref={messagesPage > 1 ? `${href(selected.id)}#support-thread` : undefined} />
+                </div>
+              </>
+            ) : <p role="alert" className="sp-panel-body text-sm text-danger-text">Razgovor nije učitan. Osveži stranicu i pokušaj ponovo.</p>}
+          </>
+        ) : requestedId ? (
+          <div className="sp-empty">
+            <span className="sp-empty-ic" aria-hidden="true"><Inbox /></span>
+            <h2 id="support-thread" className="text-ui-md font-semibold">Tiket nije dostupan.</h2>
+          </div>
+        ) : staff ? (
+          <div className="sp-empty">
+            <span className="sp-empty-ic" aria-hidden="true"><MessageSquareText /></span>
+            <h2 id="support-thread" className="text-ui-md font-semibold">Izaberi tiket za pregled razgovora</h2>
+          </div>
+        ) : (
+          <>
+            <div className="sp-panel-head">
+              <h2 id="support-thread">Novi tiket</h2>
+            </div>
+            <div className="sp-panel-body sp-new">
+              <TicketForm />
+              <aside className="sp-tips" aria-labelledby="support-tips">
+                <h3 id="support-tips"><Lightbulb aria-hidden="true" />Šta da napišeš</h3>
+                <ol>
+                  {TIPS.map((tip) => <li key={tip}>{tip}</li>)}
+                </ol>
+              </aside>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

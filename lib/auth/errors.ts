@@ -2,7 +2,7 @@ import { sr } from "@/lib/i18n/sr";
 
 /** Map Zod field errors into a simple record for form UI. */
 export function zodFieldErrors(
-  issues: { path: (string | number)[]; message: string }[]
+  issues: readonly { path: readonly PropertyKey[]; message: string }[]
 ): Record<string, string> {
   const fieldErrors: Record<string, string> = {};
   for (const issue of issues) {

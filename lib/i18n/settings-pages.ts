@@ -12,6 +12,14 @@ export const settingsPagesSr = {
     nalog: "Moj nalog i bezbednost",
     opasna: "Opasna zona",
   },
+  navHint: {
+    restoran: "Lokal i ciljni food cost",
+    tim: "Članovi, pozivnice i uloge",
+    paket: "Pretplata i iskorišćenost",
+    nalog: "Profil, lozinka i uređaji",
+    opasna: "Trajno brisanje naloga",
+  },
+  roleLead: "Tvoja uloga",
   saveBar: {
     text: "Imaš nesačuvane izmene",
     discard: "Odbaci",

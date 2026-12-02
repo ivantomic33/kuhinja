@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { RegisterForm } from "@/components/auth/RegisterForm";
+import { CalculatorDraftPreview } from "@/components/marketing/LandingCalculator";
 import { getPublicSettings } from "@/lib/admin/settings";
 import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
@@ -20,7 +21,7 @@ function firstParam(value: string | string[] | undefined) {
 }
 
 export default async function RegisterPage({ searchParams }: {
-  searchParams: Promise<{ next?: string | string[]; pilot?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; pilot?: string | string[]; kalkulator?: string | string[] }>;
 }) {
   const [params, googleEnabled, settings] = await Promise.all([searchParams, isGoogleSignInEnabled(), getPublicSettings()]);
   if (!settings.signupEnabled) {
@@ -43,6 +44,7 @@ export default async function RegisterPage({ searchParams }: {
   const pilot = isPilotRequestFlag(firstParam(params.pilot));
   return (
     <AuthShell title={sr.auth.signUp} subtitle={sr.auth.registerHint}>
+      {firstParam(params.kalkulator) === "1" ? <CalculatorDraftPreview /> : null}
       <RegisterForm checkout={next} pilot={pilot} googleEnabled={googleEnabled} />
     </AuthShell>
   );

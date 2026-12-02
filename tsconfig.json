@@ -24,5 +24,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "app/sw.ts", "public/sw.js", "supabase/functions"]
+  "exclude": ["node_modules", "app/sw.ts", "public/sw.js", "supabase/functions", "ui-ux-pro-max-skill-2.15.0"]
 }

@@ -10,6 +10,7 @@ import { downloadScheduleFile } from "@/lib/schedule/exports-browser";
 import { printScheduleContent } from "@/lib/schedule/exports-print";
 import { workbookBlob } from "@/lib/schedule/exports-workbook";
 import { formatHours, getMonthlyReport, shortDate } from "@/lib/schedule/math";
+import { useShiftCatalog } from "./shift-catalog";
 import type { Assignment, Employee } from "@/lib/schedule/types";
 import { formatMoney } from "@/lib/utils/format";
 import "./schedule-export.css";
@@ -48,6 +49,7 @@ function ReportCells({ row }: { row: ReportTotals }) {
 
 export function ScheduleReport({ open, onClose, venueName, month, employees, assignments }: ScheduleReportProps) {
   const { toast } = useToast();
+  const shifts = useShiftCatalog();
   const content = useRef<HTMLDivElement>(null);
   const monthKey = month.slice(0, 7);
   const [year, monthNumber] = monthKey.split("-").map(Number);
@@ -57,7 +59,7 @@ export function ScheduleReport({ open, onClose, venueName, month, employees, ass
   const period = `${monthLabel[0].toLocaleUpperCase("sr-Latn-RS")}${monthLabel.slice(1)} ${year}`;
   const description = `${period} · ${venueName} · ${shortDate(`${monthKey}-01`)}–${shortDate(lastDate)}`;
   const filename = `sati-${monthLabel}-${year}`;
-  const { rows, totals } = useMemo(() => getMonthlyReport(employees, assignments), [employees, assignments]);
+  const { rows, totals } = useMemo(() => getMonthlyReport(employees, assignments, shifts), [employees, assignments, shifts]);
   const count = `Ukupno · ${rows.length} zaposlenih`;
 
   function saveExcel() {

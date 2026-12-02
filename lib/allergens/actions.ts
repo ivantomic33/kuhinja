@@ -6,6 +6,7 @@ import {
   parseActionInput,
   requireActionUser,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 import {
   ALLERGEN_CODES,
@@ -110,7 +111,7 @@ export async function getRecipeAllergenMatrix(
     .maybeSingle();
 
   if (recipeError) {
-    return actionError("INTERNAL_ERROR", recipeError.message);
+    return internalError("allergens/actions", recipeError);
   }
   if (!recipe) {
     return actionError("NOT_FOUND", "Recept nije pronađen.");
@@ -124,7 +125,7 @@ export async function getRecipeAllergenMatrix(
   );
 
   if (featureError) {
-    return actionError("INTERNAL_ERROR", featureError.message);
+    return internalError("allergens/actions", featureError);
   }
   if (!hasFeature) {
     return actionError(
@@ -139,7 +140,7 @@ export async function getRecipeAllergenMatrix(
     .eq("recipe_id", recipe.id);
 
   if (itemsError) {
-    return actionError("INTERNAL_ERROR", itemsError.message);
+    return internalError("allergens/actions", itemsError);
   }
 
   type JoinedIngredient = { id: string; name: string };
@@ -175,7 +176,7 @@ export async function getRecipeAllergenMatrix(
     .in("ingredient_id", ingredientIds);
 
   if (allergenError) {
-    return actionError("INTERNAL_ERROR", allergenError.message);
+    return internalError("allergens/actions", allergenError);
   }
 
   const flat = (allergenRows ?? []).flatMap((row) => {
@@ -224,7 +225,7 @@ export async function getIngredientAllergens(
     .maybeSingle();
 
   if (ingredientError) {
-    return actionError("INTERNAL_ERROR", ingredientError.message);
+    return internalError("allergens/actions", ingredientError);
   }
   if (!ingredient) {
     return actionError("NOT_FOUND", "Sastojak nije pronađen.");
@@ -245,7 +246,7 @@ export async function getIngredientAllergens(
     .eq("ingredient_id", ingredientId);
 
   if (error) {
-    return actionError("INTERNAL_ERROR", error.message);
+    return internalError("allergens/actions", error);
   }
 
   const items = dedupeAllergenItems(

@@ -6,8 +6,8 @@ import { useState, type FormEvent } from "react";
 import { AuthDivider } from "@/components/auth/AuthDivider";
 import { AuthError } from "@/components/auth/AuthError";
 import { AuthField } from "@/components/auth/AuthField";
+import { CaptchaField, captchaRequired } from "@/components/auth/CaptchaField";
 import { GoogleButton } from "@/components/auth/GoogleButton";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { loginAction } from "@/lib/auth/actions";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
@@ -38,6 +38,8 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
             : undefined,
   );
   const [loading, setLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,11 +59,18 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
       return;
     }
 
+    if (captchaRequired && !captchaToken) {
+      setFormError(sr.auth.errors.captchaRequired);
+      return;
+    }
+
     setFieldErrors({});
     setLoading(true);
 
     try {
-      const result = await loginAction(parsed.data);
+      const result = await loginAction(parsed.data, captchaToken);
+      // Tokens are single-use: get a fresh one for the next attempt.
+      setCaptchaReset((n) => n + 1);
 
       if (!result.success) {
         setFieldErrors(result.fieldErrors ?? {});
@@ -75,6 +84,7 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
     } catch (error) {
       console.error("[login-form]", error);
       setFormError(sr.auth.errors.generic);
+      setCaptchaReset((n) => n + 1);
       setLoading(false);
     }
   }
@@ -104,18 +114,20 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
           required
         />
 
-        <div className="flex justify-end">
+        <div className="-mt-1 flex justify-end">
           <Link
             href="/forgot-password"
-            className="text-sm text-muted underline-offset-2 hover:text-text hover:underline"
+            className="focus-ring rounded-sm text-sm font-medium text-text-2 underline-offset-4 hover:text-accent hover:underline"
           >
             {sr.auth.forgotPasswordLink}
           </Link>
         </div>
 
+        <CaptchaField action="login" onToken={setCaptchaToken} resetSignal={captchaReset} />
+
         <AuthError message={formError} />
 
-        <PrimaryButton type="submit" fullWidth loading={loading}>
+        <PrimaryButton type="submit" size="lg" fullWidth loading={loading}>
           {formError ? sr.common.retry : sr.auth.signIn}
         </PrimaryButton>
       </form>
@@ -127,14 +139,15 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
         </>
       ) : null}
 
-      <EmptyState className="!gap-1 !p-0" title={sr.auth.noAccount} action={
+      <p className="pt-2 text-center text-sm text-text-2">
+        {sr.auth.noAccount}{" "}
         <Link
           href={checkout ? `/register?next=${encodeURIComponent(checkout)}` : "/register"}
-          className="font-medium text-text underline-offset-2 hover:underline"
+          className="focus-ring rounded-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
           {sr.auth.signUp}
         </Link>
-      } />
+      </p>
     </div>
   );
 }

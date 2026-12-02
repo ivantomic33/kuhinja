@@ -15,6 +15,7 @@ import {
   requireActionUser,
   requireVenueOwner,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 import {
   checklistTemplateInsertSchema,
@@ -60,7 +61,7 @@ function mapInsertError(error: {
   ) {
     return actionError("VALIDATION_ERROR", "duplicate");
   }
-  return actionError("INTERNAL_ERROR", error.message ?? "Insert failed.");
+  return internalError("plan/actions", error);
 }
 
 export type CreatedIngredient = {

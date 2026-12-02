@@ -40,6 +40,7 @@ function request(path: string, init: ConstructorParameters<typeof NextRequest>[1
 }
 
 const cookie = "sb-localhost-auth-token.0=session-value";
+const adminInvite = `/admin/pozivnica?t=${"a".repeat(43)}`;
 
 beforeEach(() => {
   updateSession.mockReset();
@@ -47,6 +48,62 @@ beforeEach(() => {
   getRequestGate.mockReset();
 });
 afterEach(() => vi.unstubAllEnvs());
+
+it.each(["/admin", "/admin/2fa", "/admin/dnevnik/csv", "/admin/pozivnica", "/admin/pozivnica?t=invalid"])(
+  "returns a private 404 for anonymous requests to %s",
+  async (path) => {
+    const response = await middleware(request(path, { headers: { accept: "text/html" } }));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("x-robots-tag")).toContain("noindex");
+    expect(updateSession).not.toHaveBeenCalled();
+  },
+);
+
+it("preserves sign-in for a well-formed invite and suppresses the referrer", async () => {
+  const response = await middleware(request(adminInvite));
+  const location = new URL(response.headers.get("location")!);
+  expect(location.pathname).toBe("/login");
+  expect(location.searchParams.get("next")).toBe(adminInvite);
+  expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+});
+
+it.each([["GET", "text/html"], ["GET", "text/x-component"], ["POST", "text/html"]])(
+  "hides admin routes from signed-in non-admins on %s %s requests",
+  async (method, accept) => {
+    const rpc = vi.fn().mockResolvedValue({ data: { role: null }, error: null });
+    const session = NextResponse.next();
+    session.cookies.set("sb-localhost-auth-token.0", "refreshed");
+    updateSession.mockResolvedValue({ supabase: { rpc }, supabaseResponse: session, user: { id: "user-1" } });
+    const response = await middleware(request("/admin/korisnici", { method, headers: { cookie, accept } }));
+    expect(response.status).toBe(404);
+    expect(response.cookies.get("sb-localhost-auth-token.0")?.value).toBe("refreshed");
+    expect(rpc).toHaveBeenCalledWith("admin_me");
+  },
+);
+
+it("lets a recognized admin reach the server-side 2FA gate", async () => {
+  const rpc = vi.fn().mockResolvedValue({ data: { role: "reader", aal2: false }, error: null });
+  updateSession.mockResolvedValue({ supabase: { rpc }, supabaseResponse: NextResponse.next(), user: { id: "admin-1" } });
+  const response = await middleware(request("/admin", { headers: { cookie, accept: "text/html" } }));
+  expect(response.headers.get("x-middleware-next")).toBe("1");
+  expect(response.headers.get("cache-control")).toContain("no-store");
+});
+
+it("fails closed when the admin role lookup fails", async () => {
+  const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: "PGRST202" } });
+  updateSession.mockResolvedValue({ supabase: { rpc }, supabaseResponse: NextResponse.next(), user: { id: "user-1" } });
+  expect((await middleware(request("/admin", { headers: { cookie } }))).status).toBe(404);
+});
+
+it("lets signed-in invitees reach the acceptance flow without an admin role", async () => {
+  const rpc = vi.fn();
+  updateSession.mockResolvedValue({ supabase: { rpc }, supabaseResponse: NextResponse.next(), user: { id: "user-1" } });
+  const response = await middleware(request(adminInvite, { headers: { cookie, accept: "text/html" } }));
+  expect(response.headers.get("x-middleware-next")).toBe("1");
+  expect(rpc).not.toHaveBeenCalled();
+});
 
 it.each(["/", "/faq", "/dashboard"])("sends anonymous visitors from %s to maintenance", async (path) => {
   getPublicSettings.mockResolvedValue({ maintenance: { enabled: true } });

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { actionData, actionError, parseActionInput, requireActionUser } from "@/lib/server/action";
+import { actionData, actionError, parseActionInput, requireActionUser, internalError } from "@/lib/server/action";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 import { STORAGE_LOCATIONS } from "./types";
 
@@ -26,7 +26,7 @@ export async function updateStockLocation(input: unknown) {
     .select("workspace_id")
     .eq("id", venueId)
     .maybeSingle();
-  if (venueError) return actionError("INTERNAL_ERROR", venueError.message);
+  if (venueError) return internalError("stock/location-actions", venueError);
   if (!venue?.workspace_id) return actionError("NOT_FOUND", "Lokal nije pronađen.");
 
   const member = await requireWorkspaceMember("chef", String(venue.workspace_id), auth);
@@ -40,7 +40,7 @@ export async function updateStockLocation(input: unknown) {
     .eq("workspace_id" as "id", member.workspaceId)
     .select("id")
     .maybeSingle();
-  if (error) return actionError("INTERNAL_ERROR", error.message);
+  if (error) return internalError("stock/location-actions", error);
   if (!data) return actionError("NOT_FOUND", "Stavka nije pronađena.");
 
   revalidatePath("/skladiste");

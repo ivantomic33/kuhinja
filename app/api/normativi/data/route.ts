@@ -1,28 +1,10 @@
-import { z } from "zod";
 import { loadNormativiBundle } from "@/lib/normativi/read";
+import { normativiDataQuerySchema } from "@/lib/normativi/schemas";
 import { requireActionUser } from "@/lib/server/action";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const querySchema = z
-  .object({
-    venueId: z.string().uuid(),
-    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    workspaceId: z.string().uuid().optional(),
-  })
-  .strict()
-  .superRefine((value, ctx) => {
-    if (value.from > value.to) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Početni datum mora biti pre završnog.",
-        path: ["from"],
-      });
-    }
-  });
 
 export async function GET(request: Request) {
   const auth = await requireActionUser();
@@ -31,7 +13,7 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const parsed = querySchema.safeParse({
+  const parsed = normativiDataQuerySchema.safeParse({
     venueId: url.searchParams.get("venueId"),
     from: url.searchParams.get("from"),
     to: url.searchParams.get("to"),
@@ -51,8 +33,9 @@ export async function GET(request: Request) {
     );
   }
 
+  // Same minimum role as the /normativi page: costs and sales are chef data.
   const member = await requireWorkspaceMember(
-    "cook",
+    "chef",
     parsed.data.workspaceId,
     auth,
   );

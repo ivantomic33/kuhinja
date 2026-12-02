@@ -60,7 +60,7 @@ export function DashboardPreviewCard({
   );
 }
 
-/** Loading state shaped like the Tabla grid: header, quick actions, hero + KPI 2×2, chart + attention, 3 cards. */
+/** Loading state shaped like the Tabla grid: header, action tiles, hero + attention, KPI strip, chart + recipes, 2 cards. */
 export function DashboardSkeleton() {
   const card = (key: number, rows = 3) => (
     <div key={key} className="tb-cd">
@@ -81,7 +81,7 @@ export function DashboardSkeleton() {
         <Skeleton className="h-11 w-40" />
       </div>
       <div className="tb-qa">
-        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-11 w-40" />)}
+        {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-15 w-full rounded-xl" />)}
       </div>
       <div className="tb-g tb-g-tab tb-mb">
         <div className="tb-cd tb-hero">
@@ -90,18 +90,19 @@ export function DashboardSkeleton() {
           <Skeleton className="h-2 w-full" />
           <Skeleton className="h-14 w-full" />
         </div>
-        <div className="tb-kq">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="tp-kpi">
-              <Skeleton className="h-4 w-2/3" />
-              <Skeleton className="h-8 w-1/3" />
-              <Skeleton className="h-4 w-3/4" />
-            </div>
-          ))}
-        </div>
+        {card(0, 4)}
       </div>
-      <div className="tb-g tb-g-84 tb-mb">{card(0, 4)}{card(1, 4)}</div>
-      <div className="tb-g tb-g3">{[2, 3, 4].map((key) => card(key))}</div>
+      <div className="tb-kq tb-mb">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="tp-kpi">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+        ))}
+      </div>
+      <div className="tb-g tb-g-84 tb-mb">{card(1, 4)}{card(2, 4)}</div>
+      <div className="tb-g tb-g2">{[3, 4].map((key) => card(key))}</div>
     </div>
   );
 }

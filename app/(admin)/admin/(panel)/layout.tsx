@@ -6,9 +6,10 @@ import { Countdown } from "@/components/admin/Countdown";
 import { StepUpProvider } from "@/components/admin/StepUp";
 import { TurnOnConfirmationButton } from "@/components/admin/switches";
 import { initials } from "@/components/admin/ui";
+import { StaffTicketUpdates } from "@/components/support/StaffTicketUpdates";
 import { formatNumericDate, formatTime } from "@/lib/admin/format";
 import { requireAdminPage } from "@/lib/admin/guard";
-import { ADMIN_ROLE_LABEL, adminNavFor, mobileNavFor, type AdminPageKey } from "@/lib/admin/roles";
+import { ADMIN_ROLE_LABEL, adminNavFor, mobileNavFor, roleAtLeast, type AdminPageKey } from "@/lib/admin/roles";
 import { getPublicSettings } from "@/lib/admin/settings";
 import { sr } from "@/lib/i18n/sr";
 
@@ -19,9 +20,12 @@ const t = sr.admin;
  * server gate runs here AND in every page / action / RPC.
  */
 export default async function AdminPanelLayout({ children }: { children: ReactNode }) {
-  const session = await requireAdminPage("/admin");
+  const session = await requireAdminPage();
   const settings = await getPublicSettings();
   const isOwner = session.role === "owner";
+  const canViewTickets = roleAtLeast(session.role, "support");
+  const waitingTickets = canViewTickets ? (await session.supabase.from("support_tickets")
+    .select("id", { count: "exact", head: true }).eq("status", "waiting_support")).count ?? 0 : 0;
   const confirmationOff = !settings.emailConfirmationRequired && Boolean(settings.emailConfirmationResumeAt);
   const flags: Partial<Record<AdminPageKey, boolean>> = {
     pristup: !settings.loginEnabled || !settings.signupEnabled || !settings.emailConfirmationRequired,
@@ -35,6 +39,7 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
 
   return (
     <StepUpProvider>
+      {canViewTickets ? <StaffTicketUpdates /> : null}
       <div style={stack}>
         <div className="abar">
           <span className="tag">{t.chrome.tag}</span>
@@ -70,12 +75,12 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
           </span>
         </header>
         <div className="shell">
-          <AdminSideNav items={nav} flags={flags} roleLabel={roleLabel} name={session.name} email={session.email} initials={me} />
+          <AdminSideNav items={nav} flags={flags} waitingTickets={waitingTickets} roleLabel={roleLabel} name={session.name} email={session.email} initials={me} />
           <main className="main" id="main">
             {children}
           </main>
         </div>
-        <AdminBottomNav tabs={tabs} more={more} flags={flags} />
+        <AdminBottomNav tabs={tabs} more={more} flags={flags} waitingTickets={waitingTickets} />
       </div>
     </StepUpProvider>
   );

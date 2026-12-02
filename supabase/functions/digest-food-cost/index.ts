@@ -3,21 +3,16 @@
 // Auth: shared secret header (pg_cron / external scheduler). No hardcoded service role in SQL.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
-import { z } from "https://esm.sh/zod@3.25.76";
+import { z } from "https://esm.sh/zod@4.6.7";
+import { secretsMatch } from "../_shared/secret.ts";
 
 const bodySchema = z.object({
   run_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 }).strict().optional();
 
-const corsHeaders: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-food-cost-digest-secret",
-};
-
+// Server-to-server only (scheduler): no CORS headers, so browsers cannot call it cross-origin.
 function json(body: object, status = 200) {
-  return Response.json(body, { status, headers: corsHeaders });
+  return Response.json(body, { status });
 }
 
 function todayUtcDate(): string {
@@ -33,10 +28,6 @@ function emailConfigured(getEnv: (k: string) => string | undefined): boolean {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
   if (req.method !== "POST") {
     return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   }
@@ -44,7 +35,7 @@ Deno.serve(async (req) => {
   try {
     const expected = Deno.env.get("FOOD_COST_DIGEST_SECRET");
     const provided = req.headers.get("x-food-cost-digest-secret");
-    if (!expected || !provided || provided !== expected) {
+    if (!(await secretsMatch(provided, expected))) {
       return json({ error: "UNAUTHORIZED" }, 401);
     }
 

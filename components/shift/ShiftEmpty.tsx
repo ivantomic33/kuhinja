@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, ClipboardList } from "lucide-react";
+import { CheckCircle2, ChevronRight, ClipboardList, ListChecks, PackageOpen, Users } from "lucide-react";
 import { NewTemplateButton } from "@/components/shift/NewTemplateButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -21,8 +21,12 @@ export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; v
         <div className="grid gap-4">
           <section className="tp-card sh-progress">
             <div className="sh-progress-row">
-              <b>{progress}</b>
-              <span>{S.remaining.replace("{n}", "0")}</span>
+              <span className="sh-hero-ic" aria-hidden="true"><ListChecks /></span>
+              <span className="sh-progress-txt">
+                <b>{progress}</b>
+                <span>{S.remaining.replace("{n}", "0")}</span>
+              </span>
+              <strong className="sh-pct" aria-hidden="true">0%</strong>
             </div>
             <div className="sh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={0} aria-valuenow={0} aria-label={progress}>
               <span style={{ width: "0%" }} />
@@ -40,7 +44,7 @@ export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; v
         <div className="grid content-start gap-4">
           <section className="tp-card sh-side">
             <div className="sh-side-head">
-              <h2>{S.onShift} <span className="count-pill">0</span></h2>
+              <h2><span className="sh-side-ic" aria-hidden="true"><Users /></span>{S.onShift} <span className="count-pill">0</span></h2>
               <Link className="sh-link" href="/raspored">{isChef ? S.scheduleLink : S.myShiftsLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
             </div>
             <ul className="sh-list">
@@ -49,7 +53,7 @@ export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; v
           </section>
           <section className="tp-card sh-side">
             <div className="sh-side-head">
-              <h2>{S.shortages}</h2>
+              <h2><span className="sh-side-ic" aria-hidden="true"><PackageOpen /></span>{S.shortages}</h2>
               <Link className="sh-link" href="/trebovanje">{S.trebovanjeLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
             </div>
             <ul className="sh-list">

@@ -8,6 +8,15 @@ import { SiteFooterLinks } from "./SiteFooterLinks";
 export function SiteFooter() {
   const { name, pib, registrationNumber, address, email, phone } = serviceProvider;
   const copy = sr.marketing.landing;
+  const details = [
+    ["Naziv firme", name],
+    ["PIB", pib],
+    ["Matični broj", registrationNumber],
+    ["Adresa", address],
+    ["Kontakt email", email ? <a href={`mailto:${email}`} className={`${textLinkClass} break-all underline`}>{email}</a> : undefined],
+    ["Telefon", phone],
+  ] as const;
+  const visibleDetails = details.filter(([, value]) => value);
 
   return (
     <footer className="border-t border-border bg-background text-text">
@@ -23,24 +32,17 @@ export function SiteFooter() {
             <Link href="/login" prefetch={false} className={textLinkClass}>{sr.marketing.footerLogin}</Link>
           </nav>
         </div>
-        <div>
+        {visibleDetails.length ? <div>
           <p className="mb-3 text-sm font-semibold">Pružalac usluge</p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
-            {([
-              ["Naziv firme", name],
-              ["PIB", pib],
-              ["Matični broj", registrationNumber],
-              ["Adresa", address],
-              ["Kontakt email", email ? <a href={`mailto:${email}`} className={`${textLinkClass} break-all underline`}>{email}</a> : "[UNESI EMAIL]"],
-              ["Telefon", phone],
-            ] as const).map(([label, value]) => (
+            {visibleDetails.map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="font-medium">{label}</dt>
                 <dd className="mt-1 break-words text-text-2">{value}</dd>
               </div>
             ))}
           </dl>
-        </div>
+        </div> : null}
         <SiteFooterLinks className="border-t border-border pt-2" />
         <p className="text-sm text-text-2">© {new Date().getFullYear()} {sr.app.name}</p>
       </div>

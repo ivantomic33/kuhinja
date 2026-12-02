@@ -11,6 +11,7 @@ export const PUBLIC_SCHEDULE_ROOT_KEYS = [
   "monday",
   "employees",
   "assignments",
+  "shiftTimes",
 ] as const;
 
 export const PUBLIC_EMPLOYEE_KEYS = ["id", "full_name"] as const;
@@ -45,12 +46,28 @@ const publicAssignmentSchema = z
   })
   .strict();
 
+const publicTimeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):(?:00|30)$/);
+const publicShiftTimeSchema = z
+  .object({ start: publicTimeSchema, end: publicTimeSchema })
+  .strict();
+
+/** Location template times (optional; defaults apply when missing). */
+const publicShiftTimesSchema = z
+  .object({
+    J: publicShiftTimeSchema.optional(),
+    P: publicShiftTimeSchema.optional(),
+    N: publicShiftTimeSchema.optional(),
+    D: publicShiftTimeSchema.optional(),
+  })
+  .strict();
+
 export const publicScheduleSchema = z
   .object({
     venueName: z.string().min(1).max(120),
     monday: z.string().date(),
     employees: z.array(publicEmployeeSchema),
     assignments: z.array(publicAssignmentSchema),
+    shiftTimes: publicShiftTimesSchema.nullable().optional(),
   })
   .strict();
 

@@ -15,7 +15,7 @@ export const WASTE_REASONS = wasteReasonSchema.options;
 
 /** Positive quantity for new waste rows: max 3 decimals, max 1_000_000. */
 export const wasteQuantitySchema = z
-  .number({ invalid_type_error: "Količina mora biti broj" })
+  .number({ error: (issue) => (issue.input === undefined ? undefined : "Količina mora biti broj") })
   .finite()
   .positive({ message: "Količina mora biti pozitivna" })
   .max(1_000_000, { message: "Količina je prevelika" })

@@ -852,3 +852,49 @@ button.r-cell:not(:disabled):hover,
 .r-grid .r-cell.empty:focus-visible {
   border: 1px dashed var(--border-strong);
 }
+
+/* Redesign (Tabla language): event-style shift pills, quiet days off,
+   softer coverage footer, accent initials. */
+.r-grid :is(th, td) { border-bottom-color: var(--line); }
+.r-grid .r-sticky { border-right-color: var(--line); }
+.r-grid thead th { background: var(--card); }
+.r-grid thead th.today { box-shadow: inset 0 3px var(--accent); }
+.r-grid .r-cell:not(.off, .empty, .abs, .w-warn, .w-danger) {
+  border-color: color-mix(in srgb, var(--shift-tint, var(--shift)) 22%, transparent);
+  box-shadow: inset 3px 0 var(--shift-tint, var(--shift));
+  padding-left: 11px;
+}
+.r-grid .r-cell .n { color: var(--text); }
+.r-grid .r-cell .t { color: var(--shift-ink, var(--text-2)); opacity: .85; }
+.r-grid .r-cell.off {
+  align-items: center;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  color: var(--text-3);
+}
+.r-grid .r-cell:not(.off, .empty, .abs):is(.w-warn, .w-danger) {
+  padding-left: 11px;
+  box-shadow: inset 3px 0 var(--warning-tone), 0 0 0 1px var(--warning-tone);
+}
+.r-av {
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+.r-grid .r-addrow td { border-bottom-style: dashed; }
+.r-grid tfoot :is(th, td) { border-top: 1px dashed var(--border-strong); }
+.r-grid tfoot .r-covt > span:first-child { color: var(--text-2); font-weight: 600; letter-spacing: .02em; }
+.r-grid tfoot .r-gap {
+  padding: 2px 8px;
+  border-color: color-mix(in srgb, var(--danger) 25%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .r-grid .r-cell.empty > svg { transition: none; }
+}
+@media (max-width: 719px) {
+  .r-week-card .r-schedule-grid .r-mobile { padding: 12px; }
+  .r-week-card .r-mobile > .r-days { margin: -12px -12px 0; }
+}

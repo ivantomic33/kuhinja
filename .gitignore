@@ -28,6 +28,14 @@
 .DS_Store
 *.pem
 
+# local tooling, logs and archives (security audit #24)
+/.pnpm-tool/
+/.worktrees/
+*.log
+*.rar
+*.zip
+*.7z
+
 # debug
 npm-debug.log*
 yarn-debug.log*

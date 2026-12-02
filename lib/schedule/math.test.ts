@@ -6,6 +6,11 @@ import {
   assignmentTime,
   formatHours,
   getMonthlyReport,
+  parseShiftTimes,
+  resolveShiftTimes,
+  shiftCatalog,
+  shiftLength,
+  shifts,
   shortDate,
   todayBelgrade,
   weekDates,
@@ -150,4 +155,43 @@ it("adds the monthly overtime and night premiums separately and counts absence d
     ],
     totals: { ...expected, hours: 192 },
   });
+});
+
+it("applies custom template times to labels, hours and cost", () => {
+  const catalog = shiftCatalog({ J: { start: "06:00", end: "14:30" }, N: { start: "23:00", end: "07:00" } });
+  expect(catalog.J).toMatchObject({ name: "Jutro", time: "06–14:30", start: "06:00", end: "14:30" });
+  expect(catalog.P).toBe(shifts.P);
+  expect(assignmentTime(assignment(monday, "J"), catalog)).toBe("06–14:30");
+  expect(assignmentHours(assignment(monday, "J"), catalog)).toBe(8.5);
+  expect(assignmentHours(assignment(monday, "N"), catalog)).toBe(8);
+  // Defaults stay untouched when no catalog is passed.
+  expect(assignmentHours(assignment(monday, "J"))).toBe(8);
+
+  const week = analyzeWeek([employee], [assignment(monday, "J"), assignment(addDays(monday, 1), "J")], monday, true, catalog);
+  expect(week.hours).toBe(17);
+  expect(week.cost).toBe(8500);
+  expect(getMonthlyReport([employee], [assignment(monday, "N")], catalog).totals.night).toBe(8);
+});
+
+it("recomputes rest warnings with custom template times", () => {
+  const late = shiftCatalog({ P: { start: "16:00", end: "00:30" } });
+  const pair = [assignment(monday, "P"), assignment(addDays(monday, 1), "J")];
+  // Default P ends 23:00 → 8 h rest before J 07:00; custom ends 00:30 → 6,5 h.
+  expect(analyzeWeek([employee], pair, monday).warnings.find((w) => w.tag === "Odmor < 11 h")?.text).toContain("8 h");
+  expect(analyzeWeek([employee], pair, monday, true, late).warnings.find((w) => w.tag === "Odmor < 11 h")?.text).toContain("6,5 h");
+});
+
+it("parses only valid template times and falls back to defaults", () => {
+  expect(parseShiftTimes(null)).toBeNull();
+  expect(parseShiftTimes({ J: { start: "07:15", end: "15:00" }, X: { start: "07:00", end: "08:00" } })).toBeNull();
+  expect(parseShiftTimes({ J: { start: "08:00", end: "08:00" } })).toBeNull();
+  expect(parseShiftTimes({ D: { start: "09:30", end: "21:00" }, P: "15-23" })).toEqual({ D: { start: "09:30", end: "21:00" } });
+  expect(resolveShiftTimes({ D: { start: "09:30", end: "21:00" } })).toEqual({
+    J: { start: "07:00", end: "15:00" },
+    P: { start: "15:00", end: "23:00" },
+    N: { start: "22:00", end: "06:00" },
+    D: { start: "09:30", end: "21:00" },
+  });
+  expect(shiftCatalog(null)).toBe(shifts);
+  expect(shiftLength("22:00", "06:00")).toBe(8);
 });

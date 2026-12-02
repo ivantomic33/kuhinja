@@ -33,8 +33,9 @@ export async function GET(
     .maybeSingle();
 
   if (error) {
+    console.error("[purchase-order-pdf]", error.code, error.message);
     return Response.json(
-      { error: { code: "INTERNAL_ERROR", message: error.message } },
+      { error: { code: "INTERNAL_ERROR", message: "Internal error." } },
       { status: 500 },
     );
   }

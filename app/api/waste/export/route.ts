@@ -99,8 +99,9 @@ export async function GET(request: Request) {
   );
 
   if (reportError) {
+    console.error("[waste-export]", reportError.code, reportError.message);
     return Response.json(
-      { error: { code: "INTERNAL_ERROR", message: reportError.message } },
+      { error: { code: "INTERNAL_ERROR", message: "Internal error." } },
       { status: 500 },
     );
   }

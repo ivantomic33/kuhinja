@@ -1,4 +1,4 @@
-import { addDays, analyzeWeek, assignmentTime } from "@/lib/schedule/math";
+import { addDays, analyzeWeek, assignmentTime, shiftCatalog } from "@/lib/schedule/math";
 import type { ScheduleWeek } from "@/lib/schedule/types";
 
 export type TablaShiftCode = "J" | "P" | "N";
@@ -25,12 +25,13 @@ const ORDER = ["J", "P", "N", "X"];
 export function tablaCrew(data: ScheduleWeek | null): TablaCrew | null {
   if (!data || data.mode !== "owner") return null;
   const byEmployee = new Map(data.employees.map((employee) => [employee.id, employee]));
+  const catalog = shiftCatalog(data.shiftTimes);
   const people = data.assignments
     .filter((assignment) => assignment.date === data.today && ORDER.includes(assignment.code))
     .map((assignment): TablaCrewPerson | null => {
       const employee = byEmployee.get(assignment.employee_id);
       return employee
-        ? { id: employee.id, name: employee.full_name, role: employee.role, code: assignment.code, time: assignmentTime(assignment) }
+        ? { id: employee.id, name: employee.full_name, role: employee.role, code: assignment.code, time: assignmentTime(assignment, catalog) }
         : null;
     })
     .filter((person): person is TablaCrewPerson => person !== null)
@@ -44,7 +45,7 @@ export function tablaCrew(data: ScheduleWeek | null): TablaCrew | null {
 /** First coverage gap ("Rupa") from today to Sunday — existing analyzeWeek rule and text (§0.5 #7). */
 export function tablaGap(data: ScheduleWeek | null): TablaGap | null {
   if (!data || data.mode !== "owner") return null;
-  const { warnings } = analyzeWeek(data.employees, data.assignments, data.monday);
+  const { warnings } = analyzeWeek(data.employees, data.assignments, data.monday, true, shiftCatalog(data.shiftTimes));
   const todayIndex = Array.from({ length: 7 }, (_, day) => addDays(data.monday, day)).indexOf(data.today);
   const gap = warnings.find((warning) => warning.gap && warning.day >= Math.max(0, todayIndex));
   return gap ? { title: gap.title, text: gap.text } : null;

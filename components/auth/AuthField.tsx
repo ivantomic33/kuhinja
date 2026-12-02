@@ -30,7 +30,7 @@ export function AuthField({
   const Icon = visible ? EyeOff : Eye;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <label
         htmlFor={fieldId}
         className="text-sm font-medium text-text"
@@ -47,8 +47,8 @@ export function AuthField({
           aria-invalid={error ? true : invalid}
           aria-describedby={describedBy || undefined}
           className={cn(
-            "focus-ring min-h-13 w-full rounded-[var(--radius-input)] border bg-surface-2 px-3 text-base text-text placeholder:text-muted",
-            error || invalid ? "border-danger" : "border-border",
+            "focus-ring min-h-13 w-full rounded-[var(--radius-input)] border bg-background px-3.5 text-base text-text transition-colors duration-150 placeholder:text-muted motion-reduce:transition-none",
+            error || invalid ? "border-danger" : "border-border-strong hover:border-text-3 focus:border-accent",
             password && "pr-14",
             className
           )}

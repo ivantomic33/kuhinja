@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ClipboardList, Inbox, Package, Plus, Printer, Search, Users, X } from "lucide-react";
+import { AlertTriangle, ClipboardList, Inbox, Package, Plus, Printer, Search, Truck, Users, X } from "lucide-react";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { StatusChip } from "@/components/ui/Chip";
@@ -26,6 +26,8 @@ import type { CookIngredientOption, ShoppingRow } from "@/lib/trebovanje/types";
 import { formatMoney } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import { RequestForm } from "./RequestForm";
+import "@/components/ui/workspace.css";
+import "./trebovanje.css";
 
 type Chip = "all" | "urgent" | "cooks";
 
@@ -146,7 +148,7 @@ export function ChefTrebovanje({
   const showStockMeter = !hasMinPlan(plan, "starter") && !isUnlimited(entitlements.maxStockItems);
 
   return (
-    <div className="grid gap-5 trebovanje-page">
+    <div className="ws-page grid gap-5 trebovanje-page">
       <PageHeader
         title={t.title}
         lead={rows.length > 0
@@ -200,35 +202,38 @@ export function ChefTrebovanje({
             <KpiCard label={t.kpiFromCooks} icon={<Users />} value={cookRows.length} hint={cookNames.length ? namesLine(cookNames) : undefined} />
           </div>
 
-          <FilterBar
-            className="print:hidden"
-            activeCount={chip === "all" ? 0 : 1}
-            search={
-              <label className="field-input">
-                <Search className="size-4" aria-hidden="true" />
-                <span className="sr-only">{t.search}</span>
-                <input type="search" value={query} placeholder={t.search} onChange={(e) => setQuery(e.target.value)} />
-              </label>
-            }
-            filters={(["all", "urgent", "cooks"] as const).map((value) => {
-              const count = value === "all" ? rows.length : value === "urgent" ? urgentCount : cookRows.length;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  className="tp-fc focus-ring"
-                  data-tone={value === "urgent" ? "bad" : undefined}
-                  aria-pressed={chip === value}
-                  onClick={() => setChip(value)}
-                >
-                  {value === "all" ? t.chipAll : value === "urgent" ? t.chipUrgent : t.chipFromCooks}
-                  {count > 0 ? <span className="tp-fc-n">{count}</span> : null}
-                </button>
-              );
-            })}
-          />
-
           <BentoCard
+            className="ws-panel"
+            headerClassName="ws-panel-head print:hidden"
+            header={(
+              <FilterBar
+                className="ws-fbar"
+                activeCount={chip === "all" ? 0 : 1}
+                search={
+                  <label className="field-input">
+                    <Search className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{t.search}</span>
+                    <input type="search" value={query} placeholder={t.search} onChange={(e) => setQuery(e.target.value)} />
+                  </label>
+                }
+                filters={(["all", "urgent", "cooks"] as const).map((value) => {
+                  const count = value === "all" ? rows.length : value === "urgent" ? urgentCount : cookRows.length;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      className="tp-fc focus-ring"
+                      data-tone={value === "urgent" ? "bad" : undefined}
+                      aria-pressed={chip === value}
+                      onClick={() => setChip(value)}
+                    >
+                      {value === "all" ? t.chipAll : value === "urgent" ? t.chipUrgent : t.chipFromCooks}
+                      {count > 0 ? <span className="tp-fc-n">{count}</span> : null}
+                    </button>
+                  );
+                })}
+              />
+            )}
             flush={rows.length > 0}
             footer={rows.length > 0 ? (
               <>
@@ -280,6 +285,7 @@ export function ChefTrebovanje({
                                   onChange={(e) => group.rows.forEach((r) => toggle(r.ingredientId, e.target.checked))}
                                 />
                               ) : null}
+                              <span className="tr-grp-tile" aria-hidden="true"><Truck /></span>
                               <span>{groupName}</span>
                             </label>
                             <span className="treb-grp-meta">
@@ -304,13 +310,18 @@ export function ChefTrebovanje({
                               </td>
                             ) : null}
                             <td>
-                              <p className="font-semibold text-text">{row.name}</p>
-                              <div className="mt-1 flex flex-wrap gap-1">
-                                {row.sources.includes("nestalo") ? <StatusChip tone="bad">{t.srcOut}</StatusChip> : null}
-                                {row.sources.includes("nisko") ? <StatusChip tone="warn">{t.srcLow}</StatusChip> : null}
-                                {row.sources.includes("zahtev") ? <StatusChip tone="info">{t.srcRequest}</StatusChip> : null}
+                              <div className="ws-name">
+                                <span className="ws-tile" aria-hidden="true">{row.name.trim().charAt(0).toUpperCase() || "?"}</span>
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-text">{row.name}</p>
+                                  <div className="mt-1 flex flex-wrap gap-1">
+                                    {row.sources.includes("nestalo") ? <StatusChip tone="bad">{t.srcOut}</StatusChip> : null}
+                                    {row.sources.includes("nisko") ? <StatusChip tone="warn">{t.srcLow}</StatusChip> : null}
+                                    {row.sources.includes("zahtev") ? <StatusChip tone="info">{t.srcRequest}</StatusChip> : null}
+                                  </div>
+                                  {row.reasons.length ? <p className="mt-1 text-ui-sm text-text-3">{row.reasons.join(" · ")}</p> : null}
+                                </div>
                               </div>
-                              {row.reasons.length ? <p className="mt-1 text-ui-sm text-text-3">{row.reasons.join(" · ")}</p> : null}
                             </td>
                             <td className={cn("num", row.sources.includes("nestalo") ? "text-danger" : row.sources.includes("nisko") ? "text-warning" : undefined)}>
                               <span className="card-field-label">{t.colOnHand}</span>

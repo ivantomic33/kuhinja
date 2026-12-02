@@ -45,7 +45,8 @@ export function parsePublicSettings(raw: unknown): AppPublicSettings {
 
 /**
  * Global switches for login/register/maintenance, read through the anon-safe
- * definer RPC (it also applies the on-read expiry repair). Cached per request.
+ * definer RPC. It never writes for anon callers: expired switches are applied
+ * in the returned values only (security audit #23). Cached per request.
  */
 export const getPublicSettings = cache(async (): Promise<AppPublicSettings> => {
   try {

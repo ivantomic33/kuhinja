@@ -30,12 +30,12 @@ describe("landing page contract", () => {
 
   it("has exactly one h1 in the hero", () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(html).toMatch(/<h1 id="hero-title"[^>]*>.*trošak porcije/);
+    expect(html).toMatch(/<h1 id="hero-title"[^>]*>.*trošak svakog jela/);
   });
 
   it("presents the landing sections in order, hiding proof until there is content", () => {
     expect([...html.matchAll(/<section\b[^>]*aria-labelledby="([^"]+)"/g)].map(([, id]) => id)).toEqual([
-      "hero-title", "problem-title", "modules-title", "pricing-title", "faq-heading", "closing-title",
+      "hero-title", "problem-title", "how-it-works-title", "mini-calculator-title", "modules-title", "pricing-title", "faq-heading", "closing-title",
     ]);
     for (const label of ["Recepti i cena porcije", "Magacin", "Trebovanje", "Nabavka", "Smene i ček-liste"]) {
       expect(html).toMatch(new RegExp(`<h3[^>]*>[^<]*(?:<svg[\\s\\S]*?</svg>)?${label}</h3>`));

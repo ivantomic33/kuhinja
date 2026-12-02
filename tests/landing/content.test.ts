@@ -112,9 +112,10 @@ it("matches every landing FAQ answer to the schema and connects the ARIA targets
 
 it("describes the actual recipe screenshot used in the hero", () => {
   const html = renderToStaticMarkup(createElement(LandingHero));
-  expect(html).toContain('src="/landing/recipe.webp"');
-  expect(html).toContain('alt="Primer obračuna u TreuPlate-u: 200 din po porciji za pileću supu"');
-  expect(html).toMatch(/<figcaption[^>]*>Primer obračuna u TreuPlate-u: 200 din po porciji za pileću supu<\/figcaption>/);
+  expect(html).toContain('src="/landing/pileca-supa.webp"');
+  expect(html).toContain('alt="Kalkulator za pileću supu sa tabelom sastojaka i troškom od 200 din po porciji"');
+  expect(html).not.toContain("Primer obračuna u TreuPlate-u");
+  expect(html).not.toContain("Za vlasnike restorana i šefove kuhinje");
 });
 
 it("shows a positive annual saving and omits a loss, zero or a different currency", () => {

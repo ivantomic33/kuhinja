@@ -1,5 +1,6 @@
 import type { PosRawTable } from "@/lib/pos-import/types";
 import { posImportSr } from "@/lib/i18n/pos-import";
+import { assertSafeXlsxArchive } from "@/lib/pos-import/zip-guard";
 
 export class PosImportXlsError extends Error {
   readonly code = "XLS_NOT_SUPPORTED" as const;
@@ -56,6 +57,9 @@ export async function parseXlsx(
   ) {
     throw new PosImportXlsError();
   }
+
+  // Zip-bomb guard: bound entries and inflated size before exceljs loads it all into memory.
+  await assertSafeXlsxArchive(data);
 
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();

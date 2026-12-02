@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
 import { PLANS } from "@/lib/billing/plans";
-import { loadScheduleReport, updateSchedule } from "./actions";
+import { loadScheduleReport, updateSchedule, updateShiftTimes } from "./actions";
 
 const getUser = vi.fn();
 const rpc = vi.fn();
@@ -130,4 +130,50 @@ it("scopes schedule_command to the verified location and never trusts body user 
     p_week: week,
     p_payload: {},
   });
+});
+
+const shiftTimes = {
+  J: { start: "06:00", end: "14:00" },
+  P: { start: "14:00", end: "22:00" },
+  N: { start: "22:00", end: "06:00" },
+  D: { start: "10:00", end: "22:00" },
+};
+
+it("rejects invalid shift template times before any RPC", async () => {
+  getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+
+  const result = await updateShiftTimes(location, { ...shiftTimes, J: { start: "06:15", end: "06:15" } });
+
+  expect(result).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it("blocks employees from editing shift templates", async () => {
+  getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+  rpc.mockResolvedValueOnce({ data: { mode: "employee", venue: { id: location } }, error: null });
+
+  const result = await updateShiftTimes(location, shiftTimes);
+
+  expect(result).toMatchObject({ error: { code: "FORBIDDEN" } });
+  expect(rpc).toHaveBeenCalledTimes(1);
+});
+
+it("saves shift templates for the verified owner location", async () => {
+  getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+  rpc
+    .mockResolvedValueOnce({ data: { mode: "owner", venue: { id: location } }, error: null })
+    .mockResolvedValueOnce({
+      data: {
+        plan: "starter", status: "active", features: PLANS.starter.features,
+        limits: JSON.parse(JSON.stringify(PLANS.starter.limits)), trial_ends_at: null, grace: false,
+      },
+      error: null,
+    })
+    .mockResolvedValueOnce({ data: shiftTimes, error: null });
+
+  const result = await updateShiftTimes(location, shiftTimes);
+
+  expect(result).toEqual({ data: shiftTimes });
+  expect(rpc).toHaveBeenNthCalledWith(3, "schedule_set_shift_times", { p_location: location, p_times: shiftTimes });
+  expect(revalidatePath).toHaveBeenCalledWith("/raspored");
 });

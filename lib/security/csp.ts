@@ -20,6 +20,10 @@
  * Fonts: `next/font/google` self-hosts Inter under `/_next/static/media`,
  * so `font-src 'self'` is enough (no fonts.googleapis.com).
  *
+ * CAPTCHA: Cloudflare Turnstile's api.js is injected by our own nonce'd
+ * bundle, so 'strict-dynamic' trusts it without a host allowlist. The
+ * challenge itself runs in an iframe, hence frame-src.
+ *
  * PWA: `worker-src` / `manifest-src` `'self'` keep `/sw.js` and
  * `/manifest.json` allowed. Middleware matcher already skips those files so
  * they are not gated by auth.
@@ -53,6 +57,7 @@ export function buildCsp(
   nonce: string,
   production = process.env.NODE_ENV === "production",
 ): string {
+  const turnstile = "https://challenges.cloudflare.com";
   const connectSrc = ["'self'", ...supabaseConnectSources(), "https://*.paddle.com"].join(" ");
 
   const directives = [
@@ -65,7 +70,7 @@ export function buildCsp(
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src ${connectSrc}`,
-    "frame-src 'self' https://*.paddle.com",
+    `frame-src 'self' https://*.paddle.com ${turnstile}`,
     // Service worker + any same-origin workers (Serwist).
     "worker-src 'self' blob:",
     "manifest-src 'self'",
@@ -73,6 +78,10 @@ export function buildCsp(
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    // Violations are POSTed to our own scrubbing endpoint (app/api/csp-report),
+    // not straight to Sentry: browser reports bypass Sentry's beforeSend filter
+    // and their URLs can carry share/invite tokens.
+    `report-uri ${CSP_REPORT_PATH}`,
   ];
   if (production) directives.push("upgrade-insecure-requests");
   return directives.join("; ");
@@ -83,6 +92,7 @@ export function buildCspReportOnly(nonce: string): string {
   return buildCsp(nonce);
 }
 
+export const CSP_REPORT_PATH = "/api/csp-report";
 export const CSP_HEADER = "Content-Security-Policy";
 export const CSP_REPORT_ONLY_HEADER = "Content-Security-Policy-Report-Only";
 export const NONCE_HEADER = "x-nonce";

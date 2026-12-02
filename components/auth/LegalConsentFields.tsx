@@ -18,7 +18,7 @@ export function LegalConsentFields({
   const marketingId = useId();
   const errorId = `${termsId}-error`;
   return (
-    <div className="space-y-2 text-sm text-text">
+    <div className="space-y-3 rounded-[var(--radius-input)] border border-border bg-surface-2/60 p-3.5 text-sm leading-snug text-text">
       <label htmlFor={termsId} className="flex items-start gap-2">
         <input
           id={termsId}
@@ -33,9 +33,9 @@ export function LegalConsentFields({
         />
         {sr.auth.acceptTerms}
       </label>
-      <div className="flex flex-wrap gap-x-3 pl-6 text-muted">
+      <div className="-mt-1 flex flex-wrap gap-x-3 pl-6 text-text-2">
         {[LEGAL_VERSIONS.terms, LEGAL_VERSIONS.privacy].map(({ path, title }) => (
-          <Link key={path} href={path} target="_blank" rel="noopener" className="focus-ring underline underline-offset-2">
+          <Link key={path} href={path} target="_blank" rel="noopener" className="focus-ring rounded-sm underline underline-offset-2 hover:text-accent">
             {title}
           </Link>
         ))}

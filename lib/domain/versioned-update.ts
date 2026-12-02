@@ -7,6 +7,7 @@ import {
   parseActionInput,
   requireActionUser,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 import {
   ingredientUpdateSchema,
@@ -76,7 +77,7 @@ export async function updateIngredientVersionedAction(
 
   if (error) {
     if (error.code === "23505") return actionError("VALIDATION_ERROR", "duplicate");
-    return actionError("INTERNAL_ERROR", error.message ?? "Update failed.");
+    return internalError("domain/versioned-update", error);
   }
   if (!data) {
     return { error: versionConflictError() };
@@ -117,7 +118,7 @@ export async function updateRecipeVersionedAction(
 
   if (error) {
     if (error.code === "23505") return actionError("VALIDATION_ERROR", "duplicate");
-    return actionError("INTERNAL_ERROR", error.message ?? "Update failed.");
+    return internalError("domain/versioned-update", error);
   }
   if (!data) {
     return { error: versionConflictError() };

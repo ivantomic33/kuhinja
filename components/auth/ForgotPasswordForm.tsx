@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AuthError } from "@/components/auth/AuthError";
 import { AuthField } from "@/components/auth/AuthField";
+import { CaptchaField, captchaRequired } from "@/components/auth/CaptchaField";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { forgotPasswordAction } from "@/lib/auth/actions";
 import { forgotPasswordSchema } from "@/lib/schemas/auth";
@@ -15,6 +16,8 @@ export function ForgotPasswordForm() {
   const [formError, setFormError] = useState<string | undefined>();
   const [successMessage, setSuccessMessage] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,11 +38,18 @@ export function ForgotPasswordForm() {
       return;
     }
 
+    if (captchaRequired && !captchaToken) {
+      setFormError(sr.auth.errors.captchaRequired);
+      return;
+    }
+
     setFieldErrors({});
     setLoading(true);
 
     try {
-      const result = await forgotPasswordAction(parsed.data);
+      const result = await forgotPasswordAction(parsed.data, captchaToken);
+      // Tokens are single-use: get a fresh one for the next attempt.
+      setCaptchaReset((n) => n + 1);
 
       if (!result.success) {
         setFieldErrors(result.fieldErrors ?? {});
@@ -51,6 +61,7 @@ export function ForgotPasswordForm() {
       setLoading(false);
     } catch {
       setFormError(sr.auth.errors.generic);
+      setCaptchaReset((n) => n + 1);
     } finally {
       setLoading(false);
     }
@@ -92,6 +103,8 @@ export function ForgotPasswordForm() {
           error={fieldErrors.email}
           required
         />
+
+        <CaptchaField action="forgot_password" onToken={setCaptchaToken} resetSignal={captchaReset} />
 
         <AuthError message={formError} />
 

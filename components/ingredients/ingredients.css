@@ -1,0 +1,32 @@
+/* Sastojci: page-only cells. KPI tiles, panel and name cell live in components/ui/workspace.css. */
+
+/* Price change pill: arrow + sign + colour */
+.ing-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: var(--fs-xs);
+}
+.ing-delta > svg { width: 14px; height: 14px; }
+.ing-delta.is-up { background: var(--danger-soft); color: var(--danger-text); }
+.ing-delta.is-down { background: var(--success-soft); color: #86efac; }
+
+/* Recipe usage pill */
+.ing-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.ing-count > svg { width: 13px; height: 13px; color: var(--text-3); }
+.ing-count.is-zero { background: transparent; color: var(--text-3); }

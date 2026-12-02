@@ -115,6 +115,7 @@ export default async function ShiftChecklistPage({ params }: ShiftPageProps) {
         templateLimit={!flags.prepListPdf && !isUnlimited(flags.maxShiftTemplates) ? { used: templates.length, max: flags.maxShiftTemplates } : null}
         myShift={crew?.myShift ?? null}
         crew={crew}
+        shiftTimes={schedule?.shiftTimes ?? null}
         shortages={shortages}
         headerExtra={isChef ? <>
           <NewTemplateButton venueId={template.venue_id} currentCount={templates.length} variant="outline" />

@@ -41,6 +41,7 @@ import { sr } from "@/lib/i18n/sr";
 import { FREE_MAX_RECIPES } from "@/lib/plan/limits";
 import { queryKeys } from "@/lib/query/keys";
 import { listRecipesAction } from "@/lib/recipes/actions";
+import "@/components/ui/workspace.css";
 import {
   RECIPE_LIST_PAGE_SIZE,
   isRecipeListSortColumn,
@@ -233,20 +234,23 @@ export function RecipesWorkspace({
       header: P.colRecipe,
       compare: (a, b) => a.name.localeCompare(b.name, "sr-Latn"),
       cell: recipe => (
-        <div className="min-w-0">
-          <p className="font-semibold text-text md:line-clamp-1">{recipe.name}</p>
-          <p className="text-ui-sm text-text-3">
-            {P.ingredientCount.replace("{n}", String(recipe.ingredientCount ?? 0))}
-          </p>
-          {entitlements.allergens && recipe.allergens?.length ? (
-            <div className="mt-1 flex flex-wrap gap-1">
-              {recipe.allergens.map((code) => (
-                <StatusChip key={code} tone="warn" className="text-[11px]">
-                  {isAllergenCode(code) ? allergenLabel(code) : code}
-                </StatusChip>
-              ))}
-            </div>
-          ) : null}
+        <div className="ws-name">
+          <span className="ws-tile" aria-hidden="true">{recipe.name.trim().charAt(0).toUpperCase() || "?"}</span>
+          <div className="min-w-0">
+            <p className="font-semibold text-text md:line-clamp-1">{recipe.name}</p>
+            <p className="ws-sub">
+              <span className="ws-chip">{P.ingredientCount.replace("{n}", String(recipe.ingredientCount ?? 0))}</span>
+            </p>
+            {entitlements.allergens && recipe.allergens?.length ? (
+              <div className="mt-1 flex flex-wrap gap-1">
+                {recipe.allergens.map((code) => (
+                  <StatusChip key={code} tone="warn" className="text-[11px]">
+                    {isAllergenCode(code) ? allergenLabel(code) : code}
+                  </StatusChip>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
       ),
     },
@@ -371,7 +375,7 @@ export function RecipesWorkspace({
   const recipeCount = chip === "all" && !hasQuery ? totalCount : allCount;
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="ws-page flex min-w-0 flex-col gap-4">
       <PageHeader
         title={P.title}
         lead={isEmpty
@@ -440,38 +444,43 @@ export function RecipesWorkspace({
         <RouteError message={sr.listStates.recipes.error} />
       ) : (
         <>
-        <FilterBar
-          activeCount={chip === "over" ? 1 : 0}
-          search={
-            <div className="field-input">
-              <Search className="size-4" aria-hidden="true" />
-              <label htmlFor={searchId} className="sr-only">{P.search}</label>
-              <input
-                id={searchId}
-                ref={searchRef}
-                type="search"
-                defaultValue={queryInput}
-                onChange={(event) => {
-                  setQueryInput(event.currentTarget.value);
-                }}
-                placeholder={P.search}
-                aria-busy={listQuery.isFetching || undefined}
-              />
-            </div>
-          }
-          filters={
-            <>
-              <button type="button" className="tp-fc focus-ring" aria-pressed={chip === "all"} onClick={() => { setChip("all"); setPage(0); }}>
-                {P.chipAll}<span className="tp-fc-n">{knownTotal}</span>
-              </button>
-              <span className="tp-vsep" aria-hidden="true" />
-              <button type="button" className="tp-fc focus-ring" data-tone="warn" aria-pressed={chip === "over"} onClick={() => { setChip("over"); setPage(0); }}>
-                {P.chipOver}{stats?.overTarget ? <span className="tp-fc-n">{stats.overTarget}</span> : null}
-              </button>
-            </>
-          }
-        />
         <BentoCard
+          className="ws-panel"
+          headerClassName="ws-panel-head"
+          header={(
+            <FilterBar
+              className="ws-fbar"
+              activeCount={chip === "over" ? 1 : 0}
+              search={
+                <div className="field-input">
+                  <Search className="size-4" aria-hidden="true" />
+                  <label htmlFor={searchId} className="sr-only">{P.search}</label>
+                  <input
+                    id={searchId}
+                    ref={searchRef}
+                    type="search"
+                    defaultValue={queryInput}
+                    onChange={(event) => {
+                      setQueryInput(event.currentTarget.value);
+                    }}
+                    placeholder={P.search}
+                    aria-busy={listQuery.isFetching || undefined}
+                  />
+                </div>
+              }
+              filters={
+                <>
+                  <button type="button" className="tp-fc focus-ring" aria-pressed={chip === "all"} onClick={() => { setChip("all"); setPage(0); }}>
+                    {P.chipAll}<span className="tp-fc-n">{knownTotal}</span>
+                  </button>
+                  <span className="tp-vsep" aria-hidden="true" />
+                  <button type="button" className="tp-fc focus-ring" data-tone="warn" aria-pressed={chip === "over"} onClick={() => { setChip("over"); setPage(0); }}>
+                    {P.chipOver}{stats?.overTarget ? <span className="tp-fc-n">{stats.overTarget}</span> : null}
+                  </button>
+                </>
+              }
+            />
+          )}
           flush={visibleRecipes.length > 0}
           bodyClassName="min-w-0"
           footer={isEmpty ? undefined : (

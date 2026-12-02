@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, FileSpreadsheet, Search } from "lucide-react";
+import { Download, FileSpreadsheet, Layers, Search, UtensilsCrossed, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { normativiPageSr as N } from "@/lib/i18n/catalog-pages";
@@ -24,6 +24,8 @@ import {
 import type { NormativiSalesMap, NormativiVenue } from "@/lib/normativi/read";
 import { normativiSr as t } from "@/lib/i18n/normativi";
 import { formatDin } from "@/lib/utils/format";
+import "@/components/ui/workspace.css";
+import "./normativi.css";
 
 export type NormativiWorkspaceProps = {
   workspaceId: string | null;
@@ -310,7 +312,7 @@ export function NormativiWorkspace({
   const periodInvalid = !isoValid(from) || !isoValid(to) || from > to;
 
   return (
-    <div className="grid gap-4">
+    <div className="ws-page nm-page grid gap-4">
       <PageHeader
         title={N.title}
         lead={[N.lead, N.leadFormats]}
@@ -340,7 +342,7 @@ export function NormativiWorkspace({
       />
 
       {/* Toolbar */}
-      <section className="tb-cd">
+      <section className="tb-cd nm-toolbar">
         <div className="tp-norm-bar">
           <div className="tp-fld">
             <span id="norm-period">{t.period}</span>
@@ -426,15 +428,18 @@ export function NormativiWorkspace({
       <div className="grid gap-3 sm:grid-cols-3">
         <KpiCard
           label={t.cardDishes}
+          icon={<UtensilsCrossed />}
           value={selectedCount}
           suffix={N.kpiDishesOf.replace("{m}", String(recipes.length))}
         />
         <KpiCard
           label={t.cardPortions}
+          icon={<Layers />}
           value={includeSales ? formatDin(summary.portionCount) : "—"}
         />
         <KpiCard
           label={t.cardValue}
+          icon={<Wallet />}
           value={includeSales ? formatDin(summary.usageValue) : "—"}
           suffix={includeSales ? t.currency : undefined}
           hint={N.kpiValueFoot.replace("{month}", monthGenitive(to))}
@@ -444,7 +449,7 @@ export function NormativiWorkspace({
       {/* Main split */}
       <div className="tp-norm-split">
         {/* Left list */}
-        <section className="tb-cd">
+        <section className="tb-cd nm-panel">
           <div className="tb-cd-h">
             <label className="flex items-center gap-2.5">
               <input
@@ -501,6 +506,7 @@ export function NormativiWorkspace({
                       aria-pressed={active}
                       onClick={() => setPreviewId(recipe.id)}
                     >
+                      <span className="ws-tile" aria-hidden="true">{recipe.name.trim().charAt(0).toUpperCase() || "?"}</span>
                       <span className="tp-nlist-nm">
                         <b>{recipe.name}</b>
                         <small>
@@ -509,7 +515,7 @@ export function NormativiWorkspace({
                         </small>
                       </span>
                       {includeSales ? (
-                        <span className="text-ui-sm text-text-2">{t.portionsShort(sold)}</span>
+                        <span className={sold > 0 ? "nm-sold" : "nm-sold is-zero"}>{t.portionsShort(sold)}</span>
                       ) : null}
                     </button>
                   </li>
@@ -520,7 +526,7 @@ export function NormativiWorkspace({
         </section>
 
         {/* Right preview */}
-        <section className="tb-cd">
+        <section className="tb-cd nm-panel">
           {!preview ? (
             <div className="tb-cd-b">
               <p className="text-ui-sm text-text-2">{t.noPreview}</p>
@@ -528,13 +534,16 @@ export function NormativiWorkspace({
           ) : (
             <>
               <div className="tb-cd-h">
-                <h2 className="tb-tl">
-                  {preview.name}
-                  <span className="ml-2 text-ui-sm font-normal text-text-3">{t.unitLine(venueName)}</span>
-                </h2>
+                <div className="ws-name">
+                  <span className="ws-tile" aria-hidden="true">{preview.name.trim().charAt(0).toUpperCase() || "?"}</span>
+                  <h2 className="tb-tl nm-title">
+                    {preview.name}
+                    <span>{t.unitLine(venueName)}</span>
+                  </h2>
+                </div>
               </div>
               <div className="tb-cd-b pb-1">
-                <dl className="tb-kv tp-kv4">
+                <dl className="tb-kv tp-kv4 nm-kv">
                   <div>
                     <dt>{t.metaPeriod}</dt>
                     <dd>{formatPeriod(from, to)}</dd>
@@ -565,14 +574,14 @@ export function NormativiWorkspace({
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="app-table min-w-[36rem]">
+                  <table className="app-table nm-table min-w-[36rem]">
                     <thead>
                       <tr>
                         <th scope="col">{t.colIngredient}</th>
                         <th scope="col">{t.colUnit}</th>
                         <th scope="col" className="text-right">{t.colNet}</th>
                         <th scope="col" className="text-right">{t.colWaste}</th>
-                        <th scope="col" className="text-right">{t.colGross}</th>
+                        <th scope="col" className="nm-gross text-right">{t.colGross}</th>
                         {includeSales ? (
                           <th scope="col" className="text-right">{t.colUsage}</th>
                         ) : null}
@@ -589,7 +598,7 @@ export function NormativiWorkspace({
                           <td className="text-right tabular-nums text-text-2">
                             {`${String(line.wastePercent).replace(".", ",")}%`}
                           </td>
-                          <td className="text-right font-semibold tabular-nums text-text">
+                          <td className="nm-gross text-right font-semibold tabular-nums text-text">
                             {formatNormNumber(line.gross, line.unit)}
                           </td>
                           {includeSales ? (

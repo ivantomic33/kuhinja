@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { signUp, signInWithPassword, signOut, updateUser, getUser }, from }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ from: () => ({ upsert: adminUpsert }) }),
+  createAdminClient: () => ({ from: () => ({ upsert: adminUpsert }), rpc: async () => ({ data: true, error: null }) }),
 }));
 
 const input = {

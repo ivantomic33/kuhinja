@@ -9,6 +9,7 @@ import {
   parseActionInput,
   requireActionUser,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 import {
   adjustStockSchema,
@@ -68,7 +69,7 @@ async function requireChef(
     p_workspace_id: workspaceId,
     p_min_role: "chef",
   });
-  if (error) return actionError("INTERNAL_ERROR", error.message);
+  if (error) return internalError("purchase-orders/actions", error);
   if (!ok) {
     return actionError(
       "FORBIDDEN",
@@ -121,7 +122,7 @@ export async function setStockByInventory(
     .eq("id", parsed.data.ingredientId)
     .maybeSingle();
 
-  if (loadError) return actionError("INTERNAL_ERROR", loadError.message);
+  if (loadError) return internalError("purchase-orders/actions", loadError);
   if (!ing) return actionError("NOT_FOUND", "Sastojak nije pronađen.");
 
   const denied = await requireChef(auth.supabase, ing.workspace_id as string);
@@ -168,7 +169,7 @@ export async function updateIngredientStockFields(
     .eq("id", parsed.data.ingredientId)
     .maybeSingle();
 
-  if (loadError) return actionError("INTERNAL_ERROR", loadError.message);
+  if (loadError) return internalError("purchase-orders/actions", loadError);
   if (!ing) return actionError("NOT_FOUND", "Sastojak nije pronađen.");
 
   const denied = await requireChef(auth.supabase, ing.workspace_id as string);
@@ -188,7 +189,7 @@ export async function updateIngredientStockFields(
     .update(patch)
     .eq("id", parsed.data.ingredientId);
 
-  if (error) return actionError("INTERNAL_ERROR", error.message);
+  if (error) return internalError("purchase-orders/actions", error);
   return actionData({ ingredientId: parsed.data.ingredientId });
 }
 
@@ -219,7 +220,7 @@ export async function upsertSupplier(
       .eq("workspace_id", parsed.data.workspaceId)
       .select("id")
       .maybeSingle();
-    if (error) return actionError("INTERNAL_ERROR", error.message);
+    if (error) return internalError("purchase-orders/actions", error);
     if (!data) return actionError("NOT_FOUND", "Dobavljač nije pronađen.");
     return actionData({ id: data.id as string });
   }
@@ -229,7 +230,7 @@ export async function upsertSupplier(
     .insert(row)
     .select("id")
     .single();
-  if (error) return actionError("INTERNAL_ERROR", error.message);
+  if (error) return internalError("purchase-orders/actions", error);
   return actionData({ id: data.id as string });
 }
 
@@ -280,7 +281,7 @@ export async function createPurchaseOrderDraft(
     .eq("workspace_id", workspaceId)
     .limit(500);
 
-  if (ingError) return actionError("INTERNAL_ERROR", ingError.message);
+  if (ingError) return internalError("purchase-orders/actions", ingError);
 
   let list = ingredients ?? [];
   if (parsed.data.ingredientIds?.length) {
@@ -323,7 +324,7 @@ export async function createPurchaseOrderDraft(
       .from("stock_levels")
       .select("ingredient_id, qty, min_qty")
       .limit(500);
-    if (levelError) return actionError("INTERNAL_ERROR", levelError.message);
+    if (levelError) return internalError("purchase-orders/actions", levelError);
 
     const byId = new Map(list.map((row) => [row.id as string, row]));
     for (const level of levels ?? []) {
@@ -354,7 +355,7 @@ export async function createPurchaseOrderDraft(
       .eq("workspace_id", workspaceId)
       .eq("status", "na_cekanju")
       .in("id", parsed.data.requestIds);
-    if (reqError) return actionError("INTERNAL_ERROR", reqError.message);
+    if (reqError) return internalError("purchase-orders/actions", reqError);
     const byId = new Map(list.map((row) => [row.id as string, row]));
     const sums = new Map<string, number>();
     for (const req of reqs ?? []) {
@@ -422,7 +423,7 @@ export async function createPurchaseOrderDraft(
           qty_ordered: line.qty,
         })),
       );
-    if (itemsError) return actionError("INTERNAL_ERROR", itemsError.message);
+    if (itemsError) return internalError("purchase-orders/actions", itemsError);
     orderIds.push(order.id as string);
     for (const line of lines) orderByIngredient.set(line.ingredientId, order.id as string);
   }
@@ -443,7 +444,7 @@ export async function createPurchaseOrderDraft(
       .eq("id", req.id)
       .eq("workspace_id", workspaceId)
       .eq("status", "na_cekanju");
-    if (reqUpdateError) return actionError("INTERNAL_ERROR", reqUpdateError.message);
+    if (reqUpdateError) return internalError("purchase-orders/actions", reqUpdateError);
   }
   if (requestRows.length > 0) revalidatePath("/trebovanje");
 
@@ -465,7 +466,7 @@ export async function replacePurchaseOrderDraftItems(
     .eq("id", parsed.data.orderId)
     .maybeSingle();
 
-  if (orderError) return actionError("INTERNAL_ERROR", orderError.message);
+  if (orderError) return internalError("purchase-orders/actions", orderError);
   if (!order) return actionError("NOT_FOUND", "Narudžbenica nije pronađena.");
   if (order.status !== "nacrt") {
     return actionError("VALIDATION_ERROR", "Samo nacrt se može menjati.");
@@ -478,7 +479,7 @@ export async function replacePurchaseOrderDraftItems(
     .from("purchase_order_items")
     .delete()
     .eq("purchase_order_id", order.id);
-  if (delError) return actionError("INTERNAL_ERROR", delError.message);
+  if (delError) return internalError("purchase-orders/actions", delError);
 
   if (parsed.data.items.length > 0) {
     const { error: insError } = await auth.supabase
@@ -492,7 +493,7 @@ export async function replacePurchaseOrderDraftItems(
           qty_ordered: item.qtyOrdered,
         })),
       );
-    if (insError) return actionError("INTERNAL_ERROR", insError.message);
+    if (insError) return internalError("purchase-orders/actions", insError);
   }
 
   return actionData({ orderId: order.id as string });
@@ -515,7 +516,7 @@ export async function getPurchaseOrderText(
     .eq("id", orderIdParse.data.orderId)
     .maybeSingle();
 
-  if (error) return actionError("INTERNAL_ERROR", error.message);
+  if (error) return internalError("purchase-orders/actions", error);
   if (!order) return actionError("NOT_FOUND", "Narudžbenica nije pronađena.");
 
   const denied = await requireChef(auth.supabase, order.workspace_id as string);

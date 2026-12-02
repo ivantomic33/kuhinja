@@ -54,8 +54,9 @@ export async function GET(request: Request) {
     );
   }
 
+  // Same minimum role as the /normativi page: costs and sales are chef data.
   const member = await requireWorkspaceMember(
-    "cook",
+    "chef",
     parsed.data.workspaceId,
     auth,
   );

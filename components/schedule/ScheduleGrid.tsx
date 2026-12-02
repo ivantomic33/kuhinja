@@ -8,8 +8,9 @@ import { Badge } from "@/components/ui/Badge";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
-import { analyzeWeek, assignmentTime, dayLong, dayShort, formatHours, shifts, shortDate, weekDates, type ScheduleWarning } from "@/lib/schedule/math";
+import { analyzeWeek, assignmentTime, dayLong, dayShort, formatHours, shortDate, weekDates, type ScheduleWarning } from "@/lib/schedule/math";
 import type { Assignment, Employee, ShiftCode } from "@/lib/schedule/types";
+import { useShiftCatalog } from "./shift-catalog";
 import { assignmentDescription, employeeInitials, ScheduleEditor, type CellWarning } from "./ScheduleEditor";
 import "./schedule-grid.css";
 import { formatDin } from "@/lib/utils/format";
@@ -72,6 +73,7 @@ export function ScheduleGrid(props: Props) {
 function WeekGrid({
   monday, today, employees, assignments, analysis, showPro, onAddEmployee, onEditEmployee, onSave, focus,
 }: Props) {
+  const shifts = useShiftCatalog();
   const dates = useMemo(() => weekDates(monday), [monday]);
   const [day, setDay] = useState(() => Math.max(0, dates.indexOf(today)));
   const [mode, setMode] = useState<"shift" | "employee">("shift");
@@ -141,7 +143,7 @@ function WeekGrid({
     if (!employee) return;
     const next = assignments.filter(item => item.employee_id === employeeId && item.date !== date);
     if (assignment) next.push(assignment);
-    const [warning] = cellWarnings(analyzeWeek([employee], next, monday).warnings, day);
+    const [warning] = cellWarnings(analyzeWeek([employee], next, monday, true, shifts).warnings, day);
     if (warning) toast(warning.text, "warning");
   }
 
@@ -184,7 +186,7 @@ function WeekGrid({
                 {assignment?.code === "B" && <><span aria-hidden="true">·</span><Thermometer size={14} aria-hidden="true" />Bolovanje</>}
                 {assignment?.code === "G" && <><span aria-hidden="true">·</span><Sun size={14} aria-hidden="true" />Godišnji</>}
                 {assignment?.code !== "B" && assignment?.code !== "G" && (
-                  <span className="sr-only">{assignmentDescription(assignment)}</span>
+                  <span className="sr-only">{assignmentDescription(assignment, shifts)}</span>
                 )}
                 {!assignment && <Plus size={14} aria-hidden="true" />}
               </button>
@@ -370,7 +372,7 @@ function WeekGrid({
                     return (
                       <button key={employee.id} type="button" className="r-prow" data-r-target={targetName(day, employee.id)} aria-haspopup="dialog"
                         onClick={event => openEditor(event, employee, day)}>
-                        <EmployeeIdentity employee={employee} detail={assignment && assignmentTime(assignment)} />
+                        <EmployeeIdentity employee={employee} detail={assignment && assignmentTime(assignment, shifts)} />
                         {warning && <span className={`wb ${level}`}>{warning.tag}</span>}
                         <ChevronRight size={16} aria-hidden="true" />
                       </button>
@@ -402,7 +404,7 @@ function WeekGrid({
                           <span className={`bar ${assignment ? shifts[assignment.code].className : "empty"}`} aria-hidden="true" />
                           <span aria-hidden="true">{dayShort[index].charAt(0)}</span>
                           <span className="sr-only">
-                            {`${employee.full_name} · ${dayLong[index]} ${shortDate(date)} · ${assignmentDescription(assignment)}`}
+                            {`${employee.full_name} · ${dayLong[index]} ${shortDate(date)} · ${assignmentDescription(assignment, shifts)}`}
                           </span>
                         </button>
                       );
@@ -452,6 +454,7 @@ export function ScheduleLegend() {
 }
 
 function Legend({ times = false }: { times?: boolean }) {
+  const shifts = useShiftCatalog();
   return (
     <div className="r-legend">
       {legend.map(code => (
@@ -463,8 +466,9 @@ function Legend({ times = false }: { times?: boolean }) {
 }
 
 function ShiftCellContent({ assignment }: { assignment?: Assignment }) {
+  const shifts = useShiftCatalog();
   if (!assignment) return <Plus size={16} aria-hidden="true" />;
-  if (assignment.code === "X") return <><span className="n">{assignmentTime(assignment)}</span><span className="t">prilagođeno</span></>;
+  if (assignment.code === "X") return <><span className="n">{assignmentTime(assignment, shifts)}</span><span className="t">prilagođeno</span></>;
   const shift = shifts[assignment.code];
   return (
     <>

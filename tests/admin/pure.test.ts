@@ -99,9 +99,10 @@ describe("roles and navigation", () => {
     expect(roleAtLeast(null, "reader")).toBe(false);
   });
   it("shows each role only its pages", () => {
-    expect(adminNavFor("owner").map((n) => n.key)).toHaveLength(8);
-    expect(adminNavFor("support").map((n) => n.key)).toEqual(["pregled", "korisnici", "paketi", "dnevnik"]);
+    expect(adminNavFor("owner").map((n) => n.key)).toHaveLength(9);
+    expect(adminNavFor("support").map((n) => n.key)).toEqual(["pregled", "korisnici", "paketi", "tiketi", "dnevnik"]);
     expect(adminNavFor("reader").map((n) => n.key)).toEqual(["pregled", "paketi"]);
+    expect(canOpenAdminPage("reader", "tiketi")).toBe(false);
     expect(canOpenAdminPage("reader", "dnevnik")).toBe(false);
     expect(canOpenAdminPage("support", "pristup")).toBe(false);
     expect(deniedAudience("pristup")).toBe("Vlasnik");
@@ -110,7 +111,7 @@ describe("roles and navigation", () => {
   it("mobile tabs + Još sheet", () => {
     const owner = mobileNavFor("owner");
     expect(owner.tabs.map((n) => n.key)).toEqual(["pregled", "korisnici", "pristup", "dnevnik"]);
-    expect(owner.more.map((n) => n.key)).toEqual(["paketi", "odrzavanje", "obavestenja", "admini"]);
+    expect(owner.more.map((n) => n.key)).toEqual(["paketi", "odrzavanje", "obavestenja", "tiketi", "admini"]);
     expect(mobileNavFor("reader").tabs.map((n) => n.key)).toEqual(["pregled"]);
   });
 });

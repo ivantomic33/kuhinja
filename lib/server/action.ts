@@ -12,6 +12,8 @@ export type ActionErrorCode =
   | "LIMIT_REACHED"
   | "UPGRADE_REQUIRED"
   | "VERSION_CONFLICT"
+  /** Too many attempts from this IP / for this email (auth forms). */
+  | "RATE_LIMITED"
   /** Admin: a fresh TOTP check (last 5 min) is needed before this action. */
   | "STEP_UP_REQUIRED";
 
@@ -40,6 +42,21 @@ export function actionError(
 ): ActionError {
   return { error: { code, message } };
 }
+
+/**
+ * Database/unknown failure: log the details on the server, return a generic
+ * message. Raw Postgres/PostgREST text (table, column, constraint names) never
+ * reaches the client.
+ */
+export function internalError(
+  context: string,
+  error: { code?: string | null; message?: string | null } | null | undefined
+): ActionError {
+  console.error(`[${context}]`, error?.code ?? null, error?.message ?? null);
+  return actionError("INTERNAL_ERROR", INTERNAL_ERROR_MESSAGE);
+}
+
+export const INTERNAL_ERROR_MESSAGE = "Došlo je do greške. Pokušaj ponovo.";
 
 export function actionData<T>(data: T): ActionSuccess<T> {
   return { data };

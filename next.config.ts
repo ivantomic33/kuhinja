@@ -10,7 +10,8 @@ const iconUrls = Object.values(icons);
 const offlineEntrypoints = ["main-app", "app/layout", "app/~offline/page"];
 // Do not add "premium": /premium is the public pricing page. :path* is optional
 // in Next header matchers, so /premium/:path* would noindex that page too.
-const privatePrefixes = ["dashboard", "settings", "ingredients", "recipes", "scaler", "shift", "trebovanje", "skladiste", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi"];
+const privatePrefixes = ["dashboard", "settings", "ingredients", "recipes", "scaler", "shift", "trebovanje", "skladiste", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi", "podrska", "allergens", "notifications"];
+const PRIVATE_NO_STORE = "private, no-store, no-cache, max-age=0, must-revalidate";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -74,188 +75,13 @@ const nextConfig: NextConfig = {
         ],
       },
       // Authenticated app shells must never be stored by browsers or shared CDNs.
-      {
-        source: "/dashboard",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/dashboard/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/settings",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/settings/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/ingredients",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/ingredients/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/recipes",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/recipes/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/scaler",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/scaler/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/shift",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/shift/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      // Do not use "/premium/:path*" — :path* is optional, so it would no-store
-      // the public pricing page too.
-      {
-        source: "/premium/ponuda/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/premium/upravljanje/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/trebovanje",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/trebovanje/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/skladiste",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/skladiste/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/raspored",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
-      {
-        source: "/raspored/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "private, no-store, no-cache, max-age=0, must-revalidate",
-          },
-        ],
-      },
+      // `:path*` also matches the bare prefix (/dashboard). Generated from
+      // privatePrefixes so a new private section cannot miss it. Never add
+      // "premium" itself — the public pricing page must stay cacheable.
+      ...privatePrefixes.map((prefix) => ({
+        source: `/${prefix}/:path*`,
+        headers: [{ key: "Cache-Control", value: PRIVATE_NO_STORE }],
+      })),
     ];
   },
 };

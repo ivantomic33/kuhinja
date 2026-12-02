@@ -27,7 +27,15 @@ import {
   requireActionUser,
   type ActionErrorBody,
 } from "@/lib/server/action";
-import { createAdminClient } from "@/lib/supabase/admin";
+import type { CaptchaAction } from "@/lib/security/captcha-config";
+import { verifyCaptcha } from "@/lib/security/captcha";
+import { clientIp } from "@/lib/security/client-ip";
+import {
+  AUTH_RATE_LIMITS,
+  emailKey,
+  hitRateLimit,
+  type RateLimitRule,
+} from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthActionResult = {
@@ -52,8 +60,44 @@ function logAuthFailure(scope: string, error: { message?: string; status?: numbe
   });
 }
 
+type AttemptBlock = "captcha" | "ip" | "email" | null;
+
+/**
+ * Abuse checks shared by the password auth actions, in this order:
+ * 1. CAPTCHA first, so nobody can burn a victim's per-email budget (and lock
+ *    them out) without solving a challenge for every attempt.
+ * 2. Per-IP and per-email fixed-window limits (Supabase only sees our server).
+ */
+async function checkAuthAttempt(opts: {
+  action: CaptchaAction;
+  captchaToken: unknown;
+  email: string;
+  ipRule: RateLimitRule;
+  emailRule: RateLimitRule;
+}): Promise<AttemptBlock> {
+  const ip = clientIp(await headers());
+  if (!(await verifyCaptcha(opts.captchaToken, opts.action, ip))) return "captcha";
+  const [ipOk, emailOk] = await Promise.all([
+    hitRateLimit(opts.ipRule, ip),
+    hitRateLimit(opts.emailRule, emailKey(opts.email)),
+  ]);
+  if (!ipOk) return "ip";
+  if (!emailOk) return "email";
+  return null;
+}
+
+function blockedResult(block: Exclude<AttemptBlock, null>): AuthActionResult {
+  if (block === "captcha") {
+    const message = sr.auth.errors.captchaFailed;
+    return { success: false, message, error: { code: "FORBIDDEN", message } };
+  }
+  const message = sr.auth.errors.rateLimited;
+  return { success: false, message, error: { code: "RATE_LIMITED", message } };
+}
+
 export async function loginAction(
-  input: LoginInput
+  input: LoginInput,
+  captchaToken?: string | null,
 ): Promise<AuthActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
@@ -66,6 +110,15 @@ export async function loginAction(
       },
     };
   }
+
+  const block = await checkAuthAttempt({
+    action: "login",
+    captchaToken,
+    email: parsed.data.email,
+    ipRule: AUTH_RATE_LIMITS.loginIp,
+    emailRule: AUTH_RATE_LIMITS.loginEmail,
+  });
+  if (block) return blockedResult(block);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -110,6 +163,7 @@ export async function registerAction(
   input: RegisterInput,
   checkout?: string,
   pilot = false,
+  captchaToken?: string | null,
 ): Promise<AuthActionResult> {
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
@@ -133,6 +187,15 @@ export async function registerAction(
     };
   }
 
+  const block = await checkAuthAttempt({
+    action: "register",
+    captchaToken,
+    email: parsed.data.email,
+    ipRule: AUTH_RATE_LIMITS.registerIp,
+    emailRule: AUTH_RATE_LIMITS.registerEmail,
+  });
+  if (block) return blockedResult(block);
+
   const origin = authOrigin(await headers());
   const supabase = await createClient();
   const consent = currentConsent(parsed.data.marketingOptIn);
@@ -154,12 +217,11 @@ export async function registerAction(
     ...pilotMeta,
   };
 
-  // Email confirmation temporarily off (admin switch, max 24 h, resume_at in
-  // the future): create the user pre-confirmed on the server, then sign in.
-  if (!settings.emailConfirmationRequired) {
-    return registerWithoutConfirmation(supabase, parsed.data.email, parsed.data.password, metadata);
-  }
-
+  // Always the regular signUp: Supabase sends the confirmation email. There is
+  // deliberately no "pre-confirmed" path any more (former admin switch): an
+  // unverified address marked as confirmed lets an attacker pre-register a
+  // victim's email, and a later Google sign-in by the victim is then linked
+  // into the attacker's account (pre-account takeover).
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -172,6 +234,8 @@ export async function registerAction(
   if (error) {
     logAuthFailure("register", error);
     const message = mapAuthError(error.message);
+    // Never confirm that an address has an account (email enumeration).
+    if (message === sr.auth.errors.emailTaken) return registerCheckEmailResult();
     return {
       success: false,
       message,
@@ -179,15 +243,12 @@ export async function registerAction(
     };
   }
 
-  // Supabase may return a user with empty identities when the email already
-  // exists (email enumeration protection). Treat that as "email taken".
+  // Supabase returns an obfuscated user with no identities when the email already
+  // has an account. Answer exactly like a fresh sign-up so the form cannot be used
+  // to probe which addresses are registered (email enumeration).
   const identities = data.user?.identities;
   if (data.user && Array.isArray(identities) && identities.length === 0) {
-    return {
-      success: false,
-      message: sr.auth.errors.emailTaken,
-      error: { code: "VALIDATION_ERROR", message: sr.auth.errors.emailTaken },
-    };
+    return registerCheckEmailResult();
   }
 
   if (!data.user) {
@@ -210,47 +271,18 @@ export async function registerAction(
     }
   }
 
-  return {
-    success: true,
-    needsEmailConfirmation: !data.session,
-    message: data.session ? sr.auth.registerReady : sr.auth.registerSuccess,
-  };
+  if (!data.session) return registerCheckEmailResult();
+  return { success: true, needsEmailConfirmation: false, message: sr.auth.registerReady };
 }
 
-async function registerWithoutConfirmation(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  email: string,
-  password: string,
-  metadata: Record<string, unknown>,
-): Promise<AuthActionResult> {
-  // Service role only after the server confirmed the switch is off and still
-  // inside its window. Never reachable from the client.
-  const { error: createError } = await createAdminClient().auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: metadata,
-  });
-  if (createError) {
-    logAuthFailure("register-autoconfirm", createError);
-    const message = mapAuthError(createError.message);
-    return { success: false, message, error: { code: "VALIDATION_ERROR", message } };
-  }
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error || !data.user) {
-    return { success: true, needsEmailConfirmation: false, message: sr.auth.registerReady };
-  }
-  const recorded = await persistPendingLegalConsent(supabase, data.user);
-  await supabase.auth.signOut({ scope: "local" });
-  return {
-    success: true,
-    needsEmailConfirmation: false,
-    message: recorded ? sr.auth.registerReady : sr.auth.errors.legalConsentRetryLogin,
-  };
+/** The one answer for "new account" and "address already registered" alike. */
+function registerCheckEmailResult(): AuthActionResult {
+  return { success: true, needsEmailConfirmation: true, message: sr.auth.registerSuccess };
 }
 
 export async function forgotPasswordAction(
-  input: ForgotPasswordInput
+  input: ForgotPasswordInput,
+  captchaToken?: string | null,
 ): Promise<AuthActionResult> {
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) {
@@ -263,6 +295,18 @@ export async function forgotPasswordAction(
       },
     };
   }
+
+  const block = await checkAuthAttempt({
+    action: "forgot_password",
+    captchaToken,
+    email: parsed.data.email,
+    ipRule: AUTH_RATE_LIMITS.forgotIp,
+    emailRule: AUTH_RATE_LIMITS.forgotEmail,
+  });
+  // Per-email limit: answer exactly like a sent email (no mail bombing of one
+  // inbox, and nothing that tells whether the address has an account).
+  if (block === "email") return { success: true, message: sr.auth.resetEmailSent };
+  if (block) return blockedResult(block);
 
   const origin = authOrigin(await headers());
   const supabase = await createClient();
