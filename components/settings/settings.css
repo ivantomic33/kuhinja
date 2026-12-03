@@ -244,8 +244,7 @@
 .prem-usage-grid .st-usage-head { display: flex; justify-content: space-between; gap: 8px; color: var(--text-2); font-size: var(--fs-xs); }
 .prem-usage-grid .st-usage-head b { color: var(--text); font-weight: 700; white-space: nowrap; }
 .prem-cards { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 720px) { .prem-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .prem-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .prem-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .prem-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
 .prem-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
 .prem-card h3 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--text); }

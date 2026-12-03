@@ -134,9 +134,9 @@ function PlanPriceBlock({ plan, yearly }: { plan: Plan; yearly: boolean }) {
   );
 }
 
-/** Parent grid for PlanCard: 1/2/3 columns, then 5 aligned columns on xl. */
+/** Parent grid for PlanCard: 1 column, then 3 aligned columns (Free / Pro / Business). */
 export const planGridClass =
-  "grid gap-x-4 gap-y-8 pt-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-y-0";
+  "grid gap-x-4 gap-y-8 pt-3 md:grid-cols-3 xl:gap-y-0";
 
 /**
  * Pricing card shared by the landing page and /premium. On xl screens each

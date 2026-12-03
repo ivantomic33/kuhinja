@@ -27,7 +27,7 @@ export type PremiumPlanCard = {
 
 /**
  * "Paketi" (§9.11): Mesečno / Godišnje toggle (only when Paddle yearly
- * prices exist — D20) and five cards from LIST_PRICE_RSD. Free upgrades go to
+ * prices exist — D20) and three cards (Free / Pro / Business) from LIST_PRICE_RSD. Free upgrades go to
  * the existing /checkout; paid plan changes use /premium/upravljanje.
  */
 export function PremiumPlans({
