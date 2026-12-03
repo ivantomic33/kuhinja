@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BookOpen, Calculator, Flame, Plus, Scale, Search } from "lucide-react";
+import { AlertTriangle, BookOpen, Calculator, Flame, Plus, Printer, Scale, Search } from "lucide-react";
 import {
   CreateRecipeSheet,
   type CreatedRecipeSummary,
@@ -385,6 +385,15 @@ export function RecipesWorkspace({
               avgPct != null ? P.leadAvg.replace("{x}", fmtPct(avgPct)) : null,
               P.leadTarget.replace("{range}", rangeLabel),
             ]}
+        actions={!showLoadError && !isEmpty ? (
+          <Link
+            href="/allergens/print"
+            className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong px-3 text-sm font-semibold"
+          >
+            <Printer className="size-4" aria-hidden="true" />
+            {sr.allergens.menuButton}
+          </Link>
+        ) : undefined}
         /* Empty state: the one solid button lives in the empty card (M README). */
         primary={!showLoadError && !isEmpty ? (
           <PrimaryButton

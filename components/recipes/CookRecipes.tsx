@@ -58,7 +58,15 @@ export function CookRecipes({
       <PageHeader
         title={t.title}
         lead={[t.count(rows.length), t.readOnly]}
-        actions={selected ? <PrintRecipeButton /> : null}
+        actions={selected ? <PrintRecipeButton /> : rows.length ? (
+          <Link
+            href="/allergens/print"
+            className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong px-3 text-sm font-semibold"
+          >
+            <Printer className="size-4" aria-hidden="true" />
+            {sr.allergens.menuButton}
+          </Link>
+        ) : null}
       />
       {loadError ? (
         <RouteError message={sr.listStates.recipes.error} />
