@@ -208,23 +208,16 @@
 }
 .sp-avatar > svg { width: 16px; height: 16px; }
 .sp-msg.is-support .sp-avatar { background: var(--accent); color: var(--text-on-accent); }
-.sp-bubble {
-  min-width: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 16px 16px 16px 4px;
-  background: var(--surface-2);
-}
-.sp-msg.is-mine .sp-bubble {
-  border-color: var(--accent-line);
-  border-radius: 16px 16px 4px 16px;
-  background: var(--accent-soft);
-}
-.sp-bubble-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.75rem; }
+/* Bubbles: components/ui/Bubble (BubbleGroup per sender turn). */
+.sp-msg-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sp-msg.is-mine .sp-msg-body { align-items: flex-end; }
+.sp-msg-body > .ui-bubble-group { width: 100%; }
+.sp-msg-body .ui-bubble { max-width: 100%; }
+.sp-bubble-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 0 4px; font-size: 0.75rem; }
 .sp-bubble-meta strong { color: var(--text); font-weight: 600; }
 .sp-msg.is-support .sp-bubble-meta strong { color: var(--accent); }
 .sp-bubble-meta time { color: var(--text-3); }
-.sp-bubble p { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--text); font-size: 0.875rem; line-height: 1.55; }
+.sp-bubble-text { white-space: pre-wrap; }
 
 .sp-composer { padding: 16px; border-top: 1px solid var(--line); background: var(--card-2); }
 @media (min-width: 720px) { .sp-composer { padding: 16px 20px; } }

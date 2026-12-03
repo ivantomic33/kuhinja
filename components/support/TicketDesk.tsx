@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Headset, Inbox, Lightbulb, MessageSquareText
 import { formatDateTime } from "@/lib/admin/format";
 import { ADMIN_TICKETS_PATH, SUPPORT_PATH, TICKET_STATUS_LABEL, type StaffSupportTicket, type SupportMessage, type SupportTicket, type TicketStatus } from "@/lib/support/tickets";
 import type { ReactNode } from "react";
+import { Bubble, BubbleContent, BubbleGroup } from "@/components/ui/Bubble";
 import { MarkRepliesRead, ResolveTicket, TicketForm, type ReplyTemplate } from "./TicketForms";
 import "./support.css";
 
@@ -35,6 +36,21 @@ function senderLabel(ticket: SupportTicket | StaffSupportTicket): string | null 
   if (!("sender_name" in ticket)) return null;
   const name = ticket.sender_name || ticket.sender_email || "Korisnik";
   return ticket.sender_name && ticket.sender_email ? `${name} · ${ticket.sender_email}` : name;
+}
+
+/** Consecutive messages from one sender, at most this far apart, share one avatar and header. */
+const GROUP_GAP_MS = 10 * 60 * 1000;
+
+function groupMessages(rows: SupportMessage[]): SupportMessage[][] {
+  const groups: SupportMessage[][] = [];
+  for (const message of rows) {
+    const group = groups.at(-1);
+    const last = group?.at(-1);
+    if (group && last && last.sender === message.sender
+      && Date.parse(message.created_at) - Date.parse(last.created_at) <= GROUP_GAP_MS) group.push(message);
+    else groups.push([message]);
+  }
+  return groups;
 }
 
 function StatusPill({ status }: { status: TicketStatus }) {
@@ -141,23 +157,33 @@ export function TicketDesk({
                     </nav>
                   ) : null}
                   <ol className="sp-msgs">
-                    {messages.rows.map((message) => {
-                      const fromSupport = message.sender === "support";
+                    {groupMessages(messages.rows).map((group) => {
+                      const first = group[0];
+                      const fromSupport = first.sender === "support";
                       const mine = staff ? fromSupport : !fromSupport;
+                      const align = mine ? "end" : "start";
                       return (
-                        <li
-                          key={message.id}
-                          id={`support-reply-${message.id}`}
-                          data-support-reply={message.id}
-                          className={`sp-msg${mine ? " is-mine" : ""}${fromSupport ? " is-support" : ""}`}
-                        >
+                        <li key={first.id} className={`sp-msg${mine ? " is-mine" : ""}${fromSupport ? " is-support" : ""}`}>
                           <span className="sp-avatar" aria-hidden="true">{fromSupport ? <Headset /> : <User />}</span>
-                          <div className="sp-bubble">
+                          <div className="sp-msg-body">
                             <div className="sp-bubble-meta">
                               <strong>{fromSupport ? "Support" : staff ? "Korisnik" : "Ti"}</strong>
-                              <time dateTime={message.created_at}>{formatDateTime(message.created_at)}</time>
+                              <time dateTime={first.created_at}>{formatDateTime(first.created_at)}</time>
                             </div>
-                            <p>{message.body}</p>
+                            <BubbleGroup>
+                              {group.map((message) => (
+                                <Bubble
+                                  key={message.id}
+                                  id={`support-reply-${message.id}`}
+                                  data-support-reply={message.id}
+                                  align={align}
+                                  variant={mine ? "tinted" : "muted"}
+                                  title={formatDateTime(message.created_at)}
+                                >
+                                  <BubbleContent className="sp-bubble-text">{message.body}</BubbleContent>
+                                </Bubble>
+                              ))}
+                            </BubbleGroup>
                           </div>
                         </li>
                       );
