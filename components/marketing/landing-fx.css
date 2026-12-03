@@ -681,3 +681,52 @@
   color: var(--text);
   text-shadow: 0 0 32px color-mix(in srgb, var(--accent) 35%, transparent);
 }
+
+/* -------------------------------------------------------------------------- */
+/* #funkcije split panel (21st.dev "Split Panel Image-Synced Features"):      */
+/* order tickets on the left, one screen on the right that de-blurs into the  */
+/* selected module. ModulesShowcase advances when the progress bar finishes.  */
+/* -------------------------------------------------------------------------- */
+
+/* Ticket body opens with a grid-rows transition (0fr → 1fr). */
+.fx-module-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 450ms var(--ease-out), opacity 300ms var(--ease-out);
+}
+.fx-module-body[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Screens stack; the selected one is sharp, the rest fade out blurred. */
+.fx-module-shot {
+  opacity: 0;
+  filter: blur(14px) saturate(0.6);
+  scale: 1.03;
+  transition: opacity 550ms var(--ease-out), filter 650ms var(--ease-out), scale 650ms var(--ease-out);
+}
+.fx-module-shot[data-active] {
+  opacity: 1;
+  filter: none;
+  scale: none;
+}
+
+/* Progress: full when the user picked a module or motion is reduced. */
+.fx-module-progress {
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-autoplay] .fx-module-progress {
+    animation: fx-module-progress 6500ms linear both;
+  }
+  [data-autoplay][data-paused] .fx-module-progress {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes fx-module-progress {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { LandingBento } from "@/components/marketing/LandingBento";
-import { LandingCalculator } from "@/components/marketing/LandingCalculator";
 import { LandingCompare } from "@/components/marketing/LandingCompare";
 import { LandingFlow } from "@/components/marketing/LandingFlow";
 import { LandingStats } from "@/components/marketing/LandingStats";
@@ -29,7 +28,7 @@ export const metadata: Metadata = publicPageMetadata(
   sr.marketing.metaTitle,
   sr.marketing.metaDescription,
   "/",
-  ["kalkulator troška porcije", "kuhinjski normativi", "cene recepata", "trebovanje", "raspored smena"],
+  ["kuhinjski normativi", "cene recepata", "trebovanje", "raspored smena"],
 );
 
 export default function MarketingPage() {
@@ -49,7 +48,6 @@ export default function MarketingPage() {
         <Reveal><LandingCompare /></Reveal>
         <Reveal stagger><LandingSteps /></Reveal>
         <Reveal stagger><LandingFlow /></Reveal>
-        <Reveal><LandingCalculator /></Reveal>
         <Reveal stagger><LandingModules /></Reveal>
         <Reveal stagger><LandingBento /></Reveal>
         <Reveal><LandingPricing /></Reveal>
