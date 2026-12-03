@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MessageCircleQuestion } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import type { FaqItem } from "@/content/faq";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { textLinkClass } from "./landing-links";
+import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 export function LandingFaq({ items }: { items: readonly FaqItem[] }) {
   const baseId = useId();
@@ -33,10 +34,13 @@ export function LandingFaq({ items }: { items: readonly FaqItem[] }) {
   }
 
   return (
-    <section aria-labelledby="faq-heading" className="grid gap-4 border-t border-border pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-12">
-      <h2 id="faq-heading" className="text-balance text-ui-2xl sm:text-ui-3xl">
-        {sr.marketing.faqTitle}
-      </h2>
+    <section aria-labelledby="faq-heading" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-12">
+      <div>
+        <SectionEyebrow icon={MessageCircleQuestion}>Pitanja iz kuhinje</SectionEyebrow>
+        <h2 id="faq-heading" className={`${sectionTitleClass} mt-4`}>
+          {sr.marketing.faqTitle}
+        </h2>
+      </div>
       <div className="min-w-0">
         <div className="flex flex-col gap-3">
           {items.map(({ id, question, answer }, index) => {

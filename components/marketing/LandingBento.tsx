@@ -1,5 +1,6 @@
 import { Check, Globe, Monitor, Smartphone, Tablet, TrendingUp, WifiOff } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
+import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 const copy = sr.marketing.landing;
 const b = copy.bento;
@@ -16,11 +17,8 @@ const eyebrowClass = "font-mono text-[11px] font-semibold uppercase tracking-[0.
 export function LandingBento() {
   return (
     <section aria-labelledby="bento-title">
-      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-        <span aria-hidden="true" className="landing-ping size-2 rounded-full bg-accent" />
-        {b.eyebrow}
-      </p>
-      <h2 id="bento-title" className="mt-2 max-w-2xl text-balance text-ui-2xl sm:text-ui-3xl">
+      <SectionEyebrow live>{b.eyebrow}</SectionEyebrow>
+      <h2 id="bento-title" className={`${sectionTitleClass} mt-4 max-w-2xl`}>
         {b.title}
       </h2>
 

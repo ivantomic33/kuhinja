@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { MessageSquareQuote } from "lucide-react";
 import {
   landingTestimonials,
   partnerLogos,
@@ -6,6 +7,7 @@ import {
   type LandingTestimonial,
 } from "@/content/landing-social-proof";
 import { sr } from "@/lib/i18n/sr";
+import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 export function TrustBar() {
   if (!pilotRestaurantCount && !partnerLogos.length) return null;
@@ -49,7 +51,8 @@ export function SocialProof({
 
   return (
     <section aria-labelledby="social-proof-title">
-      <h2 id="social-proof-title" className="mb-8 text-ui-2xl sm:text-ui-3xl">
+      <SectionEyebrow icon={MessageSquareQuote}>Sa pulta</SectionEyebrow>
+      <h2 id="social-proof-title" className={`${sectionTitleClass} mb-8 mt-4`}>
         {sr.marketing.landing.socialProof}
       </h2>
       <div className="relative">

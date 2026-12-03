@@ -1,5 +1,6 @@
-import { Check, PackageCheck, ReceiptText, TrendingUp } from "lucide-react";
+import { Check, PackageCheck, ReceiptText, TrendingUp, TriangleAlert } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
+import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 const copy = sr.marketing.landing;
 const icons = [ReceiptText, TrendingUp, PackageCheck] as const;
@@ -8,7 +9,8 @@ const icons = [ReceiptText, TrendingUp, PackageCheck] as const;
 export function LandingProblems() {
   return (
     <section aria-labelledby="problem-title">
-      <h2 id="problem-title" className="max-w-2xl text-balance text-ui-2xl sm:text-ui-3xl">
+      <SectionEyebrow icon={TriangleAlert}>Bonovi koji kasne</SectionEyebrow>
+      <h2 id="problem-title" className={`${sectionTitleClass} mt-4 max-w-2xl`}>
         {copy.problemTitle}
       </h2>
       <div className="relative mt-8">
@@ -22,7 +24,7 @@ export function LandingProblems() {
             return (
               <li key={question} className="relative flex min-w-0 flex-col">
                 <span aria-hidden="true" className="mx-auto hidden h-3 w-10 rounded-b-sm bg-accent/80 md:block" />
-                <div className="landing-ticket flex grow flex-col rounded-t-lg border border-b-0 border-border-strong/80 bg-surface px-5 pb-8 pt-4">
+                <div className="landing-ticket flex grow flex-col rounded-t-lg border border-b-0 border-border-strong/80 bg-[linear-gradient(180deg,var(--surface-2),var(--surface))] px-5 pb-8 pt-4 shadow-[inset_0_1px_0_color-mix(in_srgb,var(--text)_6%,transparent)] transition-[translate] duration-300 ease-[var(--ease-out)] motion-safe:hover:translate-y-1">
                   <p className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.12em] text-text-3">
                     <span aria-hidden="true" className="tabular-nums">Bon #{String(index + 1).padStart(2, "0")}</span>
                     <Icon aria-hidden="true" className="size-5 text-accent" strokeWidth={1.75} />

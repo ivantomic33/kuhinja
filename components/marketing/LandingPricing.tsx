@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Receipt } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { formatDin, LIST_PRICE_RSD, yearlyListPrice } from "@/lib/billing/list-prices";
 import { sr } from "@/lib/i18n/sr";
 import { LandingContact } from "./LandingContact";
+import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 import { LandingPilot } from "./LandingPilot";
 import { secondaryCtaClass, textLinkClass } from "./landing-links";
 import { PlanCard, planGridClass, PLANS } from "./PlanCard";
@@ -16,12 +18,13 @@ export function LandingPricing({ contactEmail }: { contactEmail?: string }) {
   const yearly = period === "yearly";
 
   return (
-    <section id="paketi" aria-labelledby="pricing-title" className="scroll-mt-24 border-t border-border pt-8 sm:pt-12">
+    <section id="paketi" aria-labelledby="pricing-title" className="scroll-mt-24">
       <div id="cenovnik" className="mb-8 flex scroll-mt-24 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
+          <SectionEyebrow icon={Receipt}>Cenovnik</SectionEyebrow>
           <h2
             id="pricing-title"
-            className="text-balance text-ui-2xl sm:text-ui-3xl"
+            className={`${sectionTitleClass} mt-4`}
           >
             {copy.pricing}
           </h2>

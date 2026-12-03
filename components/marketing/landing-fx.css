@@ -228,3 +228,189 @@
 @keyframes fx-marquee {
   to { translate: -50% 0; }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Section system: eyebrow pill, metallic headings, card surface, spotlight,  */
+/* step beams and the "heat lamp" over the final call to action.             */
+/* -------------------------------------------------------------------------- */
+
+.fx-eyebrow {
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent) 5%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent),
+    0 0 24px -8px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.fx-heading {
+  background-image: linear-gradient(180deg, var(--text) 35%, var(--text-2) 120%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Forced colors / no clip support: plain text colour. */
+@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
+  .fx-heading { color: var(--text); background: none; }
+}
+@media (forced-colors: active) {
+  .fx-heading,
+  .fx-gradient-text { color: CanvasText; background: none; }
+}
+
+/* Raised card: soft top light, hairline highlight, deep shadow. */
+.fx-card {
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--text) 4%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
+    0 20px 40px -24px rgb(0 0 0 / 0.7);
+  transition: border-color 300ms var(--ease-out), translate 300ms var(--ease-out), box-shadow 300ms var(--ease-out);
+}
+
+.fx-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent),
+    0 24px 48px -24px color-mix(in srgb, var(--accent) 30%, rgb(0 0 0 / 0.7));
+}
+
+/* Glowing step number badge. */
+.fx-step-badge {
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--surface));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent),
+    0 8px 28px -6px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* Connector between step badges: a dashed rail with a light travelling on it. */
+/* Positioned by utilities (absolute) in the markup. */
+.fx-step-rail {
+  height: 1px;
+  background-image: linear-gradient(to right, var(--border-strong) 50%, transparent 50%);
+  background-size: 8px 1px;
+  overflow: hidden;
+}
+
+.fx-step-rail::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  background-position: -60% 0;
+  opacity: 0;
+}
+
+/* Hero spotlight (SVG cone from the top-left corner, like a pass heat lamp). */
+.fx-spotlight {
+  opacity: 0;
+}
+
+/* Final CTA: heat lamp over the pass. */
+.fx-lamp {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 26rem;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.fx-lamp-cone {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(56rem, 140%);
+  height: 100%;
+  translate: -50% 0;
+  background: conic-gradient(
+    from 120deg at 50% 0%,
+    transparent 0deg,
+    color-mix(in srgb, var(--accent) 16%, transparent) 25deg,
+    color-mix(in srgb, var(--accent) 30%, transparent) 50deg,
+    color-mix(in srgb, var(--accent-hover) 40%, transparent) 60deg,
+    color-mix(in srgb, var(--accent) 30%, transparent) 70deg,
+    color-mix(in srgb, var(--accent) 16%, transparent) 95deg,
+    transparent 120deg
+  );
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+  transform-origin: 50% 0;
+}
+
+.fx-lamp-bar {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(28rem, 70%);
+  height: 2px;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--accent-hover), #ffd3b8, var(--accent-hover), transparent);
+  box-shadow: 0 0 24px 4px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.fx-lamp-glow {
+  position: absolute;
+  left: 50%;
+  top: -4rem;
+  width: min(32rem, 90%);
+  height: 8rem;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  filter: blur(48px);
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-spotlight {
+    animation: fx-spotlight 2s var(--ease-out) 0.5s forwards;
+  }
+
+  .fx-card:hover {
+    translate: 0 -2px;
+  }
+
+  .fx-step-rail::after {
+    opacity: 1;
+    animation: fx-rail 2.8s ease-in-out 1.6s infinite;
+  }
+
+  [data-reveal="pending"] .fx-lamp-cone,
+  [data-reveal="pending"] .fx-lamp-bar {
+    scale: 0.45 1;
+    opacity: 0.4;
+  }
+
+  [data-reveal="in"] .fx-lamp-cone,
+  [data-reveal="in"] .fx-lamp-bar {
+    animation: fx-lamp-on 1.1s var(--ease-out) 0.2s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-spotlight { opacity: 1; translate: -50% -40%; }
+}
+
+@keyframes fx-spotlight {
+  from { opacity: 0; translate: -72% -62%; scale: 0.5; }
+  to { opacity: 1; translate: -50% -40%; scale: 1; }
+}
+
+@keyframes fx-rail {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
+}
+
+@keyframes fx-lamp-on {
+  from { scale: 0.45 1; opacity: 0.4; }
+  to { scale: 1 1; opacity: 1; }
+}

@@ -28,6 +28,38 @@ export function LandingHero() {
         aria-hidden="true"
         className="fx-hero-grid pointer-events-none absolute inset-0 -z-10"
       />
+      {/* Warm light cone from the top-left, like a heat lamp over the pass. */}
+      <svg
+        aria-hidden="true"
+        className="fx-spotlight pointer-events-none absolute -top-40 left-0 -z-10 h-[169%] w-[138%] md:-top-24 md:left-40 lg:w-[84%]"
+        viewBox="0 0 3787 2842"
+        fill="none"
+      >
+        <g filter="url(#hero-spotlight-blur)">
+          <ellipse
+            cx="1924.71"
+            cy="273.501"
+            rx="1924.71"
+            ry="273.501"
+            transform="matrix(-0.822377 -0.568943 -0.568943 0.822377 3631.88 2291.09)"
+            fill="#FFD3B8"
+            fillOpacity="0.16"
+          />
+        </g>
+        <defs>
+          <filter
+            id="hero-spotlight-blur"
+            x="0.86"
+            y="0.84"
+            width="3785.16"
+            height="2840.26"
+            filterUnits="userSpaceOnUse"
+            colorInterpolationFilters="sRGB"
+          >
+            <feGaussianBlur stdDeviation="151" />
+          </filter>
+        </defs>
+      </svg>
       <span
         aria-hidden="true"
         className="landing-glow pointer-events-none absolute -top-24 right-0 -z-10 h-[28rem] w-full max-w-3xl opacity-90 blur-3xl"

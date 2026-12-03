@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Calculator } from "lucide-react";
 import { z } from "zod";
 import { primaryCtaClass, textLinkClass } from "./landing-links";
+import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 import { useCountUp } from "./useCountUp";
 
 const draftKey = "treuplate.demo-recipe";
@@ -86,9 +88,10 @@ export function LandingCalculator() {
 
   return (
     <section id="kalkulator" aria-labelledby="mini-calculator-title" className="scroll-mt-24">
-      <h2 id="mini-calculator-title" className="text-ui-2xl sm:text-ui-3xl">Izračunaj trošak porcije</h2>
+      <SectionEyebrow icon={Calculator}>Probaj odmah</SectionEyebrow>
+      <h2 id="mini-calculator-title" className={`${sectionTitleClass} mt-4`}>Izračunaj trošak porcije</h2>
       <p className="mb-5 mt-2 max-w-xl text-sm text-text-2">Probaj na jednom sastojku. Bez naloga, rezultat se računa dok kucaš.</p>
-      <form onSubmit={save} className="grid overflow-hidden rounded-xl border border-border bg-surface lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <form onSubmit={save} className="fx-beam grid overflow-hidden rounded-xl border border-border bg-surface shadow-[0_40px_100px_-50px_color-mix(in_srgb,var(--accent)_45%,transparent)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-4 p-5 sm:p-8">
           <div className="grid gap-4 sm:grid-cols-2">
             {input("dish", "Naziv jela", "npr. Pileća supa")}

@@ -8,6 +8,7 @@ import {
   ShoppingCart,
 } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
+import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 const copy = sr.marketing.landing;
 
@@ -41,11 +42,8 @@ export function LandingModules() {
 
       <header className="mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-            <ChefHat className="size-4" aria-hidden="true" />
-            Mise en place
-          </p>
-          <h2 id="modules-title" className="mt-2 text-balance text-ui-2xl sm:text-ui-3xl">
+          <SectionEyebrow icon={ChefHat}>Mise en place</SectionEyebrow>
+          <h2 id="modules-title" className={`${sectionTitleClass} mt-4`}>
             {copy.modulesTitle}
           </h2>
         </div>
