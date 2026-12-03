@@ -43,6 +43,7 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/~offline": "public",
   "/dashboard": "auth",
   "/ingredients": "auth",
+  "/notifications": "auth",
   "/otpad": "auth",
   "/premium/ponuda": "auth",
   "/premium/success": "auth",
@@ -163,6 +164,7 @@ export const SITEMAP_PATHS = [
  */
 export const ROBOTS_DISALLOW = [
   "/dashboard",
+  "/notifications",
   "/settings",
   "/podrska",
   "/tutorijal",
