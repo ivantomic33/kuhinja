@@ -9,12 +9,13 @@ export type LockChipProps = {
   className?: string;
 };
 
-/** Neutral grey lock chip (`🔒 Pro`) next to a plan-gated control or menu item. */
+/** Lock chip (`🔒 PRO`) next to a plan-gated control or menu item; tinted per plan. */
 export function LockChip({ plan, className }: LockChipProps) {
   const name = planDisplayName(plan);
   return (
     <span
       className={cn("tp-lock", className)}
+      data-plan={plan}
       aria-label={appShellSr.lockAria.replace("{plan}", name)}
       role="img"
     >

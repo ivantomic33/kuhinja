@@ -3,12 +3,14 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Plus, Trash2 } from "lucide-react";
+import { LockChip } from "@/components/plan/LockChip";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
 import { parseDecimal } from "@/lib/domain/parse";
 import { sr } from "@/lib/i18n/sr";
 import { stockSr as t } from "@/lib/i18n/stock";
+import { minPlanFor } from "@/lib/plan/entitlements";
 import { restockIngredientPriceSchema } from "@/lib/schemas/stock";
 import { applyRestock } from "@/lib/stock/actions";
 import { formatQty } from "@/lib/stock/math";
@@ -425,7 +427,7 @@ export function RestockModal({
 
         {!canSetPrice ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-text-2">
-            <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+            <LockChip plan={minPlanFor("stockRestock") ?? "pro"} />
             <span id={`${formId}-price-locked`}>{t.restockPriceLocked}</span>
             <button
               type="button"

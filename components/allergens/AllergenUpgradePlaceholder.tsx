@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { Lock } from "lucide-react";
+import { LockChip } from "@/components/plan/LockChip";
 import { sr } from "@/lib/i18n/sr";
+import { minPlanFor } from "@/lib/plan/entitlements";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -27,7 +29,10 @@ export function AllergenUpgradePlaceholder({
     >
       <Lock className="size-6 text-text-2" aria-hidden="true" />
       <div className="space-y-1">
-        <p className="text-sm font-semibold text-text">{title}</p>
+        <p className="flex flex-wrap items-center justify-center gap-2 text-sm font-semibold text-text">
+          {title}
+          <LockChip plan={minPlanFor("allergens") ?? "pro"} />
+        </p>
         <p className="max-w-md text-ui-sm text-text-2">{message}</p>
       </div>
       <Link

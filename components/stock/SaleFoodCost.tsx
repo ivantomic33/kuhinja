@@ -1,8 +1,8 @@
 import { Lock, UtensilsCrossed } from "lucide-react";
+import { LockChip } from "@/components/plan/LockChip";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { FOOD_COST_TARGET_MAX, FOOD_COST_TARGET_MIN } from "@/lib/calc/recipe-food-cost";
 import { stockSr as t } from "@/lib/i18n/stock";
-import { planDisplayName } from "@/lib/plan/entitlements";
 import type { summarizeSaleFoodCost } from "@/lib/stock/saleFoodCost";
 import { formatMoney, formatPercent } from "@/lib/utils/format";
 
@@ -24,9 +24,7 @@ export function SaleFoodCost({
         <div>
           <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text">
             {t.saleFoodCostTitle}
-            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-1 text-xs text-accent">
-              {planDisplayName("pro")}
-            </span>
+            <LockChip plan="pro" />
           </h3>
           <p className="mt-1 text-sm text-muted">{t.saleFoodCostLock}</p>
           <PrimaryButton className="mt-3" size="sm" onClick={onSeePlans}>
