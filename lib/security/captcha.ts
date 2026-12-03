@@ -12,7 +12,7 @@ export function captchaEnabled(): boolean {
   const secret = Boolean(process.env.TURNSTILE_SECRET_KEY?.trim());
   if (site !== secret && !warnedHalfConfigured) {
     warnedHalfConfigured = true;
-    console.error("[captcha] Set both NEXT_PUBLIC_TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY; CAPTCHA is off.");
+    console.error("[captcha] Set both NEXT_PUBLIC_TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY; CAPTCHA is not configured.");
   }
   return site && secret;
 }
@@ -26,7 +26,7 @@ type SiteverifyResponse = {
 /**
  * Server-side Turnstile check. Tokens are single-use, so this is the only
  * place a token is redeemed (Supabase's own CAPTCHA setting must stay OFF).
- * Returns true when CAPTCHA is not configured.
+ * Unconfigured: allowed in development, refused in production.
  * Fails closed: a network error or timeout rejects the attempt.
  */
 export async function verifyCaptcha(
@@ -34,7 +34,11 @@ export async function verifyCaptcha(
   action: CaptchaAction,
   ip: string | null,
 ): Promise<boolean> {
-  if (!captchaEnabled()) return true;
+  if (!captchaEnabled()) {
+    if (process.env.NODE_ENV !== "production") return true;
+    console.error("[captcha] Turnstile keys missing in production; auth attempt refused.");
+    return false;
+  }
   if (typeof token !== "string" || token.length === 0 || token.length > MAX_TOKEN_LENGTH) return false;
 
   const body = new URLSearchParams({
@@ -59,8 +63,10 @@ export async function verifyCaptcha(
       console.warn("[captcha] rejected", result["error-codes"]?.join(",") ?? "unknown");
       return false;
     }
-    // A token solved for another form must not be replayed here.
-    if (result.action && result.action !== action) {
+    // A token solved for another form (or with no action) must not be replayed here.
+    // Cloudflare's always-pass test secret returns no real action; dev only.
+    const testSecret = process.env.NODE_ENV !== "production" && process.env.TURNSTILE_SECRET_KEY!.trim().startsWith("1x0000");
+    if (result.action !== action && !testSecret) {
       console.warn("[captcha] action mismatch", result.action, action);
       return false;
     }

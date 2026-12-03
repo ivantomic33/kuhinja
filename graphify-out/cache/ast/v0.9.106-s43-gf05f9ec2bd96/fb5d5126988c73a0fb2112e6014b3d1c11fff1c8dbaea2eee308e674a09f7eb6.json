@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_migrations_20270107120000_role_escalation_guards_sql", "label": "20270107120000_role_escalation_guards.sql", "file_type": "code", "source_file": "supabase/migrations/20270107120000_role_escalation_guards.sql", "source_location": null}], "edges": []}

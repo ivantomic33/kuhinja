@@ -46,21 +46,6 @@ export function LandingModules() {
       </header>
 
       <ModulesShowcase modules={modules} />
-
-      {/* Glossary as a chalkboard pinned by the pass. */}
-      <aside aria-label="Kuhinjski rečnik" className="kitchen-board mt-10 rounded-xl border border-border-strong p-5 sm:p-6">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
-          Kuhinjski rečnik
-        </p>
-        <dl className="landing-rule mt-3 grid gap-x-8 gap-y-4 pt-4 text-sm sm:grid-cols-2">
-          {copy.glossary.map(({ term, meaning }) => (
-            <div key={term}>
-              <dt className="font-semibold text-text">{term}</dt>
-              <dd className="mt-1 text-text-2">{meaning}</dd>
-            </div>
-          ))}
-        </dl>
-      </aside>
     </section>
   );
 }

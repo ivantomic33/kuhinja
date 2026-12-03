@@ -1556,24 +1556,42 @@ button.attention-chip:hover {
   color: var(--text-3);
 }
 
-/* Toast */
-.app-toast {
+/* Toast — dismissible alert stack */
+.app-toast-stack {
   position: fixed;
   bottom: 24px;
   left: 50%;
   z-index: 200;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-radius: 12px;
+  width: min(384px, calc(100vw - 32px));
+  translate: -50% 0;
+}
+
+.app-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 16px;
+  border-radius: 10px;
   background: var(--surface-3);
   border: 1px solid var(--border-strong);
   color: var(--text);
   font-size: var(--fs-sm);
-  font-weight: 500;
-  translate: -50% 0;
+  font-weight: 600;
+  line-height: 1.4;
   box-shadow: var(--shadow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-toast {
+    animation: app-toast-in 180ms var(--ease-out);
+  }
+}
+
+@keyframes app-toast-in {
+  from { opacity: 0; translate: 0 8px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1694,12 +1712,6 @@ button.attention-chip:hover {
   .kitchen-ticket:hover { rotate: 0deg; }
 }
 
-.kitchen-board {
-  background:
-    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--text) 6%, transparent), transparent 60%),
-    color-mix(in srgb, var(--surface) 85%, #0d1f17);
-}
-
 /* Landing animations — hero entrance, ambient motion, scroll reveal.
    Only transform/opacity; everything is off under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
@@ -1709,7 +1721,6 @@ button.attention-chip:hover {
   .landing-enter-d1 { --enter-delay: 90ms; }
   .landing-enter-d2 { --enter-delay: 180ms; }
   .landing-enter-d3 { --enter-delay: 270ms; }
-  .landing-enter-d4 { --enter-delay: 360ms; }
 
   .landing-enter-media {
     animation: landing-media-in 900ms var(--ease-out) 200ms backwards;
@@ -1774,30 +1785,6 @@ button.attention-chip:hover {
   .landing-ticket-value {
     transition: color 400ms var(--ease-out);
   }
-
-  /* How it works: each number lights up, then the line draws to the next one. */
-  [data-reveal="pending"] .landing-step-num,
-  [data-reveal="pending"] .landing-formula-result {
-    opacity: 0.25;
-  }
-  [data-reveal="pending"] .landing-step-line {
-    scale: 0 1;
-  }
-  [data-reveal="in"] .landing-step-num {
-    animation: landing-step-on 500ms var(--ease-out) 150ms both;
-  }
-  [data-reveal="in"] .landing-step-line {
-    transform-origin: left center;
-    animation: landing-draw 600ms var(--ease-out) 450ms both;
-  }
-  /* Steps 2 and 3 start 700ms after the previous one (delays written out:
-     a custom property used only inside calc() gets dropped by the CSS build). */
-  [data-reveal="in"] .landing-stagger > :nth-child(2) .landing-step-num { animation-delay: 850ms; }
-  [data-reveal="in"] .landing-stagger > :nth-child(2) .landing-step-line { animation-delay: 1150ms; }
-  [data-reveal="in"] .landing-stagger > :nth-child(3) .landing-step-num { animation-delay: 1550ms; }
-  [data-reveal="in"] .landing-formula-result {
-    animation: landing-step-on 500ms var(--ease-out) 2250ms both;
-  }
 }
 
 /* Live receipt state (not motion: applies with reduced motion too, where it never changes). */
@@ -1837,17 +1824,6 @@ button.attention-chip:hover {
 @keyframes landing-glow {
   0%, 100% { opacity: 0.75; scale: 1; }
   50% { opacity: 1; scale: 1.06; }
-}
-
-@keyframes landing-draw {
-  from { scale: 0 1; }
-  to { scale: 1 1; }
-}
-
-@keyframes landing-step-on {
-  0% { opacity: 0.25; scale: 0.7; }
-  60% { opacity: 1; scale: 1.12; }
-  100% { opacity: 1; scale: 1; }
 }
 
 @keyframes landing-ping {
@@ -4000,105 +3976,16 @@ a.tp-foot-card:hover {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Landing — bento demos (components/marketing/LandingBento.tsx)              */
-/* Looping, transform/opacity only; reduced motion shows the end state.       */
+/* Start timeline (components/marketing/StartTimeline.tsx)                    */
 /* -------------------------------------------------------------------------- */
-.bento-cell {
-  background-image: radial-gradient(
-    120% 80% at 100% 0%,
-    color-mix(in srgb, var(--accent) 7%, transparent),
-    transparent 60%
-  );
-}
-
-.bento-swap { position: relative; display: flex; align-items: baseline; }
-.bento-swap-a { display: none; }
-.bento-swap-b { display: inline; }
-.bento-cost-bar > span { width: 88%; }
-.bento-tank-fill { height: 22%; }
-.bento-sync-a { opacity: 0; }
-
 @media (prefers-reduced-motion: no-preference) {
-  .bento-swap { display: inline-grid; grid-template-areas: "v unit"; justify-content: start; }
-  .bento-swap-a,
-  .bento-swap-b { display: inline; grid-area: v; }
-  .bento-swap > :last-child { grid-area: unit; }
-  .bento-swap-a { animation: bento-swap-out 6s var(--ease-out) infinite; }
-  .bento-swap-b { animation: bento-swap-in 6s var(--ease-out) infinite; }
-  .bento-cost-bar > span { transform-origin: left; animation: bento-cost-bar 6s var(--ease-out) infinite; width: 100%; }
-  .bento-cost-icon { animation: bento-nudge 6s var(--ease-out) infinite; }
-
-  .bento-tank-fill { height: 100%; transform-origin: bottom; animation: bento-drain 7s ease-in-out infinite; }
-  .bento-low { animation: bento-low 7s linear infinite; }
-
-  .bento-sync-a { animation: bento-sync-a 5s linear infinite; }
-  .bento-sync-b { animation: bento-sync-b 5s linear infinite; }
-
-  .bento-device { transition: translate var(--duration-normal) var(--ease-out), color var(--duration-normal) var(--ease-out); }
-  .bento-cell:hover .bento-device { translate: 0 -4px; color: var(--text); }
-  .bento-cell:hover .bento-device:nth-child(2) { transition-delay: 60ms; }
-  .bento-cell:hover .bento-device:nth-child(3) { transition-delay: 120ms; }
-  .bento-cell:hover .bento-device:nth-child(4) { transition-delay: 180ms; color: var(--accent); }
-}
-
-@keyframes bento-swap-out {
-  0%, 40% { opacity: 1; translate: 0 0; }
-  48%, 92% { opacity: 0; translate: 0 -60%; }
-  100% { opacity: 1; translate: 0 0; }
-}
-@keyframes bento-swap-in {
-  0%, 40% { opacity: 0; translate: 0 60%; }
-  48%, 92% { opacity: 1; translate: 0 0; }
-  100% { opacity: 0; translate: 0 60%; }
-}
-@keyframes bento-cost-bar {
-  0%, 40% { scale: 0.78 1; }
-  52%, 92% { scale: 0.88 1; }
-  100% { scale: 0.78 1; }
-}
-@keyframes bento-nudge {
-  0%, 40%, 60%, 100% { translate: 0 0; }
-  48% { translate: 0 -3px; }
-}
-@keyframes bento-drain {
-  0% { scale: 1 0.85; }
-  70%, 88% { scale: 1 0.22; }
-  100% { scale: 1 0.85; }
-}
-@keyframes bento-low {
-  0%, 55% { opacity: 0; translate: 0 4px; }
-  62%, 88% { opacity: 1; translate: 0 0; }
-  100% { opacity: 0; translate: 0 4px; }
-}
-@keyframes bento-sync-a {
-  0%, 55% { opacity: 1; }
-  60%, 95% { opacity: 0; }
-  100% { opacity: 1; }
-}
-@keyframes bento-sync-b {
-  0%, 55% { opacity: 0; translate: 0 4px; }
-  60%, 95% { opacity: 1; translate: 0 0; }
-  100% { opacity: 0; translate: 0 4px; }
-}
-
-/* -------------------------------------------------------------------------- */
-/* Onboarding stepper (components/marketing/OnboardingStepper.tsx)            */
-/* -------------------------------------------------------------------------- */
-.tp-stepper-progress {
-  transition: width var(--duration-normal) var(--ease-out);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .tp-stepper-panel:not([hidden]) {
-    animation: landing-fade-up 380ms var(--ease-out) both;
-  }
-  [aria-selected="true"] > .tp-stepper-dot {
-    animation: tp-stepper-pop 320ms var(--ease-out);
+  .tp-timeline-pulse {
+    animation: tp-timeline-pulse 1.8s var(--ease-out) infinite;
   }
 }
 
-@keyframes tp-stepper-pop {
-  0% { scale: 0.85; }
-  60% { scale: 1.08; }
-  100% { scale: 1; }
+@keyframes tp-timeline-pulse {
+  0% { box-shadow: 0 0 0 0 var(--accent-soft-strong), 0 0 0 6px var(--accent-soft); }
+  70% { box-shadow: 0 0 0 14px transparent, 0 0 0 6px var(--accent-soft); }
+  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 6px var(--accent-soft); }
 }

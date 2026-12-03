@@ -9,6 +9,7 @@ import {
   Inbox,
   LayoutDashboard,
   Settings2,
+  ShieldCheck,
   Star,
   Truck,
   Upload,
@@ -37,6 +38,7 @@ export type NavKey =
   | "recepti"
   | "sastojci"
   | "normativi"
+  | "haccp"
   | "smena"
   | "raspored"
   | "recenzije"
@@ -71,6 +73,7 @@ export const NAV_ROUTES: readonly NavRoute[] = [
   { key: "recepti", href: "/recipes", label: R.recepti, icon: BookOpen, group: "kuhinja", cook: true },
   { key: "sastojci", href: "/ingredients", label: R.sastojci, icon: Carrot, group: "kuhinja", cook: false },
   { key: "normativi", href: "/normativi", label: R.normativi, icon: FileText, group: "kuhinja", cook: false, lockFlag: "accountingNorms" },
+  { key: "haccp", href: "/haccp", label: R.haccp, icon: ShieldCheck, group: "kuhinja", cook: true, lockFlag: "haccp" },
   { key: "smena", href: "/shift", label: R.smena, icon: ClipboardList, group: "ljudi", cook: true },
   { key: "raspored", href: "/raspored", label: R.raspored, cookLabel: R.rasporedCook, icon: CalendarDays, group: "ljudi", cook: true, lockFlag: "scheduling" },
   { key: "recenzije", href: "/recenzije", label: R.recenzije, icon: Star, group: "ljudi", cook: false, lockFlag: "reviewAlerts" },

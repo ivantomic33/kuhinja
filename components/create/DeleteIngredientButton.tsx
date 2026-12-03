@@ -105,6 +105,7 @@ export function DeleteIngredientButton({
       error={error}
       confirmLabel={sr.common.delete}
       danger
+      trashIcon
       loading={loading}
     />
   );

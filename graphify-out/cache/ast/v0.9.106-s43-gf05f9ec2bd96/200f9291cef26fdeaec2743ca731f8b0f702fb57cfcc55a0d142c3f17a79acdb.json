@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_migrations_20261204120900_checklist_template_scope_sql", "label": "20261204120900_checklist_template_scope.sql", "file_type": "code", "source_file": "supabase/migrations/20261204120900_checklist_template_scope.sql", "source_location": null}], "edges": []}

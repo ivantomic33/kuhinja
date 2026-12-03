@@ -1,4 +1,5 @@
 /** Tabla — Jutarnji brief (owner/manager), ti form. */
+import { pluralSr } from "@/lib/i18n/plural";
 export const dailyBriefCopy = {
   title: "Jutarnji brief",
   aria: "Jutarnji brief za juče",
@@ -40,6 +41,10 @@ export const dailyBriefCopy = {
       count === 1 ? "1 prodato jelo nema cenu koštanja" : `${count} prodatih jela nema cenu koštanja`,
     waste: (amount: string) => `Otpad juče: ${amount} din`,
     priceUp: (name: string, pct: string) => `${name} poskupeo ${pct}`,
+    consumption: (count: number, worst: string, pct: string | null, amount: string) => {
+      const detail = `${worst}${pct ? ` ${pct}` : ""} (${amount} din)`;
+      return count === 1 ? `Popis: ${detail} odstupa od normativa` : `Popis: ${count} ${pluralSr(count, "sastojak odstupa", "sastojka odstupaju", "sastojaka odstupa")} · najviše ${detail}`;
+    },
     draftOrders: (count: number) =>
       count === 1 ? "1 porudžbina čeka u nacrtu" : `${count} porudžbina čeka u nacrtu`,
   },

@@ -9,6 +9,7 @@ import {
 import { posFormatModeSchema } from "@/lib/pos-import/schemas";
 import { requireActionUser } from "@/lib/server/action";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
+import { uploadTooLarge } from "@/lib/security/body-size";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,13 +30,9 @@ export async function POST(request: Request) {
     return jsonError(403, "FORBIDDEN_ORIGIN", posImportSr.errorOrigin);
   }
 
-  const contentLength = request.headers.get("content-length");
-  if (contentLength) {
-    const len = Number(contentLength);
-    // Multipart overhead; still reject clearly oversized bodies early.
-    if (Number.isFinite(len) && len > POS_IMPORT_MAX_BYTES + 64 * 1024) {
-      return jsonError(413, "TOO_LARGE", posImportSr.errorTooLarge);
-    }
+  // + multipart overhead; also refuses chunked bodies with no Content-Length.
+  if (uploadTooLarge(request, POS_IMPORT_MAX_BYTES + 64 * 1024)) {
+    return jsonError(413, "TOO_LARGE", posImportSr.errorTooLarge);
   }
 
   const auth = await requireActionUser();

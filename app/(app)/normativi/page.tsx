@@ -4,7 +4,9 @@ import {
   loadNormativiBundle,
   loadNormativiVenues,
 } from "@/lib/normativi/read";
+import { getEntitlements } from "@/lib/plan/entitlements";
 import { createClient } from "@/lib/supabase/server";
+import { getPlan } from "@/lib/supabase/plan-server";
 import { requirePageRole, resolveActiveWorkspace } from "@/lib/workspace/server";
 
 export default async function NormativiPage() {
@@ -21,15 +23,10 @@ export default async function NormativiPage() {
   let initialVenueId: string | null = null;
 
   if (workspaceId) {
-    const [{ data: hasFeature }, loadedVenues] = await Promise.all([
-      supabase.rpc("workspace_has_feature", {
-        p_workspace_id: workspaceId,
-        p_feature: "accounting_norms",
-      }),
-      loadNormativiVenues(supabase),
-    ]);
+    // Billing plan, same source as the sidebar lock chips; workspace_has_feature reads the legacy profiles.plan.
+    const [plan, loadedVenues] = await Promise.all([getPlan(), loadNormativiVenues(supabase)]);
 
-    locked = !hasFeature;
+    locked = !getEntitlements(plan).accountingNorms;
     venues = loadedVenues;
     initialVenueId = venues[0]?.id ?? null;
 

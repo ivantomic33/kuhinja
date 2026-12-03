@@ -1,6 +1,8 @@
-import { loadNormativiBundle } from "@/lib/normativi/read";
+import { loadNormativiBundle, venueInWorkspace } from "@/lib/normativi/read";
 import { normativiDataQuerySchema } from "@/lib/normativi/schemas";
 import { requireActionUser } from "@/lib/server/action";
+import { getEntitlements } from "@/lib/plan/entitlements";
+import { readUserPlan } from "@/lib/supabase/plan-server";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
@@ -52,7 +54,9 @@ export async function GET(request: Request) {
       p_feature: "accounting_norms",
     },
   );
-  if (!hasFeature) {
+  // Billing plan too, so the API matches the locked page and sidebar.
+  const { plan } = await readUserPlan(member.supabase, member.user.id);
+  if (!hasFeature || !getEntitlements(plan).accountingNorms) {
     return Response.json(
       {
         error: {
@@ -61,6 +65,13 @@ export async function GET(request: Request) {
         },
       },
       { status: 402 },
+    );
+  }
+
+  if (!(await venueInWorkspace(member.supabase, parsed.data.venueId, member.workspaceId))) {
+    return Response.json(
+      { error: { code: "NOT_FOUND", message: "Lokal nije pronađen." } },
+      { status: 404 },
     );
   }
 

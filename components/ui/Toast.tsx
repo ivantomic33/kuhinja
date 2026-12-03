@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AlertTriangle, Check, Loader2, XCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, Loader2, TriangleAlert, X } from "lucide-react";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
 
@@ -151,7 +151,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {current?.tone === "danger" ? <span key={current.id}>{current.message}</span> : null}
         </div>
       </div>
-      {current ? <ToastView key={current.id} item={current} dismiss={dismiss} /> : null}
+      {items.length ? (
+        <div className="app-toast-stack">
+          {items.map((item) => (
+            <ToastView key={item.id} item={item} dismiss={dismiss} />
+          ))}
+        </div>
+      ) : null}
     </ToastContext.Provider>
   );
 }
@@ -159,33 +165,41 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 function ToastView({ item, dismiss }: { item: ToastItem; dismiss: (id: string) => void }) {
   const reduced = usePrefersReducedMotion();
   return (
-    <div
-      data-tone={item.tone}
-      className={cn("app-toast", !reduced && "app-toast-enter")}
-      data-motion-surface
-    >
+    <div data-tone={item.tone} className="app-toast" data-motion-surface>
       {item.tone === "loading" ? (
-        <Loader2 className={cn("size-4 shrink-0 text-accent", !reduced && "animate-spin")} aria-hidden="true" />
+        <Loader2 className={cn("mt-px size-5 shrink-0 text-accent", !reduced && "animate-spin")} aria-hidden="true" />
       ) : item.tone === "warning" ? (
-        <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
+        <TriangleAlert className="mt-px size-5 shrink-0 text-warning" aria-hidden="true" />
       ) : item.tone === "danger" ? (
-        <XCircle className="size-4 shrink-0 text-danger-text" aria-hidden="true" />
+        <CircleAlert className="mt-px size-5 shrink-0 text-danger-text" aria-hidden="true" />
+      ) : item.tone === "default" ? (
+        <Info className="mt-px size-5 shrink-0" aria-hidden="true" />
       ) : (
-        <Check className="size-4 shrink-0 text-success" aria-hidden="true" />
+        <CircleCheck className="mt-px size-5 shrink-0 text-success" aria-hidden="true" />
       )}
-      <p className="min-w-0 flex-1" aria-hidden="true">{item.message}</p>
-      {item.action ? (
-        <button
-          type="button"
-          className="focus-ring shrink-0 rounded-lg px-2 py-1 text-ui-sm font-semibold text-accent hover:bg-[var(--accent-soft)]"
-          onClick={() => {
-            item.action?.onClick();
-            dismiss(item.id);
-          }}
-        >
-          {item.action.label}
-        </button>
-      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        <p className="mt-0.5" aria-hidden="true">{item.message}</p>
+        {item.action ? (
+          <button
+            type="button"
+            className="focus-ring -mx-2 rounded-lg px-2 py-1 text-ui-sm font-semibold text-accent hover:bg-[var(--accent-soft)]"
+            onClick={() => {
+              item.action?.onClick();
+              dismiss(item.id);
+            }}
+          >
+            {item.action.label}
+          </button>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        aria-label="Zatvori obaveštenje"
+        className="focus-ring -m-1 shrink-0 rounded-md p-1 text-[var(--text-3)] transition-colors hover:text-[var(--text)]"
+        onClick={() => dismiss(item.id)}
+      >
+        <X className="size-4" aria-hidden="true" />
+      </button>
     </div>
   );
 }

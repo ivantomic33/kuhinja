@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, Users } from "lucide-react";
-import { StatusChip } from "@/components/ui/Chip";
+import { Users } from "lucide-react";
+import { ReceiptLine } from "@/components/marketing/PlanCard";
 import { formatDin } from "@/lib/billing/list-prices";
 import { premiumPageSr as P } from "@/lib/i18n/settings-pages";
 import { cn } from "@/lib/utils/cn";
@@ -71,24 +71,36 @@ export function PremiumPlans({
             : "/premium/upravljanje";
           const disabled = plan.relation === "current" || !canManage || (!paid && plan.monthly === null);
           return (
-            <article key={plan.id} className={cn("tp-card prem-card", plan.recommended && "is-recommended", plan.relation === "current" && "is-current")}>
-              <div className="prem-card-h">
-                <h3>{plan.name}</h3>
-                {plan.relation === "current" ? <StatusChip>{P.yourPlan}</StatusChip> : plan.recommended ? <StatusChip>{P.recommended}</StatusChip> : null}
-              </div>
-              <div>
-                <p className="prem-card-price">
-                  <b className="tabular-nums">{formatDin(amount)}</b>{" "}
-                  <span>{interval === "yearly" && plan.monthly !== null ? P.perYear : P.perMonthShort}</span>
+            <article key={plan.id} className={cn("receipt flex flex-col px-5 pt-7 pb-8", plan.recommended && "receipt-pro")}>
+              <header className="text-center">
+                <p className="receipt-merchant">TreuPlate</p>
+                <hr className="receipt-rule" />
+                <h3 className="receipt-plan">{plan.name}</h3>
+                <p className="receipt-label mt-1.5 inline-flex items-center gap-1.5">
+                  <Users className="size-3.5 shrink-0" aria-hidden="true" />
+                  {plan.users}
                 </p>
-                <small className="prem-card-sub">
-                  {plan.monthly === null ? P.subFree : interval === "yearly" ? P.subPaidYearly : P.subPaid}
-                </small>
-              </div>
-              <p className="prem-card-users"><Users className="size-4" aria-hidden="true" />{plan.users}</p>
-              <ul className="prem-card-feats" aria-label={plan.description}>
+                {plan.relation === "current" || plan.recommended ? (
+                  <p className="receipt-label receipt-popular mt-1.5">
+                    *** {plan.relation === "current" ? P.yourPlan : P.recommended} ***
+                  </p>
+                ) : null}
+              </header>
+              <hr className="receipt-rule" />
+              <ReceiptLine
+                className="receipt-total"
+                label="Ukupno"
+                value={<>{formatDin(amount)} <small>{interval === "yearly" && plan.monthly !== null ? P.perYear : P.perMonthShort}</small></>}
+              />
+              <p className="receipt-note">
+                {plan.monthly === null ? P.subFree : interval === "yearly" ? P.subPaidYearly : P.subPaid}
+              </p>
+              <hr className="receipt-rule" />
+              <ul className="mb-5 flex flex-1 flex-col gap-2 text-xs" aria-label={plan.description}>
                 {plan.features.map((feature) => (
-                  <li key={feature}><Check className="size-3.5" aria-hidden="true" />{feature}</li>
+                  <li key={feature}>
+                    <ReceiptLine label={feature} value={<span aria-hidden="true">✓</span>} />
+                  </li>
                 ))}
               </ul>
               {disabled ? (
@@ -98,6 +110,7 @@ export function PremiumPlans({
                   {label}
                 </Link>
               )}
+              <div className="receipt-barcode" aria-hidden="true" />
             </article>
           );
         })}

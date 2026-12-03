@@ -101,13 +101,13 @@ export default async function config(phase: string): Promise<NextConfig> {
       skipMiddlewareUrlNormalize: true,
       experimental: {
         ...nextConfig.experimental,
-        // Allow Server Actions from local dev and VS Code / GitHub HTTPS tunnels.
+        // Allow Server Actions from local dev plus one exact tunnel host
+        // (DEV_TUNNEL_HOST, e.g. abc123-3000.euw.devtunnels.ms) — never a wildcard.
         serverActions: {
           allowedOrigins: [
             "localhost:3000",
             "127.0.0.1:3000",
-            "*.euw.devtunnels.ms",
-            "*.devtunnels.ms",
+            ...(process.env.DEV_TUNNEL_HOST ? [process.env.DEV_TUNNEL_HOST.trim()] : []),
           ],
         },
       },

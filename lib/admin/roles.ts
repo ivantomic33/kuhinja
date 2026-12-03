@@ -29,7 +29,8 @@ export type AdminPageKey =
   | "obavestenja"
   | "tiketi"
   | "dnevnik"
-  | "admini";
+  | "admini"
+  | "kampanje";
 
 /** Minimum role per page (§3.1 / §4). */
 export const ADMIN_PAGE_MIN_ROLE: Record<AdminPageKey, AdminRole> = {
@@ -44,6 +45,7 @@ export const ADMIN_PAGE_MIN_ROLE: Record<AdminPageKey, AdminRole> = {
   tiketi: "support",
   dnevnik: "support",
   admini: "owner",
+  kampanje: "owner",
 };
 
 export const ADMIN_NAV: { key: AdminPageKey; href: string; label: string; short: string; icon: "dash" | "chart" | "pulse" | "users" | "card" | "shield" | "wrench" | "bell" | "mail" | "file" | "crown" }[] = [
@@ -57,6 +59,7 @@ export const ADMIN_NAV: { key: AdminPageKey; href: string; label: string; short:
   { key: "obavestenja", href: "/admin/obavestenja", label: "Obaveštenja", short: "Obaveštenja", icon: "bell" },
   { key: "tiketi", href: "/admin/tiketi", label: "Tiketi", short: "Tiketi", icon: "mail" },
   { key: "dnevnik", href: "/admin/dnevnik", label: "Dnevnik akcija", short: "Dnevnik", icon: "file" },
+  { key: "kampanje", href: "/admin/kampanje", label: "Email kampanje", short: "Kampanje", icon: "mail" },
   { key: "admini", href: "/admin/admini", label: "Admini i uloge", short: "Admini", icon: "crown" },
 ];
 

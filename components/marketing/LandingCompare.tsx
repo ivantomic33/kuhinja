@@ -101,7 +101,6 @@ export function LandingCompare() {
     <section aria-labelledby="compare-title" className="flex flex-col items-center text-center">
       <SectionEyebrow icon={SplitSquareHorizontal}>{copy.eyebrow}</SectionEyebrow>
       <h2 id="compare-title" className={`${sectionTitleClass} mt-4`}>{copy.title}</h2>
-      <p className="mt-3 max-w-xl text-base leading-relaxed text-text-2">{copy.body}</p>
 
       <figure className="mt-10 w-full">
         <div

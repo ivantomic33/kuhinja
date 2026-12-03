@@ -82,6 +82,8 @@ export type PlanEntitlements = {
   wasteExportCsv: boolean;
   /** Pro+: waste PDF + XLSX export. */
   wasteExportPdfXlsx: boolean;
+  /** Pro+: HACCP log (temperatures, cleaning) and inspection PDF. */
+  haccp: boolean;
   /** Pro+: Raspored grid (mirrors schedule_load plan_rank >= 1). */
   scheduling: boolean;
   /** Pro+: Raspored warnings, labour cost, labour share (schedule_load plan_rank >= 2). */
@@ -160,6 +162,7 @@ export function getEntitlements(plan: PlanId): PlanEntitlements {
     reviewAlerts: proPlus,
     wasteExportCsv: proPlus,
     wasteExportPdfXlsx: proPlus,
+    haccp: proPlus,
     scheduling: proPlus,
     scheduleInsights: proPlus,
     scheduleRequests: business,

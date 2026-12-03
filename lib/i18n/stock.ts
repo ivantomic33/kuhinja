@@ -1,3 +1,4 @@
+import { pluralSr } from "@/lib/i18n/plural";
 import { APP_NAME } from "@/lib/config/app";
 import { sr } from "./sr";
 
@@ -196,5 +197,25 @@ export const stockSr = {
   moveOtpis: "Otpis",
   moveKorekcija: "Korekcija",
   moveUndone: "Poništeno",
+  variance: "Odstupanja",
+  varianceTitle: "Odstupanja od normativa",
+  varianceSub: "Poslednji popis u odnosu na potrošnju po normativu od prethodnog popisa.",
+  varianceEmpty: "Još nema šta da se poredi. Prvi popis je početna tačka — odstupanja vidiš posle sledećeg.",
+  varianceFlagged: (n: number) =>
+    `${n} ${pluralSr(n, "sastojak odstupa", "sastojka odstupaju", "sastojaka odstupa")} od normativa`,
+  varianceAllOk: "Sve je u granicama normativa.",
+  varianceLoss: "Ukupan manjak",
+  varianceColExpected: "Po normativu",
+  varianceColActual: "Stvarno",
+  varianceColGap: "Razlika",
+  varianceColCause: "Mogući uzrok",
+  varianceCause: {
+    ok: "U granicama",
+    portion: (n: number) => `Prevelika porcija ili zastareo normativ (${n}. popis zaredom)`,
+    loss: "Moguć gubitak ili neprijavljen otpis",
+    surplus: "Proveri da li je sva prodaja uvezena i da li je normativ tačan",
+    count: "Moguća greška u popisu (manjak i višak se smenjuju)",
+  },
+  varianceNote: "Uzrok je samo sugestija na osnovu obrasca — proveri pre zaključka.",
   din: "din",
 } as const;

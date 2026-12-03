@@ -10,6 +10,7 @@ import { requestMeta, requireAdminAction, type AdminSession } from "@/lib/admin/
 import { ADMIN_INVITE_PATH, isAdminInviteToken } from "@/lib/admin/invite";
 import { MANUAL_DURATIONS, manualEndsAt } from "@/lib/admin/manual-plan";
 import { authOrigin } from "@/lib/auth/origin";
+import { sendMarketingCampaign, sendMarketingEmail } from "@/lib/email/marketing";
 import { sr } from "@/lib/i18n/sr";
 import {
   actionData,
@@ -194,6 +195,45 @@ export async function endBannerAction(input: unknown): Promise<ActionResult<{ ok
   if (isActionError(result)) return result;
   revalidateAdmin();
   return actionData({ ok: true });
+}
+
+// ---------------------------------------------------------------- Email kampanje
+const campaignSchema = z
+  .object({
+    subject: z.string().trim().min(3, "Naslov je obavezan.").max(150),
+    text: z.string().trim().min(10, "Tekst je prekratak.").max(10_000),
+    reason,
+    test: z.boolean(),
+  })
+  .strict();
+
+/** Test goes only to the admin; the real send needs fresh 2FA and goes to every consenting user. */
+export async function sendCampaignAction(input: unknown): Promise<ActionResult<{ sent: number; failed: number }>> {
+  const parsed = parseActionInput(campaignSchema, input);
+  if ("error" in parsed) return parsed;
+  const { subject, text, reason: why, test } = parsed.data;
+  const session = await requireAdminAction("owner", { stepUp: !test });
+  if (isActionError(session)) return session;
+  if (test && !session.email) return actionError("VALIDATION_ERROR", sr.admin.kampanje.noEmail);
+  let result: { sent: number; failed: number };
+  try {
+    result = test
+      ? (await sendMarketingEmail({ userId: session.userId, email: session.email! }, { subject, text }))
+        ? { sent: 1, failed: 0 }
+        : { sent: 0, failed: 1 }
+      : await sendMarketingCampaign({ subject, text });
+  } catch (error) {
+    console.error("[admin:campaign]", error instanceof Error ? error.message : "UNKNOWN_ERROR");
+    return actionError("INTERNAL_ERROR", sr.admin.kampanje.sendFailed);
+  }
+  const logged = await rpc<number>(session, "admin_log_campaign", {
+    p_subject: subject,
+    p_recipients: result.sent,
+    p_test: test,
+    p_reason: why,
+  });
+  if (isActionError(logged)) console.error("[admin:campaign] audit log failed after send");
+  return actionData(result);
 }
 
 // ---------------------------------------------------------------- Korisnici

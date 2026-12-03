@@ -18,8 +18,8 @@ export function LandingPricing() {
 
   return (
     <section id="paketi" aria-labelledby="pricing-title" className="scroll-mt-24">
-      <div id="cenovnik" className="mb-8 flex scroll-mt-24 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+      <div id="cenovnik" className="mb-8 flex scroll-mt-24 flex-col items-center gap-6 text-center">
+        <div className="flex flex-col items-center">
           <SectionEyebrow icon={Receipt}>Cenovnik</SectionEyebrow>
           <h2
             id="pricing-title"
@@ -27,11 +27,8 @@ export function LandingPricing() {
           >
             {copy.pricing}
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-text-2">
-            {copy.pricingLead}
-          </p>
         </div>
-        <div className="flex flex-col items-start gap-2 sm:items-end">
+        <div className="flex flex-col items-center gap-2">
           <SegmentedControl
           ariaLabel="Period naplate"
           className="[&_button]:min-h-11! [&_button]:min-w-11!"
@@ -55,7 +52,7 @@ export function LandingPricing() {
 
       <div className={planGridClass}>
         {PLANS.map((plan) => (
-          <PlanCard key={plan.id} plan={plan} yearly={yearly} compact />
+          <PlanCard key={plan.id} plan={plan} yearly={yearly} />
         ))}
       </div>
 

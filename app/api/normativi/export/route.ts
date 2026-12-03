@@ -4,8 +4,11 @@ import {
   loadNormativiRecipes,
   loadNormativiSales,
   loadNormativiVenues,
+  venueInWorkspace,
 } from "@/lib/normativi/read";
 import { requireActionUser } from "@/lib/server/action";
+import { getEntitlements } from "@/lib/plan/entitlements";
+import { readUserPlan } from "@/lib/supabase/plan-server";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
@@ -73,7 +76,9 @@ export async function GET(request: Request) {
       p_feature: "accounting_norms",
     },
   );
-  if (!hasFeature) {
+  // Billing plan too, so the API matches the locked page and sidebar.
+  const { plan } = await readUserPlan(member.supabase, member.user.id);
+  if (!hasFeature || !getEntitlements(plan).accountingNorms) {
     return Response.json(
       {
         error: {
@@ -87,7 +92,7 @@ export async function GET(request: Request) {
 
   const venues = await loadNormativiVenues(member.supabase);
   const venue = venues.find((v) => v.id === parsed.data.venueId);
-  if (!venue) {
+  if (!venue || !(await venueInWorkspace(member.supabase, venue.id, member.workspaceId))) {
     return Response.json(
       {
         error: {

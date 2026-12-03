@@ -20,6 +20,8 @@ export type RequestGate = {
   banners: AppBanner[];
   /** False when the gate RPC is not deployed yet (migration pending) or failed. */
   available: boolean;
+  /** True when the RPC exists but errored: suspension state is unknown. */
+  failed: boolean;
 };
 
 const OPEN_GATE: RequestGate = {
@@ -29,7 +31,10 @@ const OPEN_GATE: RequestGate = {
   suspended: false,
   banners: [],
   available: false,
+  failed: false,
 };
+
+const FAILED_GATE: RequestGate = { ...OPEN_GATE, failed: true };
 
 function isSafeInternalLink(link: unknown): link is string {
   return typeof link === "string" && /^\/[A-Za-z0-9/_.~%?=&-]*$/.test(link) && !link.startsWith("//");
@@ -38,17 +43,17 @@ function isSafeInternalLink(link: unknown): link is string {
 /**
  * Per-request kitchen gate (maintenance, suspension, banners for the plan).
  * One cheap definer RPC; never reads admin tables directly.
- * Fails open (no gate) only when the RPC is missing or errors: the Auth hook
- * and the session bans remain the primary suspension enforcement.
+ * A missing RPC (migration pending) gives an open gate. An RPC error gives a
+ * `failed` gate: pages still render (the Auth hook and bans stay primary),
+ * but gateBlocks() refuses server actions until the state is known again.
  */
 export const getRequestGate = cache(async (supabase: ServerSupabase, plan: string | null = null): Promise<RequestGate> => {
   try {
     const { data, error } = await supabase.rpc("app_request_gate", { p_plan: plan });
     if (error || !data || typeof data !== "object") {
-      if (error && error.code !== "PGRST202" && error.code !== "42883") {
-        console.error("[admin:gate]", error.code, error.message);
-      }
-      return OPEN_GATE;
+      if (error?.code === "PGRST202" || error?.code === "42883") return OPEN_GATE;
+      console.error("[admin:gate]", error?.code ?? "no-data", error?.message ?? "");
+      return FAILED_GATE;
     }
     const raw = data as Record<string, unknown>;
     const banners = Array.isArray(raw.banners) ? (raw.banners as AppBanner[]) : [];
@@ -61,15 +66,22 @@ export const getRequestGate = cache(async (supabase: ServerSupabase, plan: strin
         .filter((b) => b && typeof b.body === "string")
         .map((b) => ({ ...b, link: isSafeInternalLink(b.link) ? b.link : null })),
       available: true,
+      failed: false,
     };
-  } catch {
-    return OPEN_GATE;
+  } catch (error) {
+    console.error("[admin:gate]", error instanceof Error ? error.message : "unknown");
+    return FAILED_GATE;
   }
 });
 
-/** Non-admins are blocked during maintenance; suspended accounts always. */
-export function gateBlocks(gate: RequestGate): "maintenance" | "suspended" | null {
+/**
+ * Non-admins are blocked during maintenance; suspended accounts always.
+ * "unavailable" (gate RPC errored) blocks mutations only: callers that render
+ * pages must not redirect on it, or /odrzavanje would bounce straight back.
+ */
+export function gateBlocks(gate: RequestGate): "maintenance" | "suspended" | "unavailable" | null {
   if (gate.suspended) return "suspended";
+  if (gate.failed) return "unavailable";
   if (gate.maintenance && !gate.isAdmin) return "maintenance";
   return null;
 }

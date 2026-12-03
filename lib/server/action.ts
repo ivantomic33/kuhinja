@@ -115,6 +115,9 @@ export async function requireActionUser(): Promise<
   if (blocked === "maintenance") {
     return actionError("FORBIDDEN", "Aplikacija je trenutno u održavanju.");
   }
+  if (blocked === "unavailable") {
+    return actionError("FORBIDDEN", "Provera naloga trenutno nije dostupna. Pokušaj ponovo za minut.");
+  }
 
   return { user, supabase };
 }

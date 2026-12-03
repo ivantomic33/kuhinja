@@ -51,7 +51,8 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
     return <MyShiftsEmpty />;
   }
 
-  const plan = data?.plan ?? (await getPlan());
+  // Billing plan, same source as the sidebar lock chips; schedule_load's plan reads the legacy profiles.plan.
+  const plan = await getPlan();
   if (!getEntitlements(plan).scheduling) {
     return (
       <div className="grid gap-5">

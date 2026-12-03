@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Check, Users } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+import { Users } from "lucide-react";
 import {
   formatDin,
   LIST_PRICE_RSD,
@@ -12,6 +11,7 @@ import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
 import "./landing-fx.css";
+import "@/components/billing/receipt.css";
 
 export type PlanId = "free" | "pro" | "business";
 
@@ -25,17 +25,6 @@ export type Plan = {
   features: string[];
   popular?: boolean;
 };
-
-export const LANDING_FEATURE_LIMIT = sr.billingTiers.landingFeatureCount;
-
-export function featuresForSurface(
-  features: readonly string[],
-  surface: "landing" | "premium",
-): string[] {
-  return surface === "landing"
-    ? features.slice(0, LANDING_FEATURE_LIMIT)
-    : [...features];
-}
 
 function planFromCopy(
   id: PlanId,
@@ -71,18 +60,22 @@ function ctaLabel(plan: Plan): string {
   return `Izaberi ${plan.name}`;
 }
 
-export function PlanFeatureLabel({ feature }: { feature: string }) {
-  const novo = feature.endsWith(" [Novo]");
-  const label = novo ? feature.slice(0, -" [Novo]".length) : feature;
+/** Receipt row: label, dotted leader, value. */
+export function ReceiptLine({
+  label,
+  value,
+  className,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  className?: string;
+}) {
   return (
-    <span className="min-w-0">
-      {label}
-      {novo ? (
-        <Badge variant="accent" className="ml-1.5 h-5 px-2 align-[1px] text-[11px]">
-          Novo
-        </Badge>
-      ) : null}
-    </span>
+    <p className={cn("receipt-line", className)}>
+      <span className="min-w-0">{label}</span>
+      <span className="receipt-dots" aria-hidden="true" />
+      <span className="shrink-0 tabular-nums">{value}</span>
+    </p>
   );
 }
 
@@ -90,11 +83,9 @@ function PlanPriceBlock({ plan, yearly }: { plan: Plan; yearly: boolean }) {
   if (plan.id === "free" || plan.priceMonthly <= 0) {
     return (
       <>
-        <p className="flex items-baseline gap-1.5">
-          <span className="text-4xl font-semibold tabular-nums tracking-tight text-text xl:text-3xl 2xl:text-4xl">0</span>
-          <span className="text-sm text-text-2">din/mes</span>
-        </p>
-        <p className="mt-2 text-xs text-text-2">Besplatno zauvek, bez kartice.</p>
+        <ReceiptLine label="Međuzbir" value="0 din" />
+        <ReceiptLine className="receipt-total" label="Ukupno" value={<>0 <small>din/mes</small></>} />
+        <p className="receipt-note">Besplatno zauvek, bez kartice.</p>
       </>
     );
   }
@@ -107,30 +98,28 @@ function PlanPriceBlock({ plan, yearly }: { plan: Plan; yearly: boolean }) {
 
   return (
     <>
-      <p className="flex items-baseline gap-1.5 whitespace-nowrap">
-        <span className="text-4xl font-semibold tabular-nums tracking-tight text-text xl:text-3xl 2xl:text-4xl">
-          {formatDin(yearly ? yearlyMonthly : monthly)}
-        </span>
-        <span className="text-sm text-text-2">din/mes</span>
-      </p>
       {yearly ? (
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-2">
-          <span className="tabular-nums">
-            <s className="text-text-3">
-              <span className="sr-only">umesto </span>
-              {formatDin(monthly * 12)}
-            </s>{" "}
-            {formatDin(yearlyTotal)} din godišnje
-          </span>
-          <span className="rounded-full bg-[var(--success-soft)] px-2 py-0.5 font-semibold tabular-nums text-success">
-            Uštedi {formatDin(saving)} din
-          </span>
-        </p>
+        <>
+          <ReceiptLine
+            label="12 × mesečno"
+            value={<><span className="sr-only">umesto </span>{formatDin(monthly * 12)} din</>}
+          />
+          <ReceiptLine label="Popust · 2 meseca" value={<span className="receipt-save">−{formatDin(saving)} din</span>} />
+          <ReceiptLine label="Međuzbir" value={`${formatDin(yearlyTotal)} din`} />
+        </>
       ) : (
-        <p className="mt-2 text-xs text-text-2">
-          <span className="tabular-nums">{formatDin(yearlyMonthly)} din/mes</span> uz godišnju naplatu
-        </p>
+        <ReceiptLine label="Međuzbir" value={`${formatDin(monthly)} din`} />
       )}
+      <ReceiptLine
+        className="receipt-total"
+        label="Ukupno"
+        value={<>{formatDin(yearly ? yearlyMonthly : monthly)} <small>din/mes</small></>}
+      />
+      <p className="receipt-note">
+        {yearly
+          ? `Naplata godišnje · ${formatDin(yearlyTotal)} din · otkaži kad hoćeš`
+          : `Naplata mesečno · ${formatDin(yearlyMonthly)} din/mes uz godišnju`}
+      </p>
     </>
   );
 }
@@ -140,15 +129,15 @@ export const planGridClass =
   "grid gap-x-4 gap-y-8 pt-3 md:grid-cols-3 xl:gap-y-0";
 
 /**
- * Pricing card shared by the landing page and /premium. On xl screens each
- * card spans four rows of the parent grid (`planGridClass`) as a subgrid, so
- * headers, prices, feature lists and CTAs line up across all five plans.
- * `price` and `cta` let /premium plug in live Paddle totals and checkout.
+ * Pricing card shared by the landing page and /premium, printed as a thermal
+ * receipt. On xl screens each card spans four rows of the parent grid
+ * (`planGridClass`) as a subgrid, so headers, prices, feature lists and CTAs
+ * line up across plans. `price` and `cta` let /premium plug in live Paddle
+ * totals and checkout.
  */
 export function PlanCard({
   plan,
   yearly = false,
-  compact = false,
   id,
   price,
   cta,
@@ -156,7 +145,6 @@ export function PlanCard({
 }: {
   plan: Plan;
   yearly?: boolean;
-  compact?: boolean;
   /** Anchor id on the article (e.g. `plan-pro` for /premium#plan-pro). */
   id?: string;
   /** Replaces the default list-price block. */
@@ -166,85 +154,71 @@ export function PlanCard({
   popularLabel?: string;
 }) {
   const isPro = plan.id === "pro";
-  const features = featuresForSurface(plan.features, compact ? "landing" : "premium");
   const titleId = `plan-${plan.id}-title`;
+  const order = `TP-${String(plan.priceMonthly).padStart(5, "0")}`;
 
   return (
     <article
       id={id}
       aria-labelledby={titleId}
-      data-spotlight
       className={cn(
-        "relative flex scroll-mt-24 flex-col rounded-2xl border border-border bg-surface shadow-[var(--shadow)] xl:row-span-4 xl:grid xl:grid-rows-subgrid xl:gap-y-0",
-        isPro ? "premium-pro-card fx-beam fx-beam-thick border-transparent" : "fx-spot-border",
+        "receipt relative flex scroll-mt-24 flex-col xl:row-span-4 xl:grid xl:grid-rows-subgrid xl:gap-y-0",
+        isPro && "receipt-pro",
       )}
     >
-      {plan.popular ? (
-        <span className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-ink shadow-sm">
-          {popularLabel}
-        </span>
-      ) : null}
-
-      <header className="px-5 pt-6">
-        <h3 id={titleId} className="text-xl font-semibold tracking-tight text-text">
+      <header className="px-6 pt-7 text-center">
+        <p className="receipt-merchant">TreuPlate</p>
+        <p className="receipt-label mt-1">Kuhinja pod kontrolom</p>
+        <hr className="receipt-rule" />
+        <ReceiptLine className="receipt-label" label="Račun" value={order} />
+        <ReceiptLine className="receipt-label" label="Naplata" value={yearly ? "Godišnje" : "Mesečno"} />
+        <hr className="receipt-rule" />
+        <h3 id={titleId} className="receipt-plan">
           {plan.name}
         </h3>
-        <p
-          className={cn(
-            "mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium",
-            isPro ? "text-accent" : "text-text-2",
-          )}
-        >
+        <p className="receipt-label mt-1.5 inline-flex items-center gap-1.5">
           <Users className="size-3.5 shrink-0" aria-hidden="true" />
           {plan.users}
         </p>
-        <p className="mt-2 text-sm text-text-2">{plan.description}</p>
+        {plan.popular ? (
+          <p className="receipt-label receipt-popular mt-1.5">*** {popularLabel} ***</p>
+        ) : null}
+        <p className="mt-2 text-xs text-text-2">{plan.description}</p>
       </header>
 
-      <div
-        className={cn(
-          "mx-5 mt-5 rounded-xl border px-4 py-4",
-          isPro
-            ? "border-[var(--accent-line)] bg-[var(--accent-soft-faint)]"
-            : "border-border bg-background/40",
-        )}
-      >
+      <div className="px-6">
+        <hr className="receipt-rule" />
         {price ?? <PlanPriceBlock plan={plan} yearly={yearly} />}
       </div>
 
-      <div className="px-5 pt-5">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-2">{plan.includes}</p>
-        <ul className="flex flex-col gap-2.5 text-sm text-text">
-          {features.map((feature) => (
-            <li key={feature} className="flex items-start gap-2">
-              <span
-                className={cn(
-                  "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full",
-                  isPro ? "bg-[var(--accent-soft-strong)] text-accent" : "bg-surface-3 text-text-2",
-                )}
-              >
-                <Check className="size-3" aria-hidden="true" />
-              </span>
-              <PlanFeatureLabel feature={feature} />
+      <div className="px-6">
+        <hr className="receipt-rule" />
+        <p className="receipt-label mb-2.5">{plan.includes}</p>
+        <ul className="flex flex-col gap-2 text-xs text-text">
+          {plan.features.map((feature) => (
+            <li key={feature}>
+              <ReceiptLine label={feature} value={<span aria-hidden="true">✓</span>} />
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="mt-auto px-5 pt-6 pb-5 xl:mt-0 xl:self-end">
+      <div className="mt-auto px-6 pt-6 pb-8 xl:mt-0 xl:self-end">
         {cta ?? (
           <Link
             href={ctaHref(plan)}
             prefetch={false}
-            className={cn(
-              isPro ? `${primaryCtaClass} fx-shine` : secondaryCtaClass,
-              "w-full",
-            )}
+            className={cn(isPro ? primaryCtaClass : secondaryCtaClass, "w-full")}
           >
             {ctaLabel(plan)}
           </Link>
         )}
+        <div className="receipt-barcode" aria-hidden="true" />
+        <p className="receipt-label mt-1.5 text-center" aria-hidden="true">
+          {order}-{yearly ? "GOD" : "MES"}
+        </p>
       </div>
     </article>
   );
 }
+

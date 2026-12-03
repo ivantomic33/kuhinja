@@ -35,6 +35,21 @@ export function toNormRecipeInput(recipe: RecipeForSale): NormRecipeInput {
 }
 
 /** Load venues for the active workspace (RLS-scoped). */
+/** True when the venue belongs to `workspaceId` (the workspace whose plan was checked). */
+export async function venueInWorkspace(
+  supabase: Supabase,
+  venueId: string,
+  workspaceId: string,
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("venues")
+    .select("id")
+    .eq("id", venueId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
 export async function loadNormativiVenues(
   supabase: Supabase,
 ): Promise<NormativiVenue[]> {

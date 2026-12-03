@@ -115,6 +115,7 @@ export function DeleteRecipeButton({
       error={error}
       confirmLabel={sr.common.delete}
       danger
+      trashIcon
       loading={loading}
     />
   );

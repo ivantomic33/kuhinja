@@ -35,7 +35,7 @@ export function AccountPremium({ summary, hasYearly }: { summary: BillingSummary
     name: card.name,
     description: card.description,
     users: card.users,
-    features: card.features.map((feature) => feature.replace(/ \[Novo\]$/, "")),
+    features: card.features,
     monthly: planListPrice(card.id),
     relation: card.id === plan ? "current" : planRank(card.id) > planRank(plan) ? "upgrade" : "downgrade",
     recommended: card.id === recommended,

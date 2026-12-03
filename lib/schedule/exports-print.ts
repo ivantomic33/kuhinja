@@ -36,6 +36,9 @@ export function printScheduleContent(title: string, html: string): boolean {
   frame.tabIndex = -1;
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0";
+  // No allow-scripts: markup written below can never run script, even if a caller forgets to escape.
+  // allow-same-origin lets us fill the document; allow-modals lets print() open the dialog.
+  frame.setAttribute("sandbox", "allow-same-origin allow-modals");
   document.body.append(frame);
   const target = frame.contentWindow;
   const printDocument = frame.contentDocument;

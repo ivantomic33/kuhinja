@@ -63,6 +63,11 @@ export async function createInviteAction(input: unknown): Promise<CreateInviteRe
     return actionError("FORBIDDEN", "Nemaš dozvolu za pozivnice.");
   }
 
+  // Mirrors canChangeMemberRole: only the owner may create managers (RLS enforces it too).
+  if (parsed.data.role === "manager" && access.role !== "owner") {
+    return actionError("FORBIDDEN", "Samo vlasnik može pozvati menadžera.");
+  }
+
   const limit = await getWorkspaceMemberLimit(access, access.workspaceId);
   const seats = await getWorkspaceSeatCount(access, access.workspaceId);
   if (seats >= limit) {

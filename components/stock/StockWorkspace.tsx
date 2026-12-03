@@ -12,6 +12,7 @@ import {
   Package,
   Plus,
   Scale,
+  ScanSearch,
   Search,
   Trash2,
   Wallet,
@@ -72,6 +73,7 @@ import "./stock-alerts.css";
 
 const HistorySheet = dynamic(() => import("./HistorySheet").then((module) => module.HistorySheet));
 const InventoryModal = dynamic(() => import("./InventoryModal").then((module) => module.InventoryModal));
+const VarianceSheet = dynamic(() => import("./VarianceSheet").then((module) => module.VarianceSheet));
 const RestockModal = dynamic(() => import("./RestockModal").then((module) => module.RestockModal));
 const SaleModal = dynamic(() => import("./SaleModal").then((module) => module.SaleModal));
 const WriteOffModal = dynamic(() => import("./WriteOffModal").then((module) => module.WriteOffModal));
@@ -83,6 +85,7 @@ type ModalKind =
   | "restock"
   | "writeoff"
   | "inventory"
+  | "variance"
   | "history";
 
 export type StockLoadMeta = {
@@ -385,6 +388,15 @@ export function StockWorkspace({
     setModal("inventory");
   }
 
+  function openVariance() {
+    if (!entitlements.stockInventory) {
+      toast(t.upsellInventory, "danger");
+      router.push("/premium");
+      return;
+    }
+    setModal("variance");
+  }
+
   function openHistory(ingredientId?: string) {
     setHistoryIngredientId(ingredientId ?? null);
     setModal("history");
@@ -460,6 +472,17 @@ export function StockWorkspace({
               onClick={openInventory}
             >
               {t.inventory}
+              {!entitlements.stockInventory && minPlanFor("stockInventory") ? (
+                <LockChip plan={minPlanFor("stockInventory")!} />
+              ) : null}
+            </PrimaryButton>
+            <PrimaryButton
+              variant="outline"
+              className="hide-m"
+              leftIcon={<ScanSearch aria-hidden="true" />}
+              onClick={openVariance}
+            >
+              {t.variance}
               {!entitlements.stockInventory && minPlanFor("stockInventory") ? (
                 <LockChip plan={minPlanFor("stockInventory")!} />
               ) : null}
@@ -849,7 +872,17 @@ export function StockWorkspace({
             venueId={venueId}
             rows={rows}
             userId={entitlements.stockMoveAudit ? userId : null}
-            onSaved={() => refreshLiveStock.current()}
+            onSaved={() => {
+              refreshLiveStock.current();
+              // Popis je trenutak istine — odmah pokaži odstupanja.
+              setModal("variance");
+            }}
+          /> : null}
+          {modal === "variance" ? <VarianceSheet key="variance"
+            open={modal === "variance"}
+            onClose={() => setModal(null)}
+            venueId={venueId}
+            onOpenHistory={openHistory}
           /> : null}
           {modal === "history" ? <HistorySheet key="history"
             open={modal === "history"}

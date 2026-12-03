@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
 import { HeroRotatingWord } from "./HeroRotatingWord";
@@ -8,8 +8,6 @@ import { LivePortionTicket } from "./LivePortionTicket";
 import { SteamPaths } from "./SteamPaths";
 
 const copy = sr.marketing.landing;
-// Claims come from approved copy (see `trustLine` in lib/i18n/sr.ts).
-const trustItems = [...copy.trustLine, copy.deviceLine];
 // Last two words get the accent gradient; the dish name at the end rotates.
 const titleWords = copy.heroTitle.split(" ");
 const titleLead = titleWords.slice(0, -2).join(" ");
@@ -106,14 +104,6 @@ export function LandingHero() {
             {copy.plansCta}
           </Link>
         </div>
-        <ul className="landing-enter landing-enter-d4 landing-rule mt-1 flex flex-col gap-2 pt-5 text-sm text-text-2">
-          {trustItems.map((item) => (
-            <li key={item} className="flex items-start gap-2">
-              <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
       </div>
 
       <figure className="landing-enter-media fx-tilt-stage relative mx-auto w-full min-w-0 max-w-xl lg:max-w-none">

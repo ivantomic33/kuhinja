@@ -41,9 +41,9 @@ export type Database = {
   public: {
     Tables: {
       legal_consents: {
-        Row: { id: string; user_id: string; document: string; version: string; accepted_at: string };
-        Insert: { id?: string; user_id: string; document: string; version: string; accepted_at?: string };
-        Update: { id?: string; user_id?: string; document?: string; version?: string; accepted_at?: string };
+        Row: { id: string; user_id: string; document: string; version: string; accepted_at: string; withdrawn_at: string | null };
+        Insert: { id?: string; user_id: string; document: string; version: string; accepted_at?: string; withdrawn_at?: string | null };
+        Update: { id?: string; user_id?: string; document?: string; version?: string; accepted_at?: string; withdrawn_at?: string | null };
         Relationships: [];
       };
       profiles: {
@@ -569,6 +569,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      set_marketing_consent: {
+        Args: { p_version: string; p_opt_in: boolean };
+        Returns: undefined;
+      };
       plan_member_limit: {
         Args: { p_plan: string };
         Returns: number;

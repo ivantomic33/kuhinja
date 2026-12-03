@@ -30,7 +30,9 @@ export default async function ProtectedAppShell({ children }: { children: ReactN
   // Admin panel gate: maintenance (non-admins) and suspension → maintenance
   // page; banners for the effective plan. One cheap definer RPC per render.
   const gate = await getRequestGate(await createClient(), planDetails.plan);
-  if (gateBlocks(gate)) {
+  // "unavailable" only blocks mutations (requireActionUser); /odrzavanje would bounce back.
+  const blocked = gateBlocks(gate);
+  if (blocked && blocked !== "unavailable") {
     redirect("/odrzavanje");
   }
 

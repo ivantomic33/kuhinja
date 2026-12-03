@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { mergeStockRows } from "./actions";
 import type { StockRow } from "./types";
+import { buildVariance, type VarianceRpcRow } from "./variance";
 
 export function keepStockSnapshot(current: StockRow[], incoming: StockRow[]) {
   if (current.length !== incoming.length) return incoming;
@@ -35,4 +36,10 @@ export async function fetchStockRows(venueId: string) {
     ingredients: data.map(({ id, name, unit, price, supplier }) => ({ id, name, unit, price: Number(price) || 0, supplierName: supplierNameOf(supplier) })),
     levels: data.flatMap((ingredient) => ingredient.stock_levels),
   });
+}
+
+export async function fetchVariance(venueId: string) {
+  const { data, error } = await createClient().rpc("consumption_variance" as never, { p_venue_id: venueId } as never);
+  if (error) throw error;
+  return buildVariance((data ?? []) as VarianceRpcRow[]);
 }

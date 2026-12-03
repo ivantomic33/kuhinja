@@ -17,7 +17,6 @@ export function LandingFlow() {
     <section aria-labelledby="flow-title" className="flex flex-col items-center text-center">
       <SectionEyebrow icon={Workflow}>{copy.eyebrow}</SectionEyebrow>
       <h2 id="flow-title" className={`${sectionTitleClass} mt-4`}>{copy.title}</h2>
-      <p className="mt-3 max-w-xl text-base leading-relaxed text-text-2">{copy.body}</p>
 
       <ol className="fx-flow landing-stagger mt-10 grid w-full gap-8 text-left md:grid-cols-5 md:gap-4 md:text-center">
         {copy.nodes.map(({ title, body }, index) => {

@@ -1,0 +1,145 @@
+/* ── Receipt pricing card (PlanCard, PremiumPlans) ─────────────────────────────── */
+.receipt {
+  /* Paper palette: remaps tokens so shared CTAs / badges print dark-on-white. */
+  --text: #18181b;
+  --text-2: #52525b;
+  --text-3: #71717a;
+  --surface-2: #f4f4f0;
+  --surface-3: #e7e7e2;
+  --border: #d4d4cf;
+  --border-strong: #27272a;
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.1);
+  --tooth: 12px;
+
+  color: var(--text);
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.022) 0 1px, transparent 1px 3px),
+    #fbfbf8;
+  /* Torn zigzag top and bottom edges. */
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x;
+}
+
+.receipt-pro {
+  /* Featured receipt: solid ink CTA like a printed button. */
+  --accent: #18181b;
+  --accent-hover: #3f3f46;
+  --accent-pressed: #000;
+  --accent-ink: #fbfbf8;
+  --text-on-accent: #fbfbf8;
+}
+
+.receipt-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.receipt-line + .receipt-line {
+  margin-top: 0.375rem;
+}
+
+.receipt-dots {
+  flex: 1 1 1rem;
+  min-width: 1rem;
+  border-bottom: 1px dotted var(--text-3);
+  transform: translateY(-0.25em);
+}
+
+.receipt-merchant {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+}
+
+.receipt-label {
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.receipt-popular {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.receipt-plan {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.receipt-rule {
+  margin-block: 0.875rem;
+  border: 0;
+  border-top: 1px dashed var(--text-3);
+}
+
+.receipt-total {
+  margin-top: 0.75rem !important;
+  padding-top: 0.75rem;
+  border-top: 3px double var(--text);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.receipt-total > .receipt-dots {
+  visibility: hidden;
+}
+
+.receipt-total > :last-child {
+  font-size: 1.625rem;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.receipt-total small {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.receipt-save {
+  font-weight: 700;
+  color: var(--success);
+}
+
+.receipt-note {
+  margin-top: 0.5rem;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.receipt-barcode {
+  height: 2.5rem;
+  width: 9.5rem;
+  margin: 1.25rem auto 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #18181b 0 2px, transparent 2px 3px, #18181b 3px 4px, transparent 4px 7px,
+    #18181b 7px 10px, transparent 10px 11px, #18181b 11px 12px, transparent 12px 15px,
+    #18181b 15px 16px, transparent 16px 18px, #18181b 18px 21px, transparent 21px 23px
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .receipt {
+    animation: receipt-print 0.46s steps(14, end) both;
+  }
+}
+
+@keyframes receipt-print {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}

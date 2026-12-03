@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, use, type ReactNode } from "react";
 import {
-  CalendarDays, CheckCircle2, Flame, ReceiptText, Sunrise, Trash2, TrendingDown, TrendingUp,
+  CalendarDays, CheckCircle2, Flame, ReceiptText, ScanSearch, Sunrise, Trash2, TrendingDown, TrendingUp,
   Truck, Upload, type LucideIcon,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -178,6 +178,11 @@ function warningView(warning: BriefWarning, compareDay: string): { icon: LucideI
       return { icon: ReceiptText, text: w.missingCost(warning.count) };
     case "draftOrders":
       return { icon: Truck, text: w.draftOrders(warning.count) };
+    case "consumption": {
+      const { worst } = warning;
+      const pct = worst.pct !== null ? formatPercent(-worst.pct, { fractionDigits: 0, signed: true }) : null;
+      return { icon: ScanSearch, text: w.consumption(warning.count, worst.name, pct, formatMoney(Math.abs(worst.value))) };
+    }
   }
 }
 
@@ -220,6 +225,7 @@ function BriefBody({ data, recipeCosts, heroSales, today, extras }: Props) {
     priceChanges: data.priceChanges,
     gap: tablaToday?.gap ?? null,
     draftOrders: data.orders?.nacrt ?? null,
+    variance: more?.variance ?? null,
   });
   return (
     <Shell day={dayLabel(brief.day)}>

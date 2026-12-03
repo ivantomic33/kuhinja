@@ -17,12 +17,12 @@ export default async function DashboardPage() {
   const plan = getPlan();
   // Jutarnji brief: owner + manager only.
   const showBrief = active !== null && ROLE_RANK[active.role] >= ROLE_RANK.manager;
-  const brief = showBrief ? loadBriefExtras(supabase, active.workspaceId, plan).catch(() => null) : null;
   const { data, venueId, recipeCosts } = await loadDashboard({
     supabase,
     user,
     plan,
   });
+  const brief = showBrief ? loadBriefExtras(supabase, active.workspaceId, plan, venueId).catch(() => null) : null;
   return (
     <Hydrate state={dehydrateQuery(queryKeys.dashboard(venueId), data)}>
       <DashboardClient venueId={venueId} recipeCosts={recipeCosts} heroSales={loadHeroSales(supabase, venueId).catch(() => null)}

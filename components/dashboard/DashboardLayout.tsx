@@ -61,7 +61,7 @@ export function DashboardPreviewCard({
   );
 }
 
-/** Loading state shaped like the Tabla grid: header, action tiles, hero + attention, KPI strip, chart + recipes, 2 cards. */
+/** Loading state shaped like the Tabla grid: header, action toolbar, KPI strip, hero + attention, chart + recipes, 2 cards. */
 export function DashboardSkeleton() {
   const card = (key: number, rows = 3) => (
     <div key={key} className="tb-cd">
@@ -81,17 +81,8 @@ export function DashboardSkeleton() {
         </div>
         <Skeleton className="h-11 w-40" />
       </div>
-      <div className="flex flex-wrap gap-2.5">
-        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-11 w-36 rounded-full" />)}
-      </div>
-      <div className={styles.operations}>
-        <div className="tb-cd tb-hero">
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-13 w-40" />
-          <Skeleton className="h-2 w-full" />
-          <Skeleton className="h-14 w-full" />
-        </div>
-        {card(0, 4)}
+      <div className={styles.actions}>
+        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-11 w-36 shrink-0 rounded-xl" />)}
       </div>
       <div className={styles.metrics}>
         {Array.from({ length: 4 }, (_, index) => (
@@ -102,8 +93,17 @@ export function DashboardSkeleton() {
           </div>
         ))}
       </div>
+      <div className={styles.operations}>
+        <div className="tb-cd tb-hero">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-13 w-40" />
+          <Skeleton className="h-2 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+        {card(0, 4)}
+      </div>
       <div className={styles.analytics}>{card(1, 4)}{card(2, 4)}</div>
-      <div className={styles.operations}>{[3, 4].map((key) => card(key))}</div>
+      <div className={styles.split}>{[3, 4].map((key) => card(key))}</div>
     </div>
   );
 }

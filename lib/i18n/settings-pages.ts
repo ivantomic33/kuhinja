@@ -137,6 +137,10 @@ export const settingsPagesSr = {
     signOut: "Odjavi se",
     saveError: "Čuvanje nije uspelo. Pokušaj ponovo.",
     signedOutError: "Moraš biti prijavljen.",
+    emailTitle: "Email",
+    marketing: "Novosti i ponude",
+    marketingHint: "Povremeni mejlovi o novim funkcijama i ponudama. Možeš da isključiš u bilo kom trenutku.",
+    marketingError: "Promena nije sačuvana. Pokušaj ponovo.",
   },
   opasna: {
     lead: "Ove radnje utiču na ceo lokal i sve članove tima.",

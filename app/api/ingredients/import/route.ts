@@ -1,5 +1,6 @@
 import { applyImportPlan, loadImportContext, planFromTable, readImportFile } from "@/lib/ingredients/excel-import-server";
 import { EXCEL_IMPORT_MAX_BYTES } from "@/lib/ingredients/excel-import";
+import { uploadTooLarge } from "@/lib/security/body-size";
 import { assertSameOrigin } from "@/lib/security/origin";
 import { requireActionUser } from "@/lib/server/action";
 import { resolveActiveWorkspace } from "@/lib/workspace/server";
@@ -17,8 +18,8 @@ export async function POST(request: Request) {
   if (!assertSameOrigin(request)) {
     return json({ error: { code: "FORBIDDEN_ORIGIN", message: "Zahtev nije dozvoljen." } }, 403);
   }
-  const length = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(length) && length > EXCEL_IMPORT_MAX_BYTES + 64 * 1024) {
+  // + multipart overhead
+  if (uploadTooLarge(request, EXCEL_IMPORT_MAX_BYTES + 64 * 1024)) {
     return json({ error: { code: "TOO_LARGE", message: "Fajl je veći od 5 MB." } }, 413);
   }
   const auth = await requireActionUser();

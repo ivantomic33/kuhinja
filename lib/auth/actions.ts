@@ -12,6 +12,7 @@ import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { signupMetadataForPilot } from "@/lib/billing/pilot";
 import { currentConsent, persistPendingLegalConsent } from "@/lib/legal/consent";
 import { recordLoginEvent } from "@/lib/auth/login-events";
+import { isFreshRecoverySession } from "@/lib/auth/recovery";
 import {
   forgotPasswordSchema,
   googleOAuthInputSchema,
@@ -37,7 +38,7 @@ import {
   hitRateLimit,
   type RateLimitRule,
 } from "@/lib/security/rate-limit";
-import { createClient } from "@/lib/supabase/server";
+import { createAnonClient, createClient } from "@/lib/supabase/server";
 
 export type AuthActionResult = {
   success: boolean;
@@ -336,7 +337,7 @@ export async function forgotPasswordAction(
 export async function resetPasswordAction(
   input: ResetPasswordInput
 ): Promise<AuthActionResult> {
-  // Recovery session must be a real user — never trust getSession() alone.
+  // Must be a real user — never trust getSession() alone.
   const auth = await requireActionUser();
   if ("error" in auth) {
     return {
@@ -356,6 +357,42 @@ export async function resetPasswordAction(
         message: parsed.error.issues[0]?.message ?? "Invalid input.",
       },
     };
+  }
+
+  // A fresh recovery/OTP link proves email ownership. Any other session (a shared
+  // tablet, a stolen cookie) must prove the current password first.
+  if (!(await isFreshRecoverySession(auth.supabase))) {
+    const current = parsed.data.currentPassword;
+    if (!current || !auth.user.email) {
+      const message = sr.auth.errors.currentPasswordRequired;
+      return {
+        success: false,
+        message,
+        fieldErrors: { currentPassword: message },
+        error: { code: "UNAUTHORIZED", message },
+      };
+    }
+    if (!(await hitRateLimit(AUTH_RATE_LIMITS.passwordChangeUser, auth.user.id))) {
+      return blockedResult("email");
+    }
+    // Throwaway client (no cookies): checks the password without touching this session.
+    const check = createAnonClient();
+    const { error: reauthError } = await check.auth.signInWithPassword({
+      email: auth.user.email,
+      password: current,
+    });
+    if (reauthError) {
+      logAuthFailure("reset-password-reauth", reauthError);
+      const message = sr.auth.errors.currentPasswordWrong;
+      return {
+        success: false,
+        message,
+        fieldErrors: { currentPassword: message },
+        error: { code: "UNAUTHORIZED", message },
+      };
+    }
+    // Revoke the session the check just created.
+    await check.auth.signOut({ scope: "local" });
   }
 
   const { error } = await auth.supabase.auth.updateUser({
@@ -422,6 +459,7 @@ export async function getGoogleOAuthUrl(
 
   // Sign-in switch off: Google start is refused, except on the admin login
   // path (admins are never locked out; the callback re-checks the role).
+  // New accounts are refused by auth_hook_before_user_created while it is off.
   const safeNext = safeRedirectPath(parsed.data.nextPath);
   const settings = await getPublicSettings();
   if (!settings.loginEnabled && !safeNext.startsWith("/admin")) {

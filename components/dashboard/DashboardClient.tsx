@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense, use, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import {
   AlertTriangle, BellRing, Calculator, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Droplets, Flame,
-  Lock, PackagePlus, Plus, ReceiptText, Trash2, TrendingUp, Truck, Users, Warehouse, type LucideIcon,
+  FileText, Lock, PackagePlus, Plus, ReceiptText, ShieldCheck, Star, Trash2, TrendingUp, Truck, Upload, Users, Warehouse,
+  type LucideIcon,
 } from "lucide-react";
 import { usePlanUi } from "@/components/plan/PlanProvider";
 import { LockChip } from "@/components/plan/LockChip";
@@ -28,7 +29,7 @@ import {
   type TablaStock,
 } from "@/lib/dashboard/tabla";
 import { sr } from "@/lib/i18n/sr";
-import { getEntitlements, isUnlimited, minPlanFor, type PlanId } from "@/lib/plan/entitlements";
+import { getEntitlements, isUnlimited, minPlanFor, type EntitlementFlag, type PlanId } from "@/lib/plan/entitlements";
 import { queryKeys } from "@/lib/query/keys";
 import { useHydratedData } from "@/lib/query/use-hydrated-data";
 import { belgradeDateString } from "@/lib/waste/period";
@@ -52,6 +53,8 @@ export type DashboardClientProps = {
   /** Jutarnji brief extras; null/undefined = brief hidden (cook/chef). */
   brief?: Promise<BriefExtras | null> | null;
 };
+
+// Cards that get the cursor glow (styles in dashboard.module.css).
 
 const copy = sr.dashboard.tabla;
 const checklistCopy = sr.onboarding.checklist;
@@ -150,18 +153,21 @@ function TablaHeader({ data }: { data: DashboardData }) {
   );
 }
 
-function ActionTile({ href, icon: Icon, label, badge, onClick }: {
+function ActionTile({ href, icon: Icon, label, badge, onClick, lockedPlan }: {
   href: string;
   icon: LucideIcon;
   label: string;
   badge?: string;
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /** Lowest plan that unlocks the tile; the target page shows its own upgrade panel. */
+  lockedPlan?: PlanId | null;
 }) {
   return (
-    <Link href={href} className={cn(styles.action, "focus-ring inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border bg-[var(--card)] px-3.5 py-2 text-sm font-medium no-underline")} onClick={onClick}>
-      <Icon className="size-4 shrink-0 text-accent" aria-hidden="true" />
+    <Link href={href} className={cn(styles.action, "focus-ring", lockedPlan && "text-text-2")} onClick={onClick}>
+      <span className={styles.actionIcon} aria-hidden="true">{lockedPlan ? <Lock /> : <Icon />}</span>
       <span>{label}</span>
       {badge ? <span className="tb-count tabular-nums">{badge}</span> : null}
+      {lockedPlan ? <LockChip plan={lockedPlan} /> : null}
     </Link>
   );
 }
@@ -171,13 +177,14 @@ function QuickActions({ plan, recipeCount }: { plan: PlanId; recipeCount: number
   const entitlements = getEntitlements(plan);
   const capped = !isUnlimited(entitlements.maxRecipes);
   const atCap = capped && recipeCount !== null && recipeCount >= entitlements.maxRecipes;
+  const lock = (flag: EntitlementFlag) => (entitlements[flag] ? null : minPlanFor(flag) ?? "pro");
   const onNewRecipe = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!atCap) return;
     event.preventDefault();
     showFreeLimit("FREE_LIMIT_RECIPES");
   };
   return (
-    <nav aria-label={copy.quickActionsLabel} className="flex flex-wrap gap-2.5">
+    <nav aria-label={copy.quickActionsLabel} className={styles.actions}>
       <ActionTile href="/skladiste" icon={PackagePlus} label={copy.actions.restock} />
       <ActionTile href="/shift" icon={ClipboardList} label={copy.actions.startPrep} />
       <ActionTile
@@ -187,9 +194,13 @@ function QuickActions({ plan, recipeCount }: { plan: PlanId; recipeCount: number
         onClick={onNewRecipe}
         badge={capped && recipeCount !== null ? `${recipeCount}/${entitlements.maxRecipes}` : undefined}
       />
-      {entitlements.stockWriteOff ? <ActionTile href="/otpad" icon={Trash2} label={copy.actions.writeOff} /> : null}
-      {entitlements.purchaseOrders ? <ActionTile href="/purchase-orders" icon={Truck} label={copy.actions.newPurchaseOrder} /> : null}
-      <ActionTile href="/raspored" icon={CalendarDays} label={copy.actions.weekSchedule} />
+      <ActionTile href="/otpad" icon={Trash2} label={copy.actions.writeOff} lockedPlan={lock("wasteLog")} />
+      <ActionTile href="/purchase-orders" icon={Truck} label={copy.actions.newPurchaseOrder} lockedPlan={lock("purchaseOrders")} />
+      <ActionTile href="/raspored" icon={CalendarDays} label={copy.actions.weekSchedule} lockedPlan={lock("scheduling")} />
+      <ActionTile href="/uvoz?izvor=kasa" icon={Upload} label={copy.actions.posImport} lockedPlan={lock("posImport")} />
+      <ActionTile href="/recenzije" icon={Star} label={copy.actions.reviews} lockedPlan={lock("reviewAlerts")} />
+      <ActionTile href="/normativi" icon={FileText} label={copy.actions.accountingNorms} lockedPlan={lock("accountingNorms")} />
+      <ActionTile href="/haccp" icon={ShieldCheck} label={copy.actions.haccp} lockedPlan={lock("haccp")} />
     </nav>
   );
 }
@@ -248,10 +259,19 @@ function FoodCostHeroCard({ data, recipeCosts, heroSales }: {
         {hero.chip ? <StatusChip tone={tone}>{hero.chip.text}</StatusChip> : null}
       </div>
       <div aria-hidden="true">
-        <div className="tb-gauge">
-          <span className="tb-gauge-band" style={{ left: `${gauge.bandLeft}%`, width: `${gauge.bandWidth}%` }} />
-          {gauge.marker !== null ? <span className="tb-gauge-mk" style={{ left: `${gauge.marker}%` }} /> : null}
-        </div>
+        {/* SVG attributes instead of inline styles: CSP blocks style="" on first paint. */}
+        <svg className={styles.gauge} viewBox="0 0 100 10" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="tabla-gauge" x1="0" x2="1">
+              <stop offset="0" stopColor="#22c55e" stopOpacity="0.35" />
+              <stop offset="0.55" stopColor="#f59e0b" stopOpacity="0.35" />
+              <stop offset="1" stopColor="#ef4444" stopOpacity="0.45" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="3" width="100" height="4" rx="2" fill="url(#tabla-gauge)" />
+          <rect x={gauge.bandLeft} y="2" width={gauge.bandWidth} height="6" rx="1.5" fill="rgb(34 197 94 / 35%)" stroke="rgb(34 197 94 / 75%)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          {gauge.marker !== null ? <rect x={Math.min(98.8, Math.max(0, gauge.marker - 0.6))} y="0" width="1.2" height="10" rx="0.6" fill="#fafafa" /> : null}
+        </svg>
         <div className="tb-gauge-l">
           <span>20%</span>
           <span>{h.target(venueTargetLabel(data.target))}</span>
@@ -282,7 +302,7 @@ function HeroFallback() {
   );
 }
 
-function Kpi({ href, label, icon: Icon, value, unit, hint, tone, lockedPlan }: {
+function Kpi({ href, label, icon: Icon, value, unit, hint, tone, lockedPlan, progress }: {
   href: string;
   label: string;
   icon: LucideIcon;
@@ -291,16 +311,28 @@ function Kpi({ href, label, icon: Icon, value, unit, hint, tone, lockedPlan }: {
   hint?: ReactNode;
   tone?: "bad";
   lockedPlan?: PlanId;
+  /** 0–1 share drawn as a bar under the value. */
+  progress?: number;
 }) {
   return (
     <Link href={href} className={cn("tp-kpi focus-ring", tone === "bad" && "tp-kpi-bad", lockedPlan && "tp-kpi-muted")}>
-      <span className="flex items-center justify-between gap-2">
+      <span className={styles.kpiTop}>
+        <span className="tp-kpi-l">{label}</span>
         <span className="tb-ic" aria-hidden="true"><Icon /></span>
-        {lockedPlan ? <LockChip plan={lockedPlan} /> : null}
       </span>
-      <span className="tp-kpi-l">{label}</span>
       <span className="tp-kpi-v tabular-nums">{value}{unit ? <small>{unit}</small> : null}</span>
-      {hint ? <span className="tp-kpi-h">{hint}</span> : null}
+      {progress !== undefined ? (
+        <svg className={styles.meter} viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+          <rect width="100" height="4" rx="2" fill="rgb(255 255 255 / 7%)" />
+          <rect width={Math.round(Math.min(1, Math.max(0, progress)) * 100)} height="4" rx="2" fill="currentColor" />
+        </svg>
+      ) : null}
+      {hint || lockedPlan ? (
+        <span className="tp-kpi-h">
+          {hint}
+          {lockedPlan ? <LockChip plan={lockedPlan} /> : null}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -353,6 +385,7 @@ function StockKpi({ plan, stock }: { plan: PlanId; stock: TablaStock | null }) {
       tone={count ? "bad" : undefined}
       value={count === null ? "—" : count}
       unit={count === null ? undefined : copy.kpi.items(count)}
+      progress={stock && stock.tracked > 0 && count !== null ? count / stock.tracked : undefined}
       hint={stock ? (
         <>
           {gone > 0 ? <StatusChip tone="bad">{copy.kpi.gone(gone)}</StatusChip> : null}
@@ -468,7 +501,7 @@ function ChartSvg({ series, target, days }: { series: FoodCostSeries; target: Ve
         const value = (maxCost * index) / 4;
         return (
           <g key={`c${index}`}>
-            <line x1={pl} x2={W - pr} y1={y1(value)} y2={y1(value)} stroke="#26262c" />
+            <line x1={pl} x2={W - pr} y1={y1(value)} y2={y1(value)} stroke="rgb(255 255 255 / 6%)" />
             <text x={pl - 8} y={y1(value) + 4} textAnchor="end">{axisMoney(value)}</text>
           </g>
         );
@@ -479,7 +512,7 @@ function ChartSvg({ series, target, days }: { series: FoodCostSeries; target: Ve
       {points.map(({ x, day }, index) => (
         <g key={day.day}>
           {day.cost > 0 ? (
-            <rect x={x - barW / 2} y={y1(day.cost)} width={barW} height={pt + ih - y1(day.cost)} rx={days === 7 ? 6 : 2} fill="var(--accent)" fillOpacity={day.current ? 1 : 0.48} />
+            <rect x={x - barW / 2} y={y1(day.cost)} width={barW} height={pt + ih - y1(day.cost)} rx={days === 7 ? 4 : 2} fill="#ff6b35" fillOpacity={day.current ? 0.9 : 0.4} />
           ) : null}
           {index % labelEvery === 0 || day.current ? (
             <text x={x} y={H - 8} textAnchor="middle" fill={day.current ? "#fafafa" : undefined}>{day.label}</text>
@@ -866,30 +899,10 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
     <div className={styles.dashboard}>
       <OfflineCacheSeeder recipes={recipes} ingredients={ingredients} templates={templates} />
       <TablaHeader data={data} />
-      {brief ? <DailyBrief data={data} recipeCosts={recipeCosts} heroSales={heroSales} today={today} extras={brief} /> : null}
       <QuickActions plan={plan} recipeCount={data.recipeCount} />
-      {!entitlements.stockAlerts ? (
-        <UsageStrip
-          label={copy.upsell.meter}
-          title={copy.upsell.title}
-          text={copy.upsell.text}
-          unlockPlan={minPlanFor("stockAlerts") ?? "pro"}
-          used={data.recipeCount ?? undefined}
-          max={isUnlimited(entitlements.maxRecipes) ? undefined : entitlements.maxRecipes}
-        />
-      ) : null}
       <div className="grid gap-4 empty:hidden">
         <FirstRunChecklist steps={checklistSteps} />
         {loadError ? <RouteError message={sr.listStates.dashboard.error} /> : null}
-      </div>
-
-      <div className={styles.operations}>
-        <Suspense fallback={<HeroFallback />}>
-          <FoodCostHeroCard data={data} recipeCosts={recipeCosts} heroSales={heroSales} />
-        </Suspense>
-        <Suspense fallback={<AttentionList rows={attentionRows(data, null, null)} />}>
-          <AttentionWithRecipes data={data} recipeCosts={recipeCosts} today={today} />
-        </Suspense>
       </div>
 
       <section className={styles.metrics} aria-label={copy.kpiLabel}>
@@ -903,15 +916,37 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
         </Suspense>
       </section>
 
+      {brief ? <DailyBrief data={data} recipeCosts={recipeCosts} heroSales={heroSales} today={today} extras={brief} /> : null}
+
+      <div className={styles.operations}>
+        <Suspense fallback={<HeroFallback />}>
+          <FoodCostHeroCard data={data} recipeCosts={recipeCosts} heroSales={heroSales} />
+        </Suspense>
+        <Suspense fallback={<AttentionList rows={attentionRows(data, null, null)} />}>
+          <AttentionWithRecipes data={data} recipeCosts={recipeCosts} today={today} />
+        </Suspense>
+      </div>
+
       <div className={styles.analytics}>
         <ChartCard data={data} recipeCosts={recipeCosts} heroSales={heroSales} />
         <OverTargetCard data={data} recipeCosts={recipeCosts} />
       </div>
 
-      <div className={styles.operations}>
+      <div className={styles.split}>
         <StockCard plan={plan} stock={data.stock} trebovanjeCount={data.trebovanjeCount ?? null} />
         <ShiftsCard plan={plan} today={today} />
       </div>
+
+      {!entitlements.stockAlerts ? (
+        <UsageStrip
+          label={copy.upsell.meter}
+          title={copy.upsell.title}
+          text={copy.upsell.text}
+          unlockPlan={minPlanFor("stockAlerts") ?? "pro"}
+          used={data.recipeCount ?? undefined}
+          max={isUnlimited(entitlements.maxRecipes) ? undefined : entitlements.maxRecipes}
+        />
+      ) : null}
     </div>
   );
 }

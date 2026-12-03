@@ -238,7 +238,7 @@ export async function buildRecipeCardPdf(
   return bytes;
 }
 
-function wrapText(
+export function wrapText(
   value: string,
   font: PDFFont,
   size: number,

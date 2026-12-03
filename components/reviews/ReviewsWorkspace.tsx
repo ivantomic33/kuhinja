@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { MessageSquareReply, RefreshCw, Star, Unplug } from "lucide-react";
+import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import { reviewsCopy as c } from "@/lib/i18n/reviews";
+import { minPlanFor } from "@/lib/plan/entitlements";
 import {
   chooseReviewLocation,
   disconnectGoogleReviews,
@@ -267,12 +268,15 @@ export function ReviewsWorkspace({ state, notice, initialFilter }: { state: Stat
   }
   if (state.kind === "locked") {
     return (
-      <div className="grid gap-4">
-        <PageHeader title={c.title} description={c.lead} />
-        <p className="text-sm text-text-2">
-          {c.locked}{" "}
-          <Link href="/premium#plan-pro" className="font-semibold text-accent hover:underline">{c.seePlans}</Link>
-        </p>
+      <div className="grid gap-5">
+        <PageHeader title={c.title} lead={[c.lead]} />
+        <LockPanel
+          title={c.lockTitle}
+          text={c.lockText}
+          bullets={[...c.lockBullets]}
+          unlockPlan={minPlanFor("reviewAlerts") ?? "pro"}
+          preview={<LockGhostTable columns={c.lockColumns} />}
+        />
       </div>
     );
   }

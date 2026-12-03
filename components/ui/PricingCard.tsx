@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { AnimatedCheck } from "./AnimatedIcons";
 import { Badge } from "./Badge";
 import { BentoCard } from "./BentoCard";
 
@@ -78,7 +78,7 @@ export function PricingCard({
         </div>
 
         <ul className="flex flex-col gap-4 border-t border-border pt-6">
-          {features.map((feature) => (
+          {features.map((feature, i) => (
             <li
               key={feature}
               className={cn(
@@ -94,7 +94,7 @@ export function PricingCard({
                   !highlighted && !active && "bg-surface-2 text-muted"
                 )}
               >
-                <Check className="size-3.5" aria-hidden="true" />
+                <AnimatedCheck className="size-3.5" delay={i * 0.06} />
               </span>
               <span>{feature}</span>
             </li>

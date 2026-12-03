@@ -34,12 +34,13 @@ export async function insertLegalConsent(
   const documents = consent.marketing
     ? [...REQUIRED_CONSENT_DOCUMENTS, "marketing" as const]
     : REQUIRED_CONSENT_DOCUMENTS;
-  const rows = documents.map((document) => ({
-    user_id: userId,
-    document,
-    version: consent[document]!,
-    accepted_at: consent.acceptedAt,
-  }));
+  // Pending consent comes from user-editable metadata: record only the versions this
+  // build actually shows. A stale or forged version is dropped, so the consent gate
+  // asks again. accepted_at is set by the database (trigger), never by the client.
+  const rows = documents
+    .filter((document) => consent[document] === LEGAL_VERSIONS[document].version)
+    .map((document) => ({ user_id: userId, document, version: consent[document]! }));
+  if (rows.length === 0) return null;
   const { error } = await supabase.from("legal_consents").upsert(rows, {
     onConflict: "user_id,document,version",
     ignoreDuplicates: true,
@@ -113,6 +114,20 @@ export async function requiredConsentStatus(supabase: Supabase, userId: string):
     rows.some((row) => row.document === document && row.version === LEGAL_VERSIONS[document].version),
   );
   return { current, previous: !current && rows.length > 0 };
+}
+
+/** True when the user has an active (not withdrawn) marketing consent for the current version. */
+export async function hasMarketingConsent(supabase: Supabase, userId: string) {
+  const { data, error } = await supabase
+    .from("legal_consents")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("document", "marketing")
+    .eq("version", LEGAL_VERSIONS.marketing.version)
+    .is("withdrawn_at", null)
+    .limit(1);
+  if (error) throw new Error("Could not check marketing consent.");
+  return (data ?? []).length > 0;
 }
 
 /** True when every required document is accepted at its current version (bumping a version re-prompts everyone). */

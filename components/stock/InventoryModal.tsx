@@ -79,8 +79,9 @@ export function InventoryModal({
     try {
       await applyInventory({ venueId, lines, userId });
       toast(t.inventorySuccess);
-      onSaved();
+      // Close first so onSaved can open the next sheet (odstupanja).
       onClose();
+      onSaved();
     } catch {
       setError(sr.common.error);
     } finally {

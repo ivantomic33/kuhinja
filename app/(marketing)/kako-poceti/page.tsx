@@ -17,8 +17,7 @@ import {
   textLinkClass,
   trialHref,
 } from "@/components/marketing/landing-links";
-import { OnboardingStepper } from "@/components/marketing/OnboardingStepper";
-import { StartQuestionnaire } from "@/components/marketing/StartQuestionnaire";
+import { StartTimeline } from "@/components/marketing/StartTimeline";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { publicPageMetadata } from "@/lib/seo/metadata";
@@ -68,9 +67,6 @@ export default function KakoPocetiPage() {
             >
               {copy.title}
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-text-2 sm:text-lg">
-              {copy.intro}
-            </p>
             <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row">
               <Link href={trialHref} prefetch={false} className={`${primaryCtaClass} gap-2`}>
                 {copy.primaryCta}
@@ -134,18 +130,13 @@ export default function KakoPocetiPage() {
           </nav>
         </section>
 
-        <StartQuestionnaire />
-
-        {/* STEPS — interactive stepper */}
+        {/* STEPS — scroll-driven timeline */}
         <section aria-labelledby="steps-title">
-          <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <h2 id="steps-title" className={sectionTitle}>
-              {copy.stepsTitle}
-            </h2>
-            <p className="max-w-sm text-sm text-text-2">{copy.description}</p>
-          </div>
+          <h2 id="steps-title" className={`${sectionTitle} mb-12`}>
+            {copy.stepsTitle}
+          </h2>
 
-          <OnboardingStepper />
+          <StartTimeline />
         </section>
 
         {/* GLOSSARY — index layout */}

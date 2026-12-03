@@ -1,8 +1,8 @@
 /**
  * Cloudflare Turnstile configuration shared by the client widget and the
  * server check. CAPTCHA is on only when BOTH keys are set; with just one of
- * them the server would either reject every form or skip the check, so a
- * half-configured deploy behaves as "off" (and the server logs it).
+ * them the widget cannot work. Unconfigured is "off" in development and
+ * refuses login/register/forgot in production (lib/security/captcha.ts).
  */
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 

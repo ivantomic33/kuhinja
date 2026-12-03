@@ -119,12 +119,14 @@ export async function requireWorkspaceMember(
     return actionError("FORBIDDEN", "Niste član nijednog workspace-a.");
   }
 
-  let target =
-    (parsedId?.success
-      ? memberships.find((m) => m.workspaceId === parsedId.data)
-      : null) ?? null;
-
-  if (!target) {
+  let target: WorkspaceMembership | null = null;
+  if (parsedId?.success) {
+    // An explicit workspace must be one of ours — never fall back to another.
+    target = memberships.find((m) => m.workspaceId === parsedId.data) ?? null;
+    if (!target) {
+      return actionError("FORBIDDEN", "Nisi član ovog workspace-a.");
+    }
+  } else {
     const cookieId = await readActiveWorkspaceCookie();
     target =
       (cookieId ? memberships.find((m) => m.workspaceId === cookieId) : null) ??

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { KeyRound } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { MarketingConsentSwitch } from "@/components/settings/MarketingConsentSwitch";
 import { SettingsAccountForm } from "@/components/settings/SettingsAccountForm";
 import { SignOutEverywhereButton } from "@/components/settings/SignOutEverywhereButton";
 import { StatusChip } from "@/components/ui/Chip";
 import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
-import { getServerUser } from "@/lib/supabase/server";
+import { hasMarketingConsent } from "@/lib/legal/consent";
+import { createClient, getServerUser } from "@/lib/supabase/server";
 
 const N = S.nalog;
 
@@ -22,12 +24,25 @@ export default async function MyAccountPage() {
   const providers = new Set(meta?.providers ?? (meta?.provider ? [meta.provider] : []));
   const hasGoogle = providers.has("google");
   const googleOnly = hasGoogle && !providers.has("email");
+  // A failed read shows the switch off; turning it on records the current version.
+  const marketingOptIn = user
+    ? await hasMarketingConsent(await createClient(), user.id).catch(() => false)
+    : false;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <section className="tp-card st-card">
         <h2 className="st-card-title">{N.profileTitle}</h2>
         <SettingsAccountForm initialName={displayName} email={user?.email ?? ""} />
+      </section>
+
+      <section className="tb-cd" aria-labelledby="st-email-title">
+        <div className="tb-cd-h">
+          <h2 id="st-email-title">{N.emailTitle}</h2>
+        </div>
+        <ul className="tb-lst st-sec-list">
+          <MarketingConsentSwitch initialOptIn={marketingOptIn} />
+        </ul>
       </section>
 
       <section className="tb-cd" aria-labelledby="st-security-title">

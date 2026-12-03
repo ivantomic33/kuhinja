@@ -9,10 +9,21 @@ const emailField = z
   .min(1, sr.auth.errors.required)
   .email(sr.auth.errors.emailInvalid);
 
+/** bcrypt (Supabase Auth) only uses the first 72 bytes. */
+const fitsBcrypt = (value: string) => new TextEncoder().encode(value).length <= 72;
+
+/** Sign-in stays lenient so accounts created under the old 8-character rule still work. */
 const passwordField = z
   .string()
   .min(1, sr.auth.errors.required)
-  .min(8, sr.auth.errors.passwordMin);
+  .refine(fitsBcrypt, sr.auth.errors.passwordMax);
+
+/** New passwords (register, reset). Keep Supabase Auth's minimum length in sync. */
+const newPasswordField = z
+  .string()
+  .min(1, sr.auth.errors.required)
+  .min(12, sr.auth.errors.passwordMin)
+  .refine(fitsBcrypt, sr.auth.errors.passwordMax);
 
 export const loginSchema = z
   .object({
@@ -24,7 +35,7 @@ export const loginSchema = z
 export const registerSchema = z
   .object({
     email: emailField,
-    password: passwordField,
+    password: newPasswordField,
     fullName: z.string().trim().min(1, sr.auth.errors.required).max(120),
     venueName: z.string().trim().min(1, sr.auth.errors.required).max(120),
     ...registerLegalConsentSchema.shape,
@@ -39,8 +50,10 @@ export const forgotPasswordSchema = z
 
 export const resetPasswordSchema = z
   .object({
-    password: passwordField,
+    password: newPasswordField,
     confirmPassword: z.string().min(1, sr.auth.errors.required),
+    /** Required by the server unless the session came from a fresh recovery link. */
+    currentPassword: z.string().max(200).optional(),
   })
   .strict()
   .refine((data) => data.password === data.confirmPassword, {

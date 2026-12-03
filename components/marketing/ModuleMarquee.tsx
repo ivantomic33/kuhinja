@@ -28,9 +28,6 @@ function ModuleList({ duplicate = false }: { duplicate?: boolean }) {
 export function ModuleMarquee() {
   return (
     <section aria-label="Moduli u aplikaciji" className="flex flex-col items-center gap-4">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-text-3">
-        Sve što kuhinji treba, na jednom mestu
-      </p>
       <div className="fx-marquee w-full overflow-hidden py-1">
         <div className="fx-marquee-track">
           <ModuleList />

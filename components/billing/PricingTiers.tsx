@@ -18,7 +18,7 @@ import type { Tier, TierInterval } from "@/lib/billing/tiers";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { secondaryCtaClass } from "@/components/marketing/landing-links";
-import { PlanCard, planGridClass, PLANS, type Plan } from "@/components/marketing/PlanCard";
+import { PlanCard, planGridClass, PLANS, ReceiptLine, type Plan } from "@/components/marketing/PlanCard";
 
 export type BillingPeriod = "monthly" | "yearly";
 
@@ -214,13 +214,8 @@ function LivePrice({
 }) {
   return (
     <>
-      <p className="flex flex-wrap items-baseline gap-x-1.5">
-        <span className="text-3xl font-semibold tabular-nums tracking-tight text-text xl:text-2xl 2xl:text-3xl">
-          {amount}
-        </span>
-        <span className="text-sm text-text-2">{suffix}</span>
-      </p>
-      <p className="mt-2 text-xs text-text-2">
+      <ReceiptLine className="receipt-total" label="Ukupno" value={<>{amount} <small>{suffix}</small></>} />
+      <p className="receipt-note">
         {yearly ? "Naplata godišnje, sa porezom." : "Naplata mesečno, sa porezom."} Otkaži kad hoćeš.
       </p>
     </>

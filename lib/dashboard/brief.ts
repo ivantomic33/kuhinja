@@ -8,6 +8,7 @@
 import type { HeroSale } from "./hero";
 import type { TablaPriceChange, TablaStockRow } from "./tabla";
 import type { TablaGap } from "./today";
+import type { VarianceResult } from "../stock/variance";
 
 export type BriefTarget = { min: number; max: number };
 
@@ -41,7 +42,8 @@ export type BriefWarning =
   | { kind: "waste"; severity: "warn" | "info"; amount: number }
   | { kind: "priceUp"; severity: "info"; change: TablaPriceChange }
   | { kind: "gap"; severity: "warn"; gap: TablaGap }
-  | { kind: "draftOrders"; severity: "info"; count: number };
+  | { kind: "draftOrders"; severity: "info"; count: number }
+  | { kind: "consumption"; severity: "crit" | "warn"; count: number; worst: VarianceResult };
 
 export type DailyBrief = {
   /** Yesterday in Europe/Belgrade (YYYY-MM-DD). */
@@ -156,6 +158,8 @@ export function briefWarnings(input: {
   priceChanges: readonly TablaPriceChange[] | null;
   gap: TablaGap | null;
   draftOrders: number | null;
+  /** Flagged (level ≠ ok) odstupanja from a recent popis, worst first. */
+  variance?: readonly VarianceResult[] | null;
 }): BriefWarning[] {
   const out: BriefWarning[] = [];
   const { sales, target } = input;
@@ -171,6 +175,10 @@ export function briefWarnings(input: {
     out.push({ kind: "revenueDrop", severity: "warn", deltaPct: sales.deltaPct });
   }
   if (input.gap) out.push({ kind: "gap", severity: "warn", gap: input.gap });
+  const topVariance = input.variance?.[0];
+  if (topVariance) {
+    out.push({ kind: "consumption", severity: topVariance.level === "crit" ? "crit" : "warn", count: input.variance!.length, worst: topVariance });
+  }
   if (input.wasteAmount !== null && input.wasteAmount > 0) {
     const heavy = sales !== null && sales.revenue > 0 && input.wasteAmount / sales.revenue >= BRIEF_WASTE_WARN_SHARE;
     out.push({ kind: "waste", severity: heavy ? "warn" : "info", amount: input.wasteAmount });
@@ -198,6 +206,7 @@ export function buildDailyBrief(input: {
   priceChanges: readonly TablaPriceChange[] | null;
   gap: TablaGap | null;
   draftOrders: number | null;
+  variance?: readonly VarianceResult[] | null;
 }): DailyBrief {
   const day = briefAddDays(input.today, -1);
   const sales = briefSales(input.sales, input.portionCosts, day);
@@ -216,6 +225,7 @@ export function buildDailyBrief(input: {
       priceChanges: input.priceChanges,
       gap: input.gap,
       draftOrders: input.draftOrders,
+      variance: input.variance,
     }),
   };
 }

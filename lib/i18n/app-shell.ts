@@ -11,6 +11,7 @@ export const appShellSr = {
     recepti: "Recepti",
     sastojci: "Sastojci",
     normativi: "Normativi",
+    haccp: "Bezbednost",
     smena: "Smena",
     raspored: "Raspored",
     rasporedCook: "Moje smene",

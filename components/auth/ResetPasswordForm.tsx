@@ -11,8 +11,13 @@ import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { resetPasswordSchema } from "@/lib/schemas/auth";
 import { sr } from "@/lib/i18n/sr";
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({
+  requireCurrentPassword = false,
+}: {
+  requireCurrentPassword?: boolean;
+}) {
   const router = useRouter();
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -29,6 +34,7 @@ export function ResetPasswordForm() {
     const parsed = resetPasswordSchema.safeParse({
       password,
       confirmPassword,
+      ...(requireCurrentPassword ? { currentPassword } : {}),
     });
 
     if (!parsed.success) {
@@ -82,6 +88,18 @@ export function ResetPasswordForm() {
   return (
     <div className="flex flex-col gap-2">
       <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
+        {requireCurrentPassword ? (
+          <AuthField
+            label={sr.auth.currentPassword}
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            error={fieldErrors.currentPassword}
+            required
+          />
+        ) : null}
         <AuthField
           label={sr.auth.password}
           name="password"

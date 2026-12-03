@@ -39,6 +39,7 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/api/billing/portal": "public",
   "/api/billing/entitlements": "public",
   "/api/csp-report": "public", // Browsers send violation reports without cookies.
+  "/api/email/unsubscribe": "public", // Email link without login; the route verifies the signed token.
   "/api/vitals": "public", // Web Vitals beacons come from signed-out visitors too.
   "/auth/legal-consent": "auth",
   "/robots.txt": "public",
@@ -46,6 +47,7 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/~offline": "public",
   "/dashboard": "auth",
   "/ingredients": "auth",
+  "/haccp": "auth",
   "/otpad": "auth",
   "/premium/ponuda": "auth",
   "/premium/success": "auth",
@@ -178,6 +180,7 @@ export const ROBOTS_DISALLOW = [
   "/skladiste",
   "/raspored",
   "/otpad",
+  "/haccp",
   "/recenzije",
   "/purchase-orders",
   "/uvoz",

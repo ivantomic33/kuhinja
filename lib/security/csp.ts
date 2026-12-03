@@ -58,7 +58,17 @@ export function buildCsp(
   production = process.env.NODE_ENV === "production",
 ): string {
   const turnstile = "https://challenges.cloudflare.com";
-  const connectSrc = ["'self'", ...supabaseConnectSources(), "https://*.paddle.com"].join(" ");
+  // Exact hosts Paddle.js v2 uses (production + sandbox); no *.paddle.com wildcard.
+  const paddleConnect = [
+    "https://api.paddle.com", "https://sandbox-api.paddle.com",
+    "https://create-checkout.paddle.com", "https://sandbox-create-checkout.paddle.com",
+    "https://cdn.paddle.com", "https://sandbox-cdn.paddle.com",
+  ];
+  const paddleFrames = [
+    "https://buy.paddle.com", "https://sandbox-buy.paddle.com",
+    "https://create-checkout.paddle.com", "https://sandbox-create-checkout.paddle.com",
+  ];
+  const connectSrc = ["'self'", ...supabaseConnectSources(), ...paddleConnect].join(" ");
 
   const directives = [
     "default-src 'self'",
@@ -70,7 +80,7 @@ export function buildCsp(
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src ${connectSrc}`,
-    `frame-src 'self' https://*.paddle.com ${turnstile}`,
+    `frame-src 'self' ${paddleFrames.join(" ")} ${turnstile}`,
     // Service worker + any same-origin workers (Serwist).
     "worker-src 'self' blob:",
     "manifest-src 'self'",
