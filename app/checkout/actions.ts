@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { gateBlocks, getRequestGate } from "@/lib/admin/gate";
 import { checkoutHref, checkoutIntent } from "@/lib/billing/checkout-intent";
 import { createCheckoutTransaction } from "@/lib/paddle/checkout";
 import { requireCheckoutUser } from "./session";
@@ -16,6 +17,11 @@ export async function createCheckoutSession(formData: FormData) {
   const supabase = await requireCheckoutUser(href);
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect(`/login?next=${encodeURIComponent(href)}`);
+
+  // Middleware gates only GET; this POST must apply suspension/maintenance itself, like requireActionUser().
+  const blocked = gateBlocks(await getRequestGate(supabase));
+  if (blocked === "unavailable") redirect(`${href}&error=CHECKOUT_UNAVAILABLE`);
+  if (blocked) redirect("/odrzavanje");
 
   const result = await createCheckoutTransaction({ user, supabase }, input.data);
   if ("error" in result) {
