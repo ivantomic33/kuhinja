@@ -2624,6 +2624,27 @@ a.tp-foot-card:hover {
   }
 }
 
+/* Menu allergen matrix: print the table only, black on white. */
+@media print {
+  .allergen-print-page {
+    color: #000;
+    background: #fff;
+  }
+  .allergen-print-page * {
+    color: #000 !important;
+  }
+  .allergen-print-page .overflow-x-auto {
+    overflow: visible;
+  }
+  .allergen-print-table th,
+  .allergen-print-table td {
+    border: 1px solid #000;
+  }
+  .allergen-print-table tr {
+    break-inside: avoid;
+  }
+}
+
 /* ---------- Page stack (app mockup .amain rhythm) ----------
    Page wrappers are flex/grid stacks with a gap; the mockup blocks carry their
    own margins (.ph 20, .ups/.kpis/.mb 16, .fbar 12). Normalise any stack that
