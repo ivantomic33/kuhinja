@@ -284,6 +284,11 @@ export function DatePicker({
         onClick={(event) => {
           if (!(event.target as Element).closest("button")) event.preventDefault();
         }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.stopPropagation(); // close only the calendar, not the surrounding sheet/dialog
+          popRef.current?.hidePopover();
+        }}
       >
         {open ? (
           <Calendar

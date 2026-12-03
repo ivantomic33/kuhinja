@@ -86,7 +86,7 @@ function SenderLink({ ticket, label }: { ticket: StaffSupportTicket; label: stri
         </div>
       }
     >
-      <Link href={`/admin/korisnici?q=${encodeURIComponent(query)}`} prefetch={false} className="sp-sender-link focus-ring">
+      <Link href={`/admin/korisnici?q=${encodeURIComponent(query)}`} prefetch={false} className="sp-sender-link">
         {label}
       </Link>
     </HoverCard>

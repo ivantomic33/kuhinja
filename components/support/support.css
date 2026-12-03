@@ -254,6 +254,7 @@ textarea.sp-field { resize: vertical; line-height: 1.5; }
 /* Staff: sender hover card */
 .sp-sender-link { min-width: 0; color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .sp-sender-link:hover { text-decoration-color: currentColor; }
+.sp-sender-link:focus-visible { border-radius: 4px; outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
 .sp-sender-card { display: flex; align-items: flex-start; gap: 12px; }
 .sp-sender-card .ui-avatar-fallback { background: var(--accent-soft); color: var(--accent); }
 .sp-sender-card b { display: block; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
