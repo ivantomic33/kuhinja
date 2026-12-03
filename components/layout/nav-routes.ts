@@ -1,4 +1,5 @@
 import {
+  Bell,
   BookOpen,
   CalendarDays,
   Carrot,
@@ -42,6 +43,7 @@ export type NavKey =
   | "narudzbenice"
   | "skladiste"
   | "uvoz"
+  | "obavestenja"
   | "premium"
   | "podesavanja";
 
@@ -75,6 +77,7 @@ export const NAV_ROUTES: readonly NavRoute[] = [
   { key: "narudzbenice", href: "/purchase-orders", label: R.narudzbenice, icon: Truck, group: "magacin", cook: false, lockFlag: "purchaseOrders" },
   { key: "skladiste", href: "/skladiste", label: R.skladiste, icon: Droplets, group: "magacin", cook: false },
   { key: "uvoz", href: "/uvoz", label: R.uvoz, icon: Upload, group: "magacin", cook: false },
+  { key: "obavestenja", href: "/notifications", label: R.obavestenja, icon: Bell, group: "nalog", cook: false },
   { key: "premium", href: "/premium/ponuda", label: R.premium, icon: Crown, group: "nalog", cook: false },
   { key: "podesavanja", href: "/settings", label: R.podesavanja, cookLabel: R.podesavanjaCook, icon: Settings2, group: "nalog", cook: true },
 ];

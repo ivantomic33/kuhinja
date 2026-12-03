@@ -18,6 +18,7 @@ export const appShellSr = {
     narudzbenice: "Narudžbenice",
     skladiste: "Skladište",
     uvoz: "Uvoz",
+    obavestenja: "Obaveštenja",
     premium: "Premium",
     podesavanja: "Podešavanja",
     podesavanjaCook: "Moj nalog",

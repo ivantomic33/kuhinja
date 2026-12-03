@@ -43,6 +43,7 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/~offline": "public",
   "/dashboard": "auth",
   "/ingredients": "auth",
+  "/notifications": "auth",
   "/otpad": "auth",
   "/premium/ponuda": "auth",
   "/premium/success": "auth",
