@@ -197,6 +197,14 @@ export function IngredientsWorkspace({
         actions={!loadError && items.length > 0 ? (
           /* .hide-m: export and Excel import are desktop-only header actions (P §11). */
           <span className="hide-m contents">
+            <PrimaryButton
+              type="button"
+              variant="outline"
+              leftIcon={<Truck className="size-4" aria-hidden="true" />}
+              onClick={() => router.push("/suppliers")}
+            >
+              Cene dobavljača
+            </PrimaryButton>
             <ExportButtons scope="ingredients" workspaceId={workspaceId} formats={["csv", "xlsx"]} />
             <PrimaryButton
               type="button"
