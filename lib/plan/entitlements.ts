@@ -74,6 +74,8 @@ export type PlanEntitlements = {
   stockMoveAudit: boolean;
   /** Pro+: waste log capture + report widget. */
   wasteLog: boolean;
+  /** Pro+: Google reviews sync + alert on a new 1–3★ review. */
+  reviewAlerts: boolean;
   /** Pro+: waste CSV export. */
   wasteExportCsv: boolean;
   /** Pro+: waste PDF + XLSX export. */
@@ -152,6 +154,7 @@ export function getEntitlements(plan: PlanId): PlanEntitlements {
     stockInventory: proPlus,
     stockMoveAudit: business,
     wasteLog: proPlus,
+    reviewAlerts: proPlus,
     wasteExportCsv: proPlus,
     wasteExportPdfXlsx: proPlus,
     scheduling: proPlus,

@@ -34,6 +34,8 @@ import { useHydratedData } from "@/lib/query/use-hydrated-data";
 import { belgradeDateString } from "@/lib/waste/period";
 import { cn } from "@/lib/utils/cn";
 import { formatMoney, formatPercent } from "@/lib/utils/format";
+import type { BriefExtras } from "@/lib/dashboard/brief-server";
+import { DailyBrief } from "./DailyBrief";
 import { FirstRunChecklist, type FirstRunChecklistStep } from "./FirstRunChecklist";
 
 export type { DashboardData } from "@/lib/dashboard/load";
@@ -45,6 +47,8 @@ export type DashboardClientProps = {
   heroSales?: Promise<HeroSales>;
   /** Streams after first paint: today's crew (schedule_load) + the caller's active checklist run. */
   today?: Promise<TablaToday>;
+  /** Jutarnji brief extras; null/undefined = brief hidden (cook/chef). */
+  brief?: Promise<BriefExtras | null> | null;
 };
 
 const copy = sr.dashboard.tabla;
@@ -827,7 +831,7 @@ function ShiftsBody({ today }: { today: Promise<TablaToday> }) {
 // Page — the grid is identical with and without data; empty states sit inside the cards.
 // ---------------------------------------------------------------------------
 
-export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today = empty }: DashboardClientProps) {
+export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today = empty, brief = null }: DashboardClientProps) {
   const data = useHydratedData<DashboardData>(queryKeys.dashboard(venueId));
   const { plan, recipes, ingredients, templates, onboarding, loadError } = data;
   const entitlements = getEntitlements(plan);
@@ -856,6 +860,7 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
     <>
       <OfflineCacheSeeder recipes={recipes} ingredients={ingredients} templates={templates} />
       <TablaHeader data={data} />
+      {brief ? <DailyBrief data={data} recipeCosts={recipeCosts} heroSales={heroSales} today={today} extras={brief} /> : null}
       <QuickActions plan={plan} recipeCount={data.recipeCount} />
       {!entitlements.stockAlerts ? (
         <UsageStrip

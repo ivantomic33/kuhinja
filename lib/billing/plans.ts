@@ -57,6 +57,9 @@ function planDetails(plan: PlanKey) {
       /** Pro+: waste log. */
       wasteLog: flags.wasteLog,
       waste_log: flags.wasteLog,
+      /** Pro+: Google reviews + bad-review alerts. */
+      reviewAlerts: flags.reviewAlerts,
+      review_alerts: flags.reviewAlerts,
       /** Pro+: waste CSV export. */
       wasteExportCsv: flags.wasteExportCsv,
       waste_export_csv: flags.wasteExportCsv,

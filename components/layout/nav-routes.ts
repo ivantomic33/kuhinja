@@ -9,6 +9,7 @@ import {
   Inbox,
   LayoutDashboard,
   Settings2,
+  Star,
   Truck,
   Upload,
   type LucideIcon,
@@ -38,6 +39,7 @@ export type NavKey =
   | "normativi"
   | "smena"
   | "raspored"
+  | "recenzije"
   | "trebovanje"
   | "narudzbenice"
   | "skladiste"
@@ -71,6 +73,7 @@ export const NAV_ROUTES: readonly NavRoute[] = [
   { key: "normativi", href: "/normativi", label: R.normativi, icon: FileText, group: "kuhinja", cook: false, lockFlag: "accountingNorms" },
   { key: "smena", href: "/shift", label: R.smena, icon: ClipboardList, group: "ljudi", cook: true },
   { key: "raspored", href: "/raspored", label: R.raspored, cookLabel: R.rasporedCook, icon: CalendarDays, group: "ljudi", cook: true, lockFlag: "scheduling" },
+  { key: "recenzije", href: "/recenzije", label: R.recenzije, icon: Star, group: "ljudi", cook: false, lockFlag: "reviewAlerts" },
   { key: "trebovanje", href: "/trebovanje", label: R.trebovanje, icon: Inbox, group: "magacin", cook: true },
   { key: "narudzbenice", href: "/purchase-orders", label: R.narudzbenice, icon: Truck, group: "magacin", cook: false, lockFlag: "purchaseOrders" },
   { key: "skladiste", href: "/skladiste", label: R.skladiste, icon: Droplets, group: "magacin", cook: false },
