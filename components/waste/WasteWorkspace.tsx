@@ -21,6 +21,10 @@ export type WasteWorkspaceProps = {
   role: string;
   plan: PlanId;
   locked: boolean;
+  /** The month summary or entry list failed to load. */
+  reportError: boolean;
+  /** Latest selectable month (YYYY-MM, Belgrade). */
+  maxMonth: string;
   canExportCsv: boolean;
   canExportPdfXlsx: boolean;
   from: string;
@@ -116,18 +120,40 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
         }
       />
 
-      <section className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-3">
+      <form action="/otpad" className="flex flex-wrap items-end gap-3">
+        <label className="grid gap-1 text-sm font-semibold">
+          Mesec izveštaja
+          <input
+            name="month"
+            type="month"
+            required
+            max={props.maxMonth}
+            defaultValue={props.from.slice(0, 7)}
+            className="min-h-11 rounded-lg border border-border-strong bg-surface px-3 font-normal"
+          />
+        </label>
+        <PrimaryButton type="submit" variant="outline">
+          Prikaži mesec
+        </PrimaryButton>
+      </form>
+      {props.reportError ? (
+        <p role="alert" className="text-sm text-danger">
+          Izveštaj o otpadu nije učitan. Pokušaj ponovo.
+        </p>
+      ) : null}
+
+      <section aria-label="Mesečni trošak otpada" className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-3">
         <div>
           <p className="text-ui-xs text-muted">Neto</p>
-          <p className="text-2xl font-semibold tabular-nums">{money(props.totalNet)} din</p>
+          <p className="text-2xl font-semibold tabular-nums">{props.reportError ? "—" : `${money(props.totalNet)} din`}</p>
         </div>
         <div>
           <p className="text-ui-xs text-muted">Bruto</p>
-          <p className="text-xl font-semibold tabular-nums">{money(props.totalGross)} din</p>
+          <p className="text-xl font-semibold tabular-nums">{props.reportError ? "—" : `${money(props.totalGross)} din`}</p>
         </div>
         <div>
           <p className="text-ui-xs text-muted">Ispravke</p>
-          <p className="text-xl font-semibold tabular-nums">{money(props.totalCorrections)} din</p>
+          <p className="text-xl font-semibold tabular-nums">{props.reportError ? "—" : `${money(props.totalCorrections)} din`}</p>
         </div>
       </section>
 
