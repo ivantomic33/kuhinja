@@ -3,15 +3,17 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
+import { HeroRotatingWord } from "./HeroRotatingWord";
 import { LivePortionTicket } from "./LivePortionTicket";
+import { SteamPaths } from "./SteamPaths";
 
 const copy = sr.marketing.landing;
 // Claims come from approved copy (see `trustLine` in lib/i18n/sr.ts).
 const trustItems = [...copy.trustLine, copy.deviceLine];
-// Last two words of the headline get the animated accent gradient.
+// Last two words get the accent gradient; the dish name at the end rotates.
 const titleWords = copy.heroTitle.split(" ");
 const titleLead = titleWords.slice(0, -2).join(" ");
-const titleAccent = titleWords.slice(-2).join(" ");
+const titleAccent = titleWords.at(-2) ?? "";
 
 export function LandingHero() {
   return (
@@ -28,6 +30,7 @@ export function LandingHero() {
         aria-hidden="true"
         className="fx-hero-grid pointer-events-none absolute inset-0 -z-10"
       />
+      <SteamPaths className="absolute -inset-x-4 -bottom-16 -top-24 -z-10 h-[calc(100%+10rem)] w-[calc(100%+2rem)] sm:-inset-x-8 sm:w-[calc(100%+4rem)]" />
       {/* Warm light cone from the top-left, like a heat lamp over the pass. */}
       <svg
         aria-hidden="true"
@@ -75,8 +78,12 @@ export function LandingHero() {
           id="hero-title"
           className="landing-enter landing-enter-d1 max-w-[12em] text-balance text-[clamp(2.25rem,5vw,var(--fs-hero-wide))] font-semibold leading-[1.04] tracking-tight text-text"
         >
-          {titleLead}{" "}
-          <span className="fx-gradient-text">{titleAccent}</span>
+          <span className="sr-only">{copy.heroTitle}</span>
+          <span aria-hidden="true">
+            {titleLead}{" "}
+            <span className="fx-gradient-text">{titleAccent}</span>{" "}
+          </span>
+          <HeroRotatingWord words={copy.heroRotatingWords} />
         </h1>
         <p className="landing-enter landing-enter-d2 max-w-lg text-base leading-relaxed text-text-2 sm:text-lg">
           {copy.heroSubtitle}
@@ -109,7 +116,9 @@ export function LandingHero() {
         </ul>
       </div>
 
-      <figure className="landing-enter-media relative mx-auto w-full min-w-0 max-w-xl lg:max-w-none">
+      <figure className="landing-enter-media fx-tilt-stage relative mx-auto w-full min-w-0 max-w-xl lg:max-w-none">
+        {/* Leans back in perspective and straightens as the page scrolls. */}
+        <div className="fx-tilt relative">
         {/* The screenshot carries its own browser frame (1200×656 at 40,32 on a
             1280×720 canvas); crop to it so the moving border hugs the frame. */}
         <div className="fx-browser fx-beam fx-beam-thick relative aspect-[1200/656] w-full overflow-hidden rounded-xl">
@@ -126,6 +135,7 @@ export function LandingHero() {
         <figcaption className="landing-float relative mx-auto -mt-6 w-[calc(100%-2rem)] max-w-xs [filter:drop-shadow(0_16px_28px_rgb(0_0_0/0.5))] sm:absolute sm:-bottom-14 sm:-left-6 sm:mx-0 sm:mt-0 sm:w-72">
           <LivePortionTicket />
         </figcaption>
+        </div>
       </figure>
     </section>
   );

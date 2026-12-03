@@ -17,6 +17,12 @@ export function LandingFinalCta() {
           <span className="fx-lamp-cone" />
           <span className="fx-lamp-bar" />
         </span>
+        {/* Sparks rising toward the lamp. */}
+        <span aria-hidden="true" className="fx-embers">
+          {Array.from({ length: 14 }, (_, index) => (
+            <span key={index} />
+          ))}
+        </span>
 
         <SectionEyebrow icon={Flame}>Spremno za servis</SectionEyebrow>
         <h2 id="closing-title" className="fx-heading mt-4 max-w-2xl text-balance text-[clamp(1.75rem,4vw,var(--fs-hero))] font-semibold leading-[1.08] tracking-tight">

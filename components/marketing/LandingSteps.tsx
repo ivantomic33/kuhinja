@@ -26,7 +26,7 @@ export function LandingSteps() {
           const Icon = icons[index] ?? Calculator;
           return (
             <li key={title} className="relative min-w-0">
-              <div className="fx-card flex h-full flex-col rounded-xl p-5 sm:p-6">
+              <div data-spotlight className="fx-card fx-spot-border flex h-full flex-col rounded-xl p-5 sm:p-6">
                 <div aria-hidden="true" className="flex items-center gap-4">
                   <span className="landing-step-num fx-step-badge grid size-12 shrink-0 place-items-center rounded-xl text-accent">
                     <Icon className="size-5" strokeWidth={1.75} />

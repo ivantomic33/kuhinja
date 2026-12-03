@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { LandingBento } from "@/components/marketing/LandingBento";
 import { LandingCalculator } from "@/components/marketing/LandingCalculator";
+import { LandingCompare } from "@/components/marketing/LandingCompare";
+import { LandingFlow } from "@/components/marketing/LandingFlow";
+import { LandingStats } from "@/components/marketing/LandingStats";
 import { LandingFaq } from "@/components/marketing/LandingFaq";
 import { LandingFinalCta } from "@/components/marketing/LandingFinalCta";
 import { LandingHero } from "@/components/marketing/LandingHero";
@@ -16,7 +19,6 @@ import { SocialProof, TrustBar } from "@/components/marketing/SocialProof";
 import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
-import { serviceProvider } from "@/content/service-provider";
 import { sr } from "@/lib/i18n/sr";
 import { publicPageMetadata } from "@/lib/seo/metadata";
 
@@ -42,12 +44,15 @@ export default function MarketingPage() {
         <LandingHero />
         <ModuleMarquee />
         <Reveal><TrustBar /></Reveal>
+        <Reveal stagger><LandingStats /></Reveal>
         <Reveal stagger><LandingProblems /></Reveal>
+        <Reveal><LandingCompare /></Reveal>
         <Reveal stagger><LandingSteps /></Reveal>
+        <Reveal stagger><LandingFlow /></Reveal>
         <Reveal><LandingCalculator /></Reveal>
         <Reveal stagger><LandingModules /></Reveal>
         <Reveal stagger><LandingBento /></Reveal>
-        <Reveal><LandingPricing contactEmail={serviceProvider.email} /></Reveal>
+        <Reveal><LandingPricing /></Reveal>
         <Reveal stagger><SocialProof /></Reveal>
         <Reveal><LandingFaq items={LANDING_FAQ_ITEMS} /></Reveal>
         <Reveal><LandingFinalCta /></Reveal>

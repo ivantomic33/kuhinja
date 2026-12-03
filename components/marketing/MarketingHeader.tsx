@@ -14,6 +14,8 @@ type MarketingHeaderProps = {
 
 export function MarketingHeader({ variant = "landing" }: MarketingHeaderProps) {
   const [open, setOpen] = useState(false);
+  // From md up the bar shrinks into a floating pill once the page scrolls.
+  const [scrolled, setScrolled] = useState(false);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -27,6 +29,13 @@ export function MarketingHeader({ variant = "landing" }: MarketingHeaderProps) {
     returnFocusRef: buttonRef,
     lockScroll: true,
   });
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -58,8 +67,22 @@ export function MarketingHeader({ variant = "landing" }: MarketingHeaderProps) {
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
-      <div className="page-gutter mx-auto flex h-16 max-w-app items-center justify-between gap-3">
+    <header
+      data-scrolled={scrolled || undefined}
+      className={cn(
+        "sticky top-0 z-50 border-b backdrop-blur-md transition-[background-color,border-color] duration-300 motion-reduce:transition-none md:h-16",
+        scrolled
+          ? "border-border bg-background/95 md:border-transparent md:bg-transparent md:backdrop-blur-none"
+          : "border-border bg-background/95",
+      )}
+    >
+      <div
+        className={cn(
+          "page-gutter mx-auto flex h-16 max-w-app items-center justify-between gap-3 border border-transparent transition-[max-width,margin,height,background-color,border-color,box-shadow,border-radius] duration-500 ease-[var(--ease-out)] motion-reduce:transition-none",
+          scrolled &&
+            "md:mt-2 md:h-14 md:max-w-4xl md:rounded-full md:border-border-strong/70 md:bg-surface/75 md:shadow-[0_12px_40px_-12px_rgb(0_0_0/0.8),inset_0_1px_0_color-mix(in_srgb,var(--text)_6%,transparent)] md:backdrop-blur-xl",
+        )}
+      >
         <Link
           href="/"
           aria-label={`${APP_NAME}, početna`}

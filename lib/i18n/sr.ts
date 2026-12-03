@@ -1093,6 +1093,8 @@ export const sr = {
   marketing: {
     landing: {
       heroTitle: "Znaj trošak svakog jela.",
+      // Rotating last word of the hero title (genitive, ends with the period).
+      heroRotatingWords: ["jela.", "ćevapa.", "rižota.", "doručka.", "burgera.", "kolača."],
       heroSubtitle:
         "Za nekoliko minuta izračunaj koliko te košta porcija iz recepta i nabavnih cena.",
       primaryCta: "Započni besplatno",
@@ -1167,6 +1169,37 @@ export const sr = {
       savings: (percent: number) => `Ušteda ${percent}%`,
       selectPlan: (name: string) => `Izaberi ${name}`,
       socialProof: "Iskustva iz restorana",
+      stats: {
+        eyebrow: "U brojkama",
+        title: "Sve što kuhinji treba, bez papira",
+        modules: "modula, od recepta do sledeće smene",
+        steps: "koraka do troška porcije",
+        free: "za početak. Free plan ne traži karticu",
+        devices: "uređaja: pregledač i telefon, bez instalacije",
+        currency: " din",
+      },
+      compare: {
+        eyebrow: "Pre i posle",
+        title: "Sveska i Excel ili jedan ekran",
+        body: "Prevuci liniju i uporedi kako izgleda obračun pileće supe na papiru i u TreuPlate-u.",
+        before: "Pre: sveska",
+        after: "Posle: TreuPlate",
+        slider: "Pomeri granicu između obračuna na papiru i u aplikaciji",
+        description:
+          "Levo je ručni obračun sa precrtanim cenama i nejasnim zbirom. Desno je isti recept u aplikaciji sa troškom od 200,00 din po porciji.",
+      },
+      flow: {
+        eyebrow: "Tok robe",
+        title: "Od dobavljača do tanjira, u jednom toku",
+        body: "Svaka nabavna cena putuje kroz magacin i recept do troška porcije. Promeniš je jednom, a ostalo se preračuna.",
+        nodes: [
+          { title: "Dobavljač", body: "Nabavne cene i narudžbenice" },
+          { title: "Magacin", body: "Stanje, minimum i otpis" },
+          { title: "Recept", body: "Količine, porcije i škart" },
+          { title: "Tanjir", body: "Porcija spremna za servis" },
+          { title: "Trošak porcije", body: "Tačan iznos po tanjiru" },
+        ],
+      },
       receipt: {
         printer: "Štampa iskustava",
         header: (n: string) => `Iskustvo #${n}`,

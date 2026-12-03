@@ -6,7 +6,7 @@ const copy = sr.marketing.landing;
 const b = copy.bento;
 
 const cellClass =
-  "bento-cell group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-strong bg-surface-2 p-5 transition-colors duration-200 hover:border-accent/45 motion-reduce:transition-none sm:p-6";
+  "bento-cell fx-spot-border group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-strong bg-surface-2 p-5 transition-colors duration-200 hover:border-accent/45 motion-reduce:transition-none sm:p-6";
 const eyebrowClass = "font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-text-3";
 
 /**
@@ -24,7 +24,7 @@ export function LandingBento() {
 
       <ul className="landing-stagger mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[auto_auto]">
         {/* 1 — price change ripples into the portion cost */}
-        <li className={`${cellClass} lg:col-span-2`}>
+        <li data-spotlight className={`${cellClass} lg:col-span-2`}>
           <h3 className="text-ui-xl">{b.costTitle}</h3>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-text-2">{b.costBody}</p>
           <div aria-hidden="true" className="landing-ticket mt-auto rounded-t-lg border border-b-0 border-border-strong bg-surface px-4 pb-6 pt-4">
@@ -57,7 +57,7 @@ export function LandingBento() {
         </li>
 
         {/* 2 — stock draining below its minimum */}
-        <li className={`${cellClass} lg:row-span-2`}>
+        <li data-spotlight className={`${cellClass} lg:row-span-2`}>
           <h3 className="text-ui-xl">{b.stockTitle}</h3>
           <p className="mt-2 text-sm leading-relaxed text-text-2">{b.stockBody}</p>
           <div aria-hidden="true" className="mt-6 flex grow items-end justify-center gap-6 pb-1 lg:mt-auto">
@@ -77,7 +77,7 @@ export function LandingBento() {
         </li>
 
         {/* 3 — offline checklist entries queue and sync */}
-        <li className={cellClass}>
+        <li data-spotlight className={cellClass}>
           <h3 className="text-ui-xl">{copy.offlineTitle}</h3>
           <p className="mt-2 text-sm leading-relaxed text-text-2">{copy.offline[1]}</p>
           <div aria-hidden="true" className="mt-5 flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5">
@@ -95,7 +95,7 @@ export function LandingBento() {
         </li>
 
         {/* 4 — runs in the browser on any device */}
-        <li className={cellClass}>
+        <li data-spotlight className={cellClass}>
           <h3 className="text-ui-xl">{b.browserTitle}</h3>
           <p className="mt-2 text-sm leading-relaxed text-text-2">{b.browserBody}</p>
           <div aria-hidden="true" className="mt-5 flex items-end justify-center gap-3 text-text-2">

@@ -414,3 +414,270 @@
   from { scale: 0.45 1; opacity: 0.4; }
   to { scale: 1 1; opacity: 1; }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Round 2: hero tilt on scroll, rising sparks under the lamp.                */
+/* -------------------------------------------------------------------------- */
+
+.fx-tilt-stage {
+  perspective: 1400px;
+}
+
+.fx-tilt {
+  transform-origin: 50% 0%;
+}
+
+/* Scroll-driven where supported (Chromium, Safari 26); static elsewhere. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+    .fx-tilt {
+      animation: fx-tilt linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 520px;
+    }
+  }
+}
+
+@keyframes fx-tilt {
+  from { transform: rotateX(16deg) rotateY(-9deg) rotateZ(1deg) scale(0.95); }
+  to { transform: none; }
+}
+
+.fx-embers {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 45% 90% at 50% 40%, #000 30%, transparent 80%);
+  mask-image: radial-gradient(ellipse 45% 90% at 50% 40%, #000 30%, transparent 80%);
+}
+
+.fx-embers > span {
+  position: absolute;
+  bottom: -8px;
+  left: var(--x, 50%);
+  width: var(--s, 3px);
+  height: var(--s, 3px);
+  border-radius: 999px;
+  background: #ffd3b8;
+  box-shadow:
+    0 0 6px 1px var(--accent-hover),
+    0 0 14px 2px color-mix(in srgb, var(--accent) 60%, transparent);
+  opacity: 0;
+}
+
+/* Positions, sizes and timings per spark (no inline styles: strict CSP). */
+.fx-embers > span:nth-child(1)  { --x: 36%; --s: 4px; --d: 6.5s; --t: 0s;   --drift: 18px; }
+.fx-embers > span:nth-child(2)  { --x: 42%; --s: 3px; --d: 5.2s; --t: 1.1s; --drift: -14px; }
+.fx-embers > span:nth-child(3)  { --x: 47%; --s: 5px; --d: 7.4s; --t: 2.6s; --drift: 10px; }
+.fx-embers > span:nth-child(4)  { --x: 51%; --s: 3px; --d: 5.8s; --t: 0.4s; --drift: -22px; }
+.fx-embers > span:nth-child(5)  { --x: 55%; --s: 4px; --d: 6.9s; --t: 3.3s; --drift: 16px; }
+.fx-embers > span:nth-child(6)  { --x: 60%; --s: 3px; --d: 5.5s; --t: 1.8s; --drift: -10px; }
+.fx-embers > span:nth-child(7)  { --x: 64%; --s: 4px; --d: 7.1s; --t: 4.1s; --drift: 20px; }
+.fx-embers > span:nth-child(8)  { --x: 39%; --s: 3px; --d: 6.2s; --t: 4.8s; --drift: -18px; }
+.fx-embers > span:nth-child(9)  { --x: 45%; --s: 4px; --d: 5.9s; --t: 2.1s; --drift: 12px; }
+.fx-embers > span:nth-child(10) { --x: 53%; --s: 3px; --d: 7.8s; --t: 5.4s; --drift: -8px; }
+.fx-embers > span:nth-child(11) { --x: 58%; --s: 5px; --d: 6.6s; --t: 0.9s; --drift: -20px; }
+.fx-embers > span:nth-child(12) { --x: 33%; --s: 3px; --d: 7.2s; --t: 3.7s; --drift: 14px; }
+.fx-embers > span:nth-child(13) { --x: 67%; --s: 3px; --d: 6s;   --t: 2.9s; --drift: -12px; }
+.fx-embers > span:nth-child(14) { --x: 49%; --s: 4px; --d: 5.4s; --t: 6s;   --drift: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-embers > span {
+    animation: fx-ember var(--d, 6s) ease-out var(--t, 0s) infinite;
+  }
+}
+
+@keyframes fx-ember {
+  0% { opacity: 0; translate: 0 0; scale: 1; }
+  15% { opacity: 1; }
+  60% { opacity: 0.8; }
+  100% { opacity: 0; translate: var(--drift, 0px) -340px; scale: 0.3; }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Hero steam, rotating dish name, supply-chain beams, before/after slider    */
+/* and stat numbers.                                                          */
+/* -------------------------------------------------------------------------- */
+
+/* Steam (21st.dev "Background Paths"): faint trails with a drifting glow. */
+.fx-steam {
+  -webkit-mask-image: radial-gradient(ellipse 70% 80% at 50% 60%, #000 25%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 80% at 50% 60%, #000 25%, transparent 75%);
+}
+.fx-steam path {
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.fx-steam-base path {
+  stroke: color-mix(in srgb, var(--text) 5%, transparent);
+  stroke-width: 1;
+}
+.fx-steam-glow path {
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 0.18 1;
+  stroke-dashoffset: 1.18;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 70%, transparent));
+}
+.fx-steam-glow path:nth-child(3n + 1) { --d: 9s;  --t: 0s; }
+.fx-steam-glow path:nth-child(3n + 2) { --d: 11s; --t: 3.2s; }
+.fx-steam-glow path:nth-child(3n)     { --d: 10s; --t: 6.1s; }
+.fx-steam-glow path:nth-child(4n)     { --t: 1.7s; }
+.fx-steam-glow path:nth-child(5n)     { --t: 4.6s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-steam-glow path {
+    animation: fx-steam var(--d, 10s) linear var(--t, 0s) infinite;
+  }
+}
+
+@keyframes fx-steam {
+  0% { stroke-dashoffset: 1.18; opacity: 0; }
+  15% { opacity: 1; }
+  80% { opacity: 0.6; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+/* Rotating dish name (21st.dev "Flip Words"). */
+.fx-rotate-word {
+  grid-area: 1 / 1;
+  opacity: 0;
+  translate: 0 0.35em;
+  filter: blur(6px);
+  transition:
+    opacity 400ms var(--ease-out),
+    translate 400ms var(--ease-out),
+    filter 400ms var(--ease-out);
+}
+.fx-rotate-word[data-active] {
+  opacity: 1;
+  translate: 0 0;
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-rotate-word { transition: none; }
+}
+
+/* Supply-chain stations and beams (21st.dev "Animated Beam"). */
+.fx-flow-node {
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--text) 6%, transparent), transparent 60%),
+    var(--surface-2);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent),
+    0 12px 28px -14px rgb(0 0 0 / 0.8);
+}
+.fx-flow-node-final {
+  background: var(--accent);
+  border-color: var(--accent-hover);
+  box-shadow: 0 0 36px -6px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.fx-flow-beam {
+  position: absolute;
+  overflow: hidden;
+  background: var(--border-strong);
+  /* Phones: vertical, from under this icon to the next one. */
+  left: 1.75rem;
+  top: 3.75rem;
+  bottom: -1.75rem;
+  width: 1px;
+}
+.fx-flow-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, var(--accent-hover), transparent);
+  translate: 0 -100%;
+}
+@media (min-width: 768px) {
+  .fx-flow-beam {
+    left: calc(50% + 2.25rem);
+    top: 1.75rem;
+    bottom: auto;
+    width: calc(100% - 4.5rem + 1rem);
+    height: 1px;
+  }
+  .fx-flow-beam::after {
+    background: linear-gradient(90deg, transparent, var(--accent-hover), transparent);
+    translate: -100% 0;
+  }
+}
+.fx-flow li:nth-child(1) .fx-flow-beam::after { --t: 0s; }
+.fx-flow li:nth-child(2) .fx-flow-beam::after { --t: 0.6s; }
+.fx-flow li:nth-child(3) .fx-flow-beam::after { --t: 1.2s; }
+.fx-flow li:nth-child(4) .fx-flow-beam::after { --t: 1.8s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-flow-beam::after {
+    animation: fx-flow-y 3s var(--ease-out) var(--t, 0s) infinite;
+  }
+  @media (min-width: 768px) {
+    .fx-flow-beam::after { animation-name: fx-flow-x; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-flow-beam { background: color-mix(in srgb, var(--accent) 45%, var(--border-strong)); }
+  .fx-flow-beam::after { display: none; }
+}
+@keyframes fx-flow-y {
+  0% { translate: 0 -100%; }
+  40%, 100% { translate: 0 100%; }
+}
+@keyframes fx-flow-x {
+  0% { translate: -100% 0; }
+  40%, 100% { translate: 100% 0; }
+}
+
+/* Before/after slider (21st.dev "Compare"). */
+.compare-stage {
+  --compare-pos: 50%;
+}
+.compare-stage:has(.compare-range:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.compare-paper {
+  --receipt-paper: #f3efe6;
+  --receipt-ink: #1f1d1a;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 31px, color-mix(in srgb, #3b82f6 22%, transparent) 31px 32px),
+    linear-gradient(90deg, transparent 0 2.75rem, color-mix(in srgb, var(--danger) 40%, transparent) 2.75rem calc(2.75rem + 1px), transparent 0),
+    var(--receipt-paper);
+}
+.compare-note {
+  background: #fde68a;
+  color: #1f1d1a;
+  box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.45);
+}
+.compare-after {
+  clip-path: inset(0 0 0 var(--compare-pos));
+}
+.compare-handle {
+  left: var(--compare-pos);
+  translate: -50% 0;
+  background: var(--accent);
+  box-shadow: 0 0 16px 1px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.compare-tag {
+  background: color-mix(in srgb, var(--receipt-ink, #1f1d1a) 85%, transparent);
+  color: #f3efe6;
+}
+.compare-tag-after {
+  background: color-mix(in srgb, var(--accent) 16%, var(--background));
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+@media (forced-colors: active) {
+  .compare-handle { background: CanvasText; }
+}
+
+/* Stat numbers: solid text (digits roll in transformed layers, so a
+   background-clip gradient would drop out mid-animation). */
+.fx-stat-value {
+  color: var(--text);
+  text-shadow: 0 0 32px color-mix(in srgb, var(--accent) 35%, transparent);
+}

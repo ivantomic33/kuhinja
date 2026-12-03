@@ -6,13 +6,12 @@ import { Receipt } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { formatDin, LIST_PRICE_RSD, yearlyListPrice } from "@/lib/billing/list-prices";
 import { sr } from "@/lib/i18n/sr";
-import { LandingContact } from "./LandingContact";
 import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 import { LandingPilot } from "./LandingPilot";
-import { secondaryCtaClass, textLinkClass } from "./landing-links";
+import { textLinkClass } from "./landing-links";
 import { PlanCard, planGridClass, PLANS } from "./PlanCard";
 
-export function LandingPricing({ contactEmail }: { contactEmail?: string }) {
+export function LandingPricing() {
   const copy = sr.marketing.landing;
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const yearly = period === "yearly";
@@ -64,12 +63,8 @@ export function LandingPricing({ contactEmail }: { contactEmail?: string }) {
         <Link href="/premium#poredjenje" className={textLinkClass}>
           {copy.compareLink}
         </Link>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <LandingPilot />
-          <a href="#demo" className={secondaryCtaClass}>Zakaži demo</a>
-        </div>
+        <LandingPilot />
       </div>
-      <LandingContact email={contactEmail} />
     </section>
   );
 }
