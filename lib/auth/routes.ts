@@ -31,6 +31,9 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/auth/callback": "public",
   "/api/webhooks/paddle": "public",
   "/api/cron/admin-alerts": "public", // The route verifies CRON_SECRET and answers 404 otherwise.
+  "/api/cron/google-reviews": "public", // The route verifies CRON_SECRET and answers 404 otherwise.
+  "/api/google-reviews/connect": "public", // The route checks the session + manager role itself.
+  "/api/google-reviews/callback": "public", // OAuth return; verifies state cookie + session itself.
   "/api/account/delete": "public", // The route verifies the fresh bearer token.
   "/api/billing/transaction": "public",
   "/api/billing/portal": "public",
@@ -49,6 +52,7 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/premium/upravljanje": "auth",
   "/purchase-orders": "auth",
   "/raspored": "auth",
+  "/recenzije": "auth",
   "/recipes": "auth",
   "/scaler": "auth",
   "/settings": "auth",
@@ -174,6 +178,7 @@ export const ROBOTS_DISALLOW = [
   "/skladiste",
   "/raspored",
   "/otpad",
+  "/recenzije",
   "/purchase-orders",
   "/uvoz",
   "/normativi",
