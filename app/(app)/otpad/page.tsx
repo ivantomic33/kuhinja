@@ -4,20 +4,27 @@ import type { CachedIngredient } from "@/lib/offline/cache";
 import { getPlan } from "@/lib/supabase/plan-server";
 import { createClient, getServerUser } from "@/lib/supabase/server";
 import { requirePageRole, resolveActiveWorkspace } from "@/lib/workspace/server";
-import { belgradeMonthBounds } from "@/lib/waste/period";
+import { belgradeDateString, parseWasteMonth, wasteMonthBounds } from "@/lib/waste/period";
 import type { WasteEntryRow } from "@/lib/waste/actions";
 
-export default async function WastePage() {
+export default async function WastePage({ searchParams }: {
+  searchParams: Promise<{ month?: string | string[] }>;
+}) {
   await requirePageRole("chef");
   const supabase = await createClient();
-  const [user, plan, workspace] = await Promise.all([
+  const [user, plan, workspace, params] = await Promise.all([
     getServerUser(),
     getPlan(),
     resolveActiveWorkspace(),
+    searchParams,
   ]);
 
   const workspaceId = workspace?.workspaceId ?? null;
-  const bounds = belgradeMonthBounds();
+  const currentMonth = belgradeDateString().slice(0, 7);
+  const requested = parseWasteMonth(params.month);
+  // Future months have no entries; fall back to the current month.
+  const bounds = wasteMonthBounds(requested && requested <= currentMonth ? requested : null);
+  let reportError = false;
 
   let locked = true;
   let canExportCsv = false;
@@ -115,6 +122,10 @@ export default async function WastePage() {
           ),
       ]);
 
+      reportError = Boolean(summaryRes.error || reportRes.error);
+      if (reportError) {
+        console.error("[otpad]", summaryRes.error?.message ?? reportRes.error?.message);
+      }
       const summary = (summaryRes.data ?? {}) as {
         total_net?: number;
         total_gross?: number;
@@ -168,6 +179,8 @@ export default async function WastePage() {
         role={workspace?.role ?? "cook"}
         plan={plan}
         locked={locked}
+        reportError={reportError}
+        maxMonth={currentMonth}
         canExportCsv={canExportCsv}
         canExportPdfXlsx={canExportPdfXlsx}
         from={bounds.from}

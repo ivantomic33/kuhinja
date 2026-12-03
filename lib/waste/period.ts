@@ -16,6 +16,20 @@ export function belgradeDateString(instant: Date = new Date()): string {
   return belgradeDateFormatter.format(instant);
 }
 
+/** A valid "YYYY-MM" (2000–2099) from a query value, or null. */
+export function parseWasteMonth(value: unknown): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return typeof raw === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(raw) ? raw : null;
+}
+
+/** Bounds of a "YYYY-MM" month, or of the current Belgrade month when absent. */
+export function wasteMonthBounds(month?: string | null): { from: string; to: string } {
+  if (!month) return belgradeMonthBounds();
+  const [y, m] = month.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, "0")}` };
+}
+
 /** First and last calendar day of the Belgrade month containing `instant`. */
 export function belgradeMonthBounds(instant: Date = new Date()): {
   from: string;
