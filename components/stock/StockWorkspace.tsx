@@ -22,6 +22,7 @@ import { usePlanUi } from "@/components/plan/PlanProvider";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/DropdownMenu";
 import { AnimatePresence } from "framer-motion";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -179,7 +180,6 @@ export function StockWorkspace({
   const [locationFilter, setLocationFilter] = useState<StorageLocation | null>(null);
   const [statusFilter, setStatusFilter] = useState<StockStatusFilter | null>(null);
   const [locationRow, setLocationRow] = useState<StockRow | null>(null);
-  const [actionsRow, setActionsRow] = useState<StockRow | null>(null);
   const locationReturnRef = useRef<HTMLElement | null>(null);
 
   const [modal, setModal] = useState<ModalKind>(null);
@@ -719,18 +719,41 @@ export function StockWorkspace({
                             >
                               <span>{t.restock}</span>
                             </PrimaryButton>
-                            <button
-                              type="button"
-                              className="icon-btn"
-                              aria-label={`${t.rowMenu}: ${row.name}`}
-                              aria-haspopup="dialog"
-                              onClick={(event) => {
-                                locationReturnRef.current = event.currentTarget;
-                                setActionsRow(row);
-                              }}
-                            >
-                              <MoreHorizontal className="size-[18px]" aria-hidden="true" />
-                            </button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger>
+                                <button
+                                  type="button"
+                                  className="icon-btn"
+                                  aria-label={`${t.rowMenu}: ${row.name}`}
+                                  onClick={(event) => { locationReturnRef.current = event.currentTarget; }}
+                                >
+                                  <MoreHorizontal className="size-[18px]" aria-hidden="true" />
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent>
+                                <DropdownMenuLabel>{row.name}</DropdownMenuLabel>
+                                <DropdownMenuItem onSelect={() => openWriteOff()}>
+                                  <Minus aria-hidden="true" />{t.writeOff}
+                                  {!entitlements.stockWriteOff && minPlanFor("stockWriteOff") ? <span className="ui-menu-trail"><LockChip plan={minPlanFor("stockWriteOff")!} /></span> : null}
+                                </DropdownMenuItem>
+                                {row.hasLevel ? (
+                                  <DropdownMenuItem onSelect={() => setLocationRow(row)}>
+                                    <MapPin aria-hidden="true" />{t.setLocation}
+                                  </DropdownMenuItem>
+                                ) : null}
+                                <DropdownMenuItem onSelect={() => openHistory(row.ingredientId)}>
+                                  <History aria-hidden="true" />{t.history}
+                                </DropdownMenuItem>
+                                {row.hasLevel ? (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem variant="destructive" onSelect={() => { setRemoveError(undefined); setRemoveTarget(row); }}>
+                                      <Trash2 aria-hidden="true" />{t.remove}
+                                    </DropdownMenuItem>
+                                  </>
+                                ) : null}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </td>
                       </tr>
@@ -743,34 +766,6 @@ export function StockWorkspace({
         </BentoCard>
 
 
-      <BottomSheet
-        open={actionsRow !== null}
-        onClose={() => setActionsRow(null)}
-        title={actionsRow?.name ?? t.rowMenu}
-        returnFocusRef={locationReturnRef}
-      >
-        {actionsRow ? (
-          <div className="stock-actions-list">
-            <button type="button" onClick={() => { setActionsRow(null); openWriteOff(); }}>
-              <Minus className="size-[18px]" aria-hidden="true" />{t.writeOff}
-              {!entitlements.stockWriteOff && minPlanFor("stockWriteOff") ? <LockChip plan={minPlanFor("stockWriteOff")!} /> : null}
-            </button>
-            {actionsRow.hasLevel ? (
-              <button type="button" onClick={() => { const row = actionsRow; setActionsRow(null); setLocationRow(row); }}>
-                <MapPin className="size-[18px]" aria-hidden="true" />{t.setLocation}
-              </button>
-            ) : null}
-            <button type="button" onClick={() => { const id = actionsRow.ingredientId; setActionsRow(null); openHistory(id); }}>
-              <History className="size-[18px]" aria-hidden="true" />{t.history}
-            </button>
-            {actionsRow.hasLevel ? (
-              <button type="button" className="danger" onClick={() => { const row = actionsRow; setActionsRow(null); setRemoveError(undefined); setRemoveTarget(row); }}>
-                <Trash2 className="size-[18px]" aria-hidden="true" />{t.remove}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </BottomSheet>
       <BottomSheet
         open={locationRow !== null}
         onClose={() => setLocationRow(null)}

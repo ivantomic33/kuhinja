@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import { COMPARE_GROUPS, type CompareRow, type PlanKey } from "@/lib/billing/compare";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils/cn";
+import { NativeSelect } from "@/components/ui/NativeSelect";
 
 const PLANS: { key: PlanKey; label: string }[] = [
   { key: "free", label: "Free" },
@@ -166,31 +167,31 @@ export function PlanCompareMobile() {
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-text-3">
             Paket A
-            <select
+            <NativeSelect
+              containerClassName="mt-1.5 normal-case tracking-normal"
               value={planA}
               onChange={(event) => setPlanA(event.target.value as PlanKey)}
-              className="focus-ring mt-1.5 min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-text"
             >
               {PLANS.map((plan) => (
                 <option key={plan.key} value={plan.key}>
                   {plan.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-text-3">
             Paket B
-            <select
+            <NativeSelect
+              containerClassName="mt-1.5 normal-case tracking-normal"
               value={planB}
               onChange={(event) => setPlanB(event.target.value as PlanKey)}
-              className="focus-ring mt-1.5 min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-text"
             >
               {PLANS.map((plan) => (
                 <option key={plan.key} value={plan.key}>
                   {plan.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         </div>
 

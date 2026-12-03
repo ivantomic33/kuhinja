@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Plus, Trash2 } from "lucide-react";
 import { LockChip } from "@/components/plan/LockChip";
+import { Combobox } from "@/components/ui/Combobox";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
@@ -297,23 +298,17 @@ export function RestockModal({
             <div key={draft.key} className="restock-row">
               <div className="restock-field restock-ing">
                 <label htmlFor={`${rowId}-ingredient`} className="text-ui-xs text-text-2">{t.restockIngredient}</label>
-                <select
+                <Combobox
                   id={`${rowId}-ingredient`}
-                  className="field-control"
+                  options={options.map((row) => ({ value: row.ingredientId, label: row.name }))}
                   value={draft.ingredientId}
-                  onChange={(e) =>
+                  onValueChange={(next) =>
                     updateDraft(draft.key, {
-                      ingredientId: e.target.value,
+                      ingredientId: next,
                       price: "",
                     })
                   }
-                >
-                  {options.map((row) => (
-                    <option key={row.ingredientId} value={row.ingredientId}>
-                      {row.name}
-                    </option>
-                  ))}
-                </select>
+                />
                 {selected ? (
                   <p className="restock-hint">
                     {t.restockNow}:{" "}

@@ -105,18 +105,6 @@ article:is(.stock-crit, .stock-warn) {
   font-size: var(--fs-xs);
 }
 
-/* Row "⋯" sheet: Otpis, Mesto, Istorija, Ukloni (§9.9) */
-.stock-actions-list { display: grid; gap: 4px; }
-.stock-actions-list > button {
-  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px;
-  border: 0; border-radius: 10px; background: transparent; color: var(--text);
-  font: inherit; font-size: var(--fs-sm); font-weight: 600; text-align: left; cursor: pointer;
-}
-.stock-actions-list > button:hover, .stock-actions-list > button:focus-visible { background: var(--surface-2); }
-.stock-actions-list > button.danger { color: var(--danger); }
-.stock-actions-list > button > svg { color: var(--text-3); flex-shrink: 0; }
-.stock-actions-list > button.danger > svg { color: var(--danger); }
-
 /* Mockup §9.9: on-hand reads as one compact bold value ("0,9 kg"), colored by state. */
 .stock-table td.num .stock-qty,
 .stock-table td.num .stock-qty-unit { font-size: var(--fs-sm); font-weight: 700; color: inherit; }

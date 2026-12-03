@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AdminLogo } from "@/components/admin/AdminIcon";
 import { createClient } from "@/lib/supabase/client";
 import { sr } from "@/lib/i18n/sr";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/InputOTP";
 
 const t = sr.admin.mfa;
 
@@ -112,16 +113,26 @@ export function MfaSetup() {
           )}
           <div className="fld">
             <label htmlFor="mfa-code">{t.code}</label>
-            <input
+            <InputOTP
               id="mfa-code"
-              className="input"
-              inputMode="numeric"
-              autoComplete="one-time-code"
               maxLength={6}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              onChange={setCode}
+              aria-invalid={error ? true : undefined}
               autoFocus
-            />
+            >
+              <InputOTPGroup>
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+              </InputOTPGroup>
+              <InputOTPSeparator />
+              <InputOTPGroup>
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+                <InputOTPSlot index={5} />
+              </InputOTPGroup>
+            </InputOTP>
           </div>
           {error ? (
             <p className="form-error" role="alert">

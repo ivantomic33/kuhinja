@@ -191,32 +191,17 @@
 .sp-thread-head > div:first-child { display: grid; gap: 4px; min-width: 0; }
 .sp-thread-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-2); font-size: 0.8125rem; }
 
-.sp-msgs { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.sp-msg { display: flex; align-items: flex-end; gap: 10px; min-width: 0; max-width: min(640px, 92%); }
-.sp-msg.is-mine { flex-direction: row-reverse; align-self: flex-end; }
-.sp-avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--text-2);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.sp-avatar > svg { width: 16px; height: 16px; }
-.sp-msg.is-support .sp-avatar { background: var(--accent); color: var(--text-on-accent); }
-/* Bubbles: components/ui/Bubble (BubbleGroup per sender turn). */
-.sp-msg-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.sp-msg.is-mine .sp-msg-body { align-items: flex-end; }
-.sp-msg-body > .ui-bubble-group { width: 100%; }
-.sp-msg-body .ui-bubble { max-width: 100%; }
-.sp-bubble-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 0 4px; font-size: 0.75rem; }
-.sp-bubble-meta strong { color: var(--text); font-weight: 600; }
-.sp-msg.is-support .sp-bubble-meta strong { color: var(--accent); }
-.sp-bubble-meta time { color: var(--text-3); }
+/* Messages: components/ui/MessageScroller + Message + Avatar + Bubble (one Message per sender turn). */
+.sp-scroller { max-height: min(62vh, 560px); margin: 0 -8px; }
+.sp-scroller .ui-scroller-viewport { padding: 4px 8px 8px; }
+.sp-msgs { gap: 14px; }
+.sp-avatar .ui-avatar-fallback { background: var(--surface-3); color: var(--text-2); }
+.sp-msg.is-support .sp-avatar .ui-avatar-fallback { background: var(--accent); color: var(--text-on-accent); }
+.sp-msg .ui-message-content > .ui-bubble-group { width: 100%; }
+.sp-msg .ui-message-content .ui-bubble { max-width: 100%; }
+.sp-msg .ui-message-header { flex-wrap: wrap; gap: 4px 10px; }
+.sp-msg.is-support .ui-message-header strong { color: var(--accent); }
+.sp-msg .ui-message-header time { color: var(--text-3); }
 .sp-bubble-text { white-space: pre-wrap; }
 
 .sp-composer { padding: 16px; border-top: 1px solid var(--line); background: var(--card-2); }
@@ -265,3 +250,12 @@ textarea.sp-field { resize: vertical; line-height: 1.5; }
   font-size: 0.6875rem;
   font-weight: 700;
 }
+
+/* Staff: sender hover card */
+.sp-sender-link { min-width: 0; color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.sp-sender-link:hover { text-decoration-color: currentColor; }
+.sp-sender-card { display: flex; align-items: flex-start; gap: 12px; }
+.sp-sender-card .ui-avatar-fallback { background: var(--accent-soft); color: var(--accent); }
+.sp-sender-card b { display: block; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.sp-sender-card span { display: block; color: var(--text-2); overflow-wrap: anywhere; }
+.sp-sender-card small { display: block; margin-top: 6px; color: var(--text-3); font-size: 12px; }

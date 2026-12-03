@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { createClient } from "@/lib/supabase/client";
 import { sr } from "@/lib/i18n/sr";
 import type { ActionResult } from "@/lib/server/action";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/InputOTP";
 
 type Runner = <T>(action: () => Promise<ActionResult<T>>) => Promise<ActionResult<T>>;
 
@@ -96,17 +97,26 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
               <p className="sm muted">{sr.admin.stepUp.body}</p>
               <div className="fld">
                 <label htmlFor="stepup-code">{sr.admin.stepUp.code}</label>
-                <input
+                <InputOTP
                   id="stepup-code"
                   ref={inputRef}
-                  className="input"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
                   maxLength={6}
                   value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                />
+                  onChange={setCode}
+                  aria-invalid={error ? true : undefined}
+                >
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                  </InputOTPGroup>
+                  <InputOTPSeparator />
+                  <InputOTPGroup>
+                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                  </InputOTPGroup>
+                </InputOTP>
               </div>
               {error ? <p className="form-error" role="alert">{error}</p> : null}
               <div className="mf" style={{ padding: 0, border: 0 }}>

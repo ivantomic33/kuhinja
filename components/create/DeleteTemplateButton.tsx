@@ -9,6 +9,7 @@ import { sr } from "@/lib/i18n/sr";
 import { removeCachedTemplate } from "@/lib/offline/cache";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export type DeleteTemplateButtonProps = {
   templateId: string;
@@ -111,21 +112,22 @@ export function DeleteTemplateButton({
   if (compact) {
     return (
       <div className={cn("relative", className)}>
-        <button
-          type="button"
-          onClick={openConfirm}
-          disabled={loading}
-          aria-label={sr.create.template.delete}
-          title={sr.create.template.delete}
-          className={cn(
-            "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-input)]",
-            "text-muted hover:bg-danger/10 hover:text-danger",
-            "focus-visible:ring-2 focus-visible:ring-accent outline-none",
-            "disabled:cursor-not-allowed disabled:opacity-50"
-          )}
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </button>
+        <Tooltip content={sr.create.template.delete}>
+          <button
+            type="button"
+            onClick={openConfirm}
+            disabled={loading}
+            aria-label={sr.create.template.delete}
+            className={cn(
+              "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-input)]",
+              "text-muted hover:bg-danger/10 hover:text-danger",
+              "focus-visible:ring-2 focus-visible:ring-accent outline-none",
+              "disabled:cursor-not-allowed disabled:opacity-50"
+            )}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        </Tooltip>
         {confirmSheet}
       </div>
     );

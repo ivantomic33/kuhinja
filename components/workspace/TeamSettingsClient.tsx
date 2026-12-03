@@ -14,6 +14,8 @@ import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
 import { sr } from "@/lib/i18n/sr";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { NativeSelect } from "@/components/ui/NativeSelect";
 
 export type TeamMemberRow = {
   userId: string;
@@ -135,15 +137,14 @@ export function TeamSettingsClient({
             </label>
             <label className="flex flex-col gap-1">
               <span className="field-label">{sr.workspace.role}</span>
-              <select
+              <NativeSelect
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as InviteRole)}
-                className="st-input"
               >
                 <option value="manager">{ROLE_LABEL.manager}</option>
                 <option value="chef">{ROLE_LABEL.chef}</option>
                 <option value="cook">{ROLE_LABEL.cook}</option>
-              </select>
+              </NativeSelect>
             </label>
             <PrimaryButton type="submit" leftIcon={<Send aria-hidden="true" />} loading={pending} disabled={full}>
               {sr.workspace.sendInvite}
@@ -190,8 +191,8 @@ export function TeamSettingsClient({
                   </td>
                   <td>
                     {canEdit ? (
-                      <select
-                        className="st-input st-role-select"
+                      <NativeSelect
+                        containerClassName="st-role-select"
                         aria-label={`${sr.workspace.role}: ${name}`}
                         defaultValue={member.role}
                         disabled={pending}
@@ -210,23 +211,24 @@ export function TeamSettingsClient({
                         <option value="manager">{ROLE_LABEL.manager}</option>
                         <option value="chef">{ROLE_LABEL.chef}</option>
                         <option value="cook">{ROLE_LABEL.cook}</option>
-                      </select>
+                      </NativeSelect>
                     ) : (
                       <StatusChip>{ROLE_LABEL[member.role]}</StatusChip>
                     )}
                   </td>
                   <td className="text-right">
                     {canRemove ? (
+                      <Tooltip content={removeLabel}>
                       <button
                         type="button"
                         className="icon-btn"
                         aria-label={`${removeLabel}: ${name}`}
-                        title={removeLabel}
                         disabled={pending}
                         onClick={() => setRemoveTarget(member)}
                       >
                         <UserMinus className="size-[18px]" aria-hidden="true" />
                       </button>
+                      </Tooltip>
                     ) : null}
                   </td>
                 </tr>

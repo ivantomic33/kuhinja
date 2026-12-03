@@ -10,6 +10,8 @@
     var(--card);
 }
 .nm-toolbar .tp-norm-date { background: var(--background); }
+.nm-toolbar .nm-date { width: 168px; background: var(--background); }
+.nm-toolbar .ui-select > select { background: var(--background); }
 .nm-toolbar .tp-norm-sw {
   padding: 6px 8px 6px 14px;
   border: 1px solid var(--line);

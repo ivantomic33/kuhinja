@@ -11,6 +11,7 @@ import {
 import { formatSaleDateDisplay } from "@/lib/pos-import/date";
 import { posImportSr as t } from "@/lib/i18n/pos-import";
 import { cn } from "@/lib/utils/cn";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export type PosImportAsideProps = {
   workspaceId: string | null;
@@ -81,11 +82,11 @@ export function PosImportAside({
                     {applied ? t.recentApplied : t.recentUndone}
                   </StatusChip>
                   {applied ? (
+                    <Tooltip content={t.recentUndo}>
                     <button
                       type="button"
                       className="icon-btn shrink-0"
                       aria-label={`${t.recentUndo}: ${formatSaleDateDisplay(item.saleDate)}`}
-                      title={t.recentUndo}
                       disabled={undoingId != null}
                       aria-busy={undoingId === item.id || undefined}
                       onClick={() => {
@@ -94,6 +95,7 @@ export function PosImportAside({
                     >
                       <RotateCcw className="size-4" aria-hidden="true" />
                     </button>
+                    </Tooltip>
                   ) : null}
                 </li>
               );

@@ -26,6 +26,8 @@ import { normativiSr as t } from "@/lib/i18n/normativi";
 import { formatDin } from "@/lib/utils/format";
 import "@/components/ui/workspace.css";
 import "./normativi.css";
+import { NativeSelect } from "@/components/ui/NativeSelect";
+import { DatePicker } from "@/components/ui/Calendar";
 
 export type NormativiWorkspaceProps = {
   workspaceId: string | null;
@@ -368,37 +370,25 @@ export function NormativiWorkspace({
           </div>
           <label className="tp-fld">
             <span>{t.from}</span>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => onFromChange(e.target.value)}
-              className="focus-ring tp-norm-date"
-            />
+            <DatePicker value={from} onValueChange={onFromChange} className="nm-date" />
           </label>
           <label className="tp-fld">
             <span>{t.to}</span>
-            <input
-              type="date"
-              value={to}
-              min={from}
-              onChange={(e) => onToChange(e.target.value)}
-              className="focus-ring tp-norm-date"
-            />
+            <DatePicker value={to} min={from} onValueChange={onToChange} className="nm-date" />
           </label>
           {singleVenue ? null : (
             <label className="tp-fld min-w-[12rem]">
               <span>{t.venue}</span>
-              <select
+              <NativeSelect
                 value={venueId}
                 onChange={(e) => setVenueId(e.target.value)}
-                className="focus-ring tp-norm-date w-full"
               >
                 {venues.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           )}
           <div className="tp-norm-sw">

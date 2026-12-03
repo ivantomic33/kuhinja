@@ -37,6 +37,7 @@ import { formatMoney, formatPercent } from "@/lib/utils/format";
 import type { BriefExtras } from "@/lib/dashboard/brief-server";
 import { DailyBrief } from "./DailyBrief";
 import { FirstRunChecklist, type FirstRunChecklistStep } from "./FirstRunChecklist";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export type { DashboardData } from "@/lib/dashboard/load";
 
@@ -509,9 +510,11 @@ function ChartCard({ data, recipeCosts, heroSales }: {
       {entitlements.foodCostVariance ? (
         <button type="button" aria-pressed={days === 30} onClick={() => setDays(30)}>{c.days30}</button>
       ) : (
-        <button type="button" aria-pressed="false" aria-disabled="true" title={c.locked30}>
-          <Lock aria-hidden="true" />{c.days30}
-        </button>
+        <Tooltip content={c.locked30}>
+          <button type="button" aria-pressed="false" aria-disabled="true">
+            <Lock aria-hidden="true" />{c.days30}
+          </button>
+        </Tooltip>
       )}
     </div>
   );

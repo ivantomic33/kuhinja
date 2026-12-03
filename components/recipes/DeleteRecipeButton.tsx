@@ -10,12 +10,16 @@ import { sr } from "@/lib/i18n/sr";
 import { removeCachedRecipe } from "@/lib/offline/cache";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
+import { DropdownMenuItem } from "@/components/ui/DropdownMenu";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export type DeleteRecipeButtonProps = {
   recipeId: string;
   recipeName?: string;
   /** Compact icon button for list rows */
   compact?: boolean;
+  /** Render as a destructive item inside a DropdownMenuContent */
+  menuItem?: boolean;
   className?: string;
   onDeleted?: (recipeId: string) => void;
 };
@@ -24,6 +28,7 @@ export function DeleteRecipeButton({
   recipeId,
   recipeName,
   compact = false,
+  menuItem = false,
   className,
   onDeleted,
 }: DeleteRecipeButtonProps) {
@@ -114,22 +119,43 @@ export function DeleteRecipeButton({
     />
   );
 
+  if (menuItem) {
+    return (
+      <>
+        <DropdownMenuItem
+          variant="destructive"
+          disabled={loading}
+          className={className}
+          onSelect={() => {
+            setError(undefined);
+            setConfirmOpen(true);
+          }}
+        >
+          <Trash2 aria-hidden="true" />
+          {sr.common.delete}
+        </DropdownMenuItem>
+        {confirmSheet}
+      </>
+    );
+  }
+
   if (compact) {
     return (
       <div className={cn("relative", className)}>
-        <button
-          type="button"
-          onClick={openConfirm}
-          disabled={loading}
-          aria-label={ariaLabel}
-          title={ariaLabel}
-          className={cn(
-            "icon-btn danger size-11",
-            "disabled:cursor-not-allowed disabled:opacity-50"
-          )}
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </button>
+        <Tooltip content={ariaLabel}>
+          <button
+            type="button"
+            onClick={openConfirm}
+            disabled={loading}
+            aria-label={ariaLabel}
+            className={cn(
+              "icon-btn danger size-11",
+              "disabled:cursor-not-allowed disabled:opacity-50"
+            )}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        </Tooltip>
         {confirmSheet}
       </div>
     );

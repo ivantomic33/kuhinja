@@ -8,6 +8,7 @@ import { loadPaddleFailures, loadSystemHealth, type PaddleFailures, type SystemH
 import { roleAtLeast } from "@/lib/admin/roles";
 import { adminPage } from "@/lib/admin/page";
 import { healthLevel, type HealthLevel } from "@/lib/admin/overview-filters";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ function Status({ level }: { level: HealthLevel }) {
 
 function When({ at, now }: { at: string | null; now: Date }) {
   if (!at) return <span className="dim">nikad</span>;
-  return <time dateTime={at} title={formatDateTime(at)}>{formatAgo(at, now)}</time>;
+  return <Tooltip content={formatDateTime(at)}><time dateTime={at} tabIndex={0}>{formatAgo(at, now)}</time></Tooltip>;
 }
 
 function Kv({ rows }: { rows: [string, React.ReactNode][] }) {

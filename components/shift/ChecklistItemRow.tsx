@@ -5,6 +5,7 @@ import { sr } from "@/lib/i18n/sr";
 import { shiftPageSr as S } from "@/lib/i18n/people-pages";
 import type { ChecklistItemInput } from "@/lib/schemas/domain";
 import { cn } from "@/lib/utils/cn";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export type ChecklistItemRowProps = {
   item: ChecklistItemInput;
@@ -46,10 +47,11 @@ export function ChecklistItemRow({
       </span>
       {hasTimer && !checked ? (
         timerLocked && !timerActive ? (
-          <span className="sh-timer locked" role="status" title={sr.shift.lockedTimersHint}>
-            <Lock className="size-4" aria-hidden="true" />
-            <span className="sr-only">{sr.shift.lockedTimersHint}</span>
-          </span>
+          <Tooltip content={sr.shift.lockedTimersHint}>
+            <span className="sh-timer locked" role="status" tabIndex={0} aria-label={sr.shift.lockedTimersHint}>
+              <Lock className="size-4" aria-hidden="true" />
+            </span>
+          </Tooltip>
         ) : (
           <button
             type="button"

@@ -10,6 +10,7 @@ import { sr } from "@/lib/i18n/sr";
 import { removeCachedIngredient } from "@/lib/offline/cache";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export type DeleteIngredientButtonProps = {
   ingredientId: string;
@@ -111,19 +112,20 @@ export function DeleteIngredientButton({
   if (compact) {
     return (
       <div className={cn("relative", className)}>
-        <button
-          type="button"
-          onClick={openConfirm}
-          disabled={loading}
-          aria-label={ariaLabel}
-          title={ariaLabel}
-          className={cn(
-            "icon-btn danger size-11",
-            "disabled:cursor-not-allowed disabled:opacity-50"
-          )}
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </button>
+        <Tooltip content={ariaLabel}>
+          <button
+            type="button"
+            onClick={openConfirm}
+            disabled={loading}
+            aria-label={ariaLabel}
+            className={cn(
+              "icon-btn danger size-11",
+              "disabled:cursor-not-allowed disabled:opacity-50"
+            )}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        </Tooltip>
         {confirmSheet}
       </div>
     );

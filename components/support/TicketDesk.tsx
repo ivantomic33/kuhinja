@@ -3,7 +3,17 @@ import { ChevronLeft, ChevronRight, Headset, Inbox, Lightbulb, MessageSquareText
 import { formatDateTime } from "@/lib/admin/format";
 import { ADMIN_TICKETS_PATH, SUPPORT_PATH, TICKET_STATUS_LABEL, type StaffSupportTicket, type SupportMessage, type SupportTicket, type TicketStatus } from "@/lib/support/tickets";
 import type { ReactNode } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/Avatar";
 import { Bubble, BubbleContent, BubbleGroup } from "@/components/ui/Bubble";
+import { HoverCard } from "@/components/ui/HoverCard";
+import { Message, MessageAvatar, MessageContent, MessageHeader } from "@/components/ui/Message";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerViewport,
+} from "@/components/ui/MessageScroller";
 import { MarkRepliesRead, ResolveTicket, TicketForm, type ReplyTemplate } from "./TicketForms";
 import "./support.css";
 
@@ -51,6 +61,36 @@ function groupMessages(rows: SupportMessage[]): SupportMessage[][] {
     else groups.push([message]);
   }
   return groups;
+}
+
+function initials(text: string): string {
+  const parts = text.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : "")).toLocaleUpperCase("sr") || "?";
+}
+
+/** Staff: sender name links to the account search, with a hover preview of who wrote in. */
+function SenderLink({ ticket, label }: { ticket: StaffSupportTicket; label: string }) {
+  const name = ticket.sender_name || ticket.sender_email || "Korisnik";
+  const query = ticket.sender_email || ticket.sender_name;
+  if (!query) return <span className="min-w-0 break-words">{label}</span>;
+  return (
+    <HoverCard
+      content={
+        <div className="sp-sender-card">
+          <Avatar size="lg" aria-hidden="true"><AvatarFallback>{initials(name)}</AvatarFallback></Avatar>
+          <div className="min-w-0">
+            <b>{name}</b>
+            {ticket.sender_email ? <span>{ticket.sender_email}</span> : null}
+            <small>Poslednja aktivnost {formatDateTime(ticket.updated_at)}</small>
+          </div>
+        </div>
+      }
+    >
+      <Link href={`/admin/korisnici?q=${encodeURIComponent(query)}`} prefetch={false} className="sp-sender-link focus-ring">
+        {label}
+      </Link>
+    </HoverCard>
+  );
 }
 
 function StatusPill({ status }: { status: TicketStatus }) {
@@ -141,7 +181,11 @@ export function TicketDesk({
                 {selected.status || selectedSender ? (
                   <div className="sp-thread-meta">
                     {selected.status ? <StatusPill status={selected.status} /> : null}
-                    {selectedSender ? <span className="min-w-0 break-words">{selectedSender}</span> : null}
+                    {selectedSender ? (
+                      staff && "sender_name" in selected
+                        ? <SenderLink ticket={selected} label={selectedSender} />
+                        : <span className="min-w-0 break-words">{selectedSender}</span>
+                    ) : null}
                   </div>
                 ) : null}
               </div>
@@ -156,20 +200,27 @@ export function TicketDesk({
                       {messagesPage > 1 ? <Link href={`${href(selected.id, page, messagesPage - 1)}#support-thread`} className="sp-link focus-ring">Novije poruke</Link> : null}
                     </nav>
                   ) : null}
-                  <ol className="sp-msgs">
+                  <MessageScroller className="sp-scroller">
+                    <MessageScrollerViewport aria-label="Razgovor">
+                      <MessageScrollerContent className="sp-msgs">
                     {groupMessages(messages.rows).map((group) => {
                       const first = group[0];
                       const fromSupport = first.sender === "support";
                       const mine = staff ? fromSupport : !fromSupport;
                       const align = mine ? "end" : "start";
                       return (
-                        <li key={first.id} className={`sp-msg${mine ? " is-mine" : ""}${fromSupport ? " is-support" : ""}`}>
-                          <span className="sp-avatar" aria-hidden="true">{fromSupport ? <Headset /> : <User />}</span>
-                          <div className="sp-msg-body">
-                            <div className="sp-bubble-meta">
+                        <MessageScrollerItem key={first.id} messageId={first.id}>
+                        <Message align={align} className={`sp-msg${mine ? " is-mine" : ""}${fromSupport ? " is-support" : ""}`}>
+                          <MessageAvatar>
+                            <Avatar className="sp-avatar" aria-hidden="true">
+                              <AvatarFallback>{fromSupport ? <Headset /> : <User />}</AvatarFallback>
+                            </Avatar>
+                          </MessageAvatar>
+                          <MessageContent>
+                            <MessageHeader>
                               <strong>{fromSupport ? "Support" : staff ? "Korisnik" : "Ti"}</strong>
                               <time dateTime={first.created_at}>{formatDateTime(first.created_at)}</time>
-                            </div>
+                            </MessageHeader>
                             <BubbleGroup>
                               {group.map((message) => (
                                 <Bubble
@@ -184,11 +235,15 @@ export function TicketDesk({
                                 </Bubble>
                               ))}
                             </BubbleGroup>
-                          </div>
-                        </li>
+                          </MessageContent>
+                        </Message>
+                        </MessageScrollerItem>
                       );
                     })}
-                  </ol>
+                      </MessageScrollerContent>
+                    </MessageScrollerViewport>
+                    <MessageScrollerButton />
+                  </MessageScroller>
                 </div>
                 {!staff ? <MarkRepliesRead ticketId={selected.id} messageIds={messages.rows.filter((message) => message.sender === "support" && !message.read_at).map((message) => message.id)} /> : null}
                 <div className="sp-composer">

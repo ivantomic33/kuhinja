@@ -6,6 +6,7 @@ import { useOnline } from "@/lib/hooks/useOnline";
 import { DEAD_LETTERS_CHANGED, listDeadLetters } from "@/lib/offline/idb";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export type OfflineIndicatorProps = {
   className?: string;
@@ -57,9 +58,10 @@ export function OfflineIndicator({ className }: OfflineIndicatorProps) {
         </span>
       ) : null}
       {deadCount > 0 ? (
+        <Tooltip content={sr.pwa.deadLetterHint} side="bottom">
         <span
           role="status"
-          title={sr.pwa.deadLetterHint}
+          tabIndex={0}
           className="inline-flex h-8 max-w-[14rem] items-center gap-1 rounded-[var(--radius-pill)] border border-warning/40 bg-warning/10 px-2 text-xs font-medium text-warning"
         >
           <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
@@ -68,6 +70,7 @@ export function OfflineIndicator({ className }: OfflineIndicatorProps) {
             {deadCount > 1 ? ` (${deadCount})` : ""}
           </span>
         </span>
+        </Tooltip>
       ) : null}
     </span>
   );

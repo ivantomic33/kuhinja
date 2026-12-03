@@ -17,6 +17,7 @@ import { formatShortDate } from "@/lib/utils/format";
 import { sr } from "@/lib/i18n/sr";
 import { paidPlans, billingIntervals } from "@/supabase/functions/_shared/billing-prices";
 import { z } from "zod";
+import { NativeSelect } from "@/components/ui/NativeSelect";
 
 const changeResult = z.object({
   effective: z.enum(["now", "period_end"]),
@@ -143,8 +144,8 @@ export function ManageSubscription({ plan, periodEnd, trialing, cancelAtPeriodEn
             <form onSubmit={submitChange} className="flex min-w-0 flex-col items-start gap-4">
               <label className="flex w-full flex-col gap-2 text-sm font-medium">
                 {copy.planLabel}
-                <select
-                  className="focus-ring min-h-11 rounded-[10px] border border-border-strong bg-surface-2 px-3"
+                <NativeSelect
+                  containerClassName="w-full max-w-sm"
                   value={target}
                   disabled={Boolean(pending)}
                   onChange={(event) => {
@@ -159,7 +160,7 @@ export function ManageSubscription({ plan, periodEnd, trialing, cancelAtPeriodEn
                       {PLANS[plan].name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <fieldset className="w-full min-w-0" disabled={Boolean(pending)} aria-describedby={changeUnavailable ? `${formId}-hint` : undefined}>
                 <legend className="mb-2 text-sm font-medium">{copy.interval}</legend>

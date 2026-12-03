@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
+import { Combobox } from "@/components/ui/Combobox";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { parseDecimal } from "@/lib/domain/parse";
 import { trebovanjeSr as t } from "@/lib/i18n/trebovanje";
@@ -27,7 +28,6 @@ export function RequestForm({
   wide?: boolean;
 }) {
   const id = useId();
-  const [search, setSearch] = useState("");
   const [ingredientId, setIngredientId] = useState("");
   const [qty, setQty] = useState("");
   const [neededBy, setNeededBy] = useState<NeededBy>("sutra_ujutru");
@@ -35,10 +35,7 @@ export function RequestForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return q ? options.filter((o) => o.name.toLowerCase().includes(q)) : options;
-  }, [options, search]);
+  const items = useMemo(() => options.map((o) => ({ value: o.id, label: o.name })), [options]);
   const selected = options.find((o) => o.id === ingredientId) ?? null;
 
   async function submit(event: FormEvent) {
@@ -62,7 +59,6 @@ export function RequestForm({
       return;
     }
     setIngredientId("");
-    setSearch("");
     setQty("");
     setReason("");
     setNeededBy("sutra_ujutru");
@@ -74,28 +70,14 @@ export function RequestForm({
       <div className="grid gap-3 sm:grid-cols-2">
       <div className={cn("grid content-start gap-1", !wide && "sm:col-span-2")}>
         <label htmlFor={`${id}-ing`} className="text-ui-sm font-medium text-text-2">{t.fieldIngredient}</label>
-        {options.length > 8 ? (
-          <input
-            type="search"
-            className="field-control"
-            aria-label={`${t.fieldIngredient}: pretraga`}
-            placeholder={t.fieldIngredientPlaceholder}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        ) : null}
-        <select
+        <Combobox
           id={`${id}-ing`}
-          className="field-control"
+          options={items}
           value={ingredientId}
-          onChange={(e) => setIngredientId(e.target.value)}
+          onValueChange={setIngredientId}
+          placeholder={t.fieldIngredientPlaceholder}
           required
-        >
-          <option value="">{t.fieldIngredientPlaceholder}</option>
-          {visible.map((o) => (
-            <option key={o.id} value={o.id}>{o.name}</option>
-          ))}
-        </select>
+        />
       </div>
         <div className="grid content-start gap-1">
           <label htmlFor={`${id}-qty`} className="text-ui-sm font-medium text-text-2">{t.fieldQty}</label>

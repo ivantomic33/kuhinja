@@ -22,6 +22,7 @@ import {
   navLockPlan,
 } from "./nav-routes";
 import type { ShellContext } from "./shell-types";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export type SidebarNavProps = { shell: ShellContext; supportUnread?: number };
 
@@ -95,7 +96,7 @@ export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
           aria-label={unreadSupportLabel(supportUnread)} className="tp-sidebar-item focus-ring">
           <LifeBuoy className="size-5 shrink-0" aria-hidden="true" />
           <span>Podrška</span>
-          {supportUnread > 0 ? <span className="tp-count ml-auto" title={unreadSupportLabel(supportUnread)}>{formatBadge(supportUnread)}</span> : null}
+          {supportUnread > 0 ? <Tooltip content={unreadSupportLabel(supportUnread)} side="right"><span className="tp-count ml-auto">{formatBadge(supportUnread)}</span></Tooltip> : null}
         </Link>
         {shell.isAdmin ? (
           <Link href="/admin" className="tp-sidebar-item focus-ring">

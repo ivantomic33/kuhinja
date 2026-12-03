@@ -4,6 +4,7 @@ import { memo, use, useCallback, useEffect, useId, useMemo, useRef, useState, ty
 import { useRouter } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
 import { SaleFoodCost } from "@/components/stock/SaleFoodCost";
+import { DatePicker } from "@/components/ui/Calendar";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import RouteError from "@/components/ui/RouteError";
@@ -343,13 +344,7 @@ export function SaleModal({
           <div className="grid gap-3 sm:grid-cols-2">
             <label htmlFor={`${fieldId}-date`} className="flex flex-col gap-1 text-ui-xs text-text-2">
               {t.saleDate}
-              <input
-                id={`${fieldId}-date`}
-                type="date"
-                className="field-control"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
+              <DatePicker id={`${fieldId}-date`} value={date} onValueChange={setDate} />
             </label>
             <label htmlFor={`${fieldId}-shift`} className="flex flex-col gap-1 text-ui-xs text-text-2">
               {t.saleShift}

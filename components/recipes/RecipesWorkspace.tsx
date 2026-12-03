@@ -9,7 +9,15 @@ import {
 } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BookOpen, Calculator, Flame, Plus, Scale, Search } from "lucide-react";
+import { AlertTriangle, BookOpen, Calculator, Flame, MoreHorizontal, Plus, Scale, Search } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/DropdownMenu";
 import {
   CreateRecipeSheet,
   type CreatedRecipeSummary,
@@ -310,15 +318,22 @@ export function RecipesWorkspace({
       mobileSlot: "corner",
       cell: recipe => (
         <div className="flex items-center gap-1 md:justify-end" onClick={(e) => e.stopPropagation()}>
-          <Link
-            href={`/scaler/${recipe.id}`}
-            className="icon-btn focus-ring size-11"
-            aria-label={P.scale}
-            title={P.scale}
-          >
-            <Scale className="size-4" aria-hidden="true" />
-          </Link>
-          <DeleteRecipeButton compact recipeId={recipe.id} recipeName={recipe.name} onDeleted={handleDeleted} />
+          <DropdownMenu>
+            <DropdownMenuTrigger>
+              <button type="button" className="icon-btn focus-ring size-11" aria-label={`Akcije: ${recipe.name}`}>
+                <MoreHorizontal className="size-4" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuLabel>{recipe.name}</DropdownMenuLabel>
+              <DropdownMenuItem render={<Link href={`/scaler/${recipe.id}`} />}>
+                <Scale aria-hidden="true" />
+                {P.scale}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DeleteRecipeButton menuItem recipeId={recipe.id} recipeName={recipe.name} onDeleted={handleDeleted} />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ),
     },

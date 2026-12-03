@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { Combobox } from "@/components/ui/Combobox";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
@@ -109,23 +110,17 @@ export function WriteOffModal({
       <div className="flex flex-col gap-3">
         <label htmlFor={`${formId}-ingredient`} className="flex flex-col gap-1 text-ui-xs text-text-2">
           {t.restockIngredient}
-          <select
+          <Combobox
             id={`${formId}-ingredient`}
-            className="field-control"
+            options={rows.map((row) => ({ value: row.ingredientId, label: row.name }))}
             value={ingredientId}
             aria-invalid={error?.field === "ingredient" || undefined}
             aria-describedby={error?.field === "ingredient" ? `${formId}-error` : undefined}
-            onChange={(e) => {
-              setIngredientId(e.target.value);
+            onValueChange={(next) => {
+              setIngredientId(next);
               if (error?.field === "ingredient") setError(null);
             }}
-          >
-            {rows.map((row) => (
-              <option key={row.ingredientId} value={row.ingredientId}>
-                {row.name}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
         <label htmlFor={`${formId}-qty`} className="flex flex-col gap-1 text-ui-xs text-text-2">

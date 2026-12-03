@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { AdminIcon } from "@/components/admin/AdminIcon";
 import { adminSearchAction } from "@/lib/admin/insight-actions";
 import { EMPTY_SEARCH, SEARCH_GROUP_LABEL, searchItems, searchQuery, type SearchResults } from "@/lib/admin/insight-filters";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { Kbd, KbdGroup } from "@/components/ui/Kbd";
 
 /**
  * Global admin search (Ctrl/Cmd+K): email, name, venue, ticket subject or
@@ -94,11 +96,13 @@ export function AdminSearch() {
   }
 
   const trigger = (
-    <button type="button" className="gs-trigger" onClick={() => setOpen(true)} aria-label="Pretraga (Ctrl+K)" title="Pretraga (Ctrl+K)">
-      <AdminIcon name="search" />
-      <span className="hide-m">Pretraga</span>
-      <kbd className="hide-m">Ctrl K</kbd>
-    </button>
+    <Tooltip content={<>Pretraga<KbdGroup><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdGroup></>} side="bottom">
+      <button type="button" className="gs-trigger" onClick={() => setOpen(true)} aria-label="Pretraga (Ctrl+K)">
+        <AdminIcon name="search" />
+        <span className="hide-m">Pretraga</span>
+        <KbdGroup className="hide-m"><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdGroup>
+      </button>
+    </Tooltip>
   );
 
   if (!open || !host) return trigger;
