@@ -11,6 +11,7 @@ import {
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
+import "./landing-fx.css";
 
 export type PlanId = "free" | "pro" | "business";
 
@@ -172,9 +173,10 @@ export function PlanCard({
     <article
       id={id}
       aria-labelledby={titleId}
+      data-spotlight
       className={cn(
         "relative flex scroll-mt-24 flex-col rounded-2xl border border-border bg-surface shadow-[var(--shadow)] xl:row-span-4 xl:grid xl:grid-rows-subgrid xl:gap-y-0",
-        isPro && "premium-pro-card border-transparent",
+        isPro ? "premium-pro-card fx-beam fx-beam-thick border-transparent" : "fx-spot-border",
       )}
     >
       {plan.popular ? (
@@ -235,7 +237,7 @@ export function PlanCard({
             href={ctaHref(plan)}
             prefetch={false}
             className={cn(
-              isPro ? primaryCtaClass : secondaryCtaClass,
+              isPro ? `${primaryCtaClass} fx-shine` : secondaryCtaClass,
               "w-full",
             )}
           >

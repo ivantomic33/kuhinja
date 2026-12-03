@@ -1,0 +1,230 @@
+/* -------------------------------------------------------------------------- */
+/* Landing FX — 21st.dev-style polish on top of the "Kitchen Command" look.   */
+/* Uses only design tokens; every animation is off under reduced motion.     */
+/* -------------------------------------------------------------------------- */
+
+@property --fx-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Cursor spotlight: SpotlightGroup writes --mx / --my (px) on each
+   [data-spotlight] element. The glow sits under the content. */
+[data-spotlight] {
+  --mx: -999px;
+  --my: -999px;
+  position: relative;
+  isolation: isolate;
+}
+
+[data-spotlight]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--accent) 11%, transparent),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+
+[data-spotlight]:hover::before {
+  opacity: 1;
+}
+
+/* Border that lights up near the cursor (pricing cards). */
+.fx-spot-border::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: radial-gradient(
+    260px circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--accent) 70%, transparent),
+    transparent 65%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+
+.fx-spot-border:hover::after {
+  opacity: 1;
+}
+
+/* Hero grid that brightens around the cursor. */
+.fx-hero-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 55%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(240px circle at var(--mx) var(--my), #000, transparent 75%);
+  mask-image: radial-gradient(240px circle at var(--mx) var(--my), #000, transparent 75%);
+  opacity: 0.35;
+}
+
+/* Rotating conic border ("border beam") for badges, frames and the Pro card. */
+.fx-beam {
+  position: relative;
+  isolation: isolate;
+}
+
+.fx-beam::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--fx-angle),
+    transparent 0deg,
+    transparent 250deg,
+    color-mix(in srgb, var(--accent) 40%, transparent) 290deg,
+    var(--accent-hover) 330deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.fx-beam-thick::after {
+  padding: 1.5px;
+}
+
+/* Clipped containers: keep the beam inside the box. */
+.fx-browser.fx-beam::after {
+  inset: 0;
+}
+
+/* Shine sweep across the primary CTA on hover. */
+.fx-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.fx-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.38) 50%,
+    transparent 70%
+  );
+  translate: -120% 0;
+}
+
+/* Animated gradient on the hero headline accent words. */
+.fx-gradient-text {
+  background-image: linear-gradient(
+    100deg,
+    var(--accent) 0%,
+    var(--accent-hover) 25%,
+    #ffc29e 50%,
+    var(--accent-hover) 75%,
+    var(--accent) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Browser chrome around the hero screenshot. */
+.fx-browser {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--border-strong) 80%, transparent),
+    0 40px 120px -40px color-mix(in srgb, var(--accent) 45%, transparent),
+    var(--shadow-mockup);
+}
+
+/* Infinite module strip. The track holds two copies of the list. */
+.fx-marquee {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+
+.fx-marquee-track {
+  display: flex;
+  width: max-content;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-beam::after {
+    animation: fx-spin 5s linear infinite;
+  }
+
+  .fx-shine:hover::after,
+  .fx-shine:focus-visible::after {
+    transition: translate 700ms var(--ease-out);
+    translate: 120% 0;
+  }
+
+  .fx-gradient-text {
+    animation: fx-pan 6s linear infinite;
+  }
+
+  .fx-marquee-track {
+    animation: fx-marquee 40s linear infinite;
+  }
+
+  .fx-marquee:hover .fx-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Reduced motion: the strip wraps instead of scrolling; duplicates hidden. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .fx-marquee-track {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .fx-marquee-track > [data-dup] {
+    display: none;
+  }
+  [data-spotlight]::before,
+  .fx-spot-border::after,
+  .fx-hero-grid {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .fx-hero-grid {
+    display: none;
+  }
+}
+
+@keyframes fx-spin {
+  to { --fx-angle: 360deg; }
+}
+
+@keyframes fx-pan {
+  to { background-position: -200% 0; }
+}
+
+@keyframes fx-marquee {
+  to { translate: -50% 0; }
+}

@@ -8,9 +8,11 @@ import { LandingPricing } from "@/components/marketing/LandingPricing";
 import { LandingProblems } from "@/components/marketing/LandingProblems";
 import { LandingSteps } from "@/components/marketing/LandingSteps";
 import { MarketingJsonLd } from "@/components/marketing/MarketingJsonLd";
+import { ModuleMarquee } from "@/components/marketing/ModuleMarquee";
 import { MobileCta } from "@/components/marketing/MobileCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { SocialProof, TrustBar } from "@/components/marketing/SocialProof";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { serviceProvider } from "@/content/service-provider";
@@ -35,7 +37,9 @@ export default function MarketingPage() {
       <MarketingJsonLd />
       <JsonLd data={faqPageSchema(LANDING_FAQ_ITEMS)} />
       <main className="page-gutter mx-auto flex w-full max-w-app flex-col overflow-x-clip gap-20 pb-12 pt-8 sm:gap-24 lg:gap-28 lg:pt-16">
+        <SpotlightGroup className="contents">
         <LandingHero />
+        <ModuleMarquee />
         <Reveal><TrustBar /></Reveal>
         <Reveal stagger><LandingProblems /></Reveal>
         <Reveal stagger><LandingSteps /></Reveal>
@@ -45,6 +49,7 @@ export default function MarketingPage() {
         <Reveal stagger><SocialProof /></Reveal>
         <Reveal><LandingFaq items={LANDING_FAQ_ITEMS} /></Reveal>
         <Reveal><LandingFinalCta /></Reveal>
+        </SpotlightGroup>
       </main>
       <MobileCta label={copy.primaryCta} />
     </>

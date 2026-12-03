@@ -8,11 +8,16 @@ import { LivePortionTicket } from "./LivePortionTicket";
 const copy = sr.marketing.landing;
 // Claims come from approved copy (see `trustLine` in lib/i18n/sr.ts).
 const trustItems = [...copy.trustLine, copy.deviceLine];
+// Last two words of the headline get the animated accent gradient.
+const titleWords = copy.heroTitle.split(" ");
+const titleLead = titleWords.slice(0, -2).join(" ");
+const titleAccent = titleWords.slice(-2).join(" ");
 
 export function LandingHero() {
   return (
     <section
       aria-labelledby="hero-title"
+      data-spotlight
       className="relative isolate grid items-center gap-12 pt-2 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14"
     >
       <span
@@ -21,12 +26,16 @@ export function LandingHero() {
       />
       <span
         aria-hidden="true"
+        className="fx-hero-grid pointer-events-none absolute inset-0 -z-10"
+      />
+      <span
+        aria-hidden="true"
         className="landing-glow pointer-events-none absolute -top-24 right-0 -z-10 h-[28rem] w-full max-w-3xl opacity-90 blur-3xl"
         style={{ background: "radial-gradient(ellipse at 65% 45%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 68%)" }}
       />
 
       <div className="flex min-w-0 flex-col gap-5">
-        <p className="landing-enter inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-sm font-semibold text-text">
+        <p className="landing-enter fx-beam inline-flex w-fit items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-3 py-1 text-sm font-semibold text-text">
           <span aria-hidden="true" className="landing-ping size-1.5 rounded-full bg-accent" />
           Kalkulator troška porcije za restorane
         </p>
@@ -34,7 +43,8 @@ export function LandingHero() {
           id="hero-title"
           className="landing-enter landing-enter-d1 max-w-[12em] text-balance text-[clamp(2.25rem,5vw,var(--fs-hero-wide))] font-semibold leading-[1.04] tracking-tight text-text"
         >
-          {copy.heroTitle}
+          {titleLead}{" "}
+          <span className="fx-gradient-text">{titleAccent}</span>
         </h1>
         <p className="landing-enter landing-enter-d2 max-w-lg text-base leading-relaxed text-text-2 sm:text-lg">
           {copy.heroSubtitle}
@@ -45,7 +55,7 @@ export function LandingHero() {
             href="/register"
             prefetch={false}
             data-landing-cta="hero"
-            className={`${primaryCtaClass} group gap-2`}
+            className={`${primaryCtaClass} fx-shine group gap-2 shadow-[0_8px_30px_-8px_color-mix(in_srgb,var(--accent)_70%,transparent)]`}
           >
             {copy.primaryCta}
             <ArrowRight
@@ -68,15 +78,19 @@ export function LandingHero() {
       </div>
 
       <figure className="landing-enter-media relative mx-auto w-full min-w-0 max-w-xl lg:max-w-none">
-        <Image
-          src="/landing/pileca-supa.webp"
-          alt={copy.previewAlt}
-          width={1280}
-          height={720}
-          unoptimized
-          priority
-          className="h-auto w-full rounded-xl ring-1 ring-border-strong/70 shadow-mockup"
-        />
+        {/* The screenshot carries its own browser frame (1200×656 at 40,32 on a
+            1280×720 canvas); crop to it so the moving border hugs the frame. */}
+        <div className="fx-browser fx-beam fx-beam-thick relative aspect-[1200/656] w-full overflow-hidden rounded-xl">
+          <Image
+            src="/landing/pileca-supa.webp"
+            alt={copy.previewAlt}
+            width={1280}
+            height={720}
+            unoptimized
+            priority
+            className="absolute left-[-3.3333%] top-[-4.878%] h-auto w-[106.6667%] max-w-none"
+          />
+        </div>
         <figcaption className="landing-float relative mx-auto -mt-6 w-[calc(100%-2rem)] max-w-xs [filter:drop-shadow(0_16px_28px_rgb(0_0_0/0.5))] sm:absolute sm:-bottom-14 sm:-left-6 sm:mx-0 sm:mt-0 sm:w-72">
           <LivePortionTicket />
         </figcaption>
