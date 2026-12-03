@@ -10,9 +10,7 @@ import { sr } from "@/lib/i18n/sr";
 const t = sr.admin.obavestenja;
 const PLANS = [
   ["free", "Free"],
-  ["starter", "Starter"],
   ["pro", "Pro"],
-  ["team", "Team"],
   ["business", "Business"],
 ] as const;
 type Kind = "info" | "novo" | "upozorenje";
@@ -29,7 +27,7 @@ export function BannerEditor({ banners, audience, nowIso }: { banners: BannerRow
   const [kind, setKind] = useState<Kind>("novo");
   const [from, setFrom] = useState(() => isoToBelgradeLocal(new Date(serverNow + 3_600_000)));
   const [to, setTo] = useState(() => isoToBelgradeLocal(new Date(serverNow + 14 * 86_400_000)));
-  const [plans, setPlans] = useState<PlanKey[]>(["starter", "pro", "team", "business"]);
+  const [plans, setPlans] = useState<PlanKey[]>(["pro", "business"]);
   const [link, setLink] = useState("");
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -189,7 +187,7 @@ export function BannerEditor({ banners, audience, nowIso }: { banners: BannerRow
               banners.map((b) => {
                 const live = b.status === "scheduled" && Date.parse(b.starts_at) <= now;
                 const k = (["info", "novo", "upozorenje"].includes(b.kind) ? b.kind : "info") as Kind;
-                const planText = b.plans.length >= 5 ? t.allPlans : b.plans.map((p) => PLANS.find((x) => x[0] === p)?.[1] ?? p).join(", ");
+                const planText = b.plans.length >= PLANS.length ? t.allPlans : b.plans.map((p) => PLANS.find((x) => x[0] === p)?.[1] ?? p).join(", ");
                 return (
                   <li key={b.id}>
                     <span className={`ic ${k === "upozorenje" ? "y" : ""}`}>

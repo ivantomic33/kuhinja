@@ -182,7 +182,7 @@ export async function createRecipeAction(
 }
 
 /**
- * Create a checklist template. Free: 1, Starter: 3, Pro+: unlimited.
+ * Create a checklist template. Free: 1, Pro+: unlimited.
  */
 export async function createTemplateAction(
   input: unknown

@@ -46,7 +46,7 @@ export function UsageStrip({
   isPremium = false,
   title,
   text,
-  unlockPlan = "starter",
+  unlockPlan = "pro",
   icon: Icon = Lock,
   href = UPSELL_HREF,
   showMeter = true,

@@ -25,7 +25,7 @@ import { TICKET_STATUS_LABEL } from "@/lib/support/tickets";
 const k = sr.admin.korisnici;
 const PAGE_SIZE = 25;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PLAN_FILTERS = ["free", "starter", "pro", "team", "business"] as const;
+const PLAN_FILTERS = ["free", "pro", "business"] as const;
 const SOURCE_FILTERS = ["paddle", "manual", "free"] as const;
 const STATUS_FILTERS = ["active", "past_due", "manual_expired", "unconfirmed", "suspended"] as const;
 

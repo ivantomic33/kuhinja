@@ -62,7 +62,7 @@ export async function GET(request: Request) {
       {
         error: {
           code: "UPGRADE_REQUIRED",
-          message: "Evidencija otpada zahteva Starter ili Pro paket.",
+          message: "Evidencija otpada zahteva Pro ili Business paket.",
         },
       },
       { status: 402 },
@@ -81,7 +81,7 @@ export async function GET(request: Request) {
           code: "UPGRADE_REQUIRED",
           message:
             parsed.data.format === "csv"
-              ? "CSV izvoz otpada zahteva Starter ili Pro paket."
+              ? "CSV izvoz otpada zahteva Pro ili Business paket."
               : "PDF i Excel izvoz otpada zahtevaju Pro paket.",
         },
       },

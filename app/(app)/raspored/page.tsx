@@ -60,7 +60,7 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
           title={P.lockTitle}
           text={P.lockText}
           bullets={[...P.lockBullets]}
-          unlockPlan={minPlanFor("scheduling") ?? "starter"}
+          unlockPlan={minPlanFor("scheduling") ?? "pro"}
           preview={<LockedPreview />}
         />
       </div>

@@ -111,7 +111,7 @@ export default async function ShiftChecklistPage({ params }: ShiftPageProps) {
         todayLabel={todayLead(new Date())}
         isChef={isChef}
         canPrint={flags.prepListPdf}
-        printPlan={minPlanFor("prepListPdf") ?? "starter"}
+        printPlan={minPlanFor("prepListPdf") ?? "pro"}
         templateLimit={!flags.prepListPdf && !isUnlimited(flags.maxShiftTemplates) ? { used: templates.length, max: flags.maxShiftTemplates } : null}
         myShift={crew?.myShift ?? null}
         crew={crew}

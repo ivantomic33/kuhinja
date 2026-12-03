@@ -3,18 +3,17 @@ import type { ReactNode } from "react";
 import { AdminIcon } from "@/components/admin/AdminIcon";
 import { ADMIN_ROLE_LABEL, deniedAudience, type AdminPageKey, type AdminRole } from "@/lib/admin/roles";
 import { sr } from "@/lib/i18n/sr";
+import { normalizeBillingPlan } from "@/supabase/functions/_shared/entitlements";
 
 /** Plan display metadata (labels, list prices, mockup colors). Display only. */
 export const PLAN_META: Record<string, { label: string; price: number; color: string }> = {
   free: { label: "Free", price: 0, color: "#52525b" },
-  starter: { label: "Starter", price: 990, color: "#a1a1aa" },
   pro: { label: "Pro", price: 1990, color: "#ff6b35" },
-  team: { label: "Team", price: 3990, color: "#f59e0b" },
   business: { label: "Business", price: 5990, color: "#8b5cf6" },
 };
 
 export function planLabel(plan: string | null | undefined): string {
-  const key = plan === "advanced" ? "business" : plan ?? "free";
+  const key = normalizeBillingPlan(plan) ?? "free";
   return PLAN_META[key]?.label ?? "Free";
 }
 

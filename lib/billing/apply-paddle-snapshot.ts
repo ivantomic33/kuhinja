@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { planFromPriceId } from "@/lib/billing/plans";
+import { normalizeBillingPlan } from "@/supabase/functions/_shared/entitlements";
 import {
   readPaidAccess,
   type PaddleSubscription,
@@ -31,7 +32,7 @@ type ApplyResult = {
 };
 
 function holdoverRank(plan: string) {
-  return ({ starter: 1, pro: 2, team: 3, business: 4 } as Record<string, number>)[plan] ?? 0;
+  return ({ pro: 1, business: 2 } as Record<string, number>)[normalizeBillingPlan(plan) ?? "free"] ?? 0;
 }
 
 /** Build the RPC payload shared by the webhook and reconcile paths. */

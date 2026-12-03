@@ -8,15 +8,11 @@ import { normalizeBillingPlan, type PlanKey } from "@/supabase/functions/_shared
 export type PlanId = PlanKey;
 
 export const FREE_MAX_MEMBERS = 1;
-export const STARTER_MAX_MEMBERS = 3;
 export const PRO_MAX_MEMBERS = 10;
-export const TEAM_MAX_MEMBERS = 15;
 export const BUSINESS_MAX_MEMBERS = 25;
 const MEMBER_LIMITS: Record<PlanId, number> = {
   free: FREE_MAX_MEMBERS,
-  starter: STARTER_MAX_MEMBERS,
   pro: PRO_MAX_MEMBERS,
-  team: TEAM_MAX_MEMBERS,
   business: BUSINESS_MAX_MEMBERS,
 };
 
@@ -28,21 +24,12 @@ export type DbPlanValue = string | null | undefined;
 export const TRIAL_DAYS_PRO = 14;
 
 /** Free hard caps (also mirrored by DB triggers). */
-export const FREE_MAX_RECIPES = 5;
-export const FREE_MAX_INGREDIENTS = 20;
+export const FREE_MAX_RECIPES = 10;
+export const FREE_MAX_INGREDIENTS = 25;
 export const FREE_MAX_TEMPLATES = 1;
 export const FREE_MAX_PARALLEL_TIMERS = 2;
-/** Free: stock_levels rows (stavke na stanju). */
-export const FREE_MAX_STOCK_ITEMS = 10;
-
-/** Starter: “more” templates — product default 3. */
-export const STARTER_MAX_TEMPLATES = 3;
-
-/** Starter keeps free timer cap. */
-export const STARTER_MAX_PARALLEL_TIMERS = 2;
-
-/** Starter: stock_levels rows (stavke na stanju). */
-export const STARTER_MAX_STOCK_ITEMS = 40;
+/** Free: stock_levels rows (stavke na stanju / trebovanje). */
+export const FREE_MAX_STOCK_ITEMS = 15;
 
 const UNLIMITED = Number.POSITIVE_INFINITY;
 
@@ -63,9 +50,9 @@ export type PlanEntitlements = {
   roles: boolean;
   foodCostCalculator: boolean;
   priceHistory: boolean;
-  /** Starter+: restock-driven food cost over-target alerts + dashboard widget. */
+  /** Pro+: restock-driven food cost over-target alerts + dashboard widget. */
   foodCostAlarm: boolean;
-  /** Starter+: low-stock alerts and PO drafts from alerts. */
+  /** Pro+: low-stock alerts and PO drafts from alerts. */
   stockAlerts: boolean;
   /** Pro+: purchase orders from trebovanje source. */
   purchaseOrders: boolean;
@@ -77,30 +64,30 @@ export type PlanEntitlements = {
   trialEligible: boolean;
   /** Stanje + prodaja (row cap = maxStockItems). */
   stockTracking: boolean;
-  /** Starter+: otpis / kalo. */
+  /** Pro+: otpis / kalo. */
   stockWriteOff: boolean;
-  /** Starter+: nabavna cena na dopuni (osnovna dopuna je na svim planovima). */
+  /** Pro+: nabavna cena na dopuni (osnovna dopuna je na svim planovima). */
   stockRestock: boolean;
   /** Pro+: inventura. */
   stockInventory: boolean;
-  /** Team+: userId audit on stock moves. */
+  /** Business: userId audit on stock moves. */
   stockMoveAudit: boolean;
-  /** Starter+: waste log capture + report widget. */
+  /** Pro+: waste log capture + report widget. */
   wasteLog: boolean;
-  /** Starter+: waste CSV export. */
+  /** Pro+: waste CSV export. */
   wasteExportCsv: boolean;
   /** Pro+: waste PDF + XLSX export. */
   wasteExportPdfXlsx: boolean;
-  /** Starter+: Raspored grid (mirrors schedule_load plan_rank >= 1). */
+  /** Pro+: Raspored grid (mirrors schedule_load plan_rank >= 1). */
   scheduling: boolean;
   /** Pro+: Raspored warnings, labour cost, labour share (schedule_load plan_rank >= 2). */
   scheduleInsights: boolean;
-  /** Team+: employees see own shifts and send requests (schedule_load plan_rank >= 3). */
+  /** Business: employees see own shifts and send requests (schedule_load plan_rank >= 3). */
   scheduleRequests: boolean;
 };
 
 /** Plans from lowest to highest. */
-export const PLAN_IDS: readonly PlanId[] = ["free", "starter", "pro", "team", "business"];
+export const PLAN_IDS: readonly PlanId[] = ["free", "pro", "business"];
 
 /** Boolean feature flags of PlanEntitlements (for lock chips). */
 export type EntitlementFlag = {
@@ -109,10 +96,8 @@ export type EntitlementFlag = {
 
 const RANK: Record<PlanId, number> = {
   free: 0,
-  starter: 1,
-  pro: 2,
-  team: 3,
-  business: 4,
+  pro: 1,
+  business: 2,
 };
 
 /**
@@ -134,54 +119,44 @@ export function hasMinPlan(plan: PlanId, min: PlanId): boolean {
 export function getEntitlements(plan: PlanId): PlanEntitlements {
   const paid = plan !== "free";
   const proPlus = hasMinPlan(plan, "pro");
-  const teamPlus = hasMinPlan(plan, "team");
   const business = plan === "business";
-  const starterPlus = hasMinPlan(plan, "starter");
 
   return {
     planId: plan,
     maxRecipes: paid ? UNLIMITED : FREE_MAX_RECIPES,
     maxIngredients: paid ? UNLIMITED : FREE_MAX_INGREDIENTS,
-    maxShiftTemplates: proPlus
-      ? UNLIMITED
-      : plan === "starter"
-        ? STARTER_MAX_TEMPLATES
-        : FREE_MAX_TEMPLATES,
+    maxShiftTemplates: proPlus ? UNLIMITED : FREE_MAX_TEMPLATES,
     maxTimers: proPlus ? UNLIMITED : FREE_MAX_PARALLEL_TIMERS,
     maxLocations: business ? UNLIMITED : 1,
     maxMembers: MEMBER_LIMITS[plan],
-    allergens: starterPlus,
+    allergens: proPlus,
     posImport: proPlus,
     accountingNorms: proPlus,
-    maxStockItems: proPlus
-      ? UNLIMITED
-      : plan === "starter"
-        ? STARTER_MAX_STOCK_ITEMS
-        : FREE_MAX_STOCK_ITEMS,
-    multiUser: starterPlus,
-    roles: teamPlus,
+    maxStockItems: proPlus ? UNLIMITED : FREE_MAX_STOCK_ITEMS,
+    multiUser: proPlus,
+    roles: business,
     foodCostCalculator: true,
     priceHistory: proPlus,
-    foodCostAlarm: starterPlus,
-    stockAlerts: starterPlus,
+    foodCostAlarm: proPlus,
+    stockAlerts: proPlus,
     purchaseOrders: proPlus,
     foodCostVariance: proPlus,
     basicReports: proPlus,
-    prepListPdf: starterPlus,
+    prepListPdf: proPlus,
     pdfExcelReports: business,
     offlineCachedRecipes: true,
-    trialEligible: plan === "free" || plan === "starter",
+    trialEligible: plan === "free",
     stockTracking: true,
-    stockWriteOff: starterPlus,
-    stockRestock: starterPlus,
+    stockWriteOff: proPlus,
+    stockRestock: proPlus,
     stockInventory: proPlus,
-    stockMoveAudit: teamPlus,
-    wasteLog: starterPlus,
-    wasteExportCsv: starterPlus,
+    stockMoveAudit: business,
+    wasteLog: proPlus,
+    wasteExportCsv: proPlus,
     wasteExportPdfXlsx: proPlus,
-    scheduling: starterPlus,
+    scheduling: proPlus,
     scheduleInsights: proPlus,
-    scheduleRequests: teamPlus,
+    scheduleRequests: business,
   };
 }
 
@@ -234,12 +209,8 @@ export function canAddStockItem(plan: PlanId, currentCount: number): boolean {
 
 export function planDisplayName(plan: PlanId): string {
   switch (plan) {
-    case "starter":
-      return "Starter";
     case "pro":
       return "Pro";
-    case "team":
-      return "Team";
     case "business":
       return "Business";
     default:

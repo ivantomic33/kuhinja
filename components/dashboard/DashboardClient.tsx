@@ -329,7 +329,7 @@ function StockKpi({ plan, stock }: { plan: PlanId; stock: TablaStock | null }) {
         icon={Droplets}
         muted
         value={copy.kpi.stockLocked}
-        hint={<LockChip plan={minPlanFor("stockAlerts") ?? "starter"} />}
+        hint={<LockChip plan={minPlanFor("stockAlerts") ?? "pro"} />}
       />
     );
   }
@@ -391,7 +391,7 @@ function ShiftsKpi({ plan, today }: { plan: PlanId; today: Promise<TablaToday> }
         icon={Users}
         muted
         value={copy.kpi.shiftsLocked}
-        hint={<LockChip plan={minPlanFor("scheduling") ?? "starter"} />}
+        hint={<LockChip plan={minPlanFor("scheduling") ?? "pro"} />}
       />
     );
   }
@@ -673,7 +673,7 @@ function OverTargetCard({ data, recipeCosts }: { data: DashboardData; recipeCost
   const o = copy.overTarget;
   if (!entitlements.foodCostAlarm) {
     return (
-      <Card title={o.title} icon={Flame} link={{ href: "/recipes", label: o.link }} footer={<><span>{o.lockedTitle}</span><LockChip plan={minPlanFor("foodCostAlarm") ?? "starter"} /></>}>
+      <Card title={o.title} icon={Flame} link={{ href: "/recipes", label: o.link }} footer={<><span>{o.lockedTitle}</span><LockChip plan={minPlanFor("foodCostAlarm") ?? "pro"} /></>}>
         <CardEmpty icon={Lock} text={o.lockedBody} />
       </Card>
     );
@@ -729,7 +729,7 @@ function StockCard({ plan, stock, trebovanjeCount }: { plan: PlanId; stock: Tabl
   // D26 / P §4.2: same number as the Trebovanje nav badge (ispod minimuma + nestalo + zahtevi).
   const listCount = trebovanjeCount ?? rows.length;
   const footer = !early ? (
-    <><span>{s.lockedFooter}</span><LockChip plan={minPlanFor("stockAlerts") ?? "starter"} /></>
+    <><span>{s.lockedFooter}</span><LockChip plan={minPlanFor("stockAlerts") ?? "pro"} /></>
   ) : listCount > 0 ? (
     /* D26: Trebovanje footer → /trebovanje, counted by sharedTrebovanjeCount like the nav badge. */
     <><span>{s.requestFooter(listCount)}</span><TextLink href="/trebovanje">{s.requestOpen}</TextLink></>
@@ -770,7 +770,7 @@ function ShiftsCard({ plan, today }: { plan: PlanId; today: Promise<TablaToday> 
   const c = copy.shifts;
   if (!entitlements.scheduling) {
     return (
-      <Card title={c.title} icon={Users} link={{ href: "/raspored", label: c.link }} footer={<><span>{c.lockedBody}</span><LockChip plan={minPlanFor("scheduling") ?? "starter"} /></>}>
+      <Card title={c.title} icon={Users} link={{ href: "/raspored", label: c.link }} footer={<><span>{c.lockedBody}</span><LockChip plan={minPlanFor("scheduling") ?? "pro"} /></>}>
         <CardEmpty icon={Lock} text={c.lockedEmpty} />
       </Card>
     );
@@ -862,7 +862,7 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
           label={copy.upsell.meter}
           title={copy.upsell.title}
           text={copy.upsell.text}
-          unlockPlan={minPlanFor("stockAlerts") ?? "starter"}
+          unlockPlan={minPlanFor("stockAlerts") ?? "pro"}
           used={data.recipeCount ?? undefined}
           max={isUnlimited(entitlements.maxRecipes) ? undefined : entitlements.maxRecipes}
         />

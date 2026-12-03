@@ -255,7 +255,7 @@ export async function createPurchaseOrderDraft(
     if (!hasAlerts) {
       return actionError(
         "UPGRADE_REQUIRED",
-        "Upozorenja o zalihama su dostupna od Starter paketa.",
+        "Upozorenja o zalihama su dostupna od Pro paketa.",
       );
     }
   }

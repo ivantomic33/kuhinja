@@ -72,7 +72,7 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
     if (!allowed) {
       toast(
         format === "csv"
-          ? "CSV zahteva Starter+."
+          ? "CSV zahteva Pro+."
           : "PDF/Excel zahtevaju Pro paket.",
         "danger",
       );
@@ -95,7 +95,7 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
       <div className="grid gap-4">
         <PageHeader title="Otpad" description="Evidencija bačenih količina" />
         <p className="text-sm text-text-2">
-          Evidencija otpada je deo Starter i Pro paketa.{" "}
+          Evidencija otpada je deo Pro i Business paketa.{" "}
           <Link href="/premium#plan-starter" className="font-semibold text-accent hover:underline">
             Pogledaj pakete
           </Link>

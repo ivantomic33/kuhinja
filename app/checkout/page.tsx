@@ -38,7 +38,7 @@ export default async function CheckoutPage({ searchParams }: {
         <LogoMark className="size-12" />
         <h1 className="text-2xl font-semibold">{copy.checkoutTitle(PLANS[plan_key].name)}</h1>
         <p className="text-text-2">{interval === "monthly" ? copy.monthly : copy.yearly}</p>
-        {(plan_key === "starter" || plan_key === "pro") && <p className="text-sm text-text-2">{copy.trialEligibility}</p>}
+        {plan_key === "pro" && <p className="text-sm text-text-2">{copy.trialEligibility}</p>}
         {errorCode && <p role="alert" className="text-danger-text">{checkoutErrorMessage(errorCode)}</p>}
         <form action={createCheckoutSession}>
           <input type="hidden" name="plan_key" value={plan_key} />

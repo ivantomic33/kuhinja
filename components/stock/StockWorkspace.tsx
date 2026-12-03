@@ -268,7 +268,7 @@ export function StockWorkspace({
     };
   }, [venueId]);
 
-  const canWarn = hasMinPlan(plan, "starter");
+  const canWarn = hasMinPlan(plan, "pro");
 
   function setUrlFilters(next: { mesto?: StorageLocation | null; status?: StockStatusFilter | null }) {
     const mesto = next.mesto !== undefined ? next.mesto : locationFilter;
@@ -898,7 +898,7 @@ function StatusBadge({ row, status, canWarn }: { row: StockRow; status: StockAle
   }
   const filterStatus = stockFilterStatus(row);
   if (filterStatus === "nestalo") return <Badge variant="danger">{t.statusFilterOut}</Badge>;
-  // Free: low-stock alerts are a Starter feature (stockAlerts), so no Nisko chip.
+  // Free: low-stock alerts are a Pro feature (stockAlerts), so no Nisko chip.
   if (filterStatus === "nisko" && canWarn) return <Badge variant="warning">{t.statusFilterLow}</Badge>;
   return <Badge variant="success">{t.statusOk}</Badge>;
 }

@@ -155,7 +155,7 @@ export type TablaStock = {
 };
 
 /**
- * Free: only gone (qty <= 0). Starter+: crit + warn (classifyStockAlert).
+ * Free: only gone (qty <= 0). Pro+: crit + warn (classifyStockAlert).
  * Crit first, then warn; each group keeps lowest level first.
  */
 export function summarizeStock(levels: readonly TablaStockInput[], plan: PlanId): TablaStock {
@@ -296,7 +296,7 @@ export type AttentionItem =
 
 /**
  * Items from §4.6 that do not depend on open questions, in order:
- * crit stock (all plans) → one warn stock (Starter+) → price increase (Pro+)
+ * crit stock (all plans) → one warn stock (Pro+) → price increase (Pro+)
  * → Free recipe cap. Capped at 6 with `roles` (Team+), else 5.
  * Not built yet (open questions): worst over-target recipe (suggestion
  * target), schedule coverage, leave requests, stale nacrt PO.

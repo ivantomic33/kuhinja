@@ -45,7 +45,7 @@ export type RestockModalProps = {
   rows: StockRow[];
   preferIngredientId?: string | null;
   userId?: string | null;
-  /** Starter+: allow nabavna cena on save. */
+  /** Pro+: allow nabavna cena on save. */
   canSetPrice?: boolean;
   /** Cap on stock_levels rows; unlimited when omitted / non-finite. */
   maxStockItems?: number;

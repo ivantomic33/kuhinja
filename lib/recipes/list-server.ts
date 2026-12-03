@@ -29,7 +29,7 @@ export type RecipeListItemRow = {
   foodCost?: RecipeFoodCost;
   /** Redesign §9.2: "{n} sastojka" sub-line. */
   ingredientCount?: number;
-  /** Allergen codes of the recipe's ingredients (shown on Starter+). */
+  /** Allergen codes of the recipe's ingredients (shown on Pro+). */
   allergens?: string[];
 };
 

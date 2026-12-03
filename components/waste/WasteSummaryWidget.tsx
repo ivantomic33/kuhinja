@@ -59,7 +59,7 @@ export function WasteSummaryWidget({
     >
       {locked ? (
         <p className="text-sm text-text-2">
-          Evidencija otpada je dostupna od Starter paketa.{" "}
+          Evidencija otpada je dostupna od Pro paketa.{" "}
           <Link href="/premium#plan-starter" className="font-semibold text-accent hover:underline">
             Otključaj
           </Link>

@@ -1,3 +1,4 @@
+import { normalizeBillingPlan } from "@/supabase/functions/_shared/entitlements";
 /** Manual plan form helpers (pure). */
 export const MANUAL_DURATIONS = ["30d", "1y", "none", "date"] as const;
 export type ManualDuration = (typeof MANUAL_DURATIONS)[number];
@@ -17,10 +18,10 @@ export function manualEndsAt(duration: ManualDuration, dateIso: string | null, n
   return end.toISOString();
 }
 
-const ORDER = ["free", "starter", "pro", "team", "business"];
+const ORDER = ["free", "pro", "business"];
 
 /** Warn before assigning a manual plan below the current Paddle plan (§8). */
 export function isDowngradeFromPaddle(manualPlan: string, paddlePlan: string | null | undefined): boolean {
   if (!paddlePlan) return false;
-  return ORDER.indexOf(manualPlan) < ORDER.indexOf(paddlePlan === "advanced" ? "business" : paddlePlan);
+  return ORDER.indexOf(manualPlan) < ORDER.indexOf(normalizeBillingPlan(paddlePlan) ?? "free");
 }

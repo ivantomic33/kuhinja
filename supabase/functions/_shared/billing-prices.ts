@@ -2,12 +2,12 @@ import { normalizeBillingPlan, type PlanKey } from "./entitlements.ts";
 
 export type PaidPlan = Exclude<PlanKey, "free">;
 export type BillingInterval = "monthly" | "yearly";
-export const paidPlans = ["starter", "pro", "team", "business"] as const;
+export const paidPlans = ["pro", "business"] as const;
 export const billingIntervals = ["monthly", "yearly"] as const;
 type ReadEnv = (key: string) => string | undefined;
 
 function priceEnvKeys(plan: PaidPlan, interval: BillingInterval, trial: boolean): string[] {
-  if (trial && plan !== "starter" && plan !== "pro") return [];
+  if (trial && plan !== "pro") return [];
   const suffix = `${interval.toUpperCase()}${trial ? "_TRIAL" : ""}_ID`;
   return [
     ...(plan === "pro" && !trial ? [`NEXT_PUBLIC_PADDLE_PRICE_${interval.toUpperCase()}`] : []),

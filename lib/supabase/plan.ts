@@ -32,7 +32,7 @@ export function normalizePlan(value: DbPlan): Plan {
 
 /**
  * Pro-tier unlock (price history, multi-timer, variance, …).
- * Kept name for existing call sites; means pro / team / business.
+ * Kept name for existing call sites; means pro / business.
  */
 export function isPremium(plan: Plan): boolean {
   return hasProFeatures(plan);
@@ -42,9 +42,6 @@ export function isFree(plan: Plan): boolean {
   return plan === "free";
 }
 
-export function isStarter(plan: Plan): boolean {
-  return plan === "starter";
-}
 
 export function isPaid(plan: Plan): boolean {
   return isPaidPlan(plan);

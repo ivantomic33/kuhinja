@@ -1,9 +1,11 @@
-export const billingPlans = ["free", "starter", "pro", "team", "business"] as const;
+export const billingPlans = ["free", "pro", "business"] as const;
 export type PlanKey = typeof billingPlans[number];
 
 /** Normalize legacy input at DB, checkout and Paddle boundaries; reject unknown plans. */
 export function normalizeBillingPlan(value: unknown): PlanKey | null {
-  if (value === "advanced") return "business";
+  // Legacy plans (removed): Starter → Pro, Team/Advanced → Business.
+  if (value === "advanced" || value === "team") return "business";
+  if (value === "starter") return "pro";
   return typeof value === "string" && billingPlans.some((plan) => plan === value)
     ? value as PlanKey : null;
 }

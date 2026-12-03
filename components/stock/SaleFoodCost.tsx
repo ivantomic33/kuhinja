@@ -25,7 +25,7 @@ export function SaleFoodCost({
           <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text">
             {t.saleFoodCostTitle}
             <span className="rounded-full bg-[var(--accent-soft)] px-2 py-1 text-xs text-accent">
-              {planDisplayName("starter")}
+              {planDisplayName("pro")}
             </span>
           </h3>
           <p className="mt-1 text-sm text-muted">{t.saleFoodCostLock}</p>

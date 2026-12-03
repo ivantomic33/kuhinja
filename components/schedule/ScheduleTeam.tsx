@@ -111,10 +111,10 @@ export function MySchedule({ data, employee, nav, onRequest }: {
         ]}
         actions={mine ? (canRequest
           ? <PrimaryButton variant="outline" disabled={!upcoming.length || !data.coworkers.length} leftIcon={<Repeat2 />} onClick={() => setRequestType("zamena")}>{M.askSwap}</PrimaryButton>
-          : <PrimaryButton variant="outline" disabled leftIcon={<Repeat2 />}>{M.askSwap} <LockChip plan="team" /></PrimaryButton>) : undefined}
+          : <PrimaryButton variant="outline" disabled leftIcon={<Repeat2 />}>{M.askSwap} <LockChip plan="business" /></PrimaryButton>) : undefined}
         primary={mine ? (canRequest
           ? <PrimaryButton disabled={!upcoming.length} leftIcon={<CalendarDays />} onClick={() => setRequestType("slobodan")}>{M.askDayOff}</PrimaryButton>
-          : <PrimaryButton variant="outline" disabled leftIcon={<CalendarDays />}>{M.askDayOff} <LockChip plan="team" /></PrimaryButton>) : undefined}
+          : <PrimaryButton variant="outline" disabled leftIcon={<CalendarDays />}>{M.askDayOff} <LockChip plan="business" /></PrimaryButton>) : undefined}
       />
       <div className="r-kpis r-kpis-3">
         <KpiCard label={M.kpiHours} value={formatHours(hours)} suffix="h" icon={<Clock3 />} hint={M.kpiHoursHint.replace("{n}", String(working.length))} />
@@ -147,7 +147,7 @@ export function MySchedule({ data, employee, nav, onRequest }: {
       </section>
       {mine && !canRequest ? (
         <section className="tp-upsell" aria-label={M.upsellTitle}>
-          <div className="tp-upsell-text"><b>{M.upsellTitle}<LockChip plan="team" /></b><small>{M.upsellText}</small></div>
+          <div className="tp-upsell-text"><b>{M.upsellTitle}<LockChip plan="business" /></b><small>{M.upsellText}</small></div>
           <PrimaryButton variant="outline" onClick={() => toast(M.askBossToast)}>{M.askBoss}</PrimaryButton>
         </section>
       ) : null}

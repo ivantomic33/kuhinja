@@ -125,7 +125,7 @@ export function ShiftChecklist({
   todayLabel = "",
   isChef = true,
   canPrint = false,
-  printPlan = "starter",
+  printPlan = "pro",
   templateLimit = null,
   myShift = null,
   crew = null,
@@ -489,7 +489,7 @@ export function ShiftChecklist({
           text={S.upsellText}
           used={templateLimit.used}
           max={templateLimit.max}
-          unlockPlan="starter"
+          unlockPlan="pro"
         />
       ) : null}
 

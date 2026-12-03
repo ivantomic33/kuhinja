@@ -9,7 +9,7 @@ import type { PaidPlan } from "@/supabase/functions/_shared/billing-prices";
  * - manual plans never enter MRR.
  * Live Paddle amounts are not stored in this schema, so list prices are used.
  */
-export const PAID_PLAN_KEYS = ["starter", "pro", "team", "business"] as const satisfies readonly PaidPlan[];
+export const PAID_PLAN_KEYS = ["pro", "business"] as const satisfies readonly PaidPlan[];
 
 export type SubscriptionGroup = {
   plan: string | null;

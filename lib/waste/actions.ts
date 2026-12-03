@@ -25,7 +25,7 @@ function mapRpcError(error: {
     return actionError("FORBIDDEN", "Nemaš dozvolu za ovu radnju.");
   }
   if (message.includes("UPGRADE_REQUIRED")) {
-    return actionError("UPGRADE_REQUIRED", "Evidencija otpada zahteva Starter ili Pro paket.");
+    return actionError("UPGRADE_REQUIRED", "Evidencija otpada zahteva Pro ili Business paket.");
   }
   if (message.includes("CORRECTION_WINDOW_EXPIRED")) {
     return actionError("VALIDATION_ERROR", "Ispravka je dozvoljena samo u roku od 24 sata.");

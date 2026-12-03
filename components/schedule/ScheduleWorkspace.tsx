@@ -202,7 +202,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
   }
 
   function showMine(show: boolean) {
-    if (show && !team) upsell(schedulePageSr.employeeView, "team"); else setPreview(show);
+    if (show && !team) upsell(schedulePageSr.employeeView, "business"); else setPreview(show);
   }
   const publication = data.publication ? new Date(data.publication.publishedAt) : null;
   const weekNav = <WeekNavigation data={data} move={move} mine={mine} showMine={showMine} />;
@@ -310,7 +310,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
               toast(`${status === "odobreno" ? "Odobreno" : "Odbijeno"} · ${request.employee_name.split(/\s+/)[0]} je obavešten`); })} />
             : !data.employees.length ? null
             : pro
-              ? <UsageStrip label={P.upsellTeamTitle} title={P.upsellTeamTitle} text={P.upsellTeamText} unlockPlan="team" showMeter={false} />
+              ? <UsageStrip label={P.upsellTeamTitle} title={P.upsellTeamTitle} text={P.upsellTeamText} unlockPlan="business" showMeter={false} />
               : <UsageStrip label={P.upsellProTitle} title={P.upsellProTitle} text={P.upsellProText} unlockPlan="pro" showMeter={false} />}
         </div>
       </>}

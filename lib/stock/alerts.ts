@@ -17,7 +17,7 @@ export function classifyStockAlert(
     return { status: "bez", gone: false, soon: false, remainingShifts: Infinity };
   }
 
-  const canWarn = hasMinPlan(plan, "starter");
+  const canWarn = hasMinPlan(plan, "pro");
   const used = canWarn ? effectiveUsedToday(row) : 0;
   const remainingShifts = used > 0 ? row.qty / used : Infinity;
   const gone = row.qty <= 0;

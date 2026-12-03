@@ -148,7 +148,7 @@ const bannerSchema = z
     kind: z.enum(["info", "novo", "upozorenje"]),
     startsAt: z.string().datetime(),
     endsAt: z.string().datetime(),
-    plans: z.array(z.enum(["free", "starter", "pro", "team", "business"])).min(1, "Izaberi bar jedan paket."),
+    plans: z.array(z.enum(["free", "pro", "business"])).min(1, "Izaberi bar jedan paket."),
     link: z
       .string()
       .trim()
@@ -214,7 +214,7 @@ export async function addNoteAction(input: unknown): Promise<ActionResult<{ ok: 
 const grantSchema = z
   .object({
     userId: uuid,
-    plan: z.enum(["free", "starter", "pro", "team", "business"]),
+    plan: z.enum(["free", "pro", "business"]),
     duration: z.enum(MANUAL_DURATIONS),
     date: z.string().datetime().nullable(),
     reason,

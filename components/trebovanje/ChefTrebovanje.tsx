@@ -145,7 +145,7 @@ export function ChefTrebovanje({
     </PrimaryButton>
   );
 
-  const showStockMeter = !hasMinPlan(plan, "starter") && !isUnlimited(entitlements.maxStockItems);
+  const showStockMeter = !hasMinPlan(plan, "pro") && !isUnlimited(entitlements.maxStockItems);
 
   return (
     <div className="ws-page grid gap-5 trebovanje-page">

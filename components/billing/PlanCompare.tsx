@@ -7,9 +7,7 @@ import { cn } from "@/lib/utils/cn";
 
 const PLANS: { key: PlanKey; label: string }[] = [
   { key: "free", label: "Free" },
-  { key: "starter", label: "Starter" },
   { key: "pro", label: "Pro" },
-  { key: "team", label: "Team" },
   { key: "business", label: "Business" },
 ];
 
@@ -61,7 +59,7 @@ export function PlanCompareDesktop() {
           Poređenje paketa
         </h2>
         <p className="mt-2 text-sm text-text-2">
-          Šta dobijaš u Free, Starter, Pro, Team i Business paketu.
+          Šta dobijaš u Free, Pro i Business paketu.
         </p>
       </div>
 
@@ -133,7 +131,7 @@ export function PlanCompareDesktop() {
 }
 
 export function PlanCompareMobile() {
-  const [planA, setPlanA] = useState<PlanKey>("starter");
+  const [planA, setPlanA] = useState<PlanKey>("free");
   const [planB, setPlanB] = useState<PlanKey>("pro");
   const [onlyDiff, setOnlyDiff] = useState(false);
 

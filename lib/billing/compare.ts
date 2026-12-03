@@ -20,13 +20,11 @@ export type CompareGroup = {
   rows: CompareRow[];
 };
 
-const PLANS = ["free", "starter", "pro", "team", "business"] as const;
+const PLANS = ["free", "pro", "business"] as const;
 
 const FLAGS = {
   free: getEntitlements("free"),
-  starter: getEntitlements("starter"),
   pro: getEntitlements("pro"),
-  team: getEntitlements("team"),
   business: getEntitlements("business"),
 } as const satisfies Record<PlanKey, PlanEntitlements>;
 
@@ -35,9 +33,7 @@ function cells(
 ): Record<PlanKey, string | boolean> {
   return {
     free: pick(FLAGS.free, "free"),
-    starter: pick(FLAGS.starter, "starter"),
     pro: pick(FLAGS.pro, "pro"),
-    team: pick(FLAGS.team, "team"),
     business: pick(FLAGS.business, "business"),
   };
 }
@@ -54,13 +50,11 @@ function wasteExportLabel(flags: PlanEntitlements) {
 
 const SUPPORT: Record<PlanKey, string> = {
   free: "Česta pitanja",
-  starter: "E-pošta",
   pro: "E-pošta, brži odgovor",
-  team: "Prioritetna",
   business: "Lično uvođenje",
 };
 
-/** Starter+ schedule, matching `PLANS[plan].features.schedule`. */
+/** Pro+ schedule, matching `PLANS[plan].features.schedule`. */
 function hasSchedule(plan: PlanKey) {
   return plan !== "free";
 }

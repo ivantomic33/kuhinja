@@ -54,7 +54,7 @@ export const uvozPageSr = {
   done: "Uvezeno: {a} novih, {b} sa novom cenom.",
   doneSkipped: "Preskočeno: {n}.",
   limitUpsellTitle: "Više sastojaka",
-  limitUpsellText: "Free paket prati do 20 sastojaka. Starter skida limit.",
+  limitUpsellText: "Free paket prati do 25 sastojaka. Pro skida limit.",
   failed: "Uvoz nije uspeo. Pokušaj ponovo.",
   showFirst: "Prikazano prvih {n} redova.",
 } as const;

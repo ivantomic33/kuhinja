@@ -45,7 +45,7 @@ function planDetails(plan: PlanKey) {
       priceHistory: flags.priceHistory,
       foodCostVariance: flags.foodCostVariance,
       foodCostAlarm: flags.foodCostAlarm,
-      /** Starter+: low-stock alerts + PO from alerts. */
+      /** Pro+: low-stock alerts + PO from alerts. */
       stockAlerts: flags.stockAlerts,
       /** Pro+: purchase orders generated from trebovanje. */
       purchaseOrders: flags.purchaseOrders,
@@ -54,16 +54,16 @@ function planDetails(plan: PlanKey) {
       stockWriteOff: flags.stockWriteOff,
       stockRestock: flags.stockRestock,
       stockInventory: flags.stockInventory,
-      /** Starter+: waste log. */
+      /** Pro+: waste log. */
       wasteLog: flags.wasteLog,
       waste_log: flags.wasteLog,
-      /** Starter+: waste CSV export. */
+      /** Pro+: waste CSV export. */
       wasteExportCsv: flags.wasteExportCsv,
       waste_export_csv: flags.wasteExportCsv,
       /** Pro+: waste PDF + Excel export. */
       wasteExportPdfXlsx: flags.wasteExportPdfXlsx,
       waste_export_pdf_xlsx: flags.wasteExportPdfXlsx,
-      /** Invite additional seats beyond the owner (Starter+). */
+      /** Invite additional seats beyond the owner (Pro+). */
       teamMembers: plan !== "free",
     },
     limits: {
@@ -80,17 +80,9 @@ function planDetails(plan: PlanKey) {
 
 export const PLANS = {
   free: { ...planDetails("free"), price: { amount: "0", label: "0 RSD", currency: "RSD" } },
-  starter: {
-    ...planDetails("starter"),
-    priceId: (interval: BillingInterval) => priceIdFor("starter", interval),
-  },
   pro: {
     ...planDetails("pro"),
     priceId: (interval: BillingInterval) => priceIdFor("pro", interval),
-  },
-  team: {
-    ...planDetails("team"),
-    priceId: (interval: BillingInterval) => priceIdFor("team", interval),
   },
   business: {
     ...planDetails("business"),

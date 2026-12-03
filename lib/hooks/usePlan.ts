@@ -5,7 +5,6 @@ import {
   isFree,
   isPaid,
   isPremium,
-  isStarter,
   resolvePlanDetails,
   type Plan,
   type PlanDetails,
@@ -71,7 +70,7 @@ export async function fetchPlanDetails(): Promise<PlanQueryResult> {
 
 /**
  * Client display hook for subscription entitlements and profile details.
- * Returns normalized PlanId (`free` | `starter` | `pro` | `team` | `business`).
+ * Returns normalized PlanId (`free` | `pro` | `business`).
  * `isPremium` = pro-tier features (pro+).
  *
  * When AppShell seeds the plan cache from the server, the first paint skips a
@@ -99,7 +98,6 @@ export function usePlan(enabled = true) {
     entitlements,
     isPremium: isPremium(plan),
     isFree: isFree(plan),
-    isStarter: isStarter(plan),
     isPaid: isPaid(plan),
     isLoading: query.isLoading && !query.data,
     isError: query.isError,

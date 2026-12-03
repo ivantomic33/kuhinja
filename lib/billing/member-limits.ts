@@ -5,9 +5,7 @@ import { getEntitlements, normalizePlanId } from "@/lib/plan/entitlements";
 /** Seat caps are projected from the shared entitlement matrix. */
 export const MEMBER_LIMITS = {
   free: getEntitlements("free").maxMembers,
-  starter: getEntitlements("starter").maxMembers,
   pro: getEntitlements("pro").maxMembers,
-  team: getEntitlements("team").maxMembers,
   business: getEntitlements("business").maxMembers,
 } satisfies Record<PlanKey, number>;
 

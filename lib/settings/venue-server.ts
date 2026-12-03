@@ -25,7 +25,7 @@ export function multiVenuePlan(): PlanId {
   return PLAN_IDS.find((plan) => isUnlimited(getEntitlements(plan).maxLocations)) ?? PLAN_IDS[PLAN_IDS.length - 1];
 }
 
-/** Lowest plan that seats more than one person ("Otključaj sa Starter"). */
+/** Lowest plan that seats more than one person ("Otključaj sa Pro"). */
 export function teamPlan(): PlanId {
   return PLAN_IDS.find((plan) => getEntitlements(plan).maxMembers > 1) ?? PLAN_IDS[1];
 }

@@ -23,9 +23,7 @@ import type { ActionResult } from "@/lib/server/action";
 const k = sr.admin.korisnici;
 const PLANS = [
   ["free", "Free", 0],
-  ["starter", "Starter", 990],
   ["pro", "Pro", 1990],
-  ["team", "Team", 3990],
   ["business", "Business", 5990],
 ] as const;
 const DURATIONS: ManualDuration[] = ["30d", "1y", "none", "date"];

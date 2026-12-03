@@ -225,7 +225,7 @@ export function IngredientsWorkspace({
             used={items.length}
             max={FREE_MAX_INGREDIENTS}
             isPremium={isPremium}
-            unlockPlan="starter"
+            unlockPlan="pro"
           />
         ) : (
           <UsageStrip

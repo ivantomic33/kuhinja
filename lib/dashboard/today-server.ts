@@ -31,7 +31,7 @@ async function loadMyRun(supabase: SupabaseClient, userId: string | null): Promi
   };
 }
 
-/** Tabla "Smene danas": today's crew from schedule_load (Starter+) and the caller's active checklist run. */
+/** Tabla "Smene danas": today's crew from schedule_load (Pro+) and the caller's active checklist run. */
 export async function loadTablaToday(supabase: SupabaseClient, userId: string | null): Promise<TablaToday> {
   const [schedule, run] = await Promise.all([
     loadSchedule().catch(() => null),

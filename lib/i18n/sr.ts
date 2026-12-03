@@ -9,9 +9,6 @@ import {
   FREE_MAX_STOCK_ITEMS,
   FREE_MAX_TEMPLATES,
   PRO_MAX_MEMBERS,
-  STARTER_MAX_MEMBERS,
-  STARTER_MAX_STOCK_ITEMS,
-  TEAM_MAX_MEMBERS,
 } from "@/lib/plan/entitlements";
 
 /**
@@ -21,7 +18,7 @@ import {
  */
 export const sr = {
   billingTiers: {
-    summary: "Starter, Pro, Team i Business — lokalizovane cene, mesečno ili godišnje.",
+    summary: "Pro i Business — lokalizovane cene, mesečno ili godišnje.",
     landingFeatureCount: 4,
     free: {
       description: "Za probu i prve recepte.",
@@ -35,47 +32,27 @@ export const sr = {
         "Radi i bez interneta",
       ],
     },
-    starter: {
-      description: "Za svakodnevno vođenje jedne kuhinje.",
-      users: `Do ${STARTER_MAX_MEMBERS} korisnika`,
+    pro: {
+      description: "Za svakodnevno vođenje kuhinje i troškova.",
+      users: `Do ${PRO_MAX_MEMBERS} korisnika`,
       includes: "Sve iz Free, plus:",
       features: [
         "Neograničeni recepti i sastojci",
-        `Trebovanje do ${STARTER_MAX_STOCK_ITEMS} stavki, otpis i dopuna`,
+        "Trebovanje bez limita, otpis, dopuna i inventura",
         "Raspored smena sa linkom za radnike",
-        "Upozorenja o food cost-u",
-        "Food cost posle prodaje",
-      ],
-    },
-    pro: {
-      description: "Za detaljno praćenje troškova i zaliha.",
-      users: `Do ${PRO_MAX_MEMBERS} korisnika`,
-      includes: "Sve iz Starter, plus:",
-      features: [
-        "Trebovanje bez limita i inventura",
-        "Istorija cena i odstupanje troškova",
+        "Upozorenja o food cost-u i istorija cena",
         "Uvoz prodaje iz kase [Novo]",
         "Normativi za knjigovođu [Novo]",
         "Narudžbenice sa PDF-om",
       ],
     },
-    team: {
-      description: "Za ekipu sa ulogama i pristupom zaposlenih.",
-      users: `Do ${TEAM_MAX_MEMBERS} korisnika`,
+    business: {
+      description: "Za ekipu, više lokala i knjigovodstvo.",
+      users: `${BUSINESS_MAX_MEMBERS}+ korisnika i više lokala`,
       includes: "Sve iz Pro, plus:",
       features: [
         "Uloge i dozvole po korisniku",
-        "Evidencija izmena zaliha",
-        "Zaposleni vide svoje smene",
-        "Zahtevi za slobodan dan i zamene",
-        "Prioritetna podrška",
-      ],
-    },
-    business: {
-      description: "Za više lokala i knjigovodstvo.",
-      users: `${BUSINESS_MAX_MEMBERS}+ korisnika i više lokala`,
-      includes: "Sve iz Team, plus:",
-      features: [
+        "Zaposleni vide svoje smene i šalju zahteve",
         "Više lokala i zbirni pregled",
         "Mesečni izveštaji u PDF-u i Excelu",
         "Izveštaj sati za knjigovođu",
@@ -158,7 +135,7 @@ export const sr = {
       description: "Ko radi koju smenu ove nedelje.",
       editHint: "Klikni na polje da dodeliš smenu.",
       noVenue: "Nema lokala za raspored.",
-      locked: "Raspored smena je dostupan od Starter paketa.",
+      locked: "Raspored smena je dostupan od Pro paketa.",
       plans: "Pogledaj planove",
       noEmployees: "Nema zaposlenih u rasporedu.",
       addEmployee: "Dodaj zaposlenog",
@@ -468,7 +445,7 @@ export const sr = {
       title: "Food cost alarm",
       allOk: "Svi recepti su u okviru cilja.",
       needSellPrice: "Unesi prodajnu cenu da bismo izračunali food cost.",
-      locked: "Food cost alarm je dostupan od Starter paketa.",
+      locked: "Food cost alarm je dostupan od Pro paketa.",
       unlock: "Pogledaj planove",
       suggestPrice: "Predlog net cene:",
       unread: "Nepročitana upozorenja",
@@ -481,7 +458,7 @@ export const sr = {
       kpiLabel: "Ključni pokazatelji",
       upsell: {
         title: "Upozorenja o zalihama i food cost-u",
-        text: "Starter javlja kad nešto pada ispod minimuma ili jelo pređe ciljni food cost. Do 3 korisnika.",
+        text: "Pro javlja kad nešto pada ispod minimuma ili jelo pređe ciljni food cost. Do 10 korisnika.",
         meter: "recepata",
       },
       actions: {
@@ -503,18 +480,18 @@ export const sr = {
         items: (n: number) => pluralSr(n, "stavka", "stavke", "stavki"),
         critical: (n: number) => `${n} kritično`,
         gone: (n: number) => `${n} nestalo`,
-        stockLocked: "Upozorenja od Starter",
+        stockLocked: "Upozorenja od Pro",
         trackedOf: (used: number, max: number) => `od ${used}/${max} praćenih`,
         trackedUnlimited: (used: number) => `od ${used} praćenih`,
         freeTracked: (used: number, max: number) => `Praćeno ${used}/${max} stavki`,
-        earlyWarning: "Rano upozorenje od Starter",
+        earlyWarning: "Rano upozorenje od Pro",
         openOrders: "Otvorene narudžbenice",
         orders: "Narudžbenice",
         drafts: (n: number) => pluralSr(n, "nacrt", "nacrta", "nacrta"),
         awaiting: (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "čeka prijem" : "čekaju prijem"),
         ordersLocked: "Iz trebovanja jednim klikom",
         shiftsToday: "Smene danas",
-        shiftsLocked: "Raspored od Starter",
+        shiftsLocked: "Raspored od Pro",
         employees: (n: number) => pluralSr(n, "zaposleni", "zaposlena", "zaposlenih"),
         nobodyToday: "Danas niko nije u rasporedu",
         ordersLockedBody: "Napravi narudžbenicu iz stavki ispod minimuma i pošalji je dobavljaču.",
@@ -531,7 +508,7 @@ export const sr = {
         priceUpHint: (from: string, to: string, unit: string, date: string) =>
           `${from} → ${to} din/${unit} · ${date}`,
         recipeCap: (used: number, max: number) => `Iskoristio si ${used} od ${max} recepata`,
-        recipeCapHint: "Za nove recepte treba Starter",
+        recipeCapHint: "Za nove recepte treba Pro",
         foodCost: (name: string, pct: string) => `${name}: food cost ${pct}`,
         foodCostHint: (target: string, price: string | null) =>
           price ? `Cilj ${target} · predlog cene ${price} din` : `Cilj ${target}`,
@@ -904,7 +881,7 @@ export const sr = {
     limits: {
       generic: "Dostigao si free limit.",
       ingredients: "Limit sastojaka je dostignut.",
-      recipes: "Free limit: 5 recepata. Pređi na veći paket za više.",
+      recipes: `Free limit: ${FREE_MAX_RECIPES} recepata. Pređi na Pro za više.`,
       templates: "Limit šablona je dostignut.",
       timers: "Limit tajmera je dostignut.",
       stockItems: "Dostigao si limit stanja. Pređi na veći paket za više.",

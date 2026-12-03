@@ -54,7 +54,7 @@ export const settingsPagesSr = {
     heading: (n: number) => `Tim ${n}`,
     seats: (n: number, max: number, plan: string) => `${n} od ${max} članova na paketu ${plan}`,
     freeTitle: "Pozovi ekipu",
-    freeText: "Free je za jednu osobu. Starter dodaje do 3 korisnika, Pro do 10.",
+    freeText: "Free je za jednu osobu. Pro dodaje do 10 korisnika, Business 25+.",
     rolesTitle: "Šta koja uloga vidi",
     roles: [
       { role: "Vlasnik", text: "Sve, uključujući paket, naplatu i brisanje lokala" },

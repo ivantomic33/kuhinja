@@ -10,7 +10,7 @@ import { formatDotDate, planListPrice, type BillingSummary } from "@/lib/billing
 import { premiumPageSr as P } from "@/lib/i18n/settings-pages";
 import { getEntitlements, hasMinPlan, PLAN_IDS, planDisplayName, planRank, type PlanId } from "@/lib/plan/entitlements";
 
-/** Next plan to recommend: Free/Starter → Pro, Pro → Team, Team → Business. */
+/** Next plan to recommend: Free → Pro, Pro → Business. */
 export function recommendedPlan(plan: PlanId): PlanId | null {
   const pro = PLAN_IDS.find((id) => getEntitlements(id).scheduleInsights) ?? null;
   if (pro && !hasMinPlan(plan, pro)) return pro;

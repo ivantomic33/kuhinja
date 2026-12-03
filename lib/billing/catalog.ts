@@ -10,9 +10,7 @@ export type BillingCatalog = Record<PaidPlan, Record<BillingInterval, CatalogPri
 
 function emptyCatalog(): BillingCatalog {
   return {
-    starter: { monthly: null, yearly: null },
     pro: { monthly: null, yearly: null },
-    team: { monthly: null, yearly: null },
     business: { monthly: null, yearly: null },
   };
 }

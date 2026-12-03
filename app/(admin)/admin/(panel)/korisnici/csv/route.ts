@@ -10,7 +10,7 @@ import { sr } from "@/lib/i18n/sr";
 
 export const dynamic = "force-dynamic";
 
-const PLAN_FILTERS = ["free", "starter", "pro", "team", "business"];
+const PLAN_FILTERS = ["free", "pro", "business"];
 const SOURCE_FILTERS = ["paddle", "manual", "free"];
 const STATUS_FILTERS = ["active", "past_due", "manual_expired", "unconfirmed", "suspended"];
 const PAGE = 100; // admin_list_accounts caps p_limit at 100.

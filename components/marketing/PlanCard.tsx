@@ -12,7 +12,7 @@ import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
 
-export type PlanId = "free" | "starter" | "pro" | "team" | "business";
+export type PlanId = "free" | "pro" | "business";
 
 export type Plan = {
   id: PlanId;
@@ -56,9 +56,7 @@ function planFromCopy(
 
 export const PLANS: Plan[] = [
   planFromCopy("free", "Free"),
-  planFromCopy("starter", "Starter"),
   planFromCopy("pro", "Pro", { popular: true }),
-  planFromCopy("team", "Team"),
   planFromCopy("business", "Business"),
 ];
 

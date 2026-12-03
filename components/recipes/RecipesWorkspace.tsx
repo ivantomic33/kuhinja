@@ -404,7 +404,7 @@ export function RecipesWorkspace({
         used={knownTotal}
         max={FREE_MAX_RECIPES}
         isPremium={isPremium}
-        unlockPlan={minPlanFor("allergens") ?? "starter"}
+        unlockPlan={minPlanFor("allergens") ?? "pro"}
       /> : null}
 
       {!showLoadError ? (

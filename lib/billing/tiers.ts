@@ -6,7 +6,7 @@ import { sr } from "@/lib/i18n/sr";
  * Price IDs come from env (never hard-coded).
  */
 
-export type TierName = "Starter" | "Pro" | "Team" | "Business";
+export type TierName = "Pro" | "Business";
 
 export type TierInterval = "month" | "year";
 
@@ -29,16 +29,6 @@ export const TIER_DEFINITIONS: ReadonlyArray<
   }
 > = [
   {
-    key: "starter",
-    name: "Starter",
-    description: sr.billingTiers.starter.description,
-    features: [...sr.billingTiers.starter.features],
-    priceEnv: {
-      month: "PADDLE_PRICE_STARTER_MONTHLY_ID",
-      year: "PADDLE_PRICE_STARTER_YEARLY_ID",
-    },
-  },
-  {
     key: "pro",
     name: "Pro",
     description: sr.billingTiers.pro.description,
@@ -47,16 +37,6 @@ export const TIER_DEFINITIONS: ReadonlyArray<
     priceEnv: {
       month: "PADDLE_PRICE_PRO_MONTHLY_ID",
       year: "PADDLE_PRICE_PRO_YEARLY_ID",
-    },
-  },
-  {
-    key: "team",
-    name: "Team",
-    description: sr.billingTiers.team.description,
-    features: [...sr.billingTiers.team.features],
-    priceEnv: {
-      month: "PADDLE_PRICE_TEAM_MONTHLY_ID",
-      year: "PADDLE_PRICE_TEAM_YEARLY_ID",
     },
   },
   {

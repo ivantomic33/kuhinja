@@ -30,7 +30,7 @@ export const termsOfUse: LegalPageContent = {
       title: "Opis usluge",
       paragraphs: [
         `${APP_NAME} je softverska usluga za profesionalne kuhinje: vođenje sastojaka i nabavnih cena, recepata i food cost proračuna, skaliranje količina, priprema smene (kontrolne liste), trebovanje/zalihe i nedeljni raspored, u okviru dostupnih paketa.`,
-        "Pojedine funkcije zavise od paketa (Free, Starter, Pro i drugi koji budu ponuđeni). Opis paketa na sajtu je informativan; važeća prava proizlaze iz aktivne pretplate i tehničkih ograničenja u aplikaciji.",
+        "Pojedine funkcije zavise od paketa (Free, Pro, Business i drugi koji budu ponuđeni). Opis paketa na sajtu je informativan; važeća prava proizlaze iz aktivne pretplate i tehničkih ograničenja u aplikaciji.",
       ],
     },
     {

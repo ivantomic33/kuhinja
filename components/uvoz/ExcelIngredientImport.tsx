@@ -162,7 +162,7 @@ export function ExcelIngredientImport() {
               </p>
               {preview.newSuppliers.length ? <p className="text-ui-sm text-text-muted">{U.newSuppliers.replace("{names}", preview.newSuppliers.join(", "))}</p> : null}
             </div>
-            {preview.counts.limit ? <UsageStrip label="sastojaka" title={U.limitUpsellTitle} text={U.limitUpsellText} unlockPlan="starter" showMeter={false} /> : null}
+            {preview.counts.limit ? <UsageStrip label="sastojaka" title={U.limitUpsellTitle} text={U.limitUpsellText} unlockPlan="pro" showMeter={false} /> : null}
             <div className="overflow-x-auto">
               <table className="table-cards min-w-full text-left text-sm">
                 <thead className="border-b border-border text-text-muted">

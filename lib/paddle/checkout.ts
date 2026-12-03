@@ -88,7 +88,7 @@ export async function createCheckoutTransaction(
       }
 
       let priceId = regularId;
-      const trialId = !returning && (plan === "starter" || plan === "pro") && trialPriceIdFor(plan, interval);
+      const trialId = !returning && plan === "pro" && trialPriceIdFor(plan, interval);
       if (trialId && trialId !== regularId) {
         try {
           const trial = await api.get<PaddlePrice>(`/prices/${trialId}`);

@@ -113,7 +113,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Opšte",
     question: "Kako da vidim šta treba da dopunim u magacinu?",
     answer:
-      "U Trebovanju vidiš trenutno stanje i možeš da evidentiraš dopunu. Od Starter paketa dostupna su upozorenja za zalihe ispod podešenog minimuma i evidencija otpisa.",
+      "U Trebovanju vidiš trenutno stanje i možeš da evidentiraš dopunu. Od Pro paketa dostupna su upozorenja za zalihe ispod podešenog minimuma i evidencija otpisa.",
     featuredOnLanding: true,
   },
   {
@@ -129,22 +129,22 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Opšte",
     question: "Kako da podelim raspored smena sa timom?",
     answer:
-      "Od Starter paketa možeš da napraviš raspored i podeliš ga putem linka. Članovi tima mogu da otvore deljeni raspored u pregledaču bez prijave.",
+      "Od Pro paketa možeš da napraviš raspored i podeliš ga putem linka. Članovi tima mogu da otvore deljeni raspored u pregledaču bez prijave.",
     featuredOnLanding: true,
   },
   {
     id: "list-prices",
     category: "Paketi i cene",
     question: "Koliko košta TreuPlate?",
-    answer: `Free plan je besplatan zauvek (${formatDin(0)} din), sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka. Starter je ${formatDin(LIST_PRICE_RSD.starter)} din/mes, Pro ${formatDin(LIST_PRICE_RSD.pro)} din/mes, Team ${formatDin(LIST_PRICE_RSD.team)} din/mes i Business ${formatDin(LIST_PRICE_RSD.business)} din/mes. Ako plaćaš godišnje, plaćaš 10 meseci, a 2 su gratis. Konačan iznos sa porezom vidiš pri naplati. Plaćeni paket možeš da izabereš kada je za taj period podešena naplata.`,
+    answer: `Free plan je besplatan zauvek (${formatDin(0)} din), sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka. Pro je ${formatDin(LIST_PRICE_RSD.pro)} din/mes, a Business ${formatDin(LIST_PRICE_RSD.business)} din/mes. Ako plaćaš godišnje, plaćaš 10 meseci, a 2 su gratis. Konačan iznos sa porezom vidiš pri naplati. Plaćeni paket možeš da izabereš kada je za taj period podešena naplata.`,
     featuredOnLanding: true,
   },
   {
     id: "packages",
     category: "Paketi i cene",
-    question: "Koja je razlika između Free, Starter i Pro?",
+    question: "Koja je razlika između Free, Pro i Business?",
     answer:
-      "Free: ograničen broj recepata i sastojaka, osnovni kalkulator i jedan šablon smene. Starter: više kapaciteta, raspored i trebovanje sa limitom stavki. Pro: istorija nabavnih cena, naprednije zalihe/trebovanje, više šablona i tajmera i ostale Pro stavke sa stranice Premium.",
+      "Free: ograničen broj recepata, sastojaka i stavki trebovanja, osnovni kalkulator i jedan šablon smene. Pro: neograničeni recepti i sastojci, raspored, trebovanje bez limita, istorija nabavnih cena, inventura i ostale Pro stavke sa stranice Premium. Business: uloge, zahtevi zaposlenih, više lokala i izveštaji za knjigovođu.",
   },
   {
     id: "data-ownership",

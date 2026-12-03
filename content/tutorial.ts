@@ -230,7 +230,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "„Šta da nabavim“ pravi spisak za dobavljača koji kopiraš jednim klikom.",
       "„Istorija“ na stavci pokazuje svaki pokret: prodaju, dopunu, otpis.",
     ],
-    planNote: "Dopuna sa cenom i otpis od Starter paketa, inventura od Pro.",
+    planNote: "Dopuna sa cenom, otpis i inventura od Pro paketa.",
     linkLabel: "Otvori skladište",
   },
   {
@@ -326,7 +326,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "Na kraju klikni „Završi smenu“. Šef tu unosi prodaju iz kase da se skine sa stanja.",
     ],
     tips: ["„Štampaj listu“ ako ekipa radi sa papirom na zidu."],
-    planNote: "Free ima 1 šablon, Starter 3 šablona i PDF štampu.",
+    planNote: "Free ima 1 šablon, Pro neograničeno i PDF štampu.",
     linkLabel: "Otvori smenu",
   },
   {
@@ -351,7 +351,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "Upozorenja pokazuju rupe u pokrivenosti i odmor kraći od 11 h između smena. Ne blokiraju objavu.",
       "Trošak rada = satnica × sati; „Rad u prometu“ poredi ga sa prodajom te nedelje.",
     ],
-    planNote: "Od Starter paketa. Upozorenja i trošak rada od Pro, zahtevi zaposlenih od Team.",
+    planNote: "Od Pro paketa, sa upozorenjima i troškom rada. Zahtevi zaposlenih od Business.",
     linkLabel: "Otvori raspored",
   },
   {
@@ -368,7 +368,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "Cena se računa po trenutnoj nabavnoj ceni i skida se sa stanja.",
       "Na vrhu vidiš ukupan otpad za mesec, najčešće razloge i najskuplje namirnice.",
     ],
-    planNote: "Od Starter paketa.",
+    planNote: "Od Pro paketa.",
     linkLabel: "Otvori otpad",
   },
   {
@@ -435,5 +435,5 @@ export const TUTORIAL_GLOSSARY: GlossaryTerm[] = [
   { term: "Trošak rada", definition: "Satnica × odrađeni sati za nedelju." },
   { term: "Lokal", definition: "Tvoj restoran ili kuhinja. Sve (sastojci, recepti, tim) pripada lokalu." },
   { term: "Uloga", definition: "Vlasnik, Menadžer, Šef kuhinje ili Kuvar — određuje šta član tima vidi i menja." },
-  { term: "Paket", definition: "Free, Starter, Pro, Team ili Business. Katanac 🔒 pored funkcije pokazuje od kog paketa je dostupna." },
+  { term: "Paket", definition: "Free, Pro ili Business. Katanac 🔒 pored funkcije pokazuje od kog paketa je dostupna." },
 ];

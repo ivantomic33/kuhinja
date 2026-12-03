@@ -2,7 +2,7 @@ import type { PaidPlan } from "@/supabase/functions/_shared/billing-prices";
 import { formatDin } from "@/lib/utils/format";
 
 /** Display-only RSD list prices. Checkout always uses the server's Paddle catalog. */
-export const LIST_PRICE_RSD = { starter: 990, pro: 1990, team: 3990, business: 5990 } as const satisfies Record<PaidPlan, number>;
+export const LIST_PRICE_RSD = { pro: 1990, business: 5990 } as const satisfies Record<PaidPlan, number>;
 
 export type ListPriceInterval = "month" | "year" | "monthly" | "yearly";
 
