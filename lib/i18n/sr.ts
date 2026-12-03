@@ -26,6 +26,7 @@ export const sr = {
       includes: "Uključeno:",
       features: [
         `${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka`,
+        "Jutarnji brief: jučerašnja prodaja i upozorenja [Novo]",
         "Kalkulator troška porcije",
         `Trebovanje do ${FREE_MAX_STOCK_ITEMS} stavki`,
         `${FREE_MAX_TEMPLATES} šablon pripreme smene`,
@@ -38,6 +39,7 @@ export const sr = {
       includes: "Sve iz Free, plus:",
       features: [
         "Neograničeni recepti i sastojci",
+        "Google recenzije i upozorenje na loše ocene [Novo]",
         "Trebovanje bez limita, otpis, dopuna i inventura",
         "Raspored smena sa linkom za radnike",
         "Upozorenja o food cost-u i istorija cena",

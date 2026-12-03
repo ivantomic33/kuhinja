@@ -109,6 +109,11 @@ export const COMPARE_GROUPS: CompareGroup[] = [
     title: "Prodaja i izveštaji",
     rows: [
       {
+        label: "Jutarnji brief na Tabli",
+        values: cells((flags) => flags.dailyBrief),
+        badge: "Novo",
+      },
+      {
         label: "Food cost posle prodaje",
         values: cells((_flags, plan) => hasSchedule(plan)),
       },
@@ -121,6 +126,21 @@ export const COMPARE_GROUPS: CompareGroup[] = [
       {
         label: "Zbirni mesečni izveštaji (PDF/Excel)",
         values: cells((flags) => flags.pdfExcelReports),
+      },
+    ],
+  },
+  {
+    title: "Gosti i recenzije",
+    rows: [
+      {
+        label: "Google recenzije u aplikaciji i odgovaranje",
+        values: cells((flags) => flags.reviewAlerts),
+        badge: "Novo",
+        note: "Pro+",
+      },
+      {
+        label: "Upozorenje i e-pošta za ocene 1–3★",
+        values: cells((flags) => flags.reviewAlerts),
       },
     ],
   },
@@ -201,6 +221,8 @@ export const PREMIUM_COMPARE_ROWS: CompareRow[] = [
   { label: "Sastojci", values: cells((flags) => capLabel(flags.maxIngredients)) },
   { label: "Stavke na stanju", values: cells((flags) => capLabel(flags.maxStockItems)) },
   { label: "Šabloni pripreme", values: cells((flags) => capLabel(flags.maxShiftTemplates)) },
+  { label: "Jutarnji brief na Tabli", values: cells((flags) => flags.dailyBrief) },
+  { label: "Google recenzije i upozorenja na loše ocene", values: cells((flags) => flags.reviewAlerts) },
   { label: "Alergeni", values: cells((flags) => flags.allergens) },
   { label: "Upozorenja: zalihe i food cost", values: cells((flags) => flags.stockAlerts && flags.foodCostAlarm) },
   { label: "Otpis i dopuna sa cenom", values: cells((flags) => flags.stockWriteOff && flags.stockRestock) },

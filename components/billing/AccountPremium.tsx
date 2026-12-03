@@ -1,7 +1,7 @@
 import { Check, Minus } from "lucide-react";
 import { PortalButton } from "@/components/billing/PortalButton";
 import { PremiumPlans, type PremiumPlanCard } from "@/components/billing/PremiumPlans";
-import { LANDING_FEATURE_LIMIT, PLANS } from "@/components/marketing/PlanCard";
+import { PLANS } from "@/components/marketing/PlanCard";
 import { PlanUsageCard } from "@/components/settings/PlanUsageCard";
 import { StatusChip } from "@/components/ui/Chip";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -35,7 +35,7 @@ export function AccountPremium({ summary, hasYearly }: { summary: BillingSummary
     name: card.name,
     description: card.description,
     users: card.users,
-    features: card.features.slice(0, LANDING_FEATURE_LIMIT).map((feature) => feature.replace(/ \[Novo\]$/, "")),
+    features: card.features.map((feature) => feature.replace(/ \[Novo\]$/, "")),
     monthly: planListPrice(card.id),
     relation: card.id === plan ? "current" : planRank(card.id) > planRank(plan) ? "upgrade" : "downgrade",
     recommended: card.id === recommended,
