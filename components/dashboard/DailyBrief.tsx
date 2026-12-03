@@ -37,12 +37,15 @@ function yesterdayLabel(): string {
 
 function Shell({ day, children }: { day: string; children: ReactNode }) {
   return (
-    <section className="tb-cd tb-brief tb-mb" aria-label={c.aria}>
+    <section className="tb-cd tb-brief" aria-label={c.aria}>
       <div className="tb-cd-h">
         <h2>
           <span className="tb-ic" aria-hidden="true"><Sunrise /></span>
-          {c.title(day)}
+          {c.title}
         </h2>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-xs font-medium text-text-2 tabular-nums">
+          <CalendarDays className="size-3.5" aria-hidden="true" />{day}
+        </span>
       </div>
       <div className="tb-brief-g">{children}</div>
     </section>
@@ -244,7 +247,7 @@ function BriefFallback() {
   );
 }
 
-/** Jutarnji brief — owner/manager only (gated by the page). Everything on one screen, no clicks. */
+/** Jutarnji brief — owner/manager only (gated by the page). */
 export function DailyBrief(props: Props) {
   return (
     <Suspense fallback={<BriefFallback />}>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LandingBento } from "@/components/marketing/LandingBento";
 import { LandingCalculator } from "@/components/marketing/LandingCalculator";
 import { LandingFaq } from "@/components/marketing/LandingFaq";
 import { LandingFinalCta } from "@/components/marketing/LandingFinalCta";
@@ -45,6 +46,7 @@ export default function MarketingPage() {
         <Reveal stagger><LandingSteps /></Reveal>
         <Reveal><LandingCalculator /></Reveal>
         <Reveal stagger><LandingModules /></Reveal>
+        <Reveal stagger><LandingBento /></Reveal>
         <Reveal><LandingPricing contactEmail={serviceProvider.email} /></Reveal>
         <Reveal stagger><SocialProof /></Reveal>
         <Reveal><LandingFaq items={LANDING_FAQ_ITEMS} /></Reveal>

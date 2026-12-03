@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AlertTriangle, Check } from "lucide-react";
+import { AlertTriangle, Check, Loader2, XCircle } from "lucide-react";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
 
@@ -22,9 +22,15 @@ type ToastAction = {
 type ToastItem = {
   id: string;
   message: string;
-  tone?: "default" | "success" | "warning" | "danger";
+  tone?: "default" | "success" | "warning" | "danger" | "loading";
   action?: ToastAction;
   durationMs?: number;
+};
+
+type PromiseMessages<T> = {
+  loading: string;
+  success: string | ((value: T) => string);
+  error: string | ((error: unknown) => string);
 };
 
 type ToastOptions = {
@@ -35,6 +41,8 @@ type ToastOptions = {
 
 type ToastContextValue = {
   toast: (message: string, toneOrOptions?: ToastItem["tone"] | ToastOptions) => void;
+  /** One toast that moves loading → success / error. Returns the same promise. */
+  promise: <T>(promise: Promise<T>, messages: PromiseMessages<T>) => Promise<T>;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -44,9 +52,16 @@ export function useToast(): ToastContextValue {
   if (!ctx) {
     return {
       toast: () => undefined,
+      promise: (promise) => promise,
     };
   }
   return ctx;
+}
+
+function newId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -70,6 +85,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setItems((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const schedule = useCallback(
+    (id: string, durationMs: number) => {
+      const existing = timers.current.get(id);
+      if (existing) window.clearTimeout(existing);
+      timers.current.set(id, window.setTimeout(() => dismiss(id), durationMs));
+    },
+    [dismiss]
+  );
+
   const toast = useCallback(
     (message: string, toneOrOptions?: ToastItem["tone"] | ToastOptions) => {
       const options: ToastOptions =
@@ -77,11 +101,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           ? { tone: toneOrOptions ?? "success" }
           : toneOrOptions;
 
-      const id =
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : String(Date.now());
-
+      const id = newId();
       const item: ToastItem = {
         id,
         message,
@@ -91,13 +111,33 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       };
 
       setItems((prev) => [...prev.slice(-2), item]);
-      const timer = window.setTimeout(() => dismiss(id), item.durationMs);
-      timers.current.set(id, timer);
+      schedule(id, item.durationMs!);
     },
-    [dismiss]
+    [schedule]
   );
 
-  const value = useMemo(() => ({ toast }), [toast]);
+  const promise = useCallback(
+    <T,>(task: Promise<T>, messages: PromiseMessages<T>): Promise<T> => {
+      const id = newId();
+      setItems((prev) => [...prev.slice(-2), { id, message: messages.loading, tone: "loading" }]);
+      const settle = (patch: Pick<ToastItem, "message" | "tone">, durationMs: number) => {
+        setItems((prev) => {
+          const exists = prev.some((t) => t.id === id);
+          const next = { id, ...patch, durationMs };
+          return exists ? prev.map((t) => (t.id === id ? next : t)) : [...prev.slice(-2), next];
+        });
+        schedule(id, durationMs);
+      };
+      task.then(
+        (value) => settle({ message: typeof messages.success === "function" ? messages.success(value) : messages.success, tone: "success" }, 2200),
+        (error: unknown) => settle({ message: typeof messages.error === "function" ? messages.error(error) : messages.error, tone: "danger" }, 5000)
+      );
+      return task;
+    },
+    [schedule]
+  );
+
+  const value = useMemo(() => ({ toast, promise }), [toast, promise]);
   const current = items[items.length - 1];
 
   return (
@@ -120,14 +160,19 @@ function ToastView({ item, dismiss }: { item: ToastItem; dismiss: (id: string) =
   const reduced = usePrefersReducedMotion();
   return (
     <div
+      data-tone={item.tone}
       className={cn("app-toast", !reduced && "app-toast-enter")}
       data-motion-surface
     >
-      {item.tone === "warning" ? (
+      {item.tone === "loading" ? (
+        <Loader2 className={cn("size-4 shrink-0 text-accent", !reduced && "animate-spin")} aria-hidden="true" />
+      ) : item.tone === "warning" ? (
         <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
-      ) : item.tone !== "danger" ? (
+      ) : item.tone === "danger" ? (
+        <XCircle className="size-4 shrink-0 text-danger-text" aria-hidden="true" />
+      ) : (
         <Check className="size-4 shrink-0 text-success" aria-hidden="true" />
-      ) : null}
+      )}
       <p className="min-w-0 flex-1" aria-hidden="true">{item.message}</p>
       {item.action ? (
         <button

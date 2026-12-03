@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, Plus } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PartitionBar } from "@/components/ui/PartitionBar";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
 import { WasteEntryForm } from "@/components/waste/WasteEntryForm";
+import { WASTE_REASON_LABEL } from "@/components/waste/WasteSummaryWidget";
 import type { CachedIngredient } from "@/lib/offline/cache";
 import { formatBelgradeDateTime } from "@/lib/waste/period";
 import { reasonShares } from "@/lib/waste/math";
@@ -134,19 +136,19 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
       <section className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-xl border border-border bg-surface p-4">
           <h2 className="mb-2 text-sm font-semibold">Po razlozima</h2>
-          <ul className="grid gap-1">
-            {shares.map((row) => (
-              <li key={row.reason} className="flex justify-between text-sm text-text-2">
-                <span>{row.reason}</span>
-                <span className="tabular-nums">
-                  {row.percent.toFixed(2)}% · {money(row.amount)}
-                </span>
-              </li>
-            ))}
-            {shares.length === 0 ? (
-              <li className="text-sm text-muted">Nema podataka.</li>
-            ) : null}
-          </ul>
+          {shares.length > 0 ? (
+            <PartitionBar
+              ariaLabel="Otpad po razlogu"
+              segments={shares.map((row) => ({
+                key: row.reason,
+                label: WASTE_REASON_LABEL[row.reason] ?? row.reason,
+                value: Math.abs(row.amount),
+                detail: money(row.amount),
+              }))}
+            />
+          ) : (
+            <p className="text-sm text-muted">Nema podataka.</p>
+          )}
         </div>
         <div className="rounded-xl border border-border bg-surface p-4">
           <h2 className="mb-2 text-sm font-semibold">Top sastojci</h2>

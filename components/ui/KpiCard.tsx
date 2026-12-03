@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { AnimatedNumber } from "./AnimatedNumber";
 import { MotionCard } from "./MotionPrimitives";
 
 export type KpiCardProps = {
@@ -52,7 +53,7 @@ export function KpiCard({
       </p>
 
       <p className="tp-kpi-v">
-        {value}
+        {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
         {suffix ? <small>{suffix}</small> : null}
       </p>
 

@@ -1,6 +1,6 @@
 /** Tabla — Jutarnji brief (owner/manager), ti form. */
 export const dailyBriefCopy = {
-  title: (day: string) => `Jutarnji brief · ${day}`,
+  title: "Jutarnji brief",
   aria: "Jutarnji brief za juče",
   sales: {
     title: "Prodaja juče",

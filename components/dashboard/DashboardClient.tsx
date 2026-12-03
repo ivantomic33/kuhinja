@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { Suspense, use, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import {
-  AlertTriangle, BellRing, Calculator, CheckCircle2, Droplets, CalendarDays, ChevronRight, ClipboardList, Flame,
-  LayoutDashboard, Lock, Plus, ReceiptText, Trash2, TrendingUp, Truck, Users, Warehouse, type LucideIcon,
+  AlertTriangle, BellRing, Calculator, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Droplets, Flame,
+  Lock, PackagePlus, Plus, ReceiptText, Trash2, TrendingUp, Truck, Users, Warehouse, type LucideIcon,
 } from "lucide-react";
 import { usePlanUi } from "@/components/plan/PlanProvider";
 import { LockChip } from "@/components/plan/LockChip";
@@ -38,6 +38,7 @@ import type { BriefExtras } from "@/lib/dashboard/brief-server";
 import { DailyBrief } from "./DailyBrief";
 import { FirstRunChecklist, type FirstRunChecklistStep } from "./FirstRunChecklist";
 import { Tooltip } from "@/components/ui/Tooltip";
+import styles from "./dashboard.module.css";
 
 export type { DashboardData } from "@/lib/dashboard/load";
 
@@ -126,14 +127,15 @@ function initials(name: string): string {
 
 function TablaHeader({ data }: { data: DashboardData }) {
   const entitlements = getEntitlements(data.plan);
-  const venue = [data.venueName, isUnlimited(entitlements.maxLocations) && data.venueCount > 1 ? copy.subtitleVenues(data.venueCount) : null]
-    .filter(Boolean)
-    .join(" · ");
   const noRecipes = data.recipeCount === 0;
   return (
     <PageHeader
       title={`${data.greeting}, ${data.firstName}`}
-      lead={[data.todayLabel, venue || null]}
+      lead={[
+        <span key="date" className="inline-flex items-center gap-2"><CalendarDays className="size-4 text-accent" aria-hidden="true" />{data.todayLabel}</span>,
+        data.venueName,
+        isUnlimited(entitlements.maxLocations) && data.venueCount > 1 ? copy.subtitleVenues(data.venueCount) : null,
+      ]}
       primary={
         /* SaleModal lives inside Skladište (StockWorkspace); the CTA opens it there. */
         <Link
@@ -156,9 +158,9 @@ function ActionTile({ href, icon: Icon, label, badge, onClick }: {
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   return (
-    <Link href={href} className="tb-act focus-ring" onClick={onClick}>
-      <span className="tb-act-ic" aria-hidden="true"><Icon /></span>
-      <span className="tb-act-l">{label}</span>
+    <Link href={href} className={cn(styles.action, "focus-ring inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border bg-[var(--card)] px-3.5 py-2 text-sm font-medium no-underline")} onClick={onClick}>
+      <Icon className="size-4 shrink-0 text-accent" aria-hidden="true" />
+      <span>{label}</span>
       {badge ? <span className="tb-count tabular-nums">{badge}</span> : null}
     </Link>
   );
@@ -175,8 +177,8 @@ function QuickActions({ plan, recipeCount }: { plan: PlanId; recipeCount: number
     showFreeLimit("FREE_LIMIT_RECIPES");
   };
   return (
-    <nav aria-label={copy.quickActionsLabel} className="tb-qa">
-      <ActionTile href="/skladiste" icon={Droplets} label={copy.actions.restock} />
+    <nav aria-label={copy.quickActionsLabel} className="flex flex-wrap gap-2.5">
+      <ActionTile href="/skladiste" icon={PackagePlus} label={copy.actions.restock} />
       <ActionTile href="/shift" icon={ClipboardList} label={copy.actions.startPrep} />
       <ActionTile
         href="/recipes"
@@ -202,7 +204,10 @@ const pctNumber = new Intl.NumberFormat("sr-Latn-RS", { minimumFractionDigits: 1
 function HeroShell({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="tb-cd tb-hero" aria-labelledby="tabla-hero-label">
-      <p className="tb-hero-lbl" id="tabla-hero-label"><Flame aria-hidden="true" />{label}</p>
+      <h2 className="tb-hero-lbl" id="tabla-hero-label">
+        <span className="tb-ic" aria-hidden="true"><ReceiptText /></span>
+        {label}
+      </h2>
       {children}
     </section>
   );
@@ -223,17 +228,14 @@ function FoodCostHeroCard({ data, recipeCosts, heroSales }: {
     const noRecipes = data.recipeCount === 0;
     return (
       <HeroShell label={h.emptyLabel}>
-        <CardEmpty
-          icon={noRecipes ? LayoutDashboard : ReceiptText}
-          title={noRecipes ? h.firstRecipeTitle : h.emptyTitle}
-          text={noRecipes ? h.firstRecipeBody : h.emptyBody}
-          action={
-            <Link href={noRecipes ? "/recipes" : "/skladiste?prodaja=1"} className="tb-btn focus-ring mt-1">
-              {noRecipes ? <Plus aria-hidden="true" /> : <ReceiptText aria-hidden="true" />}
-              {noRecipes ? copy.actions.newRecipe : copy.saleCta}
-            </Link>
-          }
-        />
+        <div className="flex flex-1 flex-col items-start justify-center gap-2">
+          {noRecipes ? <h3 className="m-0 text-base font-semibold">{h.firstRecipeTitle}</h3> : null}
+          <p className="m-0 max-w-[38ch] text-sm leading-relaxed text-text-2">{noRecipes ? h.firstRecipeBody : h.emptyBody}</p>
+          <Link href={noRecipes ? "/recipes" : "/skladiste?prodaja=1"} className="tb-btn focus-ring mt-3">
+            {noRecipes ? <Plus aria-hidden="true" /> : <ReceiptText aria-hidden="true" />}
+            {noRecipes ? copy.actions.newRecipe : copy.saleCta}
+          </Link>
+        </div>
       </HeroShell>
     );
   }
@@ -280,7 +282,7 @@ function HeroFallback() {
   );
 }
 
-function Kpi({ href, label, icon: Icon, value, unit, hint, tone, muted }: {
+function Kpi({ href, label, icon: Icon, value, unit, hint, tone, lockedPlan }: {
   href: string;
   label: string;
   icon: LucideIcon;
@@ -288,13 +290,17 @@ function Kpi({ href, label, icon: Icon, value, unit, hint, tone, muted }: {
   unit?: string;
   hint?: ReactNode;
   tone?: "bad";
-  muted?: boolean;
+  lockedPlan?: PlanId;
 }) {
   return (
-    <Link href={href} className={cn("tp-kpi focus-ring", tone === "bad" && "tp-kpi-bad", muted && "tp-kpi-muted")}>
-      <span className="tp-kpi-l">{label}<Icon className="size-4" aria-hidden="true" /></span>
-      <span className="tp-kpi-v">{value}{unit ? <small>{unit}</small> : null}</span>
-      <span className="tp-kpi-h">{hint}</span>
+    <Link href={href} className={cn("tp-kpi focus-ring", tone === "bad" && "tp-kpi-bad", lockedPlan && "tp-kpi-muted")}>
+      <span className="flex items-center justify-between gap-2">
+        <span className="tb-ic" aria-hidden="true"><Icon /></span>
+        {lockedPlan ? <LockChip plan={lockedPlan} /> : null}
+      </span>
+      <span className="tp-kpi-l">{label}</span>
+      <span className="tp-kpi-v tabular-nums">{value}{unit ? <small>{unit}</small> : null}</span>
+      {hint ? <span className="tp-kpi-h">{hint}</span> : null}
     </Link>
   );
 }
@@ -331,10 +337,9 @@ function StockKpi({ plan, stock }: { plan: PlanId; stock: TablaStock | null }) {
       <Kpi
         href="/skladiste"
         label={copy.kpi.stockLow}
-        icon={Droplets}
-        muted
+        icon={Warehouse}
+        lockedPlan={minPlanFor("stockAlerts") ?? "pro"}
         value={copy.kpi.stockLocked}
-        hint={<LockChip plan={minPlanFor("stockAlerts") ?? "pro"} />}
       />
     );
   }
@@ -344,7 +349,7 @@ function StockKpi({ plan, stock }: { plan: PlanId; stock: TablaStock | null }) {
     <Kpi
       href="/skladiste"
       label={copy.kpi.stockLow}
-      icon={Droplets}
+      icon={Warehouse}
       tone={count ? "bad" : undefined}
       value={count === null ? "—" : count}
       unit={count === null ? undefined : copy.kpi.items(count)}
@@ -366,9 +371,8 @@ function OrdersKpi({ plan, orders }: { plan: PlanId; orders: DashboardData["orde
         href="/purchase-orders"
         label={copy.kpi.orders}
         icon={Truck}
-        muted
+        lockedPlan={minPlanFor("purchaseOrders") ?? "pro"}
         value={copy.kpi.ordersLocked}
-        hint={<LockChip plan={minPlanFor("purchaseOrders") ?? "pro"} />}
       />
     );
   }
@@ -394,9 +398,8 @@ function ShiftsKpi({ plan, today }: { plan: PlanId; today: Promise<TablaToday> }
         href="/raspored"
         label={copy.kpi.shiftsToday}
         icon={Users}
-        muted
+        lockedPlan={minPlanFor("scheduling") ?? "pro"}
         value={copy.kpi.shiftsLocked}
-        hint={<LockChip plan={minPlanFor("scheduling") ?? "pro"} />}
       />
     );
   }
@@ -476,7 +479,7 @@ function ChartSvg({ series, target, days }: { series: FoodCostSeries; target: Ve
       {points.map(({ x, day }, index) => (
         <g key={day.day}>
           {day.cost > 0 ? (
-            <rect x={x - barW / 2} y={y1(day.cost)} width={barW} height={pt + ih - y1(day.cost)} rx={days === 7 ? 6 : 2} fill={day.current ? "#ff6b35" : "#3f3f46"} />
+            <rect x={x - barW / 2} y={y1(day.cost)} width={barW} height={pt + ih - y1(day.cost)} rx={days === 7 ? 6 : 2} fill="var(--accent)" fillOpacity={day.current ? 1 : 0.48} />
           ) : null}
           {index % labelEvery === 0 || day.current ? (
             <text x={x} y={H - 8} textAnchor="middle" fill={day.current ? "#fafafa" : undefined}>{day.label}</text>
@@ -506,12 +509,12 @@ function ChartCard({ data, recipeCosts, heroSales }: {
   const c = copy.chart;
   const seg = (
     <div className="tb-seg2" role="group" aria-label={c.period}>
-      <button type="button" aria-pressed={days === 7} onClick={() => setDays(7)}>{c.days7}</button>
+      <button type="button" className="focus-ring" aria-pressed={days === 7} onClick={() => setDays(7)}>{c.days7}</button>
       {entitlements.foodCostVariance ? (
-        <button type="button" aria-pressed={days === 30} onClick={() => setDays(30)}>{c.days30}</button>
+        <button type="button" className="focus-ring" aria-pressed={days === 30} onClick={() => setDays(30)}>{c.days30}</button>
       ) : (
         <Tooltip content={c.locked30}>
-          <button type="button" aria-pressed="false" aria-disabled="true">
+          <button type="button" className="focus-ring" aria-pressed="false" aria-disabled="true">
             <Lock aria-hidden="true" />{c.days30}
           </button>
         </Tooltip>
@@ -526,9 +529,9 @@ function ChartCard({ data, recipeCosts, heroSales }: {
       </div>
       <div className="tb-cd-b tb-chart">
         <div className="tb-lgd">
-          <span><i style={{ background: "#3f3f46" }} />{c.legendCost}</span>
-          <span><i style={{ background: "#fafafa", height: 2, borderRadius: 0, verticalAlign: 3 }} />{c.legendPct}</span>
-          <span><i style={{ background: "rgba(34,197,94,.25)" }} />{copy.hero.target(venueTargetLabel(data.target))}</span>
+          <span><i className="bg-accent" />{c.legendCost}</span>
+          <span><i className="bg-neutral-200" />{c.legendPct}</span>
+          <span><i className="bg-green-500/50" />{copy.hero.target(venueTargetLabel(data.target))}</span>
         </div>
         <Suspense fallback={<Skeleton className="aspect-[760/230] w-full" />}>
           <ChartBody recipeCosts={recipeCosts} heroSales={heroSales} target={data.target} days={days} />
@@ -860,7 +863,7 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
   }, [hasRecipeCost, ingredients, onboarding, recipes.length]);
 
   return (
-    <>
+    <div className={styles.dashboard}>
       <OfflineCacheSeeder recipes={recipes} ingredients={ingredients} templates={templates} />
       <TablaHeader data={data} />
       {brief ? <DailyBrief data={data} recipeCosts={recipeCosts} heroSales={heroSales} today={today} extras={brief} /> : null}
@@ -875,12 +878,12 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
           max={isUnlimited(entitlements.maxRecipes) ? undefined : entitlements.maxRecipes}
         />
       ) : null}
-      <div className="tb-mb grid gap-4 empty:hidden">
+      <div className="grid gap-4 empty:hidden">
         <FirstRunChecklist steps={checklistSteps} />
         {loadError ? <RouteError message={sr.listStates.dashboard.error} /> : null}
       </div>
 
-      <div className="tb-g tb-g-tab tb-mb">
+      <div className={styles.operations}>
         <Suspense fallback={<HeroFallback />}>
           <FoodCostHeroCard data={data} recipeCosts={recipeCosts} heroSales={heroSales} />
         </Suspense>
@@ -889,7 +892,7 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
         </Suspense>
       </div>
 
-      <section className="tb-kq tb-mb" aria-label={copy.kpiLabel}>
+      <section className={styles.metrics} aria-label={copy.kpiLabel}>
         <Suspense fallback={<KpiFallback />}>
           <AvgPortionKpi recipeCosts={recipeCosts} />
         </Suspense>
@@ -900,15 +903,15 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
         </Suspense>
       </section>
 
-      <div className="tb-g tb-g-84 tb-mb">
+      <div className={styles.analytics}>
         <ChartCard data={data} recipeCosts={recipeCosts} heroSales={heroSales} />
         <OverTargetCard data={data} recipeCosts={recipeCosts} />
       </div>
 
-      <div className="tb-g tb-g2">
+      <div className={styles.operations}>
         <StockCard plan={plan} stock={data.stock} trebovanjeCount={data.trebovanjeCount ?? null} />
         <ShiftsCard plan={plan} today={today} />
       </div>
-    </>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { textLinkClass } from "@/components/marketing/landing-links";
+import { RuixenFooterLayout } from "@/components/ui/ruixen-footer03";
 import { serviceProvider } from "@/content/service-provider";
 import { sr } from "@/lib/i18n/sr";
 import { SiteFooterLinks } from "./SiteFooterLinks";
@@ -19,20 +20,31 @@ export function SiteFooter() {
   const visibleDetails = details.filter(([, value]) => value);
 
   return (
-    <footer className="border-t border-border bg-background text-text">
-      <div className="page-gutter mx-auto max-w-app space-y-5 py-7 sm:py-9">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <p className="inline-flex items-center gap-2 text-sm font-semibold">
-            <LogoMark className="size-8" />
-            {sr.app.name}
-          </p>
-          <nav aria-label="Podnožje" className="flex flex-wrap gap-x-4 text-sm">
-            <Link href="/kako-poceti" className={textLinkClass}>{copy.footerHow}</Link>
-            <Link href="/premium" className={textLinkClass}>{copy.footerPremium}</Link>
-            <Link href="/login" prefetch={false} className={textLinkClass}>{sr.marketing.footerLogin}</Link>
-          </nav>
+    <RuixenFooterLayout
+      brand={
+        <Link href="/" className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold">
+          <LogoMark className="size-10" />
+          {sr.app.name}
+        </Link>
+      }
+      navigation={
+        <div className="grid grid-cols-2 gap-x-4 sm:gap-x-8">
+          <div>
+            <h2 className="mb-2 text-sm font-semibold">{sr.app.name}</h2>
+            <nav aria-label={sr.app.name} className="flex flex-col items-start text-sm">
+              <Link href="/kako-poceti" className={textLinkClass}>{copy.footerHow}</Link>
+              <Link href="/premium" className={textLinkClass}>{copy.footerPremium}</Link>
+              <Link href="/login" prefetch={false} className={textLinkClass}>{sr.marketing.footerLogin}</Link>
+            </nav>
+          </div>
+          <div>
+            <h2 className="mb-2 text-sm font-semibold">{sr.legal.footerNavLabel}</h2>
+            <SiteFooterLinks className="flex-col items-start" />
+          </div>
         </div>
-        {visibleDetails.length ? <div>
+      }
+      details={visibleDetails.length ? (
+        <div>
           <p className="mb-3 text-sm font-semibold">Pružalac usluge</p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
             {visibleDetails.map(([label, value]) => (
@@ -42,10 +54,9 @@ export function SiteFooter() {
               </div>
             ))}
           </dl>
-        </div> : null}
-        <SiteFooterLinks className="border-t border-border pt-2" />
-        <p className="text-sm text-text-2">© {new Date().getFullYear()} {sr.app.name}</p>
-      </div>
-    </footer>
+        </div>
+      ) : null}
+      copyright={<p>© {new Date().getFullYear()} {sr.app.name}</p>}
+    />
   );
 }

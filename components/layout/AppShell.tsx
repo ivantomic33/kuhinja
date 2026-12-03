@@ -15,6 +15,7 @@ import { appShellSr } from "@/lib/i18n/app-shell";
 import { SUPPORT_PATH, unreadSupportLabel } from "@/lib/support/tickets";
 import { cn } from "@/lib/utils/cn";
 import { BottomNav } from "./BottomNav";
+import { CommandPalette } from "./CommandPalette";
 import { MobileTopBar } from "./MobileTopBar";
 import { SidebarNav } from "./SidebarNav";
 import type { ShellContext } from "./shell-types";
@@ -72,6 +73,7 @@ export function AppShell({
         </main>
       </div>
       <BottomNav shell={shell} />
+      <CommandPalette shell={shell} />
     </div>
   );
 }

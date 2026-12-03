@@ -8,7 +8,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, BookOpen, Calculator, Flame, MoreHorizontal, Plus, Scale, Search } from "lucide-react";
 import {
   DropdownMenu,
@@ -139,8 +139,10 @@ export function RecipesWorkspace({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [queryInput, setQueryInput] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  // `?q=` comes from the Ctrl+K palette ("Traži recepte").
+  const urlQuery = useSearchParams()?.get("q")?.trim() ?? "";
+  const [queryInput, setQueryInput] = useState(urlQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(urlQuery);
   const [page, setPage] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchId = useId();
@@ -160,6 +162,10 @@ export function RecipesWorkspace({
   });
   // Same key as the SSR payload for "Sve"; "Iznad cilja" is a server filter.
   const listKey: QueryKey = chip === "over" ? [...baseListKey, "over"] : baseListKey;
+
+  useEffect(() => {
+    if (urlQuery) setQueryInput(urlQuery);
+  }, [urlQuery]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {

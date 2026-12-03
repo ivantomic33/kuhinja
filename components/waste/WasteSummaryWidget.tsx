@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { BentoCard } from "@/components/ui/BentoCard";
+import { PartitionBar } from "@/components/ui/PartitionBar";
 import { SectionCardHeader } from "@/components/ui/SectionCardHeader";
 import { reasonShares } from "@/lib/waste/math";
 import { cn } from "@/lib/utils/cn";
@@ -23,7 +24,7 @@ function money(value: number): string {
   return formatDin(value);
 }
 
-const REASON_LABEL: Record<string, string> = {
+export const WASTE_REASON_LABEL: Record<string, string> = {
   istek: "Istek",
   pokvareno: "Pokvareno",
   ostatak: "Ostatak",
@@ -79,19 +80,15 @@ export function WasteSummaryWidget({
             Bruto {money(totalGross)} · ispravke {money(totalCorrections)} · {from}–{to}
           </p>
           {shares.length > 0 ? (
-            <ul className="grid gap-1">
-              {shares.map((row) => (
-                <li
-                  key={row.reason}
-                  className="flex items-center justify-between gap-2 text-ui-xs text-text-2"
-                >
-                  <span>{REASON_LABEL[row.reason] ?? row.reason}</span>
-                  <span className="tabular-nums">
-                    {row.percent.toFixed(2)}% · {money(row.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <PartitionBar
+              ariaLabel="Otpad po razlogu"
+              segments={shares.map((row) => ({
+                key: row.reason,
+                label: WASTE_REASON_LABEL[row.reason] ?? row.reason,
+                value: Math.abs(row.amount),
+                detail: money(row.amount),
+              }))}
+            />
           ) : (
             <p className="text-sm text-text-2">Nema unosa ovog meseca.</p>
           )}

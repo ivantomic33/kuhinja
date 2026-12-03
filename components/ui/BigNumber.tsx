@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
+import NumberFlow from "@number-flow/react";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
@@ -19,7 +18,7 @@ export type BigNumberProps = {
   /** Locale for number formatting (default: sr-Latn) */
   locale?: string;
   className?: string;
-  /** Animation duration in ms (default 180) */
+  /** Animation duration in ms (default 520, 0 disables) */
   durationMs?: number;
   /** Visual size scale */
   size?: "sm" | "md" | "lg" | "hero";
@@ -40,40 +39,13 @@ export function BigNumber({
   label = sr.ui.bigNumber.label,
   locale = "sr-Latn",
   className,
-  durationMs = 180,
+  durationMs = 520,
   size = "md",
 }: BigNumberProps) {
-  const immediate = usePrefersReducedMotion() || durationMs <= 0;
-  const [display, setDisplay] = useState(value);
-  const latest = useRef(value);
-  const formatter = useMemo(() => new Intl.NumberFormat(locale, {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  }), [locale, fractionDigits]);
-
-  useEffect(() => {
-    const from = latest.current;
-    if (Object.is(from, value)) return;
-    if (immediate || !Number.isFinite(from) || !Number.isFinite(value)) {
-      latest.current = value;
-      setDisplay(value);
-      return;
-    }
-
-    const start = performance.now();
-    let frame: number;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - t, 3);
-      latest.current = t < 1 ? from + (value - from) * eased : value;
-      setDisplay(latest.current);
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value, durationMs, immediate]);
-
-  const text = `${prefix}${formatter.format(immediate ? value : display)}${suffix}`;
+  const safe = Number.isFinite(value) ? value : 0;
+  const format = { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits };
+  const timing = { duration: Math.max(0, durationMs), easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+  const spoken = new Intl.NumberFormat(locale, format).format(safe);
 
   return (
     <span
@@ -84,10 +56,18 @@ export function BigNumber({
         className
       )}
     >
-      <span aria-hidden="true">{text}</span>
-      <span className="sr-only">
-        {`${label}: ${prefix}${formatter.format(value)}${suffix}`}
-      </span>
+      <NumberFlow
+        aria-hidden="true"
+        value={safe}
+        locales={locale}
+        format={format}
+        prefix={prefix || undefined}
+        suffix={suffix || undefined}
+        animated={durationMs > 0}
+        transformTiming={timing}
+        spinTiming={timing}
+      />
+      <span className="sr-only">{`${label}: ${prefix}${spoken}${suffix}`}</span>
     </span>
   );
 }

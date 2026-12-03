@@ -14,6 +14,9 @@ const FORMAT_LABELS: Record<ExportFormat, string> = {
   pdf: "PDF",
 };
 
+/** Server-reported export failure: its message is safe to show as-is. */
+class ExportError extends Error {}
+
 export function ExportButtons({
   scope,
   workspaceId,
@@ -25,45 +28,50 @@ export function ExportButtons({
   formats: ExportFormat[];
   recipeId?: string;
 }) {
-  const { toast } = useToast();
+  const { promise } = useToast();
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
 
   if (!workspaceId) return null;
 
-  async function onExport(format: ExportFormat) {
-    if (exporting) return;
-    setExporting(format);
-    try {
-      const result = await exportKitchenData({
-        scope,
-        format,
-        workspaceId,
-        ...(recipeId ? { recipeId } : {}),
-      });
-      if ("error" in result) {
-        toast(result.error.message, "danger");
-        return;
-      }
+  async function download(format: ExportFormat, id: string) {
+    const result = await exportKitchenData({
+      scope,
+      format,
+      workspaceId: id,
+      ...(recipeId ? { recipeId } : {}),
+    });
+    if ("error" in result) throw new ExportError(result.error.message);
 
-      const binary = window.atob(result.data.base64);
-      const bytes = new Uint8Array(binary.length);
-      for (let index = 0; index < binary.length; index += 1) {
-        bytes[index] = binary.charCodeAt(index);
-      }
-      const blob = new Blob([bytes.buffer], {
-        type: result.data.contentType,
+    const binary = window.atob(result.data.base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    const blob = new Blob([bytes.buffer], {
+      type: result.data.contentType,
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = result.data.fileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
+
+  async function onExport(format: ExportFormat) {
+    if (exporting || !workspaceId) return;
+    setExporting(format);
+    const label = FORMAT_LABELS[format];
+    try {
+      await promise(download(format, workspaceId), {
+        loading: sr.exports.preparing.replace("{format}", label),
+        success: sr.exports.ready.replace("{format}", label),
+        error: (error) => (error instanceof ExportError ? error.message : sr.exports.failed),
       });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = result.data.fileName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
     } catch (error) {
-      console.error("Export failed", error);
-      toast(sr.exports.failed, "danger");
+      if (!(error instanceof ExportError)) console.error("Export failed", error);
     } finally {
       setExporting(null);
     }

@@ -5,6 +5,7 @@ import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { SectionCardHeader } from "@/components/ui/SectionCardHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { sr } from "@/lib/i18n/sr";
+import styles from "./dashboard.module.css";
 
 const previewHeight = "h-[184px]";
 export const dashboardRowClass =
@@ -71,7 +72,7 @@ export function DashboardSkeleton() {
     </div>
   );
   return (
-    <div role="status" aria-label={sr.listStates.dashboard.loading} aria-busy="true">
+    <div className={styles.dashboard} role="status" aria-label={sr.listStates.dashboard.loading} aria-busy="true">
       <div className="tp-ph">
         <h1 className="sr-only">{sr.dashboard.title}</h1>
         <div className="grid gap-2">
@@ -80,10 +81,10 @@ export function DashboardSkeleton() {
         </div>
         <Skeleton className="h-11 w-40" />
       </div>
-      <div className="tb-qa">
-        {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-15 w-full rounded-xl" />)}
+      <div className="flex flex-wrap gap-2.5">
+        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-11 w-36 rounded-full" />)}
       </div>
-      <div className="tb-g tb-g-tab tb-mb">
+      <div className={styles.operations}>
         <div className="tb-cd tb-hero">
           <Skeleton className="h-4 w-48" />
           <Skeleton className="h-13 w-40" />
@@ -92,7 +93,7 @@ export function DashboardSkeleton() {
         </div>
         {card(0, 4)}
       </div>
-      <div className="tb-kq tb-mb">
+      <div className={styles.metrics}>
         {Array.from({ length: 4 }, (_, index) => (
           <div key={index} className="tp-kpi">
             <Skeleton className="h-4 w-2/3" />
@@ -101,8 +102,8 @@ export function DashboardSkeleton() {
           </div>
         ))}
       </div>
-      <div className="tb-g tb-g-84 tb-mb">{card(1, 4)}{card(2, 4)}</div>
-      <div className="tb-g tb-g2">{[3, 4].map((key) => card(key))}</div>
+      <div className={styles.analytics}>{card(1, 4)}{card(2, 4)}</div>
+      <div className={styles.operations}>{[3, 4].map((key) => card(key))}</div>
     </div>
   );
 }

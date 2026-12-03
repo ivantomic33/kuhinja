@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ChevronRight, GraduationCap, LifeBuoy, ShieldCheck } from "lucide-react";
+import { Building2, ChevronRight, GraduationCap, LifeBuoy, Search, ShieldCheck } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { LockChip } from "@/components/plan/LockChip";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
@@ -22,6 +22,8 @@ import {
   navLockPlan,
 } from "./nav-routes";
 import type { ShellContext } from "./shell-types";
+import { openCommandPalette } from "./CommandPalette";
+import { sr } from "@/lib/i18n/sr";
 import { Tooltip } from "@/components/ui/Tooltip";
 
 export type SidebarNavProps = { shell: ShellContext; supportUnread?: number };
@@ -57,6 +59,17 @@ export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
         <span className="truncate text-ui-lg font-bold tracking-[-0.01em] text-text">{APP_NAME}</span>
         <span className="ml-auto"><OfflineIndicator /></span>
       </Link>
+
+      <button
+        type="button"
+        onClick={openCommandPalette}
+        aria-keyshortcuts="Control+K Meta+K"
+        className="tp-cmdk-trigger focus-ring"
+      >
+        <Search className="size-4 shrink-0" aria-hidden="true" />
+        <span className="flex-1 text-left">{sr.ui.commandPalette.trigger}</span>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
 
       <nav aria-label={appShellSr.mainNav} className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1">
         {groupedNavRoutes(shell.role).map(({ group, routes }) => (

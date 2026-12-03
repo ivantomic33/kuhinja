@@ -17,6 +17,8 @@ import {
   textLinkClass,
   trialHref,
 } from "@/components/marketing/landing-links";
+import { OnboardingStepper } from "@/components/marketing/OnboardingStepper";
+import { StartQuestionnaire } from "@/components/marketing/StartQuestionnaire";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { publicPageMetadata } from "@/lib/seo/metadata";
@@ -132,7 +134,9 @@ export default function KakoPocetiPage() {
           </nav>
         </section>
 
-        {/* STEPS — alternating detailed rows */}
+        <StartQuestionnaire />
+
+        {/* STEPS — interactive stepper */}
         <section aria-labelledby="steps-title">
           <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <h2 id="steps-title" className={sectionTitle}>
@@ -141,58 +145,7 @@ export default function KakoPocetiPage() {
             <p className="max-w-sm text-sm text-text-2">{copy.description}</p>
           </div>
 
-          <ol className="flex flex-col border-t border-border">
-            {steps.map((step, index) => {
-              const Icon = STEP_ICONS[index] ?? BookOpen;
-              return (
-                <li
-                  key={step.title}
-                  id={`korak-${index + 1}`}
-                  className="group grid scroll-mt-24 gap-5 border-b border-border py-8 sm:grid-cols-[7rem_1fr] lg:grid-cols-[9rem_1fr_auto] lg:items-center lg:gap-10"
-                >
-                  <p
-                    className="text-[clamp(3rem,6vw,4.5rem)] font-semibold leading-none tracking-tighter text-[var(--accent-line)] tabular-nums transition-colors group-hover:text-accent"
-                    aria-hidden="true"
-                  >
-                    {pad(index + 1)}
-                  </p>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex size-9 items-center justify-center rounded-lg bg-[var(--accent-soft-strong)] text-accent">
-                        <Icon className="size-4" aria-hidden="true" />
-                      </span>
-                      <h3 className="text-lg font-semibold text-text">
-                        <span className="sr-only">{index + 1}. </span>
-                        {step.title}
-                      </h3>
-                    </div>
-                    <ul className="mt-4 flex flex-col gap-2">
-                      {step.body.map((sentence) => (
-                        <li
-                          key={sentence}
-                          className="flex gap-3 text-sm leading-relaxed text-text-2 sm:text-base"
-                        >
-                          <span
-                            className="mt-2 size-1.5 shrink-0 rounded-full bg-accent"
-                            aria-hidden="true"
-                          />
-                          {sentence}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <Link
-                    href={step.href}
-                    prefetch={false}
-                    className="focus-ring inline-flex min-h-11 items-center gap-2 self-start justify-self-start rounded-full border border-border bg-surface px-4 text-sm font-medium text-text transition-colors hover:border-[var(--accent-line)] hover:text-accent sm:col-start-2 lg:col-start-auto lg:self-center"
-                  >
-                    {step.linkLabel}
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
+          <OnboardingStepper />
         </section>
 
         {/* GLOSSARY — index layout */}
