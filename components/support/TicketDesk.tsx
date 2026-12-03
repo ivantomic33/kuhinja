@@ -177,7 +177,7 @@ export function TicketDesk({
                                   id={`support-reply-${message.id}`}
                                   data-support-reply={message.id}
                                   align={align}
-                                  variant={mine ? "tinted" : "muted"}
+                                  variant={mine ? "default" : "muted"}
                                   title={formatDateTime(message.created_at)}
                                 >
                                   <BubbleContent className="sp-bubble-text">{message.body}</BubbleContent>

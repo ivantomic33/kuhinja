@@ -1,70 +1,67 @@
-/* Chat bubble (components/ui/Bubble.tsx). */
+/* Chat bubble (components/ui/Bubble.tsx). Mirrors shadcn/ui bubble (base) sizing and shape. */
 .ui-bubble {
-  --bubble-radius: 18px;
-  --bubble-tail: 6px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: 4px;
+  width: fit-content;
   min-width: 0;
-  max-width: min(560px, 85%);
+  max-width: 80%;
 }
 .ui-bubble[data-align="end"] { align-self: flex-end; align-items: flex-end; }
-.ui-bubble[data-variant="ghost"] { max-width: none; }
-.ui-bubble:has(> [data-slot="bubble-reactions"][data-side="bottom"]) { margin-bottom: 14px; }
-.ui-bubble:has(> [data-slot="bubble-reactions"][data-side="top"]) { margin-top: 14px; }
+.ui-bubble[data-variant="ghost"] { max-width: 100%; }
+.ui-bubble:has(> [data-slot="bubble-reactions"][data-side="bottom"]) { margin-bottom: 16px; }
+.ui-bubble:has(> [data-slot="bubble-reactions"][data-side="top"]) { margin-top: 16px; }
 
 .ui-bubble-content {
+  width: fit-content;
   min-width: 0;
   max-width: 100%;
-  padding: 9px 14px;
+  overflow: hidden;
+  padding: 10px 12px;
   border: 1px solid transparent;
-  border-radius: var(--bubble-radius);
-  border-end-start-radius: var(--bubble-tail);
+  border-radius: 22px;
   overflow-wrap: anywhere;
   font-size: 0.875rem;
-  line-height: 1.55;
+  line-height: 1.625;
   text-align: start;
   text-decoration: none;
 }
-.ui-bubble[data-align="end"] > .ui-bubble-content {
-  border-end-start-radius: var(--bubble-radius);
-  border-end-end-radius: var(--bubble-tail);
-}
-a.ui-bubble-content, button.ui-bubble-content { cursor: pointer; font: inherit; font-size: 0.875rem; }
+a.ui-bubble-content, button.ui-bubble-content { cursor: pointer; font: inherit; font-size: 0.875rem; transition: background-color 0.15s; }
 a.ui-bubble-content:focus-visible, button.ui-bubble-content:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .ui-bubble[data-variant="default"] > .ui-bubble-content { background: var(--accent); color: var(--text-on-accent); }
 .ui-bubble[data-variant="secondary"] > .ui-bubble-content { background: var(--surface-3); color: var(--text); }
-.ui-bubble[data-variant="muted"] > .ui-bubble-content { border-color: var(--line); background: var(--surface-2); color: var(--text); }
-.ui-bubble[data-variant="tinted"] > .ui-bubble-content { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text); }
+.ui-bubble[data-variant="muted"] > .ui-bubble-content { background: var(--surface-3); color: var(--text); }
+.ui-bubble[data-variant="tinted"] > .ui-bubble-content { background: var(--accent-soft-strong); color: var(--text); }
 .ui-bubble[data-variant="outline"] > .ui-bubble-content { border-color: var(--border-strong); background: transparent; color: var(--text); }
-.ui-bubble[data-variant="ghost"] > .ui-bubble-content { padding: 0; background: transparent; color: var(--text); }
-.ui-bubble[data-variant="destructive"] > .ui-bubble-content { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-text); }
+.ui-bubble[data-variant="ghost"] > .ui-bubble-content { padding: 0; border-radius: 0; background: transparent; color: var(--text); }
+.ui-bubble[data-variant="destructive"] > .ui-bubble-content { background: var(--danger-soft); color: var(--danger-text); }
+.ui-bubble[data-variant="default"] > :is(a, button).ui-bubble-content:hover { background: color-mix(in srgb, var(--accent) 80%, transparent); }
+.ui-bubble:not([data-variant="default"]) > :is(a, button).ui-bubble-content:hover { background: color-mix(in srgb, var(--surface-3) 90%, var(--text) 10%); }
 
 .ui-bubble-reactions {
   position: absolute;
-  z-index: 1;
+  z-index: 10;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 1px 6px;
-  border: 1px solid var(--line);
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 6px;
   border-radius: 999px;
-  background: var(--card);
-  box-shadow: 0 0 0 2px var(--card);
-  font-size: 0.75rem;
-  line-height: 1.5;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 3px var(--card);
+  font-size: 0.875rem;
+  line-height: 1.43;
 }
-.ui-bubble-reactions[data-side="bottom"] { bottom: -14px; }
-.ui-bubble-reactions[data-side="top"] { top: -14px; }
-.ui-bubble-reactions[data-align="end"] { inset-inline-end: 8px; }
-.ui-bubble-reactions[data-align="start"] { inset-inline-start: 8px; }
+.ui-bubble-reactions[data-side="bottom"] { bottom: 0; transform: translateY(75%); }
+.ui-bubble-reactions[data-side="top"] { top: 0; transform: translateY(-75%); }
+.ui-bubble-reactions[data-align="end"] { inset-inline-end: 12px; }
+.ui-bubble-reactions[data-align="start"] { inset-inline-start: 12px; }
 
-/* Consecutive bubbles from one sender: tighter spacing, joined corners. */
-.ui-bubble-group { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.ui-bubble-group > .ui-bubble:not(:first-child)[data-align="start"] > .ui-bubble-content { border-start-start-radius: var(--bubble-tail); }
-.ui-bubble-group > .ui-bubble:not(:first-child)[data-align="end"] > .ui-bubble-content { border-start-end-radius: var(--bubble-tail); }
+.ui-bubble-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
