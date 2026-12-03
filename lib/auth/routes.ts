@@ -164,6 +164,7 @@ export const SITEMAP_PATHS = [
  */
 export const ROBOTS_DISALLOW = [
   "/dashboard",
+  "/notifications",
   "/settings",
   "/podrska",
   "/tutorijal",
