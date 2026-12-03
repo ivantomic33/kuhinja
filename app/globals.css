@@ -1448,7 +1448,7 @@ select.field-control {
     display: grid;
   }
 
-  .restock-row .restock-field > span {
+  .restock-row .restock-field > span:not(.ui-combobox) {
     display: none;
   }
 }
