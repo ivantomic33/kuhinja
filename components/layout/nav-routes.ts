@@ -3,7 +3,6 @@ import {
   CalendarDays,
   Carrot,
   ClipboardList,
-  Crown,
   Droplets,
   FileText,
   Inbox,
@@ -11,7 +10,9 @@ import {
   Settings2,
   ShieldCheck,
   Star,
+  Trash2,
   Truck,
+  Wheat,
   Upload,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +39,7 @@ export type NavKey =
   | "recepti"
   | "sastojci"
   | "normativi"
+  | "alergeni"
   | "haccp"
   | "smena"
   | "raspored"
@@ -45,8 +47,8 @@ export type NavKey =
   | "trebovanje"
   | "narudzbenice"
   | "skladiste"
+  | "otpad"
   | "uvoz"
-  | "premium"
   | "podesavanja";
 
 export type NavRoute = {
@@ -73,6 +75,7 @@ export const NAV_ROUTES: readonly NavRoute[] = [
   { key: "recepti", href: "/recipes", label: R.recepti, icon: BookOpen, group: "kuhinja", cook: true },
   { key: "sastojci", href: "/ingredients", label: R.sastojci, icon: Carrot, group: "kuhinja", cook: false },
   { key: "normativi", href: "/normativi", label: R.normativi, icon: FileText, group: "kuhinja", cook: false, lockFlag: "accountingNorms" },
+  { key: "alergeni", href: "/allergens", label: R.alergeni, icon: Wheat, group: "kuhinja", cook: false, lockFlag: "allergens" },
   { key: "haccp", href: "/haccp", label: R.haccp, icon: ShieldCheck, group: "kuhinja", cook: true, lockFlag: "haccp" },
   { key: "smena", href: "/shift", label: R.smena, icon: ClipboardList, group: "ljudi", cook: true },
   { key: "raspored", href: "/raspored", label: R.raspored, cookLabel: R.rasporedCook, icon: CalendarDays, group: "ljudi", cook: true, lockFlag: "scheduling" },
@@ -80,12 +83,12 @@ export const NAV_ROUTES: readonly NavRoute[] = [
   { key: "trebovanje", href: "/trebovanje", label: R.trebovanje, icon: Inbox, group: "magacin", cook: true },
   { key: "narudzbenice", href: "/purchase-orders", label: R.narudzbenice, icon: Truck, group: "magacin", cook: false, lockFlag: "purchaseOrders" },
   { key: "skladiste", href: "/skladiste", label: R.skladiste, icon: Droplets, group: "magacin", cook: false },
+  { key: "otpad", href: "/otpad", label: R.otpad, icon: Trash2, group: "magacin", cook: false, lockFlag: "wasteLog" },
   { key: "uvoz", href: "/uvoz", label: R.uvoz, icon: Upload, group: "magacin", cook: false },
-  { key: "premium", href: "/premium/ponuda", label: R.premium, icon: Crown, group: "nalog", cook: false },
   { key: "podesavanja", href: "/settings", label: R.podesavanja, cookLabel: R.podesavanjaCook, icon: Settings2, group: "nalog", cook: true },
 ];
 
-export const BOTTOM_NAV_SEF: readonly NavKey[] = ["tabla", "recepti", "smena", "skladiste"];
+export const BOTTOM_NAV_SEF: readonly NavKey[] = ["tabla", "sastojci", "recepti", "skladiste"];
 export const BOTTOM_NAV_COOK: readonly NavKey[] = ["smena", "raspored", "recepti", "trebovanje"];
 
 export function isCookRole(role: Role): boolean {
@@ -151,7 +154,8 @@ export function activeNavKey(pathname: string, role: Role): NavKey | null {
   for (const route of navRoutesForRole(role)) {
     if (matchesNavPath(pathname, route.href) || matchesNavPath(pathname, navHref(route, role))) return route.key;
   }
-  if (matchesNavPath(pathname, "/premium")) return "premium";
+  // Paket i naplata lives under Podešavanja; /premium pages are reached from there.
+  if (matchesNavPath(pathname, "/premium")) return "podesavanja";
   if (matchesNavPath(pathname, "/scaler")) return "recepti";
   return null;
 }

@@ -1,230 +1,139 @@
-/* Tabla — clean admin dashboard in the shadcn style (neutral cards, 1px borders,
-   muted labels, tabular numbers, accent used sparingly). Scoped overrides of the
-   shared tb-* / tp-* classes so other pages keep their look. */
+/* Tabla — light, calm dashboard: white cards on a warm canvas, one joined KPI strip,
+   accent used for the primary action and the cost line only. Scoped overrides of the
+   shared tb-* / tp-* classes so other pages keep their look. All colours are tokens. */
 
 .dashboard {
-  --card: #121215;
-  --line: rgb(255 255 255 / 8%);
-  --line-strong: rgb(255 255 255 / 14%);
-  --hover: rgb(255 255 255 / 3.5%);
-  --radius: 12px;
+  --radius: 16px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   container: dashboard / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 /* ---------- Header ---------- */
 
 .dashboard > :global(.tp-ph) {
-  margin: 0 0 4px;
+  margin: 0;
+  padding-bottom: 4px;
 }
 
 .dashboard :global(.tp-ph h1) {
-  font-size: clamp(1.5rem, 3.4cqi, 1.875rem);
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.625rem, 3.4cqi, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
 .dashboard :global(.tp-ph-lead) {
+  color: var(--text-2);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Quick actions: outline buttons ---------- */
-
-.actions {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
+.dashboard :global(.tp-ph a.bg-accent) {
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 6px 16px -6px var(--accent-line);
+  transition: transform 160ms var(--ease), background-color 160ms var(--ease);
 }
 
-.actions::-webkit-scrollbar {
-  display: none;
-}
-
-.action {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.action:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
-}
-
-.actionIcon {
-  display: inline-grid;
-  place-items: center;
-  color: var(--text-2);
-}
-
-.actionIcon > svg {
-  width: 16px;
-  height: 16px;
+.dashboard :global(.tp-ph a.bg-accent:hover) {
+  transform: translateY(-1px);
 }
 
 /* ---------- Card shell ---------- */
 
-.dashboard :global(:is(.tb-cd, .tp-kpi, .tp-upsell)) {
-  border: 1px solid var(--line);
+.dashboard :global(:is(.tb-cd, .tp-upsell)) {
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  box-shadow: var(--shadow);
 }
 
 .dashboard :global(.tb-cd-h) {
   min-height: 0;
-  padding: 20px 24px 12px;
+  padding: 18px 20px 10px;
   border-bottom: 0;
 }
 
 .dashboard :global(.tb-cd-h h2) {
-  gap: 8px;
-  font-size: 1rem;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-/* Icons are plain and muted, never tiles. */
 .dashboard :global(.tb-ic) {
-  width: auto;
-  height: auto;
+  width: 28px;
+  height: 28px;
   border: 0;
-  background: none;
-  color: var(--text-3);
-}
-
-.dashboard :global(.tb-cd-h .tb-ic) {
-  display: none;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .dashboard :global(.tb-count) {
   flex-shrink: 0;
+  min-width: 22px;
   padding: 1px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  background: transparent;
+  border-radius: 999px;
+  background: var(--surface-2);
   color: var(--text-2);
+  text-align: center;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .dashboard :global(.tb-tl) {
-  color: var(--text-2);
+  color: var(--accent);
   font-weight: 500;
 }
 
 .dashboard :global(.tb-tl:hover) {
-  color: var(--text);
+  color: var(--accent-hover);
 }
 
 .dashboard :global(.tb-cd-b) {
-  padding: 4px 24px 20px;
+  padding: 4px 20px 18px;
 }
 
 .dashboard :global(.tb-cd-f) {
-  min-height: 52px;
-  padding: 10px 24px;
-  border-top: 1px solid var(--line);
+  min-height: 48px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--border);
   color: var(--text-2);
 }
 
 .dashboard :global(.tb-empty) {
-  margin: 0 24px 20px;
+  margin: 0 20px 18px;
   padding: 28px 16px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--card-2);
 }
 
 .dashboard :global(.tb-empty > svg) {
   padding: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
+  border: 1px solid var(--border);
+  background: var(--card);
   color: var(--text-2);
-}
-
-/* ---------- Hero (food cost) ---------- */
-
-.dashboard :global(.tb-hero) {
-  min-height: 248px;
-  gap: 16px;
-  padding: 20px 24px;
-}
-
-.dashboard :global(.tb-hero)::before,
-.dashboard :global(.tb-hero)::after {
-  content: none;
-}
-
-.dashboard :global(.tb-hero-lbl) {
-  color: var(--text);
-  font-size: 1rem;
-  letter-spacing: -0.01em;
-  text-transform: none;
-}
-
-.dashboard :global(.tb-hero-lbl > svg) {
-  color: var(--text-3);
-}
-
-.dashboard :global(.tb-hero-big b) {
-  font-size: clamp(2.5rem, 7cqi, 3.25rem);
-  letter-spacing: -0.04em;
-}
-
-.dashboard :global(.tb-hero .tb-empty) {
-  margin: 0;
-  border: 0;
-}
-
-.gauge {
-  display: block;
-  width: 100%;
-  height: 8px;
-  overflow: visible;
-}
-
-.dashboard :global(.tb-kv) {
-  border-top: 1px solid var(--line);
-}
-
-.dashboard :global(.tb-kv dd) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dashboard :global(.tb-foot) {
-  font-size: 0.75rem;
 }
 
 /* ---------- Attention ---------- */
 
 .dashboard :global(.tb-att) {
-  padding: 0 12px 12px;
+  display: grid;
+  gap: 2px;
+  padding: 0 8px 8px;
 }
 
 .dashboard :global(.tb-att a) {
   align-items: center;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 10px;
+  transition: background-color 160ms var(--ease);
 }
 
 .dashboard :global(.tb-att a:hover) {
@@ -235,52 +144,180 @@
   overflow-wrap: anywhere;
 }
 
-.dashboard :global(.tb-att a:hover .tb-att-go) {
-  color: var(--text);
-}
-
 .dashboard :global(.tb-sev) {
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
 }
 
-/* ---------- KPI stat cards ---------- */
+.badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  content: "";
+}
+
+.badge[data-sev="crit"] {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.badge[data-sev="warn"] {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+
+/* ---------- KPI strip: one panel, cells split by hairlines ---------- */
+
+.metrics {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--border);
+  box-shadow: var(--shadow);
+}
 
 .metrics :global(.tp-kpi) {
+  position: relative;
   min-width: 0;
-  min-height: 136px;
-  gap: 6px;
-  padding: 20px 24px;
-  background: linear-gradient(to top, rgb(255 255 255 / 2%), transparent), var(--card);
+  min-height: 132px;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+  box-shadow: none;
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition: border-color 150ms ease;
+  transition: background-color 160ms var(--ease);
 }
 
 .metrics :global(a.tp-kpi):hover {
-  border-color: var(--line-strong);
+  background: var(--card-2);
 }
 
 .kpiTop {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.kpiIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.kpiIcon > svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Food cost is the number the kitchen watches: accent tile. */
+.metrics > :global(.tp-kpi:nth-child(2)) .kpiIcon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.metrics > :global(.tp-kpi-bad) .kpiIcon {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.metrics :global(.tp-kpi-bad .tp-kpi-v) {
+  color: var(--danger-text);
+}
+
+.kpiText {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.kpiFoot {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+
+.kpiNote {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.delta[data-good="true"] {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.delta > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.spark {
+  flex-shrink: 0;
+  width: 96px;
+  height: 32px;
+  margin-left: auto;
+  color: var(--accent);
 }
 
 .metrics :global(.tp-kpi-l) {
-  color: var(--text);
-  font-size: 0.875rem;
+  color: var(--text-2);
+  font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.35;
 }
 
 .metrics :global(.tp-kpi-v) {
-  font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: 1.875rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.metrics :global(.tp-kpi-v small) {
+  margin-left: 4px;
+  color: var(--text-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .metrics :global(.tp-kpi-h) {
@@ -289,21 +326,12 @@
   color: var(--text-2);
 }
 
-.metrics :global(.tp-kpi-muted .tp-kpi-v) {
-  color: var(--text-2);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.45;
-  white-space: normal;
-}
-
 .meter {
   display: block;
   width: 100%;
   height: 4px;
   margin: 4px 0;
-  color: var(--text);
+  color: var(--accent);
 }
 
 .metrics :global(.tp-kpi-bad) .meter {
@@ -313,49 +341,88 @@
 /* ---------- Chart ---------- */
 
 .dashboard :global(.tb-seg2) {
-  border-color: var(--line);
-  border-radius: 8px;
-  background: transparent;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
 }
 
 .dashboard :global(.tb-seg2 button) {
-  border-radius: 6px;
+  min-height: 32px;
+  border-radius: 999px;
+  color: var(--text-2);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.dashboard :global(.tb-seg2 button:not([aria-pressed="true"]):hover) {
+  color: var(--text);
 }
 
 .dashboard :global(.tb-seg2 button[aria-pressed="true"]) {
   background: var(--surface-3);
-  box-shadow: none;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
   color: var(--text);
 }
 
+.dashboard :global(.tb-lgd) {
+  color: var(--text-2);
+}
+
 .dashboard :global(.tb-lgd i) {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  vertical-align: 0;
+  width: 16px;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  vertical-align: middle;
+}
+
+.lgCost {
+  border-top: 2px solid var(--accent);
+}
+
+.lgPct {
+  border-top: 2px dashed var(--text-3);
+}
+
+.lgTarget {
+  border-top: 2px dashed var(--success);
 }
 
 .dashboard :global(.tb-chart-empty) {
   min-height: 196px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 39px, var(--line) 39px 40px),
+    var(--card-2);
 }
 
 .dashboard :global(.tb-chart-empty .tb-empty) {
   margin: 0;
   border: 0;
+  background: none;
 }
 
 .dashboard :global(.tb-chart-sum) {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
+}
+
+.dashboard :global(.tb-chart-sum > div) {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card-2);
+}
+
+.dashboard :global(.tb-chart-sum b) {
+  color: var(--text);
 }
 
 /* ---------- Lists (recipes over target, stock, crew) ---------- */
 
 .dashboard :global(.tb-lst li) {
-  margin: 0 24px;
+  margin: 0 20px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
 }
 
 .dashboard :global(.tb-lst li:last-child) {
@@ -373,9 +440,69 @@
 }
 
 .dashboard :global(.tb-av) {
-  border-color: var(--line-strong);
+  border-color: var(--border);
   background: var(--surface-2);
   color: var(--text-2);
+}
+
+/* ---------- Recent recipes table ---------- */
+
+.table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.table thead th {
+  color: var(--text-3);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.table tbody tr {
+  transition: background-color 160ms var(--ease);
+}
+
+.table tbody tr:hover {
+  background: var(--hover);
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.table a:hover {
+  color: var(--accent);
 }
 
 /* ---------- Daily brief ---------- */
@@ -387,13 +514,13 @@
 
 .dashboard :global(.tb-brief-b),
 .dashboard :global(.tb-brief-b:first-child) {
-  padding: 16px 24px;
-  border-top: 1px solid var(--line);
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
   border-left: 0;
 }
 
 .dashboard :global(.tb-brief-b h3) {
-  color: var(--text-2);
+  color: var(--text-3);
   font-size: 0.75rem;
 }
 
@@ -409,26 +536,28 @@
 }
 
 .dashboard :global(.tp-upsell-icon) {
-  border-color: var(--line);
-  background: var(--surface-2);
-  color: var(--text-2);
+  border-color: var(--border);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* ---------- Grid ---------- */
 
-.operations,
-.analytics,
-.split,
+.main {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .metrics {
   display: grid;
-  gap: 16px;
+  gap: 1px;
   grid-template-columns: minmax(0, 1fr);
 }
 
 @container dashboard (width >= 21rem) {
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
   }
 
   .metrics :global(.tp-kpi) {
@@ -442,30 +571,17 @@
   }
 
   .dashboard :global(.tb-brief-b:nth-child(even)) {
-    border-left: 1px solid var(--line);
+    border-left: 1px solid var(--border);
   }
 }
 
 @container dashboard (width >= 49rem) {
   .metrics {
-    gap: 16px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .metrics :global(.tp-kpi) {
-    padding: 20px 24px;
-  }
-
-  .operations {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  }
-
-  .analytics {
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  }
-
-  .split {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 20px 22px;
   }
 
   .dashboard :global(.tb-brief-g) {
@@ -473,13 +589,49 @@
   }
 
   .dashboard :global(.tb-brief-b:not(:first-child)) {
-    border-left: 1px solid var(--line);
+    border-left: 1px solid var(--border);
+  }
+}
+
+/* Two columns: chart (+ alerts) left, brief (or alerts) right. */
+.col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@container dashboard (width >= 64rem) {
+  .main {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .col :global(.tb-brief-g) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard .col :global(.tb-brief-b:not(:first-child)) {
+    border-left: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .action,
-  .metrics :global(.tp-kpi) {
+  .dashboard * {
     transition: none;
   }
+
+  .dashboard :global(.tp-ph a.bg-accent:hover) {
+    transform: none;
+  }
 }
+
+/* Chart / meter colours as classes: the CSP blocks inline style attributes. */
+.cGrid { stroke: var(--line); }
+.cTarget { stroke: var(--success); stroke-opacity: 0.6; }
+.dashboard :global(.tb-chart-svg) .cTargetText { fill: var(--success); }
+.cPct { stroke: var(--text-3); }
+.cDot { stroke: var(--card); }
+.dashboard :global(.tb-chart-svg) .cNow { fill: var(--text); }
+.dashboard :global(.tb-chart-svg) .cInk { fill: var(--accent-ink); }
+.meterTrack { fill: var(--surface-3); }

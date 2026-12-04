@@ -4,10 +4,9 @@ import { ListPricePlans } from "@/components/billing/ListPricePlans";
 import { PlanCompare } from "@/components/billing/PlanCompare";
 import { PricingTiers } from "@/components/billing/PricingTiers";
 import { tryLoadTiers, type Tier } from "@/lib/billing/tiers";
-import { getVisitorCountry } from "@/lib/billing/visitor-country";
 import { sr } from "@/lib/i18n/sr";
 
-export async function PremiumOffer({
+export function PremiumOffer({
   guest,
   accountNotice,
 }: {
@@ -20,8 +19,6 @@ export async function PremiumOffer({
     <PremiumPage
       guest={guest}
       tiers={"tiers" in tierResult ? tierResult.tiers : null}
-      tiersError={"error" in tierResult ? tierResult.error : null}
-      country={await getVisitorCountry()}
       accountNotice={accountNotice}
     />
   );
@@ -30,14 +27,10 @@ export async function PremiumOffer({
 export default function PremiumPage({
   guest = false,
   tiers,
-  tiersError,
-  country,
   accountNotice,
 }: {
   guest?: boolean;
   tiers: Tier[] | null;
-  tiersError?: string | null;
-  country?: string;
   accountNotice?: ReactNode;
 }) {
   const hasTiers = Boolean(tiers && tiers.length > 0);
@@ -74,7 +67,6 @@ export default function PremiumPage({
         <div id="plans" className="scroll-mt-24">
           <PricingTiers
             tiers={tiers!}
-            country={country}
             guest={guest}
             requireAuth={guest}
           />
@@ -82,12 +74,6 @@ export default function PremiumPage({
       ) : (
         <ListPricePlans guest={guest} />
       )}
-
-      {tiersError && hasTiers ? (
-        <p role="status" className="mx-auto max-w-xl text-center text-sm text-text-2">
-          Neke lokalizovane cene trenutno nisu dostupne. Možeš nastaviti sa cenovnikom na koraku plaćanja.
-        </p>
-      ) : null}
 
       {accountNotice}
 

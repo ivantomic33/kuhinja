@@ -5,7 +5,7 @@ import { PortionTicket } from "./PortionTicket";
 import { useCountUp } from "./useCountUp";
 
 // Example only: chicken (100 din of the 200 din portion) gets 12% dearer.
-// Net price is 800 din / 1.2 VAT, so food cost moves 30% → ~32%.
+// Net price is 800 din / 1.2 VAT, so trošak namirnica moves 30% → ~32%.
 const NET_PRICE = 800 / 1.2;
 const BASE_COST = 200;
 const RAISED_COST = 212;
@@ -15,7 +15,7 @@ const money = new Intl.NumberFormat("sr-Latn-RS", { minimumFractionDigits: 2, ma
 
 /**
  * Hero receipt that shows what the app does: an ingredient price changes and
- * the portion cost and food cost recalculate on their own. Loops only while
+ * the portion cost and trošak namirnica recalculate on their own. Loops only while
  * visible; static under reduced motion. The figures are decorative, so screen
  * readers get the fixed example.
  */

@@ -18,11 +18,12 @@ export type FirstRunChecklistStep = {
 
 export type FirstRunChecklistProps = {
   steps: FirstRunChecklistStep[];
+  onDismiss?: () => void;
 };
 
 const DISMISS_KEY = "treuplate:onboarding-dismissed";
 
-function readDismissed(): boolean {
+export function readDismissed(): boolean {
   try {
     return localStorage.getItem(DISMISS_KEY) === "1";
   } catch {
@@ -38,7 +39,7 @@ function writeDismissed() {
   }
 }
 
-export function FirstRunChecklist({ steps }: FirstRunChecklistProps) {
+export function FirstRunChecklist({ steps, onDismiss }: FirstRunChecklistProps) {
   const copy = sr.onboarding.checklist;
   const [ready, setReady] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -61,6 +62,7 @@ export function FirstRunChecklist({ steps }: FirstRunChecklistProps) {
   function dismiss() {
     writeDismissed();
     setDismissed(true);
+    onDismiss?.();
   }
 
   return (

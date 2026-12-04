@@ -46,6 +46,8 @@ export type DashboardData = {
   venueCount: number;
   target: VenueFoodCostTarget;
   recipeCount: number | null;
+  /** All ingredients visible to the caller (count of the query, not the 100-row seed). */
+  ingredientCount: number | null;
   stock: TablaStock | null;
   /** Same value as the nav badge (sharedTrebovanjeCount); null when unknown. */
   trebovanjeCount?: number | null;
@@ -363,6 +365,7 @@ export async function loadDashboard(input: {
     venueCount: isUnlimited(getEntitlements(plan).maxLocations) ? venueCount : 1,
     target: venueFoodCostTarget(activeVenue),
     recipeCount,
+    ingredientCount: ingredientsRes.error ? null : ingredientsRes.count ?? ingredients.length,
     stock: scoped.stock,
     trebovanjeCount: scoped.trebovanjeCount,
     orders: scoped.orders,

@@ -1,5 +1,4 @@
 import {
-  BUSINESS_MAX_MEMBERS,
   getEntitlements,
   isUnlimited,
   type PlanEntitlements,
@@ -174,9 +173,7 @@ export const COMPARE_GROUPS: CompareGroup[] = [
     rows: [
       {
         label: "Korisnici",
-        values: cells((flags) =>
-          flags.planId === "business" ? `${BUSINESS_MAX_MEMBERS}+` : String(flags.maxMembers),
-        ),
+        values: cells((flags) => String(flags.maxMembers)),
       },
       {
         label: "Lokali",
@@ -233,6 +230,6 @@ export const PREMIUM_COMPARE_ROWS: CompareRow[] = [
   { label: "Više lokala i izveštaji za knjigovođu", values: cells((flags) => isUnlimited(flags.maxLocations) && flags.pdfExcelReports) },
   {
     label: "Korisnici",
-    values: cells((flags) => (isUnlimited(flags.maxLocations) ? `${BUSINESS_MAX_MEMBERS}+` : String(flags.maxMembers))),
+    values: cells((flags) => String(flags.maxMembers)),
   },
 ];

@@ -27,7 +27,7 @@ function parsePct(value: string): number {
   return Number(value.replace(",", ".").trim());
 }
 
-/** "Ciljni food cost" — min–max band for the active (first) venue. */
+/** "Ciljni trošak namirnica" — min–max band for the active (first) venue. */
 export function VenueFoodCostTargetForm({
   venueId,
   venueName,

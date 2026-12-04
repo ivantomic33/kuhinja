@@ -1,13 +1,13 @@
-/** Tabla — Jutarnji brief (owner/manager), ti form. */
+/** Tabla — Jutarnji pregled (owner/manager), ti form. */
 import { pluralSr } from "@/lib/i18n/plural";
 export const dailyBriefCopy = {
-  title: "Jutarnji brief",
-  aria: "Jutarnji brief za juče",
+  title: "Jutarnji pregled",
+  aria: "Jutarnji pregled za juče",
   sales: {
     title: "Prodaja juče",
     revenue: "Prihod",
     portions: "Porcija",
-    foodCost: "Food cost",
+    foodCost: "Trošak namirnica",
     vs: (day: string) => `vs ${day}`,
     noCompare: (day: string) => `Nema prodaje za ${day}`,
     emptyTitle: "Juče nema uvezene prodaje",
@@ -33,7 +33,7 @@ export const dailyBriefCopy = {
   warnings: {
     title: "Upozorenja",
     empty: "Nema upozorenja. Mirno jutro.",
-    dayOverTarget: (pct: string, max: string) => `Food cost juče ${pct} — iznad cilja (${max})`,
+    dayOverTarget: (pct: string, max: string) => `Trošak namirnica juče ${pct} — iznad cilja (${max})`,
     dishesOverTarget: (count: number, worst: string, pct: string) =>
       count === 1 ? `${worst} iznad cilja (${pct})` : `${count} jela iznad cilja · najgore ${worst} (${pct})`,
     revenueDrop: (pct: string, day: string) => `Prihod ${pct} u odnosu na ${day}`,

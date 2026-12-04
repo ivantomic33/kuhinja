@@ -13,7 +13,7 @@ export const settingsPagesSr = {
     opasna: "Opasna zona",
   },
   navHint: {
-    restoran: "Lokal i ciljni food cost",
+    restoran: "Lokal i ciljni trošak namirnica",
     tim: "Članovi, pozivnice i uloge",
     paket: "Pretplata i iskorišćenost",
     nalog: "Profil, lozinka i uređaji",
@@ -34,8 +34,8 @@ export const settingsPagesSr = {
     currency: "Valuta",
     currencyValue: "RSD (din)",
     noVenue: "Još nema lokala u ovom nalogu.",
-    targetTitle: "Ciljni food cost",
-    targetText: "Food cost na Tabli i u receptima se boji prema ovom cilju.",
+    targetTitle: "Ciljni trošak namirnica",
+    targetText: "Trošak namirnica na Tabli i u receptima se boji prema ovom cilju.",
     targetHint: (mid: string) =>
       `Računa se od prodajne cene bez PDV-a. Predlog cene u receptima drži sredinu cilja (${mid}%).`,
     targetReadOnly: "Cilj menja menadžer ili vlasnik.",
@@ -54,7 +54,7 @@ export const settingsPagesSr = {
     heading: (n: number) => `Tim ${n}`,
     seats: (n: number, max: number, plan: string) => `${n} od ${max} članova na paketu ${plan}`,
     freeTitle: "Pozovi ekipu",
-    freeText: "Free je za jednu osobu. Pro dodaje do 10 korisnika, Business 25+.",
+    freeText: "Free je za jednu osobu. Pro dodaje do 10 korisnika, Business do 25.",
     rolesTitle: "Šta koja uloga vidi",
     roles: [
       { role: "Vlasnik", text: "Sve, uključujući paket, naplatu i brisanje lokala" },

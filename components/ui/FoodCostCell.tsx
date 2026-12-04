@@ -3,7 +3,7 @@ import { formatDinPortion, formatPercent } from "@/lib/utils/format";
 import { FOOD_COST_TARGET_MAX, FOOD_COST_TARGET_MIN } from "@/lib/calc/recipe-food-cost";
 
 export type FoodCostCellProps = {
-  /** Food cost percent 0–100 */
+  /** Trošak namirnica percent 0–100 */
   percent: number | null | undefined;
   /** Portion cost in din (shown with 2 decimals, like the Recepti portion column). */
   cost?: number | null;

@@ -16,7 +16,7 @@ type PortionTicketProps = {
 /** "Primer obračuna" receipt used on the landing hero and the auth pages. */
 export function PortionTicket({ className, cost = EXAMPLE.cost, foodCost = EXAMPLE.foodCost, note, changed = false }: PortionTicketProps) {
   const rows = [
-    { label: "Food cost", value: foodCost, live: true },
+    { label: "Trošak namirnica", value: foodCost, live: true },
     { label: "Cena sa PDV-om", value: EXAMPLE.priceWithVat, live: false },
   ];
   return (

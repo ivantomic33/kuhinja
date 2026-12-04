@@ -20,6 +20,7 @@
   --card-2: #1c1c21;
   --line: #26262c;
   --zebra: rgba(255, 255, 255, 0.022);
+  --hover: rgba(255, 255, 255, 0.04);
   --surface-zebra: rgba(255, 255, 255, 0.018);
   --surface-zebra-solid: #141416;
   --surface-stripe: #25252a;
@@ -240,6 +241,12 @@
   --color-stock-tint-tomato: var(--stock-tint-tomato);
   --color-brand-whatsapp: var(--brand-whatsapp);
   --color-brand-viber: var(--brand-viber);
+  /* shadcn aliases so pasted components/ui pieces map onto the house tokens */
+  --color-card: var(--card);
+  --color-foreground: var(--text);
+  --color-muted-foreground: var(--text-2);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-ink);
 
   --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI",
     Roboto, sans-serif;
@@ -474,11 +481,6 @@ p {
   }
 }
 
-/* Stanje / Trebovanje — mockup polish (design tokens stay global) */
-.app-content-stock {
-  --stock-blue: #8dbdff;
-  --surface-zebra: rgba(255, 255, 255, 0.018);
-}
 
 .stock-usage {
   border-radius: var(--r-md);
@@ -677,7 +679,7 @@ button.stock-tinted:hover {
 }
 
 .app-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--hover);
 }
 
 .app-table .num {
@@ -1881,7 +1883,7 @@ button.attention-chip:hover {
   overflow-y: auto;
   padding: 16px 12px 12px;
   border-right: 1px solid var(--border);
-  background: var(--sidebar-bg);
+  background: linear-gradient(180deg, var(--accent-wash), transparent 160px) var(--sidebar-bg);
   scrollbar-width: none;
 }
 .tp-sidebar-group {
@@ -1904,25 +1906,57 @@ button.attention-chip:hover {
   color: var(--text-2);
   font-size: var(--fs-base);
   text-decoration: none;
+  isolation: isolate;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 .tp-sidebar-item:hover {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
   color: var(--text);
 }
 .tp-sidebar-item[aria-current="page"] {
-  background: var(--surface-2);
   color: var(--text);
   font-weight: 600;
 }
-.tp-sidebar-item[aria-current="page"]::before {
+/* Active highlight: rendered as a framer-motion layoutId span so it slides between items. */
+.tp-sidebar-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-soft), var(--surface-2) 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+.tp-sidebar-pill::before {
   content: "";
   position: absolute;
-  left: -12px;
+  left: 0;
   top: 9px;
   bottom: 9px;
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tp-sidebar-item > svg {
+    transition: transform 200ms ease, color 160ms ease;
+  }
+  .tp-sidebar-item:hover > svg {
+    transform: scale(1.1);
+  }
+  a.tp-foot-card {
+    transition: border-color 160ms ease, transform 200ms ease;
+  }
+  a.tp-foot-card:hover {
+    transform: translateY(-1px);
+  }
+  .tp-foot-chevron {
+    transition: transform 200ms ease;
+  }
+  a.tp-foot-card:hover .tp-foot-chevron {
+    transform: translateX(2px);
+  }
 }
 .tp-sidebar-item[aria-current="page"] > svg {
   color: var(--accent);
@@ -3082,8 +3116,11 @@ a.tp-foot-card:hover {
   width: 100%;
   height: auto;
 }
+.tb-chart-svg {
+  color: var(--accent);
+}
 .tb-chart-svg text {
-  fill: #9898a1;
+  fill: var(--text-3);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -3528,7 +3565,6 @@ a.tp-foot-card:hover {
   background: var(--bg);
   color: var(--text);
   font-size: var(--fs-sm);
-  color-scheme: dark;
 }
 .tp-norm-sw {
   display: flex;
@@ -3569,7 +3605,7 @@ a.tp-foot-card:hover {
   border-bottom: 1px solid var(--line);
 }
 .tp-nlist > li[aria-current] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--hover);
   box-shadow: inset 3px 0 0 var(--accent);
 }
 .tp-nlist > li > button {
@@ -3672,7 +3708,7 @@ a.tp-foot-card:hover {
   align-items: start;
 }
 .po-table tbody tr[data-selected] > td {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--hover);
 }
 .po-table tbody tr[data-selected] > td:first-child {
   box-shadow: inset 3px 0 0 var(--accent);

@@ -30,10 +30,10 @@ export function RecipeFoodCostDialog({
   const insight = canSeeInsights ? recipe?.foodCost?.insight : null;
   const topIngredient = insight?.ingredients[0];
 
-  let description = "Food cost nije dostupan.";
-  if (overTarget) description = "Food cost ovog recepta je iznad cilja.";
-  else if (inTarget) description = "Food cost ovog recepta je u ciljnom opsegu.";
-  else if (percent !== null) description = "Food cost ovog recepta je ispod ciljnog opsega.";
+  let description = "Trošak namirnica nije dostupan.";
+  if (overTarget) description = "Trošak namirnica ovog recepta je iznad cilja.";
+  else if (inTarget) description = "Trošak namirnica ovog recepta je u ciljnom opsegu.";
+  else if (percent !== null) description = "Trošak namirnica ovog recepta je ispod ciljnog opsega.";
 
   return (
     <BottomSheet
@@ -44,7 +44,7 @@ export function RecipeFoodCostDialog({
       description={description}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm text-muted">Cilj food cost-a: {FOOD_COST_TARGET_LABEL}</span>
+          <span className="text-sm text-muted">Cilj troška namirnica: {FOOD_COST_TARGET_LABEL}</span>
           <div className="flex flex-wrap items-center gap-3">
             {recipe ? (
               <Link href={`/recipes/${recipe.id}`} className="text-sm font-semibold text-muted hover:text-text">
@@ -59,7 +59,7 @@ export function RecipeFoodCostDialog({
       <div className="flex flex-col gap-4">
         <dl className="fc-kpis">
           <div className="fc-kpi">
-            <dt className="text-sm text-muted">Trenutni food cost</dt>
+            <dt className="text-sm text-muted">Trenutni trošak namirnica</dt>
             <dd className={`mt-1 text-xl font-semibold ${currentTone}`}>{percent === null ? "—" : formatPercent(percent)}</dd>
           </div>
           <div className="fc-kpi">
@@ -116,7 +116,7 @@ export function RecipeFoodCostDialog({
                   </Badge>
                 </div>
                 <p className="mt-2 text-sm text-muted">
-                  Predlog da food cost bude ~{FOOD_COST_TARGET_MID}% (sredina cilja {FOOD_COST_TARGET_LABEL}). Nova cena ≈ trošak ÷ 0,32.
+                  Predlog da trošak namirnica bude ~{FOOD_COST_TARGET_MID}% (sredina cilja {FOOD_COST_TARGET_LABEL}). Nova cena ≈ trošak ÷ 0,32.
                 </p>
               </section>
             ) : inTarget ? (
@@ -134,7 +134,7 @@ export function RecipeFoodCostDialog({
                   Ko vuče trošak i predlog cene <Badge variant="accent">Pro</Badge>
                 </h3>
                 <p className="mt-1 text-sm text-muted">
-                  Vidi koji sastojak najviše utiče na trošak i predloženu cenu da vratiš food cost u cilj.
+                  Vidi koji sastojak najviše utiče na trošak i predloženu cenu da vratiš trošak namirnica u cilj.
                 </p>
               </div>
             </div>

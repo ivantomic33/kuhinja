@@ -99,7 +99,7 @@ export function foodCostHero({
 
 export type FoodCostDay = {
   day: string;
-  /** "Ut" … / "Juče" / "Danas" (7 days) or "dd.mm." (30 days). */
+  /** "Ut" … / "Juče" / "Danas" (7 days) or "dd.mm." (30/90 days). */
   label: string;
   cost: number;
   revenue: number;
@@ -133,7 +133,7 @@ export function foodCostSeries({
   sales: readonly HeroSale[];
   portionCosts: ReadonlyMap<string, number>;
   today: string;
-  days: 7 | 30;
+  days: 7 | 30 | 90;
 }): FoodCostSeries {
   const hasToday = sales.some((sale) => sale.saleDate === today);
   const end = hasToday ? today : addDays(today, -1);

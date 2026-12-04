@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CornerDownLeft, GraduationCap, LifeBuoy, Search, Trash2, X, type LucideIcon } from "lucide-react";
+import { CornerDownLeft, GraduationCap, LifeBuoy, Search, X, type LucideIcon } from "lucide-react";
 import { useDialogFocus } from "@/components/ui/useDialogFocus";
 import { appShellSr } from "@/lib/i18n/app-shell";
 import { sr } from "@/lib/i18n/sr";
 import { SUPPORT_PATH } from "@/lib/support/tickets";
 import { TUTORIAL_PATH } from "@/lib/tutorial/paths";
 import { cn } from "@/lib/utils/cn";
-import { groupedNavRoutes, isCookRole, navHref, navLabel } from "./nav-routes";
+import { groupedNavRoutes, navHref, navLabel } from "./nav-routes";
 import type { ShellContext } from "./shell-types";
 
 const C = sr.ui.commandPalette;
@@ -44,9 +44,6 @@ function buildCommands(shell: ShellContext): Command[] {
       icon: route.icon,
     })),
   );
-  if (!isCookRole(shell.role)) {
-    commands.push({ id: "otpad", label: C.waste, group: C.groupMore, href: "/otpad", icon: Trash2 });
-  }
   commands.push(
     { id: "podrska", label: C.support, group: C.groupMore, href: SUPPORT_PATH, icon: LifeBuoy },
     { id: "tutorijal", label: C.tutorial, group: C.groupMore, href: TUTORIAL_PATH, icon: GraduationCap },

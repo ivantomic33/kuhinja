@@ -451,7 +451,6 @@ button.r-cell:not(:disabled):hover,
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
   color: var(--text);
-  color-scheme: dark;
   background: var(--surface);
 }
 

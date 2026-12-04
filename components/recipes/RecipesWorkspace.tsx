@@ -97,7 +97,7 @@ export type RecipesWorkspaceProps = {
   loadError?: boolean;
   /** SSR dehydrated query key so the first paint reuses server data. */
   initialListKey?: QueryKey;
-  /** Venue food cost band (Settings → Ciljni food cost). */
+  /** Venue trošak namirnica band (Settings → Ciljni trošak namirnica). */
   target?: VenueFoodCostTarget;
   /** KPIs over all recipes (recipe_cost_snapshot), §9.2. */
   stats?: RecipeStats;
@@ -226,8 +226,8 @@ export function RecipesWorkspace({
     }
 
     toast(canSeeInsights
-      ? `${overTarget.length} ${overTarget.length === 1 ? "recept" : "recepata"} iznad cilja food cost-a`
-      : "1 recept iznad cilja food cost-a · detalj na Pro", {
+      ? `${overTarget.length} ${overTarget.length === 1 ? "recept" : "recepata"} iznad cilja troška namirnica`
+      : "1 recept iznad cilja troška namirnica · detalj na Pro", {
       tone: "danger",
       action: { label: "Pogledaj", onClick: () => setSelectedRecipeId(first.id) },
     });

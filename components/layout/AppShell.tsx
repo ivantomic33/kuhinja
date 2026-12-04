@@ -13,9 +13,9 @@ import { ToastProvider } from "@/components/ui/Toast";
 import type { PlanQueryResult } from "@/lib/hooks/usePlan";
 import { appShellSr } from "@/lib/i18n/app-shell";
 import { SUPPORT_PATH, unreadSupportLabel } from "@/lib/support/tickets";
-import { cn } from "@/lib/utils/cn";
 import { BottomNav } from "./BottomNav";
 import { CommandPalette } from "./CommandPalette";
+import { PageIntro } from "./PageIntro";
 import { MobileTopBar } from "./MobileTopBar";
 import { SidebarNav } from "./SidebarNav";
 import type { ShellContext } from "./shell-types";
@@ -52,7 +52,7 @@ export function AppShell({
       <div className="flex min-h-dvh min-w-0 flex-col lg:pl-sidebar">
         <MobileTopBar shell={shell} supportUnread={supportUnread} />
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-          <div className={cn("app-content", (pathname === "/skladiste" || pathname === "/trebovanje") && "app-content-stock")}>
+          <div className="app-content">
             <div role="status">
               {supportUnread > 0 ? (
                 <Link href={SUPPORT_PATH} prefetch={false}
@@ -74,6 +74,7 @@ export function AppShell({
       </div>
       <BottomNav shell={shell} />
       <CommandPalette shell={shell} />
+      <PageIntro />
     </div>
   );
 }

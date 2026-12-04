@@ -18,7 +18,7 @@ export const shiftPageSr = {
   chipLow: "Nisko",
   chipRequested: "Zahtev",
   endTitle: "Kraj smene",
-  endChef: "Unesi prodaju iz kase da se skine sa stanja i izračuna food cost za danas.",
+  endChef: "Unesi prodaju iz kase da se skine sa stanja i izračuna trošak namirnica za danas.",
   endCook: "Kad završiš, šef vidi šta je urađeno.",
   endButton: "Završi smenu",
   enterSales: "Unesi prodaju",

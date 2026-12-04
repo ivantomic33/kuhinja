@@ -412,7 +412,8 @@ Da provera bude obavezna: **Settings → Branches →** pravilo za `main` → **
    - `/api/cron/admin-alerts` — na svakih 5–15 minuta
    - `/api/cron/google-reviews` — periodično preuzimanje recenzija
 
-   Na Vercelu to može biti `vercel.json` sa `crons`; drugde bilo koji spoljni scheduler.
+   Na Vercelu ovo već radi preko [`vercel.json`](vercel.json) (svakih 15 minuta; zahteva Vercel Pro,
+   jer Hobby dozvoljava cron samo jednom dnevno). Drugde koristite bilo koji spoljni scheduler.
 
 6. **Google OAuth:** dodajte redirect URI `https://<domen>/api/google-reviews/callback`
    (recenzije) i podesite Google provajder u Supabase Auth (prijava).
@@ -436,7 +437,7 @@ Da provera bude obavezna: **Settings → Branches →** pravilo za `main` → **
 ### Preporučeno
 
 - [ ] Resend ključ i verifikovan domen (slanje narudžbenica dobavljaču trenutno vraća 501 bez provajdera)
-- [ ] Scheduler za `/api/cron/*` rute
+- [ ] `CRON_SECRET` na hostingu (raspored je u `vercel.json`)
 - [ ] Sentry DSN
 - [ ] Ručni test celog toka: registracija → probni period → plaćanje → otkazivanje → brisanje naloga
 - [ ] Pilot podaci za landing (broj restorana, utisci, logotipi) u [`content/landing-social-proof.ts`](content/landing-social-proof.ts)
@@ -444,8 +445,6 @@ Da provera bude obavezna: **Settings → Branches →** pravilo za `main` → **
 
 ### Sitnice
 
-- [ ] Ukloniti `app/privacy` i `app/terms` (preusmeravaju se, a sadrže `[UNESI]`)
-- [ ] Dodati `TREUPLATE_COMPANY_*`, `SMTP_URL` i `TREUPLATE_DEPLOYMENT` u `.env.example`
 - [ ] Ukloniti zastarele `PADDLE_PRICE_STARTER_*` iz lokalnog `.env.local`
 
 ---

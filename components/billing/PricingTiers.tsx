@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import type { CountryCode } from "@paddle/paddle-js";
 import { CheckoutButton } from "@/components/billing/CheckoutButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StateLink } from "@/components/ui/RouteStates";
@@ -10,22 +9,18 @@ import {
   checkoutCtaEnabled,
   LIST_PRICE_NOTICE,
   LIST_PRICE_RSD,
-  livePricePeriodSuffix,
   PRICE_SLOT_UNAVAILABLE,
 } from "@/lib/billing/list-prices";
-import { previewPrices } from "@/lib/billing/paddle-browser";
 import type { Tier, TierInterval } from "@/lib/billing/tiers";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { secondaryCtaClass } from "@/components/marketing/landing-links";
-import { PlanCard, planGridClass, PLANS, ReceiptLine, type Plan } from "@/components/marketing/PlanCard";
+import { PlanCard, planGridClass, PLANS, type Plan } from "@/components/marketing/PlanCard";
 
 export type BillingPeriod = "monthly" | "yearly";
 
 type PricingTiersProps = {
   tiers: Tier[];
-  /** ISO-3166 alpha-2 from the edge. Omit when unknown — Paddle auto-detects. */
-  country?: string;
   /** When true, Subscribe sends guests to register/login first. */
   requireAuth?: boolean;
   guest?: boolean;
@@ -39,75 +34,16 @@ const FREE_PLAN = PLANS.find((plan) => plan.id === "free")!;
 
 export function PricingTiers({
   tiers,
-  country,
   requireAuth = false,
   guest = false,
 }: PricingTiersProps) {
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
   const interval = intervalFromPeriod(period);
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const [previewState, setPreviewState] = useState<"pending" | "ready" | "failed">("pending");
-
-  const priceIds = useMemo(
-    () =>
-      tiers
-        .flatMap((tier) => [tier.priceId.month, tier.priceId.year])
-        .filter((priceId) => Boolean(priceId)),
-    [tiers],
-  );
-
-  const loadPrices = useCallback(async () => {
-    setPreviewState("pending");
-    if (priceIds.length === 0) {
-      setPrices({});
-      setPreviewState("ready");
-      return;
-    }
-    try {
-      const params = {
-        items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
-        ...(country
-          ? { address: { countryCode: country as CountryCode } }
-          : {}),
-      };
-      const result = await previewPrices(params);
-      const next: Record<string, string> = {};
-      for (const line of result.data.details.lineItems) {
-        // Display only Paddle's formatted totals — no local math or re-format.
-        next[line.price.id] = line.formattedTotals.total;
-      }
-      setPrices(next);
-      setPreviewState("ready");
-    } catch {
-      setPrices({});
-      setPreviewState("failed");
-    }
-  }, [country, priceIds]);
-
-  useEffect(() => {
-    void loadPrices();
-  }, [loadPrices]);
-
-  const showListNotice =
-    previewState === "failed" ||
-    (previewState === "ready" &&
-      tiers.some((tier) => {
-        const priceId = tier.priceId[interval];
-        return checkoutCtaEnabled(priceId) && !prices[priceId];
-      }));
-
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PlanPeriodToggle period={period} onChange={setPeriod} />
 
-      {showListNotice ? (
-        <div
-          role="status"
-          className="mx-auto max-w-2xl rounded-xl border border-border bg-surface-2 px-4 py-3 text-center text-sm text-text-2"
-        >
-          {LIST_PRICE_NOTICE}
-        </div>
-      ) : null}
+      <p className="mx-auto max-w-2xl text-center text-sm text-text-2">{LIST_PRICE_NOTICE}</p>
 
       <section
         aria-labelledby="pricing-tiers-heading"
@@ -133,7 +69,6 @@ export function PricingTiers({
 
         {tiers.map((tier) => {
           const priceId = tier.priceId[interval];
-          const formatted = priceId ? prices[priceId] : undefined;
           const featured = Boolean(tier.featured);
           const authNext = `/premium#plan-${tier.name.toLowerCase()}`;
           const canCheckout = checkoutCtaEnabled(priceId);
@@ -157,15 +92,6 @@ export function PricingTiers({
               plan={plan}
               yearly={period === "yearly"}
               popularLabel={sr.premium.mostPopular}
-              price={
-                formatted ? (
-                  <LivePrice
-                    amount={formatted}
-                    suffix={livePricePeriodSuffix(interval)}
-                    yearly={period === "yearly"}
-                  />
-                ) : undefined
-              }
               cta={
                 guest && requireAuth ? (
                   <StateLink
@@ -199,26 +125,6 @@ export function PricingTiers({
         })}
       </section>
     </div>
-  );
-}
-
-/** Paddle's formatted total (tax included for the visitor's country), shown as-is. */
-function LivePrice({
-  amount,
-  suffix,
-  yearly,
-}: {
-  amount: string;
-  suffix: string;
-  yearly: boolean;
-}) {
-  return (
-    <>
-      <ReceiptLine className="receipt-total" label="Ukupno" value={<>{amount} <small>{suffix}</small></>} />
-      <p className="receipt-note">
-        {yearly ? "Naplata godišnje, sa porezom." : "Naplata mesečno, sa porezom."} Otkaži kad hoćeš.
-      </p>
-    </>
   );
 }
 

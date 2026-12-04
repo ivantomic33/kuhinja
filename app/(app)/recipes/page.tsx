@@ -19,7 +19,7 @@ import { resolveActiveWorkspace } from "@/lib/workspace/server";
 
 type VenueTargetRow = { id: string; target_food_cost_min_pct?: unknown; target_food_cost_max_pct?: unknown };
 
-/** First venue + its food cost band; tolerates the target migration not being applied yet. */
+/** First venue + its trošak namirnica band; tolerates the target migration not being applied yet. */
 async function loadFirstVenue(supabase: Awaited<ReturnType<typeof createClient>>) {
   const query = (columns: string) =>
     Promise.resolve(supabase.from("venues").select(columns).order("created_at", { ascending: true }).limit(1));

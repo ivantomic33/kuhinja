@@ -16,7 +16,7 @@ function formatPct(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", ",");
 }
 
-/** Podešavanja · Restoran (§9.12): Lokal (rename manager+, D14), Ciljni food cost, Lokali (Business). */
+/** Podešavanja · Restoran (§9.12): Lokal (rename manager+, D14), Ciljni trošak namirnica, Lokali (Business). */
 export default async function SettingsRestoranPage() {
   const active = await requirePageRole("chef");
   const [venues, details] = await Promise.all([getSettingsVenues(), getPlanDetails()]);

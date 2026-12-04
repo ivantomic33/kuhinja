@@ -43,7 +43,7 @@ function Shell({ day, children }: { day: string; children: ReactNode }) {
           <span className="tb-ic" aria-hidden="true"><Sunrise /></span>
           {c.title}
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-xs font-medium text-text-2 tabular-nums">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-text-2 tabular-nums">
           <CalendarDays className="size-3.5" aria-hidden="true" />{day}
         </span>
       </div>

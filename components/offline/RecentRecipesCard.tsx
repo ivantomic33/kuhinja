@@ -135,7 +135,7 @@ export function RecentRecipesCard({
                 {recipe.name}
               </Link>
               <p className="truncate text-ui-xs text-text-2">
-                {recipe.selling_price > 0 ? <TableMoney value={recipe.selling_price} /> : "—"} · Food cost{" "}
+                {recipe.selling_price > 0 ? <TableMoney value={recipe.selling_price} /> : "—"} · Trošak namirnica{" "}
                 <span className="tabular-nums">
                   {initialRecipes.includes(recipe) ? (
                     <Suspense fallback={<span aria-hidden="true" className="inline-block h-3 w-8 rounded bg-surface-3 align-middle motion-safe:animate-pulse" />}>

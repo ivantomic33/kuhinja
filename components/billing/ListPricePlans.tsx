@@ -27,12 +27,7 @@ export function ListPricePlans({ guest = false }: { guest?: boolean }) {
   return (
     <div id="plans" className="flex min-w-0 scroll-mt-24 flex-col gap-6">
       <PlanPeriodToggle period={period} onChange={setPeriod} />
-      <div
-        role="status"
-        className="mx-auto max-w-2xl rounded-xl border border-border bg-surface-2 px-4 py-3 text-center text-sm text-text-2"
-      >
-        {LIST_PRICE_NOTICE}
-      </div>
+      <p className="mx-auto max-w-2xl text-center text-sm text-text-2">{LIST_PRICE_NOTICE}</p>
       <section
         aria-labelledby="pricing-tiers-heading"
         className={cn("mx-auto w-full min-w-0 max-w-[1320px]", planGridClass)}

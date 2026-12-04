@@ -23,7 +23,7 @@ import {
 import type { ShellContext } from "./shell-types";
 
 /**
- * Bottom navigation (≤1023 px). Šef: Tabla, Recepti, Smena, Skladište, Još.
+ * Bottom navigation (≤1023 px). Šef: Tabla, Sastojci, Recepti, Skladište, Još.
  * Kuvar: Smena, Moje smene, Recepti, Trebovanje (no Još; Moj nalog via avatar).
  */
 export function BottomNav({ shell }: { shell: ShellContext }) {

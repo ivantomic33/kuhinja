@@ -7,7 +7,7 @@ export const LIST_PRICE_RSD = { pro: 1990, business: 5990 } as const satisfies R
 export type ListPriceInterval = "month" | "year" | "monthly" | "yearly";
 
 export const LIST_PRICE_NOTICE =
-  "Prikazujemo cene iz cenovnika. Tačan iznos sa porezom za tvoju zemlju vidiš na koraku plaćanja.";
+  "Cene su u dinarima. Tačan iznos sa porezom vidiš pri plaćanju.";
 
 export const PRICE_SLOT_UNAVAILABLE = "Izabrana cena trenutno nije dostupna.";
 

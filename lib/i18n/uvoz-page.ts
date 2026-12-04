@@ -7,7 +7,7 @@ export const uvozPageSr = {
   kasaLead1: "Ubaci dnevni izveštaj iz kase",
   kasaLead2: "TreuPlate upari artikle sa receptima i skine sa stanja",
   kasaLockTitle: "Uvoz prodaje iz kase",
-  kasaLockText: "Ubaciš dnevni izveštaj (CSV ili Excel), TreuPlate upari artikle sa receptima, skine sastojke sa stanja i izračuna food cost dana.",
+  kasaLockText: "Ubaciš dnevni izveštaj (CSV ili Excel), TreuPlate upari artikle sa receptima, skine sastojke sa stanja i izračuna trošak namirnica dana.",
   kasaLockBullets: ["Pamti uparivanje posle prvog puta", "Pregled pre nego što se stanje promeni"],
   kasaHint: "Pregledaš sve pre nego što se stanje promeni.",
   excelLead: "Prenesi recepte i sastojke iz Excel tabele",
