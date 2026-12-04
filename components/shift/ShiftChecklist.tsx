@@ -25,12 +25,14 @@ import {
   PackageOpen,
   Printer,
   Receipt,
+  Timer,
   Users,
   Wifi,
 } from "lucide-react";
 import { LockChip } from "@/components/plan/LockChip";
 import { StatusChip } from "@/components/ui/Chip";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
+import { WorkspaceHero, workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { shiftPageSr as S } from "@/lib/i18n/people-pages";
 import type { PlanId } from "@/lib/plan/entitlements";
@@ -413,7 +415,7 @@ export function ShiftChecklist({
   const remaining = items.length - doneCount;
   const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
   const crewCard = crew?.current ? (
-    <section className="tp-card sh-side">
+    <section data-spotlight className="tp-card tb-cd fx-spot-border sh-side">
       <div className="sh-side-head">
         <h2><span className="sh-side-ic" aria-hidden="true"><Users /></span>{S.onShift} <span className="count-pill">{crew.current.people.length}</span></h2>
         <Link className="sh-link" href="/raspored">{isChef ? S.scheduleLink : S.myShiftsLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
@@ -435,7 +437,7 @@ export function ShiftChecklist({
     </section>
   ) : null;
   const shortageCard = shortages.length ? (
-    <section className="tp-card sh-side">
+    <section data-spotlight className="tp-card tb-cd fx-spot-border sh-side">
       <div className="sh-side-head">
         <h2><span className="sh-side-ic" aria-hidden="true"><PackageOpen /></span>{S.shortages}</h2>
         <Link className="sh-link" href="/trebovanje">{S.trebovanjeLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
@@ -455,11 +457,14 @@ export function ShiftChecklist({
   ) : null;
 
   return (
-    <div className="sh-page grid gap-5">
-      <PageHeader
+    <SpotlightGroup className={cn("sh-page ws-page", fx.page)}>
+      <WorkspaceHero
+        id="shift-title"
         title={S.title}
-        titleAddon={shiftChip ? <StatusChip tone="info">{shiftChip}</StatusChip> : undefined}
-        lead={[todayLabel, templateName, startedAt ? S.startedAt.replace("{time}", startedAt) : null]}
+        pill={shiftChip}
+        lead={[todayLabel, templateName, startedAt ? S.startedAt.replace("{time}", startedAt) : null].filter(Boolean).join(" · ")}
+        icon={<ListChecks />}
+        orbit={[<Timer key="t" />, <Users key="u" />, <PackageOpen key="p" />]}
         actions={<>
           {templates.length > 1 ? (
             <label className="sh-picker">
@@ -501,7 +506,7 @@ export function ShiftChecklist({
 
       <div className="sh-grid">
         <div className="grid gap-4">
-          <section className={cn("tp-card sh-progress", (completed || allDone) && "is-done")}>
+          <section data-spotlight className={cn("tp-card tb-cd fx-spot-border sh-progress", (completed || allDone) && "is-done")}>
             <div className="sh-progress-row">
               <span className="sh-hero-ic" aria-hidden="true"><ListChecks /></span>
               <span className="sh-progress-txt">
@@ -516,7 +521,7 @@ export function ShiftChecklist({
           </section>
 
           {timers.length > 0 ? (
-            <section className="tp-card sh-timers">
+            <section data-spotlight className="tp-card tb-cd fx-spot-border sh-timers">
               <h2 className="text-base font-semibold">{sr.shift.activeTimers}</h2>
               <div className="flex flex-col gap-2">
                 {timers.map((timer) => (
@@ -540,14 +545,14 @@ export function ShiftChecklist({
           ) : null}
 
           {items.length === 0 ? (
-            <section className="tp-card">
+            <section data-spotlight className="tp-card tb-cd fx-spot-border">
               <EmptyState
                 icon={<ClipboardList className="size-7" aria-hidden="true" />}
                 title={sr.shift.emptyItemsHint}
               />
             </section>
           ) : (
-            <section className="tp-card sh-groups">
+            <section data-spotlight className="tp-card tb-cd fx-spot-border sh-groups">
               {groups.map(([groupName, groupItems]) => (
                 <div key={groupName}>
                   <div className="sh-group-head">
@@ -600,7 +605,7 @@ export function ShiftChecklist({
           {writeError ? <p role="alert" className="text-sm text-danger">{sr.common.error}</p> : null}
         </section>
       ) : null}
-    </div>
+    </SpotlightGroup>
   );
 }
 

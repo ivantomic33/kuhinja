@@ -1,19 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Download, Plus } from "lucide-react";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { PartitionBar } from "@/components/ui/PartitionBar";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
 import { WasteEntryForm } from "@/components/waste/WasteEntryForm";
+import { WastePage } from "@/components/waste/WasteHero";
 import { WASTE_REASON_LABEL } from "@/components/waste/WasteSummaryWidget";
 import type { CachedIngredient } from "@/lib/offline/cache";
 import { formatBelgradeDateTime } from "@/lib/waste/period";
 import { reasonShares } from "@/lib/waste/math";
 import type { WasteEntryRow } from "@/lib/waste/actions";
-import { getEntitlements, type PlanId } from "@/lib/plan/entitlements";
+import { getEntitlements, minPlanFor, type PlanId } from "@/lib/plan/entitlements";
+import { cn } from "@/lib/utils/cn";
 import { formatDin } from "@/lib/utils/format";
 
 export type WasteWorkspaceProps = {
@@ -85,38 +87,39 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
 
   if (!props.workspaceId) {
     return (
-      <div className="grid gap-4">
-        <PageHeader title="Otpad" description="Evidencija bačenih količina" />
+      <WastePage lead="Evidencija bačenih količina">
         <p className="text-sm text-text-2">Nema aktivnog radnog prostora.</p>
-      </div>
+      </WastePage>
     );
   }
 
   if (props.locked) {
     return (
-      <div className="grid gap-4">
-        <PageHeader title="Otpad" description="Evidencija bačenih količina" />
-        <p className="text-sm text-text-2">
-          Evidencija otpada je deo Pro i Business paketa.{" "}
-          <Link href="/premium#plan-starter" className="font-semibold text-accent hover:underline">
-            Pogledaj pakete
-          </Link>
-        </p>
-      </div>
+      <WastePage lead="Evidencija bačenih količina">
+        <LockPanel
+          title="Vidi koliko novca baciš svakog meseca"
+          text="Upiši bačenu namirnicu za par sekundi, a TreuPlate je skida sa stanja, računa koliko je koštala i pokazuje zašto se baca."
+          bullets={[
+            "Otpad po razlozima i najskuplji sastojci",
+            "Automatski skida sa stanja u skladištu",
+            "Izvoz u CSV, PDF i Excel",
+          ]}
+          unlockPlan={minPlanFor("wasteLog") ?? "pro"}
+          preview={<LockGhostTable columns={["Vreme", "Namirnica", "Količina", "Razlog", "Iznos"]} />}
+        />
+      </WastePage>
     );
   }
 
   return (
-    <div className="grid gap-6">
-      <PageHeader
-        title="Otpad"
-        description={`${props.from} – ${props.to} · ${props.workspaceName}`}
-        action={
-          <PrimaryButton leftIcon={<Plus aria-hidden="true" />} onClick={() => setOpen(true)}>
-            Novi unos
-          </PrimaryButton>
-        }
-      />
+    <WastePage
+      lead={`${props.from} – ${props.to} · ${props.workspaceName}`}
+      actions={
+        <PrimaryButton className={cn("fx-shine", fx.cta)} leftIcon={<Plus aria-hidden="true" />} onClick={() => setOpen(true)}>
+          Novi unos
+        </PrimaryButton>
+      }
+    >
 
       <section className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-3">
         <div>
@@ -246,6 +249,6 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
           if (typeof window !== "undefined") window.location.reload();
         }}
       />
-    </div>
+    </WastePage>
   );
 }

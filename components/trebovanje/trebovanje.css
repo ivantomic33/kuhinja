@@ -42,3 +42,8 @@
 .tr-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 999px; background: var(--warning-ink); }
 li[data-status="nestalo"] > .tr-dot { background: var(--danger-text); }
 li[data-status="zahtev"] > .tr-dot { background: var(--accent); }
+
+/* Redesign: WorkspaceHero + glass panels (workspace-fx.module.css). Print keeps only the title. */
+@media print {
+  .trebovanje-page [aria-labelledby="trebovanje-title"] > [aria-hidden="true"] { display: none !important; }
+}

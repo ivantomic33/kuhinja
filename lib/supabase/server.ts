@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { REMEMBER_COOKIE } from "@/lib/auth/session-policy";
 import { getSupabaseCookieOptions, mergeSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 /**
@@ -24,8 +25,9 @@ export const createClient = cache(async () => {
         },
         setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
           try {
+            const remember = cookieStore.get(REMEMBER_COOKIE)?.value === "1";
             cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, mergeSupabaseCookieOptions(options));
+              cookieStore.set(name, value, mergeSupabaseCookieOptions(options, remember));
             });
           } catch {
             // setAll can be called from a Server Component where cookies
@@ -56,5 +58,5 @@ export const getServerUser = cache(async () => {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims?.sub || claims.role !== "authenticated") return null;
-  return { id: claims.sub, email: claims.email, user_metadata: claims.user_metadata, app_metadata: claims.app_metadata };
+  return { id: claims.sub, email: claims.email, user_metadata: claims.user_metadata, app_metadata: claims.app_metadata, amr: claims.amr };
 });

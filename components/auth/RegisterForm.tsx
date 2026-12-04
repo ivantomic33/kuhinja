@@ -6,7 +6,6 @@ import { useState, type FormEvent } from "react";
 import { AuthDivider } from "@/components/auth/AuthDivider";
 import { AuthError } from "@/components/auth/AuthError";
 import { AuthField } from "@/components/auth/AuthField";
-import { CaptchaField, captchaRequired } from "@/components/auth/CaptchaField";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { LegalConsentFields } from "@/components/auth/LegalConsentFields";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -31,8 +30,6 @@ export function RegisterForm({ checkout, pilot = false, googleEnabled }: {
   const [successMessage, setSuccessMessage] = useState<string | undefined>();
   const [needsEmailConfirmation, setNeedsEmailConfirmation] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaReset, setCaptchaReset] = useState(0);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,18 +58,11 @@ export function RegisterForm({ checkout, pilot = false, googleEnabled }: {
       return;
     }
 
-    if (captchaRequired && !captchaToken) {
-      setFormError(sr.auth.errors.captchaRequired);
-      return;
-    }
-
     setFieldErrors({});
     setLoading(true);
 
     try {
-      const result = await registerAction(parsed.data, checkout, pilot, captchaToken);
-      // Tokens are single-use: get a fresh one for the next attempt.
-      setCaptchaReset((n) => n + 1);
+      const result = await registerAction(parsed.data, checkout, pilot);
 
       if (!result.success) {
         setFieldErrors(result.fieldErrors ?? {});
@@ -88,7 +78,6 @@ export function RegisterForm({ checkout, pilot = false, googleEnabled }: {
     } catch (error) {
       console.error("[register-form]", error);
       setFormError(sr.auth.errors.generic);
-      setCaptchaReset((n) => n + 1);
     } finally {
       setLoading(false);
     }
@@ -179,7 +168,6 @@ export function RegisterForm({ checkout, pilot = false, googleEnabled }: {
           onMarketingOptIn={setMarketingOptIn}
           error={fieldErrors.acceptTerms}
         />
-        <CaptchaField action="register" onToken={setCaptchaToken} resetSignal={captchaReset} />
 
         <AuthError message={formError} />
 

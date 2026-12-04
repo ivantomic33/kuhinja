@@ -16,11 +16,11 @@ Static review of the code, configuration, migrations and lock file as of 2026-12
 
 - **Stack:** Next.js 15.5 App Router (middleware, server actions, route handlers) on Vercel; Supabase (Postgres + RLS, Auth, Deno edge functions); pnpm.
 - **Entry points:** pages under `app/`, server actions in `lib/**/actions.ts`, 22 route handlers under `app/api/`, 3 edge functions (`delete-account`, `digest-food-cost`, `send-purchase-order`), Paddle webhook, two Vercel cron routes.
-- **Authentication:** Supabase Auth (email/password + Google OAuth) with SSR cookies; CAPTCHA (Turnstile) and DB-backed rate limits on login/register/forgot; admin panel needs an `app_admins` row, aal2 MFA and a fresh TOTP step-up for sensitive actions.
+- **Authentication:** Supabase Auth (email/password + Google OAuth) with SSR cookies; DB-backed rate limits (no CAPTCHA) on login/register/forgot; admin panel needs an `app_admins` row, aal2 MFA and a fresh TOTP step-up for sensitive actions.
 - **Authorisation:** default-deny route classification in `middleware.ts`; workspace roles cook < chef < manager < owner via `is_member` / `requireWorkspaceMember`; RLS enabled on every public table; ~155 SECURITY DEFINER functions, all with a fixed `search_path` and explicit EXECUTE grants.
 - **User input:** forms → server actions (zod), JSON/multipart API routes, xlsx/csv uploads (magic-byte check + zip-bomb guard), OAuth callbacks, webhook bodies (signature verified), public share token `/r/[token]`.
 - **Data stored:** recipes, ingredients, prices, stock, schedules with employee names, waste, purchase orders, supplier emails, legal consents, billing state, admin audit log, Google Business refresh tokens (AES-256-GCM).
-- **Third parties:** Paddle, Cloudflare Turnstile, Sentry, Google Business Profile, Resend, Telegram.
+- **Third parties:** Paddle, Sentry, Google Business Profile, Resend, Telegram.
 - **Secrets/config:** environment variables (`.env.local` gitignored; `.env.example` tracked); service-role client used server-side only.
 
 ---
@@ -77,12 +77,8 @@ Static review of the code, configuration, migrations and lock file as of 2026-12
 - **Attacker gain:** Behind any other proxy, an attacker can rotate fake IPs and get past the per-IP login, register and forgot limits.
 - **Fix:** Read only the header that the deployment platform sets. Make the fallback opt-in through an env flag that names the trusted proxy.
 
-### 7. CAPTCHA accepts tokens without an action and turns itself off when unconfigured
-- **Severity:** Low — **Confirmed**
-- **Where:** `lib/security/captcha.ts:11-15`, `:63`
-- **What is wrong:** `if (result.action && result.action !== action)` lets a token with no `action` through, so a token minted for another widget or flow can be replayed here. When either key is missing, CAPTCHA is off and only a console error is logged.
-- **Attacker gain:** Tokens solved elsewhere for the same site key work on login and register. A missing env var in production silently removes the bot protection.
-- **Fix:** Require `result.action === action` (and check `hostname`). In production, fail startup or refuse auth when the keys are missing.
+### 7. ~~CAPTCHA accepts tokens without an action~~ (obsolete: CAPTCHA removed)
+- **Severity:** n/a. Turnstile was removed, so login, register and forgot are protected only by the per-IP and per-email rate limits (see #6).
 
 ### 8. Suspension/maintenance gate fails open when its RPC errors
 - **Severity:** Low — **Confirmed**

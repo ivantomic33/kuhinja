@@ -10,7 +10,6 @@ import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
 import { UsageStrip } from "@/components/ui/UsageStrip";
@@ -23,9 +22,11 @@ import { formatQty } from "@/lib/stock/math";
 import { rejectStockRequest } from "@/lib/trebovanje/actions";
 import { groupShoppingRows, rowEstimate } from "@/lib/trebovanje/list";
 import type { CookIngredientOption, ShoppingRow } from "@/lib/trebovanje/types";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { formatMoney } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import { RequestForm } from "./RequestForm";
+import { TrebovanjePage } from "./TrebovanjeHero";
 import "@/components/ui/workspace.css";
 import "./trebovanje.css";
 
@@ -137,6 +138,7 @@ export function ChefTrebovanje({
   const printButton = (label: string, primary: boolean) => (
     <PrimaryButton
       variant={primary ? "primary" : "outline"}
+      className={primary ? cn("fx-shine", fx.cta) : undefined}
       leftIcon={<Printer aria-hidden="true" />}
       onClick={() => window.print()}
       disabled={rows.length === 0}
@@ -148,31 +150,31 @@ export function ChefTrebovanje({
   const showStockMeter = !hasMinPlan(plan, "pro") && !isUnlimited(entitlements.maxStockItems);
 
   return (
-    <div className="ws-page grid gap-5 trebovanje-page">
-      <PageHeader
-        title={t.title}
-        lead={rows.length > 0
-          ? [t.leadChef.replace("{n}", String(rows.length)).replace("{m}", String(allGroups.length))]
-          : [t.leadEmpty]}
-        actions={
-          <>
-            <PrimaryButton variant="outline" leftIcon={<Plus aria-hidden="true" />} onClick={() => setAddOpen(true)} disabled={!hasVenue}>
-              {t.addItem}
+    <TrebovanjePage
+      pill={urgentCount > 0 ? `${t.kpiUrgent}: ${urgentCount}` : null}
+      lead={rows.length > 0
+        ? t.leadChef.replace("{n}", String(rows.length)).replace("{m}", String(allGroups.length))
+        : t.leadEmpty}
+      actions={
+        <>
+          {canOrder ? (
+            <PrimaryButton
+              className={cn("fx-shine", fx.cta)}
+              leftIcon={<ClipboardList aria-hidden="true" />}
+              onClick={makeOrders}
+              loading={creating}
+              disabled={selectedGroupCount === 0}
+            >
+              {t.makeOrders.replace("{k}", String(selectedGroupCount))}
             </PrimaryButton>
-            {canOrder ? printButton(t.print, false) : null}
-          </>
-        }
-        primary={canOrder ? (
-          <PrimaryButton
-            leftIcon={<ClipboardList aria-hidden="true" />}
-            onClick={makeOrders}
-            loading={creating}
-            disabled={selectedGroupCount === 0}
-          >
-            {t.makeOrders.replace("{k}", String(selectedGroupCount))}
+          ) : printButton(t.printList, true)}
+          <PrimaryButton variant="outline" leftIcon={<Plus aria-hidden="true" />} onClick={() => setAddOpen(true)} disabled={!hasVenue}>
+            {t.addItem}
           </PrimaryButton>
-        ) : printButton(t.printList, true)}
-      />
+          {canOrder ? printButton(t.print, false) : null}
+        </>
+      }
+    >
 
       {rows.length > 0 ? <UsageStrip
         label={t.upsellTitle}
@@ -189,7 +191,7 @@ export function ChefTrebovanje({
 
       {/* Ivan 01.12.: same layout without data — KPIs, filters and the list card stay; the empty state sits in the card. */}
       <>
-          <div className="stock-kpis">
+          <div className={cn("stock-kpis", fx.kpis)}>
             <KpiCard label={t.kpiItems} icon={<Inbox />} value={rows.length} hint={t.kpiItemsFoot.replace("{m}", String(allGroups.length))} />
             <KpiCard label={t.kpiEstimate} icon={<Package />} value={`≈ ${formatMoney(total)}`} suffix="din" hint={t.kpiEstimateFoot} />
             <KpiCard
@@ -203,7 +205,8 @@ export function ChefTrebovanje({
           </div>
 
           <BentoCard
-            className="ws-panel"
+            data-spotlight
+            className={cn("ws-panel fx-spot-border", fx.panel)}
             headerClassName="ws-panel-head print:hidden"
             header={(
               <FilterBar
@@ -400,6 +403,6 @@ export function ChefTrebovanje({
         loading={removing}
         danger
       />
-    </div>
+    </TrebovanjePage>
   );
 }

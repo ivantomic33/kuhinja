@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, ClipboardList, ListChecks, PackageOpen, Users } from "lucide-react";
+import { CheckCircle2, ChevronRight, ClipboardList, ListChecks, PackageOpen, Timer, Users } from "lucide-react";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { NewTemplateButton } from "@/components/shift/NewTemplateButton";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { WorkspaceHero, workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { shiftPageSr as S } from "@/lib/i18n/people-pages";
+import { cn } from "@/lib/utils/cn";
 import "./shift.css";
 
 /**
@@ -15,11 +17,17 @@ import "./shift.css";
 export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; venueId: string | null; todayLabel: string }) {
   const progress = S.progress.replace("{done}", "0").replace("{total}", "0");
   return (
-    <div className="sh-page grid gap-5">
-      <PageHeader title={S.title} lead={[todayLabel]} />
+    <SpotlightGroup className={cn("sh-page ws-page", fx.page)}>
+      <WorkspaceHero
+        id="shift-title"
+        title={S.title}
+        lead={todayLabel}
+        icon={<ListChecks />}
+        orbit={[<Timer key="t" />, <Users key="u" />, <PackageOpen key="p" />]}
+      />
       <div className="sh-grid">
         <div className="grid gap-4">
-          <section className="tp-card sh-progress">
+          <section data-spotlight className="tp-card tb-cd fx-spot-border sh-progress">
             <div className="sh-progress-row">
               <span className="sh-hero-ic" aria-hidden="true"><ListChecks /></span>
               <span className="sh-progress-txt">
@@ -32,7 +40,7 @@ export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; v
               <span style={{ width: "0%" }} />
             </div>
           </section>
-          <section className="tp-card">
+          <section data-spotlight className="tp-card tb-cd fx-spot-border">
             <EmptyState
               icon={<ClipboardList />}
               title={S.emptyTitle}
@@ -42,7 +50,7 @@ export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; v
           </section>
         </div>
         <div className="grid content-start gap-4">
-          <section className="tp-card sh-side">
+          <section data-spotlight className="tp-card tb-cd fx-spot-border sh-side">
             <div className="sh-side-head">
               <h2><span className="sh-side-ic" aria-hidden="true"><Users /></span>{S.onShift} <span className="count-pill">0</span></h2>
               <Link className="sh-link" href="/raspored">{isChef ? S.scheduleLink : S.myShiftsLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
@@ -51,7 +59,7 @@ export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; v
               <li><span className="sh-nm"><small>{S.emptyCrew}</small></span></li>
             </ul>
           </section>
-          <section className="tp-card sh-side">
+          <section data-spotlight className="tp-card tb-cd fx-spot-border sh-side">
             <div className="sh-side-head">
               <h2><span className="sh-side-ic" aria-hidden="true"><PackageOpen /></span>{S.shortages}</h2>
               <Link className="sh-link" href="/trebovanje">{S.trebovanjeLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
@@ -73,6 +81,6 @@ export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; v
           </PrimaryButton>
         </div>
       </section>
-    </div>
+    </SpotlightGroup>
   );
 }

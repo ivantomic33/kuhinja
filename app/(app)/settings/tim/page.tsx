@@ -1,3 +1,4 @@
+import { KeyRound } from "lucide-react";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { TeamSettingsClient } from "@/components/workspace/TeamSettingsClient";
 import type { InviteRole, Role } from "@/lib/auth/permissions";
@@ -88,7 +89,7 @@ export default async function TeamSettingsPage() {
       />
       <section className="tb-cd" aria-labelledby="st-roles-title">
         <div className="tb-cd-h">
-          <h2 id="st-roles-title">{S.tim.rolesTitle}</h2>
+          <h2 id="st-roles-title"><span className="tb-ic" aria-hidden="true"><KeyRound /></span>{S.tim.rolesTitle}</h2>
         </div>
         <table className="app-table st-roles-table">
           <thead>

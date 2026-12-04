@@ -5,12 +5,20 @@ import {
   CalendarCheck,
   CalendarDays,
   ClipboardCheck,
+  Egg,
   FileSpreadsheet,
+  Fish,
   Inbox,
+  Milk,
+  Nut,
   Package,
+  ShieldCheck,
   Star,
+  Trash2,
   Truck,
   Upload,
+  Wheat,
+  type LucideIcon,
 } from "lucide-react";
 import { Counter, PANEL, PAPER, Stage, ease } from "./PageIntroKit";
 
@@ -468,6 +476,113 @@ export function ImportScene() {
           ))}
         </div>
       </motion.div>
+    </Stage>
+  );
+}
+
+/* ---------------------------------------------------------------- Otpad */
+
+const SCRAPS = [
+  { x: -38, rot: -40, color: "bg-[#f08a3c]", w: 18, h: 30 },
+  { x: 4, rot: 25, color: "bg-[#8fd36a]", w: 26, h: 22 },
+  { x: 40, rot: 60, color: "bg-[#e9d48a]", w: 30, h: 16 },
+];
+
+export function WasteScene() {
+  return (
+    <Stage label="Otpad" pill={{ icon: Trash2, text: "Otpad zabeležen", tone: "accent" }}>
+      <div className="relative flex h-[260px] w-[260px] items-end justify-center">
+        {SCRAPS.map((s, i) => (
+          <motion.span
+            key={i}
+            className={`absolute left-1/2 top-0 rounded-[6px] ${s.color} shadow-[inset_0_-4px_0_rgba(0,0,0,0.18)]`}
+            style={{ width: s.w, height: s.h, marginLeft: s.x - s.w / 2 }}
+            initial={{ y: -40, opacity: 0, rotate: 0 }}
+            animate={{ y: [-40, 40, 150], opacity: [0, 1, 1, 0], rotate: s.rot }}
+            transition={{ delay: 0.3 + i * 0.12, duration: 0.45, times: [0, 0.4, 1], ease: "easeIn" }}
+          />
+        ))}
+        <div className="relative w-[150px]">
+          {/* lid hinged on the left edge */}
+          <motion.div
+            className="absolute -top-4 left-[-8px] h-4 w-[166px] rounded-[6px] bg-[linear-gradient(180deg,#5a5f68,#3a3e45)] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+            style={{ originX: 0, originY: 1 }}
+            initial={{ rotate: 0 }}
+            animate={{ rotate: [0, -70, -70, 0] }}
+            transition={{ delay: 0.15, duration: 0.95, times: [0, 0.2, 0.75, 1], ease: "easeInOut" }}
+          >
+            <span className="absolute -top-2 left-1/2 h-2 w-8 -translate-x-1/2 rounded-t-[4px] bg-[#5a5f68]" />
+          </motion.div>
+          <div className={`flex h-[150px] items-center justify-center gap-4 ${PANEL} rounded-t-[4px] rounded-b-[18px]`}>
+            {[0, 1, 2].map((k) => (
+              <span key={k} className="h-[100px] w-1.5 rounded-full bg-black/25" />
+            ))}
+          </div>
+        </div>
+        <motion.div
+          className="absolute right-[-28px] top-10 rounded-[10px] border border-accent/40 bg-accent/15 px-2.5 py-1 font-mono text-[13px] font-bold text-accent"
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.55, type: "spring", stiffness: 320, damping: 18 }}
+        >
+          <Counter from={0} to={1840} delay={0.6} duration={0.55} format={(v) => `−${Math.round(v).toLocaleString("sr-RS")} RSD`} />
+        </motion.div>
+      </div>
+    </Stage>
+  );
+}
+
+/* -------------------------------------------------------------- Alergeni */
+
+const DISHES: [width: number, icons: LucideIcon[]][] = [
+  [62, [Wheat, Milk]],
+  [48, [Egg]],
+  [70, [Nut, Fish, Wheat]],
+];
+
+export function AllergenScene() {
+  return (
+    <Stage label="Alergeni" pill={{ icon: ShieldCheck, text: "Alergeni označeni", tone: "success" }}>
+      <div className={`relative w-[300px] overflow-hidden rounded-[14px] px-5 py-5 shadow-[0_40px_70px_-30px_rgba(0,0,0,0.95)] ${PAPER}`}>
+        <motion.span
+          className="mb-4 block h-2.5 rounded-full bg-accent/70"
+          initial={{ width: 0 }}
+          animate={{ width: "45%" }}
+          transition={{ delay: 0.1, duration: 0.25, ease }}
+        />
+        <div className="flex flex-col gap-4">
+          {DISHES.map(([w, icons], r) => (
+            <div key={r} className="flex h-7 items-center gap-2">
+              <motion.span
+                className="h-1.5 rounded-full bg-[#2a2a2e]/30"
+                initial={{ width: 0 }}
+                animate={{ width: `${w}%` }}
+                transition={{ delay: 0.15 + r * 0.05, duration: 0.25, ease }}
+              />
+              <div className="ml-auto flex gap-1">
+                {icons.map((Icon, k) => (
+                  <motion.span
+                    key={k}
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_10px_-3px_rgba(255,107,53,0.7)]"
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.45 + r * 0.17 + k * 0.06, type: "spring", stiffness: 420, damping: 16 }}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={2.4} />
+                  </motion.span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        {/* scan line sweeping the menu */}
+        <motion.span
+          className="pointer-events-none absolute inset-x-0 h-10 bg-[linear-gradient(180deg,transparent,rgba(255,107,53,0.25),transparent)]"
+          initial={{ top: "-20%" }}
+          animate={{ top: "110%" }}
+          transition={{ delay: 0.35, duration: 0.65, ease: "easeInOut" }}
+        />
+      </div>
     </Stage>
   );
 }

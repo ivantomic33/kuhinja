@@ -5,6 +5,7 @@ import { isAdminRole } from "@/lib/admin/roles";
 import { isMaintenanceEnabledCached } from "@/lib/admin/settings";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { authOrigin } from "@/lib/auth/origin";
+import { MFA_PATH } from "@/lib/auth/session-policy";
 import { classifyRoute, isAdminPath, isHtmlNavigation } from "@/lib/auth/routes";
 import {
   buildCsp,
@@ -144,7 +145,18 @@ export async function middleware(request: NextRequest) {
     return session ? finish(session.supabaseResponse) : next();
   }
 
-  const { supabaseResponse, user } = session ?? await updateSession(request, requestHeaders, authCheck);
+  const { supabaseResponse, user, mfaPending } = session ?? await updateSession(request, requestHeaders, authCheck);
+
+  // Password done, second factor not yet: only the 2FA page is reachable.
+  if (user && mfaPending && pathname !== MFA_PATH) {
+    const url = new URL(MFA_PATH, authOrigin(request.headers, request.nextUrl.origin));
+    if (access === "auth") url.searchParams.set("next", safeRedirectPath(`${pathname}${request.nextUrl.search}`));
+    return finish(copySessionCookies(NextResponse.redirect(url), supabaseResponse));
+  }
+  if (user && !mfaPending && pathname === MFA_PATH) {
+    const url = new URL("/dashboard", authOrigin(request.headers, request.nextUrl.origin));
+    return finish(copySessionCookies(NextResponse.redirect(url), supabaseResponse));
+  }
 
   // Default-deny: unclassified and auth HTML routes need a verified session.
   if (!user && access === "auth") {

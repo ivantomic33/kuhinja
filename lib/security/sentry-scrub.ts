@@ -23,7 +23,6 @@ const SENSITIVE_HEADERS = new Set([
   "paddle-signature",
   "x-forwarded-for",
   "x-real-ip",
-  "cf-connecting-ip",
   "true-client-ip",
 ]);
 

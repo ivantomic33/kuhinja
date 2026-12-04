@@ -37,7 +37,7 @@ function yesterdayLabel(): string {
 
 function Shell({ day, children }: { day: string; children: ReactNode }) {
   return (
-    <section className="tb-cd tb-brief" aria-label={c.aria}>
+    <section data-spotlight className="tb-cd tb-brief fx-spot-border" aria-label={c.aria}>
       <div className="tb-cd-h">
         <h2>
           <span className="tb-ic" aria-hidden="true"><Sunrise /></span>

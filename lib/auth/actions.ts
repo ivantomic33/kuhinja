@@ -29,8 +29,6 @@ import {
   requireActionUser,
   type ActionErrorBody,
 } from "@/lib/server/action";
-import type { CaptchaAction } from "@/lib/security/captcha-config";
-import { verifyCaptcha } from "@/lib/security/captcha";
 import { clientIp } from "@/lib/security/client-ip";
 import {
   AUTH_RATE_LIMITS,
@@ -48,6 +46,8 @@ export type AuthActionResult = {
   error?: ActionErrorBody;
   url?: string;
   needsEmailConfirmation?: boolean;
+  /** Password accepted; the session still needs the second factor (/login/2fa). */
+  mfaRequired?: boolean;
 };
 
 function mapAuthError(message: string): string {
@@ -62,23 +62,15 @@ function logAuthFailure(scope: string, error: { message?: string; status?: numbe
   });
 }
 
-type AttemptBlock = "captcha" | "ip" | "email" | null;
+type AttemptBlock = "ip" | "email" | null;
 
-/**
- * Abuse checks shared by the password auth actions, in this order:
- * 1. CAPTCHA first, so nobody can burn a victim's per-email budget (and lock
- *    them out) without solving a challenge for every attempt.
- * 2. Per-IP and per-email fixed-window limits (Supabase only sees our server).
- */
+/** Per-IP and per-email fixed-window limits shared by the password auth actions (Supabase only sees our server). */
 async function checkAuthAttempt(opts: {
-  action: CaptchaAction;
-  captchaToken: unknown;
   email: string;
   ipRule: RateLimitRule;
   emailRule: RateLimitRule;
 }): Promise<AttemptBlock> {
   const ip = clientIp(await headers());
-  if (!(await verifyCaptcha(opts.captchaToken, opts.action, ip))) return "captcha";
   const [ipOk, emailOk] = await Promise.all([
     hitRateLimit(opts.ipRule, ip),
     hitRateLimit(opts.emailRule, emailKey(opts.email)),
@@ -88,18 +80,13 @@ async function checkAuthAttempt(opts: {
   return null;
 }
 
-function blockedResult(block: Exclude<AttemptBlock, null>): AuthActionResult {
-  if (block === "captcha") {
-    const message = sr.auth.errors.captchaFailed;
-    return { success: false, message, error: { code: "FORBIDDEN", message } };
-  }
+function blockedResult(): AuthActionResult {
   const message = sr.auth.errors.rateLimited;
   return { success: false, message, error: { code: "RATE_LIMITED", message } };
 }
 
 export async function loginAction(
   input: LoginInput,
-  captchaToken?: string | null,
 ): Promise<AuthActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
@@ -114,13 +101,11 @@ export async function loginAction(
   }
 
   const block = await checkAuthAttempt({
-    action: "login",
-    captchaToken,
     email: parsed.data.email,
     ipRule: AUTH_RATE_LIMITS.loginIp,
     emailRule: AUTH_RATE_LIMITS.loginEmail,
   });
-  if (block) return blockedResult(block);
+  if (block) return blockedResult();
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -159,14 +144,13 @@ export async function loginAction(
   }
 
   await recordLoginEvent(supabase, await headers());
-  return { success: true };
+  return { success: true, mfaRequired: Boolean(data.user.factors?.some((f) => f.status === "verified")) };
 }
 
 export async function registerAction(
   input: RegisterInput,
   checkout?: string,
   pilot = false,
-  captchaToken?: string | null,
 ): Promise<AuthActionResult> {
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
@@ -191,13 +175,11 @@ export async function registerAction(
   }
 
   const block = await checkAuthAttempt({
-    action: "register",
-    captchaToken,
     email: parsed.data.email,
     ipRule: AUTH_RATE_LIMITS.registerIp,
     emailRule: AUTH_RATE_LIMITS.registerEmail,
   });
-  if (block) return blockedResult(block);
+  if (block) return blockedResult();
 
   const origin = authOrigin(await headers());
   const supabase = await createClient();
@@ -285,7 +267,6 @@ function registerCheckEmailResult(): AuthActionResult {
 
 export async function forgotPasswordAction(
   input: ForgotPasswordInput,
-  captchaToken?: string | null,
 ): Promise<AuthActionResult> {
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) {
@@ -300,8 +281,6 @@ export async function forgotPasswordAction(
   }
 
   const block = await checkAuthAttempt({
-    action: "forgot_password",
-    captchaToken,
     email: parsed.data.email,
     ipRule: AUTH_RATE_LIMITS.forgotIp,
     emailRule: AUTH_RATE_LIMITS.forgotEmail,
@@ -309,7 +288,7 @@ export async function forgotPasswordAction(
   // Per-email limit: answer exactly like a sent email (no mail bombing of one
   // inbox, and nothing that tells whether the address has an account).
   if (block === "email") return { success: true, message: sr.auth.resetEmailSent };
-  if (block) return blockedResult(block);
+  if (block) return blockedResult();
 
   const origin = authOrigin(await headers());
   const supabase = await createClient();
@@ -373,7 +352,7 @@ export async function resetPasswordAction(
       };
     }
     if (!(await hitRateLimit(AUTH_RATE_LIMITS.passwordChangeUser, auth.user.id))) {
-      return blockedResult("email");
+      return blockedResult();
     }
     // Throwaway client (no cookies): checks the password without touching this session.
     const check = createAnonClient();

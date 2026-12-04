@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { MarketingConsentSwitch } from "@/components/settings/MarketingConsentSwitch";
+import { SecurityFactors } from "@/components/settings/SecurityFactors";
 import { SettingsAccountForm } from "@/components/settings/SettingsAccountForm";
 import { SignOutEverywhereButton } from "@/components/settings/SignOutEverywhereButton";
 import { StatusChip } from "@/components/ui/Chip";
@@ -13,7 +14,7 @@ const N = S.nalog;
 
 /**
  * Moj nalog i bezbednost (all roles, §9.12): Profil, Bezbednost (lozinka,
- * Google, Odjavi sa svih → scope global), footer local sign-out. "Obriši nalog"
+ * email, 2FA app/SMS, Google, Odjavi sa svih → scope global), footer local sign-out. "Obriši nalog"
  * lives in Opasna zona (owner) — D13.
  */
 export default async function MyAccountPage() {
@@ -32,13 +33,13 @@ export default async function MyAccountPage() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <section className="tp-card st-card">
-        <h2 className="st-card-title">{N.profileTitle}</h2>
+        <h2 className="st-card-title"><span className="tb-ic" aria-hidden="true"><UserRound /></span>{N.profileTitle}</h2>
         <SettingsAccountForm initialName={displayName} email={user?.email ?? ""} />
       </section>
 
       <section className="tb-cd" aria-labelledby="st-email-title">
         <div className="tb-cd-h">
-          <h2 id="st-email-title">{N.emailTitle}</h2>
+          <h2 id="st-email-title"><span className="tb-ic" aria-hidden="true"><Mail /></span>{N.emailTitle}</h2>
         </div>
         <ul className="tb-lst st-sec-list">
           <MarketingConsentSwitch initialOptIn={marketingOptIn} />
@@ -47,7 +48,7 @@ export default async function MyAccountPage() {
 
       <section className="tb-cd" aria-labelledby="st-security-title">
         <div className="tb-cd-h">
-          <h2 id="st-security-title">{N.securityTitle}</h2>
+          <h2 id="st-security-title"><span className="tb-ic" aria-hidden="true"><ShieldCheck /></span>{N.securityTitle}</h2>
         </div>
         <ul className="tb-lst st-sec-list">
           <li>
@@ -61,6 +62,7 @@ export default async function MyAccountPage() {
               </Link>
             </span>
           </li>
+          <SecurityFactors email={user?.email ?? ""} />
           {hasGoogle ? (
             <li>
               <span className="tb-nm"><b>{N.google}</b></span>

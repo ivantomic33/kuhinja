@@ -1,11 +1,14 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { decodeJwtPayload, mfaPending, REMEMBER_COOKIE, sessionExpired } from "@/lib/auth/session-policy";
 import { getSupabaseCookieOptions, mergeSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 /**
  * @param requestHeaders - Optional mutated request headers (e.g. x-nonce for CSP).
  *   When set, forwarded on every NextResponse.next so Server Components see them.
  * @param authCheck - Use verified JWT claims when routing only needs a session identity.
+ * Sessions older than SESSION_MAX_AGE_S are signed out here (cookies cleared,
+ * user null). `mfaPending` is only known in "user" mode (needs the factor list).
  */
 export async function updateSession(
   request: NextRequest,
@@ -24,6 +27,7 @@ export async function updateSession(
     );
 
   let supabaseResponse = nextWithHeaders();
+  const remember = request.cookies.get(REMEMBER_COOKIE)?.value === "1";
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,12 +45,17 @@ export async function updateSession(
           requestHeaders?.set("cookie", request.cookies.toString());
           supabaseResponse = nextWithHeaders();
           cookiesToSet.forEach(({ name, value, options }) => {
-            supabaseResponse.cookies.set(name, value, mergeSupabaseCookieOptions(options));
+            supabaseResponse.cookies.set(name, value, mergeSupabaseCookieOptions(options, remember));
           });
         },
       },
     }
   );
+
+  const expire = async () => {
+    await supabase.auth.signOut({ scope: "local" });
+    return { supabase, supabaseResponse, user: null, mfaPending: false };
+  };
 
   if (authCheck === "claims") {
     const { data, error } = await supabase.auth.getClaims();
@@ -54,13 +63,20 @@ export async function updateSession(
     const user = !error && claims?.sub && claims.role === "authenticated"
       ? { id: claims.sub }
       : null;
-    return { supabase, supabaseResponse, user };
+    if (user && sessionExpired(claims)) return expire();
+    return { supabase, supabaseResponse, user, mfaPending: false };
   }
 
   // Refresh session — important for Server Components
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) return { supabase, supabaseResponse, user, mfaPending: false };
 
-  return { supabase, supabaseResponse, user };
+  // getUser() just had Auth verify this access token, so reading its claims is safe.
+  const { data: { session } } = await supabase.auth.getSession();
+  const claims = decodeJwtPayload(session?.access_token);
+  if (sessionExpired(claims)) return expire();
+
+  return { supabase, supabaseResponse, user, mfaPending: mfaPending(claims?.aal, user.factors) };
 }

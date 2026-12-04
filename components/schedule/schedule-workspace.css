@@ -1,5 +1,5 @@
 .r-screen { min-width: 0; font-variant-numeric: tabular-nums; }
-#rRoot { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.r-root { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
 .r-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); }
 .r-header p { margin-top: var(--space-1); color: var(--text-2); }
 .r-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
@@ -106,7 +106,7 @@
 }
 @media(max-width: 719px) {
   .r-sub-desk, .r-loc-btn, .r-share-label, .r-chips .attn-label { display: none; }
-  #rRoot { gap: var(--space-3); }
+  .r-root { gap: var(--space-3); }
   .r-actions { width: 100%; flex-wrap: nowrap; }
   .r-actions .r-publish { flex: 1; }
   .r-actions .r-menu-body { left: 0; right: auto; }
@@ -175,11 +175,9 @@
 
 /* Week toolbar legend + header publication chip */
 .r-tool-right .r-legend { gap: var(--space-2) var(--space-4); }
-.r-pub-chip { display: inline-flex; align-items: center; min-height: 44px; }
 @media(max-width: 719px) {
   .r-tool-right .r-legend { display: none; }
 }
-.r-pub-chip .tp-chip { min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: var(--fs-sm); }
 
 /* Moje smene (mockup 23): week card with seven day cards */
 .r-my-card { padding: 0; overflow: hidden; }
@@ -257,3 +255,7 @@
   .rp-tpl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-tpl-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 }
+
+/* Redesign 2: WorkspaceHero + glass cards (workspace-fx.module.css). */
+.r-week-card.tb-cd > .r-toolbar { background: color-mix(in srgb, var(--card-2) 60%, transparent); }
+.r-root .r-tool-right .r-legend { background: color-mix(in srgb, var(--background) 70%, transparent); }

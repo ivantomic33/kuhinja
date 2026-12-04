@@ -2,6 +2,7 @@
 
 import NumberFlow from "@number-flow/react";
 import { sr } from "@/lib/i18n/sr";
+import { useNonce } from "@/components/security/NonceProvider";
 import { cn } from "@/lib/utils/cn";
 
 export type BigNumberProps = {
@@ -42,6 +43,7 @@ export function BigNumber({
   durationMs = 520,
   size = "md",
 }: BigNumberProps) {
+  const nonce = useNonce();
   const safe = Number.isFinite(value) ? value : 0;
   const format = { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits };
   const timing = { duration: Math.max(0, durationMs), easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
@@ -59,6 +61,8 @@ export function BigNumber({
       <NumberFlow
         aria-hidden="true"
         value={safe}
+        // NumberFlow renders its digit styles in a <style> tag; without the nonce CSP blocks them (all 0-9 visible).
+        nonce={nonce}
         locales={locale}
         format={format}
         prefix={prefix || undefined}

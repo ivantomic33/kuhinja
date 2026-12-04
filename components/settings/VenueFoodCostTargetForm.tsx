@@ -27,6 +27,47 @@ function parsePct(value: string): number {
   return Number(value.replace(",", ".").trim());
 }
 
+function fmt(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", ",");
+}
+
+/** Live 0–60 % scale with the target band; SVG % attributes keep it clear of the inline-style CSP. */
+function TargetBand({ min, max }: { min: number; max: number }) {
+  const valid = Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max > min;
+  const scale = Math.max(60, Math.ceil((valid ? max : 0) / 10) * 10);
+  const pct = (v: number) => (Math.min(Math.max(v, 0), scale) / scale) * 100;
+  const at = (v: number) => `${pct(v)}%`;
+  const ticks = [0, scale / 4, scale / 2, (scale * 3) / 4, scale];
+  return (
+    <div className="st-band" aria-hidden="true">
+      <div className="st-band-head">
+        <span>{copy.from} – {copy.to}</span>
+        <b>{valid ? `${fmt(min)} – ${fmt(max)} %` : "—"}</b>
+      </div>
+      <svg className="st-band-svg" width="100%" height="34">
+        <rect className="st-band-track" x="0" y="8" width="100%" height="8" rx="4" />
+        {valid ? (
+          <>
+            <rect className="st-band-fill" x={at(min)} y="8" width={`${pct(max) - pct(min)}%`} height="8" rx="4" />
+            <circle className="st-band-mid" cx={at((min + max) / 2)} cy="12" r="5" />
+          </>
+        ) : null}
+        {ticks.map((t, i) => (
+          <text
+            key={t}
+            className="st-band-tick"
+            x={at(t)}
+            y="32"
+            textAnchor={i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle"}
+          >
+            {fmt(t)}%
+          </text>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 /** "Ciljni trošak namirnica" — min–max band for the active (first) venue. */
 export function VenueFoodCostTargetForm({
   venueId,
@@ -110,6 +151,7 @@ export function VenueFoodCostTargetForm({
           </div>
         </div>
       </div>
+      <TargetBand min={parsePct(min)} max={parsePct(max)} />
       <p id="target-food-cost-help" className="text-ui-sm text-text-2">{hint}</p>
       {readOnly && readOnlyHint ? <p className="text-ui-xs text-text-3">{readOnlyHint}</p> : null}
       {error ? <p role="alert" className="text-ui-sm text-danger">{error}</p> : null}

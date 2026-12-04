@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { MessageSquareReply, RefreshCw, Star, Unplug } from "lucide-react";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { BellRing, CalendarDays, MessageSquareReply, RefreshCw, Star, ThumbsDown, ThumbsUp, Unplug } from "lucide-react";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { WorkspaceHero, workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
@@ -60,15 +61,33 @@ function Stars({ rating }: { rating: number | null }) {
   );
 }
 
+const CARD = "tb-cd fx-spot-border";
+
+function ReviewsPage({ pill, children }: { pill?: string | null; children: ReactNode }) {
+  return (
+    <SpotlightGroup className={cn("ws-page", fx.page)}>
+      <WorkspaceHero
+        id="reviews-title"
+        title={c.title}
+        pill={pill}
+        lead={c.lead}
+        icon={<Star />}
+        orbit={[<MessageSquareReply key="r" />, <ThumbsUp key="t" />, <BellRing key="b" />]}
+      />
+      {children}
+    </SpotlightGroup>
+  );
+}
+
 function ConnectCard({ canManage, reconnect }: { canManage: boolean; reconnect?: string | null }) {
   return (
-    <section className="grid gap-3 rounded-xl border border-border bg-surface p-4">
+    <section data-spotlight className={cn(CARD, "grid gap-3 p-5")}>
       <h2 className="text-base font-semibold">{c.connectTitle}</h2>
       <p className="text-sm text-text-2">{reconnect ?? c.connectText}</p>
       {canManage ? (
         <div>
           {/* Običan link: ruta radi OAuth preusmerenje na Google. */}
-          <a href={CONNECT_HREF} className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-text-on-accent hover:bg-accent-hover">
+          <a href={CONNECT_HREF} className={cn("fx-shine focus-ring inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold", fx.cta)}>
             {reconnect ? c.reconnect : c.connectButton}
           </a>
         </div>
@@ -85,13 +104,13 @@ function PickLocation({ locations }: { locations: LocationOption[] }) {
   const [pending, start] = useTransition();
   const [choice, setChoice] = useState(locations[0]?.name ?? "");
   return (
-    <section className="grid gap-3 rounded-xl border border-border bg-surface p-4">
+    <section data-spotlight className={cn(CARD, "grid gap-3 p-5")}>
       <h2 className="text-base font-semibold">{c.pickTitle}</h2>
       <p className="text-sm text-text-2">{c.pickText}</p>
       <fieldset className="grid gap-2">
         <legend className="sr-only">{c.pickTitle}</legend>
         {locations.map((location) => (
-          <label key={location.name} className="flex cursor-pointer items-start gap-3 rounded-lg bg-surface-2 px-3 py-2">
+          <label key={location.name} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface-2 px-3 py-2 transition-colors hover:border-[var(--accent-line)] has-[:checked]:border-[var(--accent-line)] has-[:checked]:bg-[var(--accent-soft)]">
             <input type="radio" name="location" value={location.name} checked={choice === location.name} onChange={() => setChoice(location.name)} className="mt-1" />
             <span className="min-w-0">
               <span className="block font-semibold text-text">{location.title}</span>
@@ -163,17 +182,19 @@ function ReviewCard({ review, canReply }: { review: ReviewItem; canReply: boolea
   const [replying, setReplying] = useState(false);
   const negative = isNegative(review.rating);
   return (
-    <li className={cn("grid gap-2 rounded-xl border bg-surface p-4", negative && !review.replyComment ? "border-[rgba(239,68,68,0.45)]" : "border-border")}>
+    /* ! beats the glass card border (.page .tb-cd): unanswered bad reviews stay red. */
+    <li data-spotlight className={cn(CARD, "grid gap-2 p-4 sm:p-5", negative && !review.replyComment && "!border-[rgba(239,68,68,0.45)]")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Stars rating={review.rating} />
+          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] text-ui-xs font-bold text-accent">{(review.reviewerName ?? c.guest).trim().charAt(0).toUpperCase()}</span>
           <span className="truncate font-semibold text-text">{review.reviewerName ?? c.guest}</span>
         </div>
         <time className="text-ui-xs text-muted" dateTime={review.createdAt}>{dateFmt.format(new Date(review.createdAt))}</time>
       </div>
       <p className={cn("whitespace-pre-line text-sm", review.comment ? "text-text-2" : "text-muted")}>{review.comment ?? c.noComment}</p>
       {review.replyComment ? (
-        <div className="rounded-lg bg-surface-2 px-3 py-2">
+        <div className="rounded-lg border-l-2 border-accent bg-surface-2 px-3 py-2">
           <p className="text-ui-xs font-semibold text-muted">{c.yourReply}</p>
           <p className="whitespace-pre-line text-sm text-text-2">{review.replyComment}</p>
         </div>
@@ -206,7 +227,7 @@ function ConnectionBar({ connection }: { connection: ReviewsConnection }) {
       }
     });
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+    <section data-spotlight className={cn(CARD, "flex flex-wrap items-center justify-between gap-3 px-5 py-4")}>
       <div className="min-w-0 text-sm">
         <p className="truncate font-semibold text-text">{connection.locationTitle ?? c.connectedAs(connection.email)}</p>
         <p className="text-ui-xs text-muted">
@@ -260,16 +281,14 @@ export function ReviewsWorkspace({ state, notice, initialFilter }: { state: Stat
 
   if (state.kind === "none") {
     return (
-      <div className="grid gap-4">
-        <PageHeader title={c.title} description={c.lead} />
+      <ReviewsPage>
         <p className="text-sm text-text-2">{c.noWorkspace}</p>
-      </div>
+      </ReviewsPage>
     );
   }
   if (state.kind === "locked") {
     return (
-      <div className="grid gap-5">
-        <PageHeader title={c.title} lead={[c.lead]} />
+      <ReviewsPage>
         <LockPanel
           title={c.lockTitle}
           text={c.lockText}
@@ -277,7 +296,7 @@ export function ReviewsWorkspace({ state, notice, initialFilter }: { state: Stat
           unlockPlan={minPlanFor("reviewAlerts") ?? "pro"}
           preview={<LockGhostTable columns={c.lockColumns} />}
         />
-      </div>
+      </ReviewsPage>
     );
   }
 
@@ -285,8 +304,7 @@ export function ReviewsWorkspace({ state, notice, initialFilter }: { state: Stat
   const active = connection?.status === "active";
 
   return (
-    <div className="grid gap-6">
-      <PageHeader title={c.title} description={c.lead} />
+    <ReviewsPage pill={stats.unreplied ? `${c.statUnreplied}: ${stats.unreplied}` : stats.average !== null ? `${c.statAverage} ${stats.average.toFixed(1)}★` : null}>
 
       {canManage && !connection ? <ConnectCard canManage /> : null}
       {canManage && connection?.status === "pick_location" ? <PickLocation locations={connection.locations} /> : null}
@@ -296,11 +314,11 @@ export function ReviewsWorkspace({ state, notice, initialFilter }: { state: Stat
 
       {reviews.length > 0 ? (
         <>
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <KpiCard label={c.statAverage} value={stats.average === null ? "—" : stats.average.toFixed(1)} suffix="★" />
-            <KpiCard label={c.statLast30} value={stats.last30} />
-            <KpiCard label={c.statNegative30} value={stats.negative30} tone={stats.negative30 > 0 ? "bad" : "default"} />
-            <KpiCard label={c.statUnreplied} value={stats.unreplied} tone={stats.unreplied > 0 ? "warn" : "default"} />
+          <section className={cn("grid grid-cols-2 sm:grid-cols-4", fx.kpis)}>
+            <KpiCard label={c.statAverage} icon={<Star />} value={stats.average === null ? "—" : stats.average.toFixed(1)} suffix="★" />
+            <KpiCard label={c.statLast30} icon={<CalendarDays />} value={stats.last30} />
+            <KpiCard label={c.statNegative30} icon={<ThumbsDown />} value={stats.negative30} tone={stats.negative30 > 0 ? "bad" : "default"} />
+            <KpiCard label={c.statUnreplied} icon={<MessageSquareReply />} value={stats.unreplied} tone={stats.unreplied > 0 ? "warn" : "default"} />
           </section>
 
           <section className="grid gap-3">
@@ -329,6 +347,6 @@ export function ReviewsWorkspace({ state, notice, initialFilter }: { state: Stat
       ) : active ? (
         <p className="text-sm text-muted">{c.empty}</p>
       ) : null}
-    </div>
+    </ReviewsPage>
   );
 }

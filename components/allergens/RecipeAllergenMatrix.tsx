@@ -166,6 +166,7 @@ export function RecipeAllergenMatrix({
 
   return (
     <BentoCard
+      data-spotlight
       className={className}
       header={
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AuthDivider } from "@/components/auth/AuthDivider";
 import { AuthError } from "@/components/auth/AuthError";
 import { AuthField } from "@/components/auth/AuthField";
-import { CaptchaField, captchaRequired } from "@/components/auth/CaptchaField";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { loginAction } from "@/lib/auth/actions";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
+import { MFA_PATH, REMEMBER_COOKIE, SESSION_MAX_AGE_S } from "@/lib/auth/session-policy";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { loginSchema } from "@/lib/schemas/auth";
 import { sr } from "@/lib/i18n/sr";
@@ -38,8 +38,18 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
             : undefined,
   );
   const [loading, setLoading] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaReset, setCaptchaReset] = useState(0);
+  const [remember, setRemember] = useState(false);
+
+  // The cookie is the source of truth: the login action and the Google callback read it.
+  useEffect(() => {
+    setRemember(document.cookie.split("; ").includes(`${REMEMBER_COOKIE}=1`));
+  }, []);
+
+  function onRememberChange(checked: boolean) {
+    setRemember(checked);
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${REMEMBER_COOKIE}=${checked ? "1" : ""}; Path=/; SameSite=Lax; Max-Age=${checked ? SESSION_MAX_AGE_S : 0}${secure}`;
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,18 +69,11 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
       return;
     }
 
-    if (captchaRequired && !captchaToken) {
-      setFormError(sr.auth.errors.captchaRequired);
-      return;
-    }
-
     setFieldErrors({});
     setLoading(true);
 
     try {
-      const result = await loginAction(parsed.data, captchaToken);
-      // Tokens are single-use: get a fresh one for the next attempt.
-      setCaptchaReset((n) => n + 1);
+      const result = await loginAction(parsed.data);
 
       if (!result.success) {
         setFieldErrors(result.fieldErrors ?? {});
@@ -79,12 +82,11 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
         return;
       }
 
-      router.replace(nextPath);
+      router.replace(result.mfaRequired ? `${MFA_PATH}?next=${encodeURIComponent(nextPath)}` : nextPath);
       router.refresh();
     } catch (error) {
       console.error("[login-form]", error);
       setFormError(sr.auth.errors.generic);
-      setCaptchaReset((n) => n + 1);
       setLoading(false);
     }
   }
@@ -114,7 +116,18 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
           required
         />
 
-        <div className="-mt-1 flex justify-end">
+        <div className="-mt-1 flex items-center justify-between gap-3">
+          <label htmlFor="login-remember" className="flex items-center gap-2 text-sm text-text-2">
+            <input
+              id="login-remember"
+              type="checkbox"
+              name="remember"
+              checked={remember}
+              onChange={(e) => onRememberChange(e.target.checked)}
+              className="focus-ring size-4 shrink-0 accent-accent"
+            />
+            {sr.auth.rememberMe}
+          </label>
           <Link
             href="/forgot-password"
             className="focus-ring rounded-sm text-sm font-medium text-text-2 underline-offset-4 hover:text-accent hover:underline"
@@ -123,7 +136,6 @@ export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
           </Link>
         </div>
 
-        <CaptchaField action="login" onToken={setCaptchaToken} resetSignal={captchaReset} />
 
         <AuthError message={formError} />
 

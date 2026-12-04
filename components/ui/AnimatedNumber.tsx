@@ -1,6 +1,7 @@
 "use client";
 
 import NumberFlow, { type Format } from "@number-flow/react";
+import { useNonce } from "@/components/security/NonceProvider";
 import { cn } from "@/lib/utils/cn";
 
 export type AnimatedNumberProps = {
@@ -28,9 +29,12 @@ export function AnimatedNumber({
   className,
   decorative = false,
 }: AnimatedNumberProps) {
+  const nonce = useNonce();
   return (
     <NumberFlow
       value={Number.isFinite(value) ? value : 0}
+      // NumberFlow renders its digit styles in a <style> tag; without the nonce CSP blocks them (all 0-9 visible).
+      nonce={nonce}
       locales={locale}
       format={format}
       prefix={prefix}

@@ -7,6 +7,7 @@ import {
   Download,
   Flame,
   Refrigerator,
+  ShieldCheck,
   Snowflake,
   Sparkles,
   Thermometer,
@@ -15,7 +16,8 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
+import { WorkspaceHero, workspaceFx as styles } from "@/components/ui/WorkspaceHero";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
@@ -30,6 +32,25 @@ import {
 import { belgradeDateString } from "@/lib/waste/period";
 import { cn } from "@/lib/utils/cn";
 import "@/components/ui/workspace.css";
+
+/** HACCP hero, shared with the locked and error views in app/(app)/haccp/page.tsx. */
+export function HaccpHero({ lead, pill }: { lead: string; pill?: string }) {
+  return (
+    <WorkspaceHero
+      id="haccp-title"
+      title="Bezbednost hrane"
+      pill={pill}
+      lead={lead}
+      icon={<ShieldCheck />}
+      orbit={[<Thermometer key="t" />, <Snowflake key="s" />, <Sparkles key="c" />]}
+    />
+  );
+}
+
+/** Page wrapper with the cursor glow and glass cards. */
+export function HaccpPage({ children }: { children: ReactNode }) {
+  return <SpotlightGroup className={cn("ws-page", styles.page)}>{children}</SpotlightGroup>;
+}
 
 export type HaccpListEntry = {
   id: string;
@@ -132,10 +153,10 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
 
   if (!workspaceId) {
     return (
-      <div className="grid gap-4">
-        <PageHeader title="Bezbednost hrane" description="Evidencija za sanitarnu inspekciju" />
+      <HaccpPage>
+        <HaccpHero lead="Evidencija za sanitarnu inspekciju" />
         <p className="text-sm text-text-2">Nema aktivnog radnog prostora.</p>
-      </div>
+      </HaccpPage>
     );
   }
 
@@ -176,10 +197,13 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
   }
 
   return (
-    <div className="ws-page grid gap-6">
-      <PageHeader title="Bezbednost hrane" description={`Temperature i čišćenje · ${workspaceName}`} />
+    <HaccpPage>
+      <HaccpHero
+        pill={todayReadings === 0 ? "Danas još nema merenja" : `Danas ${todayReadings} ${todayReadings === 1 ? "merenje" : "merenja"}`}
+        lead={`Temperature i čišćenje · ${workspaceName}`}
+      />
 
-      <div className="stock-kpis stock-kpis-3">
+      <div className={cn("stock-kpis stock-kpis-3", styles.kpis)}>
         <KpiCard label="Merenja danas" icon={<Thermometer />} value={String(todayReadings)} tone={todayReadings === 0 ? "warn" : "default"} hint={todayReadings === 0 ? "Još nema merenja danas" : "Hladnjaci najmanje 2× dnevno"} />
         <KpiCard label="Van granice (mesec)" icon={<TriangleAlert />} value={String(alerts)} tone={alerts > 0 ? "bad" : "ok"} hint={alerts > 0 ? "Svako ima korektivnu meru" : "Sve u granicama"} />
         <KpiCard
@@ -193,7 +217,7 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="grid gap-6">
-          <section className="grid gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5" aria-labelledby={`${id}-new`}>
+          <section data-spotlight className="tb-cd fx-spot-border grid gap-4 p-4 sm:p-5" aria-labelledby={`${id}-new`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id={`${id}-new`} className="text-ui-lg font-semibold text-text">Novi unos</h2>
               <SegmentedControl
@@ -374,7 +398,7 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
             ) : null}
           </section>
 
-          <section className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-5" aria-labelledby={`${id}-pdf`}>
+          <section data-spotlight className="tb-cd fx-spot-border grid gap-3 p-4 sm:p-5" aria-labelledby={`${id}-pdf`}>
             <div>
               <h2 id={`${id}-pdf`} className="text-ui-lg font-semibold text-text">PDF za inspekciju</h2>
               <p className="text-sm text-text-2">HACCP plan, dnevnik temperatura i dnevnik čišćenja, spremno za štampu.</p>
@@ -390,7 +414,7 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
               </label>
               <a
                 href={exportHref}
-                className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong bg-surface-2 px-4 py-2 text-sm font-semibold text-text outline-none hover:bg-surface-3"
+                className={cn("fx-shine focus-ring inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold outline-none", styles.cta)}
               >
                 <Download className="size-4" aria-hidden="true" />
                 Preuzmi PDF
@@ -399,7 +423,7 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
           </section>
         </div>
 
-        <section className="grid gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5" aria-labelledby={`${id}-log`}>
+        <section data-spotlight className="tb-cd fx-spot-border grid gap-4 p-4 sm:p-5" aria-labelledby={`${id}-log`}>
           <div className="flex items-center justify-between gap-2">
             <h2 id={`${id}-log`} className="text-ui-lg font-semibold text-text">Dnevnik ovog meseca</h2>
             <Badge>{entries.length}</Badge>
@@ -414,7 +438,7 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
             days.map((day) => (
               <div key={day.key} className="grid gap-2">
                 <h3 className="text-ui-xs font-semibold uppercase tracking-wide text-text-3">{day.label}</h3>
-                <ul className="grid gap-2">
+                <ul className={cn("grid gap-2", styles.feed)}>
                   {day.list.map((entry) => {
                     const alert = entryAlert(entry);
                     return (
@@ -457,6 +481,6 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
           )}
         </section>
       </div>
-    </div>
+    </HaccpPage>
   );
 }

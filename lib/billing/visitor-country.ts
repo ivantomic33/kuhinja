@@ -9,14 +9,13 @@ export async function getVisitorCountry(): Promise<string | undefined> {
   const h = await headers();
   const raw =
     h.get("x-vercel-ip-country") ??
-    h.get("cf-ipcountry") ??
     h.get("x-country-code");
 
   if (!raw) return undefined;
 
   const code = raw.trim().toUpperCase();
-  // Vercel uses XX for unknown; CF uses XX/T1 for unknown/tor.
-  if (!/^[A-Z]{2}$/.test(code) || code === "XX" || code === "T1") {
+  // Vercel uses XX for unknown.
+  if (!/^[A-Z]{2}$/.test(code) || code === "XX") {
     return undefined;
   }
 

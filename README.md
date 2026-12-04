@@ -71,7 +71,7 @@ podacima, `sitemap.xml` i `robots.txt`.
 
 - Registracija i prijava e-poštom ili preko Google naloga
 - Zaboravljena lozinka i reset lozinke
-- Cloudflare Turnstile CAPTCHA i rate limit na prijavi, registraciji i resetu
+- Rate limit na prijavi, registraciji i resetu
 - Prihvatanje pravnih dokumenata pri registraciji, uz evidenciju verzije
 - Brisanje naloga, uz prethodno zaustavljanje Paddle pretplate
 
@@ -279,7 +279,7 @@ Smernice za dizajn su u [DESIGN.md](DESIGN.md), a istorija promena u [CHANGELOG.
 6. Otvorite [http://localhost:3000](http://localhost:3000) i registrujte se. Poruku za
    potvrdu naloga naći ćete u lokalnom sandučetu čiju adresu ispisuje `supabase status`.
 
-Google prijava, Paddle, Turnstile, Resend i Google recenzije traže zasebne ključeve
+Google prijava, Paddle, Resend i Google recenzije traže zasebne ključeve
 (vidi sledeći odeljak). Za osnovni razvoj dovoljni su Supabase i `RATE_LIMIT_HMAC_KEY`.
 
 ---
@@ -298,7 +298,7 @@ Google prijava, Paddle, Turnstile, Resend i Google recenzije traže zasebne klju
 | `NEXT_PUBLIC_SITE_URL` | da | Javna HTTPS adresa bez završne kose crte; build u produkciji je obavezno traži |
 | `SUPABASE_SERVICE_ROLE_KEY` | da | Servisni ključ (samo server) |
 | `RATE_LIMIT_HMAC_KEY` | da | Ključ za rate limit, 32+ znaka |
-| `TRUSTED_IP_HEADER` | van Vercela | Zaglavlje sa IP adresom klijenta (npr. `cf-connecting-ip`) |
+| `TRUSTED_IP_HEADER` | van Vercela | Zaglavlje sa IP adresom klijenta (npr. `x-real-ip`) |
 | `DEV_TUNNEL_HOST` | ne | Samo za razvoj preko HTTPS tunela |
 | `TREUPLATE_DEPLOYMENT` | ne | `staging` za staging okruženje |
 
@@ -332,7 +332,6 @@ Google prijava, Paddle, Turnstile, Resend i Google recenzije traže zasebne klju
 
 | Promenljiva | Opis |
 | --- | --- |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile; u produkciji bez njih prijava i registracija ne rade. CAPTCHA u Supabase Dashboard-u mora ostati **isključena** |
 | `NEXT_PUBLIC_SENTRY_DSN` | Sentry (opciono) |
 | `SENTRY_TRACES_SAMPLE_RATE`, `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | Udeo praćenja performansi, 0–1 (podrazumevano 0.1) |
 | `ALLOWED_ORIGINS`, `CORS_ALLOW_LOCALHOST` | CORS za Edge Functions (`supabase secrets set`) |
@@ -431,7 +430,6 @@ Da provera bude obavezna: **Settings → Branches →** pravilo za `main` → **
 - [ ] Produkcijski Supabase projekat, `supabase db push`, Auth URL-ovi i SMTP
 - [ ] Hosting i domen sa HTTPS-om
 - [ ] Paddle live nalog (odobrenje), live cene, token i webhook
-- [ ] Turnstile ključevi (bez njih produkcijska prijava ne radi)
 - [ ] `RATE_LIMIT_HMAC_KEY`, `CRON_SECRET` i ostale tajne u produkciji
 
 ### Preporučeno

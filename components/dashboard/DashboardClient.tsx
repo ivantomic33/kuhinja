@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { Suspense, use, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Format } from "@number-flow/react";
 import {
-  AlertTriangle, ArrowDown, ArrowUp, BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList,
-  Flame, Leaf, Lock, PieChart, Plus, ReceiptText, TrendingUp, Truck, UtensilsCrossed, Warehouse,
+  AlertTriangle, ArrowDown, ArrowUp, ArrowUpRight, BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList,
+  Flame, Leaf, ListChecks, Lock, PieChart, Plus, ReceiptText, TrendingUp, Truck, UtensilsCrossed, Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { OfflineCacheSeeder } from "@/components/offline/OfflineCacheSeeder";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Skeleton } from "@/components/ui/Skeleton";
 import RouteError from "@/components/ui/RouteError";
 import { UsageStrip } from "@/components/ui/UsageStrip";
@@ -69,7 +71,7 @@ function Card({ title, icon: Icon, count, link, footer, children, className, lab
   label?: string;
 }) {
   return (
-    <section className={cn("tb-cd", className)} aria-label={label ?? title}>
+    <section data-spotlight className={cn("tb-cd fx-spot-border", className)} aria-label={label ?? title}>
       {title ? (
         <div className="tb-cd-h">
           <h2>
@@ -118,28 +120,57 @@ function CardSkeleton({ rows = 3 }: { rows?: number }) {
 // Header
 // ---------------------------------------------------------------------------
 
-function TablaHeader({ data }: { data: DashboardData }) {
+function TablaHero({ data }: { data: DashboardData }) {
   const entitlements = getEntitlements(data.plan);
   const noRecipes = data.recipeCount === 0;
+  const actions: { href: string; label: string; icon: LucideIcon; primary?: boolean }[] = [
+    /* SaleModal lives inside Skladište (StockWorkspace); the CTA opens it there. */
+    noRecipes
+      ? { href: "/recipes", label: copy.actions.newRecipe, icon: Plus, primary: true }
+      : { href: "/skladiste?prodaja=1", label: copy.saleCta, icon: ReceiptText, primary: true },
+    noRecipes
+      ? { href: "/ingredients", label: sr.onboarding.checklist.steps.ingredient.title, icon: Leaf }
+      : { href: "/recipes", label: copy.actions.newRecipe, icon: Plus },
+    { href: "/shift", label: copy.actions.startPrep, icon: ListChecks },
+    { href: "/skladiste", label: copy.actions.restock, icon: Warehouse },
+  ];
+  const venues = isUnlimited(entitlements.maxLocations) && data.venueCount > 1 ? copy.subtitleVenues(data.venueCount) : null;
+  const lead = [data.venueName, venues].filter(Boolean).join(" · ");
   return (
-    <PageHeader
-      title={`${data.greeting}, ${data.firstName}`}
-      lead={[
-        <span key="date" className="inline-flex items-center gap-2"><CalendarDays className="size-4 text-accent" aria-hidden="true" />{data.todayLabel}</span>,
-        data.venueName,
-        isUnlimited(entitlements.maxLocations) && data.venueCount > 1 ? copy.subtitleVenues(data.venueCount) : null,
-      ]}
-      primary={
-        /* SaleModal lives inside Skladište (StockWorkspace); the CTA opens it there. */
-        <Link
-          href={noRecipes ? "/recipes" : "/skladiste?prodaja=1"}
-          className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-accent px-5 font-semibold text-text-on-accent no-underline hover:bg-accent-hover"
-        >
-          {noRecipes ? <Plus className="size-4" aria-hidden="true" /> : <ReceiptText className="size-4" aria-hidden="true" />}
-          {noRecipes ? copy.actions.newRecipe : copy.saleCta}
-        </Link>
-      }
-    />
+    <section data-spotlight className={cn("fx-beam fx-beam-thick", styles.hero)} aria-labelledby="tabla-title">
+      <span aria-hidden="true" className={styles.heroAurora} />
+      <span aria-hidden="true" className={cn("landing-tiles", styles.heroTiles)} />
+      <span aria-hidden="true" className={cn("fx-lamp", styles.heroLamp)}>
+        <span className="fx-lamp-glow" />
+        <span className="fx-lamp-cone" />
+        <span className="fx-lamp-bar" />
+      </span>
+      <span aria-hidden="true" className={cn("fx-embers", styles.heroLamp)}>
+        {Array.from({ length: 14 }, (_, i) => <span key={i} />)}
+      </span>
+      <span aria-hidden="true" className={cn("fx-hero-grid", styles.heroGrid)} />
+      <span aria-hidden="true" className={styles.heroOrb} />
+      <span aria-hidden="true" className={cn(styles.heroOrb, styles.heroOrb2)} />
+      <div className={styles.heroMain}>
+        <p className={cn("landing-enter", styles.livePill)}>
+          <span aria-hidden="true" className={cn("landing-ping", styles.liveDot)} />
+          <span className="tabular-nums">{data.todayLabel}</span>
+        </p>
+        <h1 id="tabla-title" className={cn("landing-enter landing-enter-d1", styles.heroTitle)}>
+          {data.greeting},{" "}<span className="fx-gradient-text">{data.firstName}</span>
+        </h1>
+        {lead ? <p className={cn("landing-enter landing-enter-d2", styles.heroLead)}>{lead}</p> : null}
+      </div>
+      <nav aria-label={copy.quickActionsLabel} className={cn("landing-enter landing-enter-d3", styles.quick)}>
+        {actions.map(({ href, label, icon: Icon, primary }) => (
+          <Link key={label} href={href} className={cn("focus-ring", styles.quickTile, primary && cn("fx-shine", styles.quickPrimary))}>
+            <span className={styles.quickIcon} aria-hidden="true"><Icon /></span>
+            <span className={styles.quickLabel}>{label}</span>
+            <ArrowUpRight className={styles.quickArrow} aria-hidden="true" />
+          </Link>
+        ))}
+      </nav>
+    </section>
   );
 }
 
@@ -167,11 +198,35 @@ function Sparkline({ values }: { values: number[] }) {
 
 type KpiDelta = { text: string; dir: "up" | "down"; good: boolean };
 
-function Kpi({ href, label, icon: Icon, value, unit, hint, delta, spark, tone, progress }: {
+/** Rolls up from 0 after mount so the numbers land when the Tabla opens (NumberFlow honours reduced motion). */
+function KpiNumber({ value, format }: { value: number; format?: Format }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => setShown(value), [value]);
+  return <AnimatedNumber value={shown} format={format} />;
+}
+
+/** Donut of the food-cost share of the price (0–100 %) with a tick at the venue's upper target. */
+function Gauge({ pct, max }: { pct: number | null; max: number }) {
+  const c = 2 * Math.PI * 18;
+  const share = pct === null ? 0 : Math.min(100, Math.max(0, pct)) / 100;
+  return (
+    <svg className={styles.gauge} viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="18" className={styles.gaugeTrack} />
+      {share > 0 ? (
+        <circle cx="22" cy="22" r="18" className={styles.gaugeFill} strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 22 22)" />
+      ) : null}
+      <line x1="22" y1="1" x2="22" y2="7" className={styles.gaugeTick} transform={`rotate(${Math.min(100, Math.max(0, max)) * 3.6} 22 22)`} />
+    </svg>
+  );
+}
+
+function Kpi({ href, label, icon: Icon, value, format, unit, hint, delta, spark, tone, progress, gauge }: {
   href: string;
   label: string;
   icon: LucideIcon;
-  value: ReactNode;
+  /** null = no data yet ("—"). */
+  value: number | null;
+  format?: Format;
   unit?: string;
   hint?: ReactNode;
   delta?: KpiDelta;
@@ -179,15 +234,21 @@ function Kpi({ href, label, icon: Icon, value, unit, hint, delta, spark, tone, p
   tone?: "bad";
   /** 0–1 share drawn as a bar under the value. */
   progress?: number;
+  gauge?: { pct: number | null; max: number };
 }) {
   return (
-    <Link href={href} className={cn("tp-kpi focus-ring", tone === "bad" && "tp-kpi-bad")}>
+    <Link href={href} data-spotlight className={cn("tp-kpi fx-spot-border focus-ring", tone === "bad" && "tp-kpi-bad")}>
+      <span className={styles.kpiOrb} aria-hidden="true" />
+      <Icon className={styles.kpiMark} aria-hidden="true" />
       <span className={styles.kpiTop}>
         <span className={styles.kpiIcon} aria-hidden="true"><Icon /></span>
-        <span className={styles.kpiText}>
-          <span className="tp-kpi-l">{label}</span>
-          <span className="tp-kpi-v tabular-nums">{value}{unit ? <small>{unit}</small> : null}</span>
-        </span>
+        <span className="tp-kpi-l">{label}</span>
+        <ArrowUpRight className={styles.kpiGo} aria-hidden="true" />
+      </span>
+      <span className="tp-kpi-v fx-stat-value tabular-nums">
+        {value === null ? "—" : <KpiNumber value={value} format={format} />}
+        {value !== null && unit ? <small>{unit}</small> : null}
+        {gauge ? <Gauge pct={gauge.pct} max={gauge.max} /> : null}
       </span>
       {progress !== undefined ? (
         <svg className={styles.meter} viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
@@ -229,7 +290,8 @@ function AvgPortionKpi({ recipeCosts }: { recipeCosts: Promise<DashboardRecipeCo
       href="/recipes"
       label={copy.kpi.avgPortion}
       icon={UtensilsCrossed}
-      value={avg ? formatMoney(avg.average) : "—"}
+      value={avg ? avg.average : null}
+      format={{ maximumFractionDigits: avg && Math.abs(avg.average) < 1 ? 2 : 0 }}
       unit={avg ? "din" : undefined}
       hint={avg ? `${copy.kpi.recipes(avg.count)} · ${copy.kpi.mostExpensive(avg.mostExpensive.name)}` : copy.kpi.noRecipeCost}
     />
@@ -271,12 +333,14 @@ function FoodCostKpi({ target, recipeCosts, heroSales }: {
       href="/recipes"
       label={copy.kpi.foodCost}
       icon={PieChart}
-      value={pct === null ? "—" : pctNumber.format(pct)}
+      value={pct}
+      format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
       unit={pct === null ? undefined : "%"}
       tone={pct !== null && isOverVenueTarget(pct, target) ? "bad" : undefined}
       delta={delta}
       hint={pct === null ? copy.kpi.noSales7 : delta ? undefined : copy.hero.target(venueTargetLabel(target))}
       spark={days.slice(-14).map((day) => day.pct).filter((value): value is number => value !== null)}
+      gauge={{ pct, max: target.max }}
     />
   );
 }
@@ -290,7 +354,7 @@ function RecipeCountKpi({ data }: { data: DashboardData }) {
       href="/recipes"
       label={copy.kpi.recipeCount}
       icon={ClipboardList}
-      value={count ?? "—"}
+      value={count}
       progress={capped ? count / entitlements.maxRecipes : undefined}
       hint={capped ? copy.kpi.recipeCap(count, entitlements.maxRecipes) : undefined}
     />
@@ -298,7 +362,7 @@ function RecipeCountKpi({ data }: { data: DashboardData }) {
 }
 
 function IngredientCountKpi({ data }: { data: DashboardData }) {
-  return <Kpi href="/ingredients" label={copy.kpi.ingredientCount} icon={Leaf} value={data.ingredientCount ?? "—"} />;
+  return <Kpi href="/ingredients" label={copy.kpi.ingredientCount} icon={Leaf} value={data.ingredientCount} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -412,7 +476,7 @@ function ChartCard({ data, recipeCosts, heroSales }: {
       </Tooltip>
     );
   return (
-    <section className="tb-cd" aria-labelledby="tabla-chart-title">
+    <section data-spotlight className="tb-cd fx-spot-border" aria-labelledby="tabla-chart-title">
       <div className="tb-cd-h">
         <h2 id="tabla-chart-title"><span className="tb-ic" aria-hidden="true"><TrendingUp /></span>{c.title}</h2>
         <div className="tb-seg2" role="group" aria-label={c.period}>
@@ -459,6 +523,10 @@ function ChartBody({ recipeCosts, heroSales, target, days }: {
         <ChartSvg series={series} target={target} days={days} />
       ) : (
         <div className="tb-chart-empty">
+          {/* Ghost line so the empty chart still looks alive. */}
+          <svg className={styles.ghost} viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 92 C 40 88, 60 60, 100 66 S 160 96, 200 70 S 260 30, 300 44 S 360 70, 400 28" />
+          </svg>
           <CardEmpty icon={TrendingUp} text={c.empty} />
         </div>
       )}
@@ -622,15 +690,30 @@ function RecentRecipesTable({ data, recipeCosts }: { data: DashboardData; recipe
           </tr>
         </thead>
         <tbody>
-          {data.recipes.slice(0, 5).map((recipe) => {
+          {data.recipes.slice(0, 5).map((recipe, index) => {
             const cost = portionCosts[recipe.id];
             const net = netPrice.get(recipe.id) ?? 0;
             const pct = cost !== undefined && net > 0 ? foodCostPercentFromPrices(cost, net) : null;
             return (
               <tr key={recipe.id}>
-                <th scope="row"><Link href={`/recipes/${recipe.id}`} className="focus-ring">{recipe.name}</Link></th>
+                <th scope="row">
+                  <span className={styles.recipeCell}>
+                    <span className={styles.initial} data-tone={index % 4} aria-hidden="true">{recipe.name.trim().charAt(0).toUpperCase() || "?"}</span>
+                    <Link href={`/recipes/${recipe.id}`} className="focus-ring">{recipe.name}</Link>
+                  </span>
+                </th>
                 <td>{r.portionsValue(recipe.portions)}</td>
-                <td className={pct !== null && isOverVenueTarget(pct, data.target) ? "tb-warn" : undefined}>{pct === null ? "—" : formatPercent(pct)}</td>
+                <td className={pct !== null && isOverVenueTarget(pct, data.target) ? "tb-warn" : undefined}>
+                  <span className={styles.pctCell}>
+                    {pct === null ? null : (
+                      <svg className={styles.pctBar} viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+                        <rect width="100" height="4" rx="2" className={styles.meterTrack} />
+                        <rect width={Math.round(Math.min(100, Math.max(0, pct)))} height="4" rx="2" fill="currentColor" />
+                      </svg>
+                    )}
+                    {pct === null ? "—" : formatPercent(pct)}
+                  </span>
+                </td>
                 <td>{cost === undefined ? "—" : `${formatMoney(cost)} din`}</td>
               </tr>
             );
@@ -682,9 +765,9 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
   );
 
   return (
-    <div className={styles.dashboard}>
+    <SpotlightGroup className={styles.dashboard}>
       <OfflineCacheSeeder recipes={recipes} ingredients={ingredients} templates={templates} />
-      <TablaHeader data={data} />
+      <TablaHero data={data} />
       <div className="grid gap-4 empty:hidden">
         <FirstRunChecklist steps={checklistSteps} onDismiss={() => setSetupDismissed(true)} />
         {loadError ? <RouteError message={sr.listStates.dashboard.error} /> : null}
@@ -728,6 +811,6 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
         />
       ) : null}
       </>}
-    </div>
+    </SpotlightGroup>
   );
 }

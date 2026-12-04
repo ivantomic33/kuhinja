@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, CreditCard } from "lucide-react";
 import { CancelSubscription } from "@/components/billing/CancelSubscription";
 import { PortalButton } from "@/components/billing/PortalButton";
 import { PlanUsageCard } from "@/components/settings/PlanUsageCard";
@@ -39,6 +39,7 @@ export default async function BillingPage() {
       <section className="tb-cd" aria-labelledby="st-billing-title">
         <div className="tb-cd-h">
           <h2 id="st-billing-title">
+            <span className="tb-ic" aria-hidden="true"><CreditCard /></span>
             {planDisplayName(summary.plan)}
             {statusChip}
           </h2>

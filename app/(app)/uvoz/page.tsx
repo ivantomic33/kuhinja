@@ -3,8 +3,8 @@ import { Banknote, FileSpreadsheet } from "lucide-react";
 import { LockChip } from "@/components/plan/LockChip";
 import { LockPanel } from "@/components/plan/PremiumLock";
 import { PosImportWorkspace } from "@/components/pos-import/PosImportWorkspace";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { ExcelIngredientImport } from "@/components/uvoz/ExcelIngredientImport";
+import { UvozPage } from "@/components/uvoz/UvozHero";
 import { uvozPageSr as U } from "@/lib/i18n/uvoz-page";
 import { minPlanFor } from "@/lib/plan/entitlements";
 import {
@@ -150,17 +150,15 @@ export default async function PosImportPage({ searchParams }: UvozProps) {
 
   if (source === "excel") {
     return (
-      <div className="grid gap-5">
-        <PageHeader title={U.title} lead={[U.excelLead]} />
+      <UvozPage lead={U.excelLead}>
         {tabs}
         <ExcelIngredientImport />
-      </div>
+      </UvozPage>
     );
   }
 
   return (
-    <div className="grid gap-5">
-      <PageHeader title={U.title} lead={[U.kasaLead1, U.kasaLead2]} />
+    <UvozPage lead={`${U.kasaLead1} · ${U.kasaLead2}`}>
       {tabs}
       {!workspaceId ? <p className="text-sm text-text-2">Nema aktivnog radnog prostora.</p> : locked ? (
         <LockPanel
@@ -180,6 +178,6 @@ export default async function PosImportPage({ searchParams }: UvozProps) {
           initialRecent={initialRecent}
         />
       )}
-    </div>
+    </UvozPage>
   );
 }

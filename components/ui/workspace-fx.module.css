@@ -1,0 +1,743 @@
+/* Workspace pages (Recepti, Sastojci…) in the same language as the Tabla and the landing page:
+   WorkspaceHero with heat lamp, sparks and an orbiting "plate"; glass KPI cards and a glass
+   list panel that lights up under the cursor (landing-fx.css via SpotlightGroup).
+   Scoped overrides of the shared tp-* / ws-* classes; tokens only;
+   every animation is off under reduced motion. */
+
+.page {
+  --radius: 20px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --glass:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--text) 4%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--card-2), var(--card));
+  --glass-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
+    0 24px 48px -28px rgb(0 0 0 / 80%);
+  container: wsfx / inline-size;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Soft ambient light behind the top of the page. */
+.page::before {
+  content: "";
+  position: absolute;
+  inset: -40px -20px auto;
+  z-index: -1;
+  height: 420px;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 60% at 22% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    radial-gradient(30% 50% at 86% 10%, color-mix(in srgb, var(--warning) 6%, transparent), transparent 70%);
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  gap: 20px;
+  overflow: hidden;
+  padding: 26px 24px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background:
+    radial-gradient(70% 120% at 0% 0%, var(--accent-wash-strong), transparent 60%),
+    radial-gradient(50% 90% at 100% 100%, var(--accent-soft-faint), transparent 60%),
+    linear-gradient(180deg, var(--card-2), var(--card));
+  box-shadow: var(--glass-shadow);
+}
+
+/* The hero clips its overflow, so the rotating beam sits on the inside edge. */
+.hero:global(.fx-beam)::after {
+  inset: 0;
+}
+
+.heroLayer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.heroTiles {
+  opacity: 0.5;
+}
+
+.heroAurora {
+  position: absolute;
+  top: -70%;
+  left: -15%;
+  z-index: -1;
+  width: 80%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--accent) 22%, transparent) 70deg,
+    transparent 140deg,
+    color-mix(in srgb, var(--warning) 12%, transparent) 220deg,
+    transparent 290deg
+  );
+  filter: blur(60px);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.hero .heroLamp {
+  inset-inline: 0;
+  opacity: 0.7;
+}
+
+.heroMain {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pillDot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 6cqi, 3.25rem);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  overflow-wrap: break-word;
+}
+
+.heroActs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.cta {
+  min-height: 46px;
+  padding-inline: 22px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent-hover), var(--accent) 55%, var(--accent-pressed));
+  box-shadow: 0 14px 34px -14px var(--accent), inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+/* Decorative plate: two rings, a glowing core and three chips on an orbit. Wide screens only. */
+.plate {
+  position: relative;
+  display: none;
+  width: 200px;
+  height: 200px;
+  justify-self: end;
+  margin-right: 12px;
+}
+
+.plateRing {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%);
+}
+
+.plateRing2 {
+  inset: 34px;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text) 16%, transparent);
+  background: none;
+}
+
+.plateCore {
+  position: absolute;
+  inset: 66px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--accent-hover), var(--accent) 55%, var(--accent-pressed));
+  box-shadow: 0 0 40px -6px var(--accent), inset 0 1px 0 rgb(255 255 255 / 30%);
+  color: var(--accent-ink);
+}
+
+.plateCore > svg {
+  width: 30px;
+  height: 30px;
+}
+
+.orbit {
+  position: absolute;
+  inset: 0;
+}
+
+.orbitChip {
+  position: absolute;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 90%);
+  color: var(--accent);
+}
+
+.orbitChip > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.orbitChip:nth-child(1) { top: -6px; left: 80px; }
+.orbitChip:nth-child(2) { bottom: 18px; left: -4px; color: var(--warning); }
+.orbitChip:nth-child(3) { right: -4px; bottom: 18px; color: var(--success); }
+
+@container wsfx (width >= 46rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 34px 36px;
+  }
+
+  .plate {
+    display: block;
+  }
+
+  .hero .heroLamp {
+    right: 40%;
+  }
+}
+
+/* ---------- Usage strip ---------- */
+
+.page :global(.tp-upsell) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ---------- KPI cards ---------- */
+
+.page .kpis {
+  gap: 14px;
+}
+
+.page .kpis :global(.tp-kpi) {
+  position: relative;
+  isolation: isolate;
+  min-height: 132px;
+  gap: 10px;
+  overflow: hidden;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  transition: border-color 300ms var(--ease), translate 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+
+/* Glow orb in the corner, brighter on hover. */
+.page .kpis :global(.tp-kpi)::before {
+  content: "";
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  z-index: -1;
+  width: 160px;
+  height: 160px;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%);
+  opacity: 0.4;
+  pointer-events: none;
+  transition: opacity 400ms var(--ease), scale 500ms var(--ease);
+}
+
+.page .kpis :global(.tp-kpi:hover) {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent),
+    0 30px 50px -28px rgb(0 0 0 / 90%);
+}
+
+.page .kpis :global(.tp-kpi:hover)::before {
+  opacity: 1;
+  scale: 1.15;
+}
+
+.page .kpis :global(.tp-kpi-warn)::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--warning) 26%, transparent), transparent 70%);
+}
+
+/* Icon in a tile with a soft glow (KpiCard renders it as the label's last span). */
+.page .kpis :global(.tp-kpi-l > span:last-child:not(.truncate)) {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--accent-line);
+  border-radius: 11px;
+  background: linear-gradient(145deg, var(--accent-soft), transparent);
+  color: var(--accent);
+  box-shadow: 0 0 22px -8px var(--accent);
+  transition: scale 300ms var(--ease), rotate 300ms var(--ease);
+}
+
+.page .kpis > :global(.tp-kpi:nth-child(2) .tp-kpi-l > span:last-child:not(.truncate)) {
+  border-color: var(--success-line);
+  background: linear-gradient(145deg, var(--success-soft), transparent);
+  color: var(--success);
+  box-shadow: 0 0 22px -8px var(--success);
+}
+
+.page .kpis > :global(.tp-kpi:is(:nth-child(3), :nth-child(4)) .tp-kpi-l > span:last-child:not(.truncate)) {
+  border-color: var(--warning-line);
+  background: linear-gradient(145deg, var(--warning-soft), transparent);
+  color: var(--warning);
+  box-shadow: 0 0 22px -8px var(--warning);
+}
+
+/* Let long labels wrap instead of ending in "…" next to the bigger icon tile. */
+.page .kpis :global(.tp-kpi-l .truncate) {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.page .kpis :global(.tp-kpi-v) {
+  font-size: clamp(1.75rem, 3cqi, 2.25rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+/* Locked / text values (e.g. "Istorija cena od Pro") stay small. */
+.page .kpis :global(.tp-kpi-muted .tp-kpi-v) {
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: normal;
+}
+
+.page .kpis :global(.tp-kpi-v small) {
+  margin-left: 6px;
+  color: var(--text-3);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+}
+
+.page .kpis :global(.tp-kpi-h) {
+  margin-top: auto;
+  color: var(--text-2);
+}
+
+/* ---------- List panel ---------- */
+
+.page .panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+
+/* The panel clips its corners, so the lit border sits on the inside edge. */
+.page .panel:global(.fx-spot-border)::after {
+  inset: 0;
+}
+
+.page .panel :global(.ws-panel-head) {
+  padding: 14px 18px;
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--card-2) 60%, transparent);
+}
+
+.page .panel :global(.ws-fbar .field-input) {
+  min-height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--background) 70%, transparent);
+  transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+
+.page .panel :global(.ws-fbar .field-input:focus-within) {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 30px -10px var(--accent);
+}
+
+.page .panel :global(.tp-fc) {
+  min-height: 36px;
+  border-radius: 999px;
+  transition: background-color 200ms var(--ease), border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+
+.page .panel :global(.tp-fc[aria-pressed="true"]) {
+  box-shadow: 0 8px 22px -12px var(--accent);
+}
+
+.page .panel :global(.app-table thead th) {
+  background: transparent;
+  color: var(--text-3);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+}
+
+.page .panel :global(.app-table tbody tr) {
+  position: relative;
+  transition: background-color 200ms var(--ease);
+}
+
+.page .panel :global(.app-table tbody tr:hover) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
+}
+
+/* Accent bar on the left edge of the hovered row. */
+.page .panel :global(.app-table tbody tr > td:first-child) {
+  box-shadow: inset 0 0 0 transparent;
+  transition: box-shadow 200ms var(--ease);
+}
+
+.page .panel :global(.app-table tbody tr:hover > td:first-child) {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Initials take a tone per row so the list scans like the Tabla. */
+.page .panel :global(.ws-tile) {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--accent-soft), transparent);
+  color: var(--accent);
+  transition: scale 300ms var(--ease), rotate 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+
+.page .panel :global(tbody tr:nth-child(4n + 2) .ws-tile) {
+  border-color: var(--warning-line);
+  background: linear-gradient(145deg, var(--warning-soft), transparent);
+  color: var(--warning);
+}
+
+.page .panel :global(tbody tr:nth-child(4n + 3) .ws-tile) {
+  border-color: var(--success-line);
+  background: linear-gradient(145deg, var(--success-soft), transparent);
+  color: var(--success);
+}
+
+.page .panel :global(tbody tr:nth-child(4n) .ws-tile) {
+  border-color: var(--border-strong);
+  background: linear-gradient(145deg, var(--surface-3), transparent);
+  color: var(--text);
+}
+
+.page .panel :global(tbody tr:hover .ws-tile) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  box-shadow: 0 0 24px -6px var(--accent);
+}
+
+/* ---------- Card panels (tb-cd: toolbars, split panels) ---------- */
+
+.page :global(.tb-cd) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  transition: border-color 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+
+.page :global(.tb-cd:hover) {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+
+.page :global(.tb-cd.fx-spot-border)::after {
+  inset: 0;
+}
+
+.page :global(.tb-cd-h) {
+  background: color-mix(in srgb, var(--card-2) 60%, transparent);
+}
+
+/* ---------- Locked feature (LockPanel) ---------- */
+
+.page :global(.tp-lockpage) {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(60% 90% at 0% 0%, var(--accent-wash-strong), transparent 60%),
+    var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+
+.page :global(.tp-lockpage-text h2) {
+  font-size: clamp(1.25rem, 2.6cqi, 1.625rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.page :global(.tp-lockpage-text li > svg) {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* The unlock link becomes the accent CTA. */
+.page :global(.tp-lockpage-text > a) {
+  position: relative;
+  overflow: hidden;
+  border-color: transparent;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent-hover), var(--accent) 55%, var(--accent-pressed));
+  color: var(--accent-ink);
+  box-shadow: 0 14px 34px -14px var(--accent), inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+.page :global(.tp-lockpage-text > a:hover) {
+  background: linear-gradient(135deg, var(--accent-hover), var(--accent-hover) 55%, var(--accent));
+}
+
+.page :global(.tp-lockpage-text > a)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 35%) 50%, transparent 70%);
+  translate: -120% 0;
+  pointer-events: none;
+}
+
+.page :global(.tp-lockpage-preview) {
+  overflow: hidden;
+  border-color: var(--line);
+  background:
+    radial-gradient(70% 80% at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    color-mix(in srgb, var(--card-2) 70%, transparent);
+}
+
+/* Ghost rows pick up a little warmth so the preview reads as "this is coming". */
+.page :global(.tp-ghost-table td > span) {
+  background: linear-gradient(90deg, var(--surface-3), color-mix(in srgb, var(--accent) 35%, var(--surface-3)), var(--surface-3));
+  background-size: 200% 100%;
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Sections rise in one after another (KPI cards already cascade via MotionCard). */
+  .page > :not(.hero, .kpis) {
+    animation: wsfx-rise 700ms var(--ease) both;
+  }
+
+  .page > :nth-child(2) { animation-delay: 120ms; }
+  .page > :nth-child(n + 4) { animation-delay: 260ms; }
+
+  .page .panel :global(tbody tr) {
+    animation: wsfx-row 520ms var(--ease) both;
+  }
+
+  .page .panel :global(tbody tr:nth-child(1)) { animation-delay: 340ms; }
+  .page .panel :global(tbody tr:nth-child(2)) { animation-delay: 390ms; }
+  .page .panel :global(tbody tr:nth-child(3)) { animation-delay: 440ms; }
+  .page .panel :global(tbody tr:nth-child(4)) { animation-delay: 490ms; }
+  .page .panel :global(tbody tr:nth-child(5)) { animation-delay: 540ms; }
+  .page .panel :global(tbody tr:nth-child(n + 6)) { animation-delay: 590ms; }
+
+  .heroAurora {
+    animation: wsfx-spin 24s linear infinite;
+  }
+
+  .hero :global(.fx-lamp-cone),
+  .hero :global(.fx-lamp-bar) {
+    animation: wsfx-lamp 1.1s var(--ease) 0.3s both;
+  }
+
+  .hero :global(.fx-lamp-glow) {
+    animation: wsfx-flicker 4s ease-in-out 1.4s infinite;
+  }
+
+  /* The CTA catches the light every few seconds, not only on hover. */
+  .cta::after {
+    animation: wsfx-shine 5s var(--ease) 1.6s infinite;
+  }
+
+  .plate {
+    animation: wsfx-pop 900ms var(--ease) 250ms both;
+  }
+
+  .plateRing2 {
+    animation: wsfx-spin 40s linear infinite reverse;
+  }
+
+  .plateCore {
+    animation: wsfx-float 5s ease-in-out infinite;
+  }
+
+  /* The orbit turns; each chip turns back so its icon stays upright. */
+  .orbit {
+    animation: wsfx-spin 28s linear infinite;
+  }
+
+  .orbitChip {
+    animation: wsfx-spin 28s linear infinite reverse;
+  }
+
+  .page .kpis :global(.tp-kpi:hover) {
+    translate: 0 -3px;
+  }
+
+  .page .kpis :global(.tp-kpi:hover .tp-kpi-l > span:last-child:not(.truncate)) {
+    scale: 1.08;
+    rotate: -6deg;
+  }
+
+  .page .panel :global(tbody tr:hover .ws-tile) {
+    scale: 1.08;
+    rotate: -6deg;
+  }
+
+  .page :global(.tp-lockpage-text > a)::after {
+    animation: wsfx-shine 5s var(--ease) 1.6s infinite;
+  }
+
+  .page :global(.tp-ghost-table td > span) {
+    animation: wsfx-ghost 2.4s ease-in-out infinite;
+  }
+
+  .page :global(.tp-ghost-table tr:nth-child(2) td > span) { animation-delay: 150ms; }
+  .page :global(.tp-ghost-table tr:nth-child(3) td > span) { animation-delay: 300ms; }
+  .page :global(.tp-ghost-table tr:nth-child(4) td > span) { animation-delay: 450ms; }
+  .page :global(.tp-ghost-table tr:nth-child(5) td > span) { animation-delay: 600ms; }
+
+  .page :global(.tp-nlist > li) {
+    animation: wsfx-row 520ms var(--ease) both;
+  }
+
+  .page :global(.tp-nlist > li:nth-child(1)) { animation-delay: 320ms; }
+  .page :global(.tp-nlist > li:nth-child(2)) { animation-delay: 370ms; }
+  .page :global(.tp-nlist > li:nth-child(3)) { animation-delay: 420ms; }
+  .page :global(.tp-nlist > li:nth-child(n + 4)) { animation-delay: 470ms; }
+}
+
+@keyframes wsfx-ghost {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    transition: none;
+  }
+}
+
+@keyframes wsfx-rise {
+  from { opacity: 0; translate: 0 18px; filter: blur(6px); }
+  to { opacity: 1; translate: none; filter: none; }
+}
+
+@keyframes wsfx-row {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: none; }
+}
+
+@keyframes wsfx-pop {
+  from { opacity: 0; scale: 0.85; }
+  to { opacity: 1; scale: none; }
+}
+
+@keyframes wsfx-spin {
+  to { rotate: 360deg; }
+}
+
+@keyframes wsfx-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
+
+@keyframes wsfx-lamp {
+  from { scale: 0.45 1; opacity: 0.3; }
+  to { scale: 1 1; opacity: 1; }
+}
+
+@keyframes wsfx-flicker {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes wsfx-shine {
+  0% { translate: -120% 0; }
+  30%, 100% { translate: 120% 0; }
+}
+
+/* ---------- Feed lists (HACCP dnevnik) ---------- */
+
+.page .feed > li {
+  transition: transform 220ms var(--ease), border-color 220ms var(--ease), background-color 220ms var(--ease);
+}
+
+.page .feed > li:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page .feed > li {
+    animation: wsfx-row 520ms var(--ease) both;
+  }
+
+  .page .feed > li:nth-child(1) { animation-delay: 320ms; }
+  .page .feed > li:nth-child(2) { animation-delay: 370ms; }
+  .page .feed > li:nth-child(3) { animation-delay: 420ms; }
+  .page .feed > li:nth-child(n + 4) { animation-delay: 470ms; }
+
+  .page .feed > li:hover {
+    transform: translateX(3px);
+  }
+}
+
+/* ---------- Skladište, Otpad, Uvoz: the whole entrance finishes within 1s ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) > :not(.hero, .kpis) { animation-duration: 600ms; }
+  .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) > :nth-child(n + 4) { animation-delay: 200ms; }
+  .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) .panel :global(tbody tr) { animation-duration: 400ms; }
+  .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) .plate { animation-duration: 700ms; }
+
+  .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) .hero :global(.fx-lamp-cone),
+  .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) .hero :global(.fx-lamp-bar) {
+    animation-duration: 650ms;
+  }
+}

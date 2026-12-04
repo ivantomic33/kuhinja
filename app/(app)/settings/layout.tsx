@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SettingsNav } from "@/components/settings/SettingsNav";
+import { SettingsNav, SettingsSectionHead } from "@/components/settings/SettingsNav";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { hasMinRole, ROLE_LABEL } from "@/lib/auth/permissions";
 import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
@@ -43,7 +43,10 @@ export default async function SettingsLayout({ children }: { children: ReactNode
           </div>
           <SettingsNav showDanger={active?.role === "owner"} />
         </aside>
-        <div className="st-body">{children}</div>
+        <div className="st-body">
+          <SettingsSectionHead />
+          {children}
+        </div>
       </div>
     </div>
   );

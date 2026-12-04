@@ -142,3 +142,27 @@
 @media print {
   .sh-hero-ic, .sh-pct { display: none; }
 }
+
+/* ---- Redesign 3: WorkspaceHero + glass cards (workspace-fx.module.css) ---- */
+/* Keep the warm progress glow on top of the glass card background. */
+.sh-page .sh-progress.tb-cd {
+  background:
+    radial-gradient(120% 160% at 0% 0%, var(--accent-soft-strong), transparent 55%),
+    linear-gradient(180deg, var(--card-2), var(--card));
+}
+.sh-page .sh-progress.is-done.tb-cd {
+  background:
+    radial-gradient(120% 160% at 0% 0%, var(--success-soft), transparent 55%),
+    linear-gradient(180deg, var(--card-2), var(--card));
+}
+.sh-page .sh-progress .sh-bar > span { box-shadow: 0 0 14px -2px var(--accent); }
+.sh-page .sh-progress.is-done .sh-bar > span { box-shadow: 0 0 14px -2px var(--success); }
+.sh-page .sh-check .sh-box { transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease; }
+.sh-page .sh-check:active .sh-box { transform: scale(0.88); }
+/* Side column needs room: stack by the page width, not the viewport (sidebar eats ~260px). */
+@container wsfx (width < 60rem) { .sh-page .sh-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sh-page .sh-check .sh-box { transition: none; } }
+@media print {
+  .sh-page [aria-labelledby="shift-title"] > [aria-hidden="true"] { display: none !important; }
+  .sh-page .tb-cd, .sh-page [aria-labelledby="shift-title"] { box-shadow: none !important; background: none !important; }
+}

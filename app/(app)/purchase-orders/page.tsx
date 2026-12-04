@@ -1,6 +1,6 @@
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { PurchaseOrdersClient } from "@/components/purchase-orders/PurchaseOrdersClient";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { PoPage } from "@/components/purchase-orders/PoHero";
 import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
 import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
 import { asPoStatus, parseStatusFilter, poAmount, poKpis, type PoLite } from "@/lib/purchase-orders/list-view";
@@ -18,8 +18,7 @@ export default async function PurchaseOrdersPage({ searchParams }: Props) {
 
   if (!getEntitlements(plan).purchaseOrders) {
     return (
-      <div className="grid gap-5">
-        <PageHeader title={P.title} lead={[P.lead1, P.lead2]} />
+      <PoPage title={P.title} lead={`${P.lead1} · ${P.lead2}`}>
         <LockPanel
           title={P.lockTitle}
           text={P.lockText}
@@ -27,7 +26,7 @@ export default async function PurchaseOrdersPage({ searchParams }: Props) {
           unlockPlan={minPlanFor("purchaseOrders") ?? "pro"}
           preview={<LockGhostTable columns={[P.colOrder, P.colItems, P.colAmount, P.colStatus]} />}
         />
-      </div>
+      </PoPage>
     );
   }
 

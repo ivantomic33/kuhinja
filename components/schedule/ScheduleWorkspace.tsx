@@ -9,7 +9,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { LockChip } from "@/components/plan/LockChip";
 import { StatusChip } from "@/components/ui/Chip";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
+import { ScheduleHero, SchedulePage } from "./ScheduleHero";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { myShiftsSr, schedulePageSr } from "@/lib/i18n/people-pages";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -225,11 +226,16 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
   }
 
   return <ShiftCatalogContext value={catalog}><section className="screen r-screen" id="s-raspored">
-    <div id="rRoot">
-      {!mine ? <PageHeader
+    <SchedulePage className="r-root">
+      {!mine ? <ScheduleHero
         title={P.title}
-        lead={data.employees.length ? [weekLead, P.employees.replace("{n}", String(data.employees.length))] : [P.emptyLead]}
+        pill={data.employees.length ? publication
+          ? P.published.replace("{date}", publishDate.format(publication).replaceAll(" ", "")).replace("{time}", todayTime.format(publication))
+          : P.draft : null}
+        lead={data.employees.length ? `${weekLead} · ${P.employees.replace("{n}", String(data.employees.length))}` : P.emptyLead}
         actions={<>
+          {/* No team yet: the empty card's "Dodaj zaposlenog" is the one solid button (M README). */}
+          {data.employees.length ? <PrimaryButton className={cn("r-publish fx-shine", fx.cta)} leftIcon={<Send aria-hidden="true" />} disabled={busy} onClick={publish}>{P.publish}</PrimaryButton> : null}
           {business ? <div className="r-loc-btn"><ScheduleMenu label={<>{data.venue.name}<ChevronDown size={15} aria-hidden="true" /></>} icon={<MapPin size={17} aria-hidden="true" />}>
             {data.locations.map((location) => <button type="button" key={location.id} onClick={() => {
               move(data.monday, location.id); toast(`Lokal: ${location.name}`);
@@ -252,12 +258,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
             <button type="button" onClick={() => setDialog({ type: "templates" })}><Clock3 size={16} /> Šabloni smena</button>
             {data.mode === "owner" ? <button type="button" onClick={() => showMine(true)}>{team ? <UserRound size={16} /> : <Lock size={16} />} {P.employeeView}</button> : null}
           </ScheduleMenu>
-          {data.employees.length ? publication
-            ? <span className="r-pub-chip"><StatusChip tone="ok">{P.published.replace("{date}", publishDate.format(publication).replaceAll(" ", "")).replace("{time}", todayTime.format(publication))}</StatusChip></span>
-            : <span className="r-pub-chip"><StatusChip tone="warn" dot>{P.draft}</StatusChip></span> : null}
         </>}
-        /* No team yet: the empty card's "Dodaj zaposlenog" is the one solid button (M README). */
-        primary={data.employees.length ? <PrimaryButton className="r-publish" leftIcon={<Send aria-hidden="true" />} disabled={busy} onClick={publish}>{P.publish}</PrimaryButton> : undefined}
       /> : null}
 
       {!analysis ? <>
@@ -267,7 +268,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
         <MySchedule key={`${employee?.id}:${data.monday}`} data={data.mode === "employee" ? data : { ...data, requests: data.requests.filter((item) => item.employee_id === employee?.id) }} employee={employee} nav={weekNav} onRequest={async (action) => { await mutate(action); toast(myShiftsSr.sent); }} />
       </> : <>
         {/* KPI strip stays in the empty state too (Ivan, 01.12.: same card layout without data). */}
-        <div className="r-kpi-slot"><div className="r-kpis tb-kq">
+        <div className="r-kpi-slot"><div className={cn("r-kpis", fx.kpis)}>
           <KpiCard label={P.kpiHours} value={formatHours(analysis.hours)} suffix="h" icon={<Clock3 />} hint={P.kpiHoursHint.replace("{n}", String(data.employees.length)).replace("{x}", avgHours.format(data.employees.length ? analysis.hours / data.employees.length : 0))} />
           {pro
             ? <KpiCard label={P.kpiCost} value={formatDin(analysis.cost)} suffix="din" icon={<CreditCard />} hint={P.kpiCostHint} />
@@ -285,7 +286,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
             : <KpiCard label={P.kpiWarnings} value={P.kpiWarningsLocked} tone="muted" icon={<AlertTriangle />} hint={<LockChip plan="pro" />} />}
         </div></div>
 
-        <div className="r-week-card">
+        <div data-spotlight className="r-week-card tb-cd fx-spot-border">
           {weekNav}
           {!data.employees.length ? <EmptyState icon={<Users />} title={P.emptyTitle} description={P.emptyText}
             actionLabel={P.addEmployee} onAction={() => setDialog({ type: "employee" })} />
@@ -298,7 +299,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
         </div>
 
         <div className="r-bottom">
-          {pro && data.employees.length ? <details className="tp-card r-warns" ref={warningsRef}>
+          {pro && data.employees.length ? <details data-spotlight className="tp-card tb-cd fx-spot-border r-warns" ref={warningsRef}>
             <summary><h2><span className="tb-ic" aria-hidden="true"><AlertTriangle /></span> {P.warningsTitle} <span className="count-pill">{warningCount}</span></h2><span className="r-warns-note">{P.warningsNote}<ChevronDown size={16} aria-hidden="true" /></span></summary>
             {warningCount ? <ul className="r-panel-list">{analysis.warnings.map((warning) => <li key={warning.id}>
               <button type="button" className={cn("r-witem", warning.level)} onClick={() => focusWarning(warning)}>
@@ -320,7 +321,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
           onSave={async (action) => { const { id } = await mutate(action); if (action.type === "location" && id) move(data.monday, id); }} /> : null}
       </AnimatePresence>
       <AnimatePresence>{exportDialog}</AnimatePresence>
-    </div>
+    </SchedulePage>
   </section></ShiftCatalogContext>;
 }
 

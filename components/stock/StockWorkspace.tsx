@@ -28,7 +28,6 @@ import { AnimatePresence } from "framer-motion";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import RouteError from "@/components/ui/RouteError";
@@ -38,6 +37,8 @@ import { UsageStrip } from "@/components/ui/UsageStrip";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { LockChip } from "@/components/plan/LockChip";
 import { StockMinimum } from "@/components/stock/StockMinimum";
+import { StockPage } from "@/components/stock/StockHero";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { usePlan } from "@/lib/hooks/usePlan";
 import { stockSr as t } from "@/lib/i18n/stock";
 import { sr } from "@/lib/i18n/sr";
@@ -434,70 +435,53 @@ export function StockWorkspace({
 
   if (!venueId || loadError) {
     return (
-      <div className="stock-page">
-        <PageHeader title={t.title} description={t.subtitle} />
+      <StockPage lead={t.subtitle}>
         {loadError ? <RouteError message={sr.listStates.stock.error} /> : (
           <EmptyState icon={<Package />} title={sr.listStates.stock.noVenue}
             action={<StateLink href="/settings">{sr.listStates.openSettings}</StateLink>} />
         )}
-      </div>
+      </StockPage>
     );
   }
 
   return (
-    <div className="stock-page">
-      <PageHeader
-        title={t.title}
+    <StockPage
         lead={stockItemCount === 0
-          ? [t.emptyLead]
-          : [t.leadItems.replace("{n}", String(stockItemCount)), t.leadValue.replace("{value}", formatMoney(value))]}
-        className="mb-5 [&>div:last-child]:max-w-full"
+          ? t.emptyLead
+          : `${t.leadItems.replace("{n}", String(stockItemCount))} · ${t.leadValue.replace("{value}", formatMoney(value))}`}
         actions={stockItemCount > 0 ? (
           <>
             <PrimaryButton
-              variant="outline"
-              className="hide-m"
-              leftIcon={<Minus aria-hidden="true" />}
-              onClick={openWriteOff}
+              className={cn("fx-shine", fx.cta)}
+              leftIcon={<Plus aria-hidden="true" />}
+              onClick={() => openRestock()}
             >
-              {t.writeOff}
-              {!entitlements.stockWriteOff && minPlanFor("stockWriteOff") ? (
-                <LockChip plan={minPlanFor("stockWriteOff")!} />
-              ) : null}
+              {t.restockPrimary}
             </PrimaryButton>
-            <PrimaryButton
-              variant="outline"
-              className="hide-m"
-              leftIcon={<Scale aria-hidden="true" />}
-              onClick={openInventory}
-            >
-              {t.inventory}
-              {!entitlements.stockInventory && minPlanFor("stockInventory") ? (
-                <LockChip plan={minPlanFor("stockInventory")!} />
-              ) : null}
-            </PrimaryButton>
-            <PrimaryButton
-              variant="outline"
-              className="hide-m"
-              leftIcon={<ScanSearch aria-hidden="true" />}
-              onClick={openVariance}
-            >
-              {t.variance}
-              {!entitlements.stockInventory && minPlanFor("stockInventory") ? (
-                <LockChip plan={minPlanFor("stockInventory")!} />
-              ) : null}
-            </PrimaryButton>
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <PrimaryButton variant="outline" leftIcon={<MoreHorizontal aria-hidden="true" />}>
+                  {t.more}
+                </PrimaryButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onSelect={openWriteOff}>
+                  <Minus aria-hidden="true" />{t.writeOff}
+                  {!entitlements.stockWriteOff && minPlanFor("stockWriteOff") ? <span className="ui-menu-trail"><LockChip plan={minPlanFor("stockWriteOff")!} /></span> : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={openInventory}>
+                  <Scale aria-hidden="true" />{t.inventory}
+                  {!entitlements.stockInventory && minPlanFor("stockInventory") ? <span className="ui-menu-trail"><LockChip plan={minPlanFor("stockInventory")!} /></span> : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={openVariance}>
+                  <ScanSearch aria-hidden="true" />{t.variance}
+                  {!entitlements.stockInventory && minPlanFor("stockInventory") ? <span className="ui-menu-trail"><LockChip plan={minPlanFor("stockInventory")!} /></span> : null}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         ) : undefined}
-        primary={stockItemCount > 0 ? (
-          <PrimaryButton
-            leftIcon={<Plus aria-hidden="true" />}
-            onClick={() => openRestock()}
-          >
-            {t.restockPrimary}
-          </PrimaryButton>
-        ) : undefined}
-      />
+    >
 
       <UsageStrip
         label={t.kpiItems}
@@ -536,7 +520,7 @@ export function StockWorkspace({
         </p>
       ) : null}
 
-      <div id="stockKpis" className="stock-kpis">
+      <div id="stockKpis" className={cn("stock-kpis", fx.kpis)}>
         <KpiCard
           label={t.kpiItems}
           value={stockItemCount}
@@ -624,7 +608,8 @@ export function StockWorkspace({
 
         <BentoCard
           id="stock-levels"
-          className="scroll-mt-24"
+          data-spotlight
+          className={cn("ws-panel scroll-mt-24 fx-spot-border", fx.panel)}
           tabIndex={-1}
           flush={filtered.length > 0}
           footer={
@@ -893,7 +878,7 @@ export function StockWorkspace({
           /> : null}
         </AnimatePresence>
       </Suspense>
-    </div>
+    </StockPage>
   );
 }
 

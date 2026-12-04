@@ -32,7 +32,7 @@ import { BentoCard } from "@/components/ui/BentoCard";
 import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FoodCostCell } from "@/components/ui/FoodCostCell";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import RouteError from "@/components/ui/RouteError";
 import { useToast } from "@/components/ui/Toast";
@@ -50,6 +50,8 @@ import { FREE_MAX_RECIPES } from "@/lib/plan/limits";
 import { queryKeys } from "@/lib/query/keys";
 import { listRecipesAction } from "@/lib/recipes/actions";
 import "@/components/ui/workspace.css";
+import { cn } from "@/lib/utils/cn";
+import { WorkspaceHero, workspaceFx as styles } from "@/components/ui/WorkspaceHero";
 import {
   RECIPE_LIST_PAGE_SIZE,
   isRecipeListSortColumn,
@@ -396,26 +398,28 @@ export function RecipesWorkspace({
   const recipeCount = chip === "all" && !hasQuery ? totalCount : allCount;
 
   return (
-    <div className="ws-page flex min-w-0 flex-col gap-4">
-      <PageHeader
+    <SpotlightGroup className={cn("ws-page", styles.page)}>
+      <WorkspaceHero
+        id="recipes-title"
         title={P.title}
-        lead={isEmpty
+        pill={!isEmpty ? P.leadCount.replace("{n}", String(recipeCount)) : null}
+        lead={(isEmpty
           ? [P.leadEmpty]
-          : [
-              P.leadCount.replace("{n}", String(recipeCount)),
-              avgPct != null ? P.leadAvg.replace("{x}", fmtPct(avgPct)) : null,
-              P.leadTarget.replace("{range}", rangeLabel),
-            ]}
+          : [avgPct != null ? P.leadAvg.replace("{x}", fmtPct(avgPct)) : null, P.leadTarget.replace("{range}", rangeLabel)]
+        ).filter(Boolean).join(" · ")}
         /* Empty state: the one solid button lives in the empty card (M README). */
-        primary={!showLoadError && !isEmpty ? (
+        actions={!showLoadError && !isEmpty ? (
           <PrimaryButton
             type="button"
+            className={cn("fx-shine", styles.cta)}
             leftIcon={<Plus className="size-4" aria-hidden="true" />}
             onClick={openCreate}
           >
             {P.newRecipe}
           </PrimaryButton>
         ) : undefined}
+        icon={<BookOpen />}
+        orbit={[<Flame key="f" />, <Calculator key="c" />, <Scale key="s" />]}
       />
 
       {!showLoadError && !isEmpty ? <UsageStrip
@@ -429,7 +433,7 @@ export function RecipesWorkspace({
       /> : null}
 
       {!showLoadError ? (
-        <div className="stock-kpis">
+        <div className={cn("stock-kpis", styles.kpis)}>
           <KpiCard
             label={P.kpiCount}
             icon={<BookOpen />}
@@ -466,7 +470,8 @@ export function RecipesWorkspace({
       ) : (
         <>
         <BentoCard
-          className="ws-panel"
+          data-spotlight
+          className={cn("ws-panel fx-spot-border", styles.panel)}
           headerClassName="ws-panel-head"
           header={(
             <FilterBar
@@ -568,6 +573,6 @@ export function RecipesWorkspace({
         canSeeInsights={canSeeInsights}
         onClose={() => setSelectedRecipeId(null)}
       />
-    </div>
+    </SpotlightGroup>
   );
 }

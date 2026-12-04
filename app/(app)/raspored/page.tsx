@@ -1,10 +1,10 @@
 import { CalendarDays } from "lucide-react";
 import { LockPanel } from "@/components/plan/PremiumLock";
 import { MyShiftsEmpty } from "@/components/schedule/MyShiftsEmpty";
+import { ScheduleHero, SchedulePage as ScheduleShell } from "@/components/schedule/ScheduleHero";
 import { ScheduleWorkspace } from "@/components/schedule/ScheduleWorkspace";
 import "@/components/schedule/schedule-workspace.css";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { StateLink } from "@/components/ui/RouteStates";
 import { canSeeCosts } from "@/lib/auth/permissions";
 import { schedulePageSr as P } from "@/lib/i18n/people-pages";
@@ -55,8 +55,8 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
   const plan = await getPlan();
   if (!getEntitlements(plan).scheduling) {
     return (
-      <div className="grid gap-5">
-        <PageHeader title={P.title} lead={[P.emptyLead]} />
+      <ScheduleShell>
+        <ScheduleHero title={P.title} lead={P.emptyLead} />
         <LockPanel
           title={P.lockTitle}
           text={P.lockText}
@@ -64,16 +64,16 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
           unlockPlan={minPlanFor("scheduling") ?? "pro"}
           preview={<LockedPreview />}
         />
-      </div>
+      </ScheduleShell>
     );
   }
   if (!data) {
     return (
-      <>
-        <PageHeader title={P.title} />
+      <ScheduleShell>
+        <ScheduleHero title={P.title} lead={P.emptyLead} />
         <EmptyState icon={<CalendarDays />} title={copy.noVenue}
           action={<StateLink href="/dashboard">{sr.pwa.openDashboard}</StateLink>} />
-      </>
+      </ScheduleShell>
     );
   }
 

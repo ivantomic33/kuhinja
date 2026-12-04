@@ -1883,17 +1883,44 @@ button.attention-chip:hover {
   overflow-y: auto;
   padding: 16px 12px 12px;
   border-right: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--accent-wash), transparent 160px) var(--sidebar-bg);
+  background:
+    radial-gradient(120% 40% at 0% 0%, var(--accent-wash-strong), transparent 70%),
+    radial-gradient(100% 30% at 100% 100%, var(--accent-soft-faint), transparent 70%),
+    var(--sidebar-bg);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--text) 3%, transparent);
   scrollbar-width: none;
 }
+/* Hairline that glows where the sidebar meets the content. */
+.tp-sidebar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1px;
+  height: 240px;
+  background: linear-gradient(180deg, var(--accent-line), transparent);
+  pointer-events: none;
+}
+.tp-sidebar > a:first-child svg {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 50%, transparent));
+}
 .tp-sidebar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  padding: 14px 10px 6px;
+  padding: 16px 10px 6px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-3);
+}
+.tp-sidebar-group::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
 }
 .tp-sidebar-item {
   position: relative;
@@ -1907,11 +1934,16 @@ button.attention-chip:hover {
   font-size: var(--fs-base);
   text-decoration: none;
   isolation: isolate;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition: background-color 160ms ease, color 160ms ease, translate 220ms var(--ease-out);
 }
 .tp-sidebar-item:hover {
   background: color-mix(in srgb, var(--surface-2) 70%, transparent);
   color: var(--text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tp-sidebar-item:not([aria-current="page"]):hover {
+    translate: 2px 0;
+  }
 }
 .tp-sidebar-item[aria-current="page"] {
   color: var(--text);
@@ -1922,10 +1954,12 @@ button.attention-chip:hover {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent-soft), var(--surface-2) 70%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  background: linear-gradient(90deg, var(--accent-soft-strong), color-mix(in srgb, var(--surface-2) 80%, transparent) 75%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 8px 24px -14px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .tp-sidebar-pill::before {
   content: "";
@@ -1978,8 +2012,11 @@ button.attention-chip:hover {
   min-height: 56px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--text) 4%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--card-2), var(--card));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 5%, transparent);
   color: var(--text);
   text-align: left;
 }
@@ -2017,9 +2054,9 @@ a.tp-foot-card:hover {
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--accent-line);
   border-radius: 50%;
-  background: var(--surface-3);
+  background: linear-gradient(145deg, var(--accent-soft-strong), var(--surface-3));
   color: var(--text);
   font-size: 12px;
   font-weight: 700;
@@ -3284,9 +3321,9 @@ a.tp-foot-card:hover {
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--accent-line);
   border-radius: 50%;
-  background: var(--surface-3);
+  background: linear-gradient(145deg, var(--accent-soft-strong), var(--surface-3));
   color: var(--text);
   font-size: 12px;
   font-weight: 700;

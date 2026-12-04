@@ -1,8 +1,7 @@
 import { TriangleAlert } from "lucide-react";
-import { HaccpWorkspace, type HaccpListEntry } from "@/components/haccp/HaccpWorkspace";
+import { HaccpHero, HaccpPage as HaccpShell, HaccpWorkspace, type HaccpListEntry } from "@/components/haccp/HaccpWorkspace";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { belgradeLocalToIso } from "@/lib/admin/format";
 import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +9,6 @@ import { getPlan } from "@/lib/supabase/plan-server";
 import { belgradeMonthBounds } from "@/lib/waste/period";
 import { requirePageRole } from "@/lib/workspace/server";
 
-const TITLE = "Bezbednost hrane";
 const LEAD = "Temperature i čišćenje";
 
 export default async function HaccpPage() {
@@ -18,8 +16,8 @@ export default async function HaccpPage() {
 
   if (!getEntitlements(plan).haccp) {
     return (
-      <div className="grid gap-5">
-        <PageHeader title={TITLE} lead={[LEAD]} />
+      <HaccpShell>
+        <HaccpHero lead={LEAD} />
         <LockPanel
           title="Evidencija za sanitarnu inspekciju"
           text="Merenja temperature i čišćenje upisuješ za 10 sekundi, a TreuPlate pazi na granice i od svega pravi PDF spreman za inspekciju."
@@ -31,7 +29,7 @@ export default async function HaccpPage() {
           unlockPlan={minPlanFor("haccp") ?? "pro"}
           preview={<LockGhostTable columns={["Vreme", "Kontrolna tačka", "Temperatura", "Potpis"]} />}
         />
-      </div>
+      </HaccpShell>
     );
   }
 
@@ -53,8 +51,8 @@ export default async function HaccpPage() {
       console.warn("[haccp-list]", error.code, error.message);
       const missingTable = error.code === "PGRST205" || error.code === "42P01";
       return (
-        <div className="grid gap-6">
-          <PageHeader title={TITLE} description={LEAD} />
+        <HaccpShell>
+          <HaccpHero lead={LEAD} />
           <EmptyState
             icon={<TriangleAlert />}
             title={missingTable ? "Evidencija još nije aktivirana" : "Dnevnik nije učitan"}
@@ -64,7 +62,7 @@ export default async function HaccpPage() {
                 : "Osveži stranicu za par sekundi. Ako se ponavlja, javi podršci."
             }
           />
-        </div>
+        </HaccpShell>
       );
     }
     entries = (data ?? []).map((row) => ({

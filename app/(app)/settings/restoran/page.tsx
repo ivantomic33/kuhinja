@@ -1,3 +1,4 @@
+import { Building2, Store, Target } from "lucide-react";
 import { StatusChip } from "@/components/ui/Chip";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { VenueFoodCostTargetForm } from "@/components/settings/VenueFoodCostTargetForm";
@@ -38,7 +39,7 @@ export default async function SettingsRestoranPage() {
     <div className="flex min-w-0 flex-col gap-4">
       <section className="tp-card st-card">
         <div className="st-card-head is-lead">
-          <h2 className="st-card-title">{R.venueTitle}</h2>
+          <h2 className="st-card-title"><span className="tb-ic" aria-hidden="true"><Store /></span>{R.venueTitle}</h2>
           <p className="st-card-lead">{R.venueText}</p>
         </div>
         {venue ? (
@@ -50,7 +51,7 @@ export default async function SettingsRestoranPage() {
 
       <section className="tp-card st-card">
         <div className="st-card-head is-lead">
-          <h2 className="st-card-title">{R.targetTitle}</h2>
+          <h2 className="st-card-title"><span className="tb-ic" aria-hidden="true"><Target /></span>{R.targetTitle}</h2>
           <p className="st-card-lead">{R.targetText}</p>
         </div>
         {venue ? (
@@ -70,7 +71,7 @@ export default async function SettingsRestoranPage() {
 
       {multiVenue ? (
         <section className="tp-card st-card">
-          <h2 className="st-card-title">{R.venuesTitle}</h2>
+          <h2 className="st-card-title"><span className="tb-ic" aria-hidden="true"><Building2 /></span>{R.venuesTitle}</h2>
           <ul className="st-rows">
             {venues.map((row, index) => (
               <li key={row.id}>

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Lock } from "lucide-react";
 import { SaveBar } from "@/components/settings/SaveBar";
 import { useToast } from "@/components/ui/Toast";
 import { settingsPagesSr } from "@/lib/i18n/settings-pages";
@@ -62,8 +63,9 @@ export function VenueNameForm({ venueId, initialName, canEdit }: { venueId: stri
       </div>
       <div>
         <label className="field-label" htmlFor="st-venue-currency">{copy.currency}</label>
-        <div className="field-input opacity-90">
+        <div className="field-input st-field-locked">
           <input id="st-venue-currency" value={copy.currencyValue} readOnly aria-readonly="true" />
+          <Lock className="h-4 w-4" aria-hidden="true" />
         </div>
       </div>
       <SaveBar dirty={dirty} loading={loading} formId="st-venue-form" onDiscard={() => { setName(saved); setError(undefined); }} />

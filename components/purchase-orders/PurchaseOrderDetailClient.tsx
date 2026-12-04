@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
+import { cn } from "@/lib/utils/cn";
 import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
 import {
   getPurchaseOrderText,
@@ -140,9 +142,9 @@ export function PurchaseOrderDetailClient({
       ) : null}
       {message ? <p role="status" className="text-sm text-text">{message}</p> : null}
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div data-spotlight className="tb-cd fx-spot-border overflow-x-auto">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-border text-text-muted">
+          <thead className="border-b border-border bg-[color-mix(in_srgb,var(--card-2)_60%,transparent)] text-text-muted">
             <tr>
               <th className="px-3 py-2">Sastojak</th>
               <th className="px-3 py-2">Naručeno</th>
@@ -167,7 +169,7 @@ export function PurchaseOrderDetailClient({
                     type="number"
                     min={0}
                     step="0.0001"
-                    className="w-28 rounded-md border border-border bg-surface-2 px-2 py-1"
+                    className="w-28 rounded-md border border-border bg-surface-2 px-2 py-1 tabular-nums"
                     disabled={!canReceive || line.already || pending}
                     value={line.qtyReceived}
                     onChange={(event) => {
@@ -196,7 +198,7 @@ export function PurchaseOrderDetailClient({
                     type="number"
                     min={0}
                     step="0.01"
-                    className="w-28 rounded-md border border-border bg-surface-2 px-2 py-1"
+                    className="w-28 rounded-md border border-border bg-surface-2 px-2 py-1 tabular-nums"
                     disabled={!canReceive || line.already || pending}
                     value={line.unitPrice ?? ""}
                     onChange={(event) => {
@@ -230,6 +232,7 @@ export function PurchaseOrderDetailClient({
       ) : null}
       {canReceive ? (
         <PrimaryButton
+          className={cn("fx-shine", fx.cta)}
           loading={pending}
           onClick={receive}
           aria-describedby={receiveError ? `${formId}-receive-error` : undefined}
@@ -238,7 +241,7 @@ export function PurchaseOrderDetailClient({
         </PrimaryButton>
       ) : null}
 
-      <section className="tp-card flex flex-wrap items-center justify-between gap-3 p-4">
+      <section data-spotlight className="tb-cd fx-spot-border flex flex-wrap items-center justify-between gap-3 p-4">
         <small className="text-text-muted">{immutable ? `#${number} · ${supplierName ?? P.noSupplier}` : P.detailFooter}</small>
         <div className="flex flex-wrap gap-2">
           <a
@@ -249,7 +252,7 @@ export function PurchaseOrderDetailClient({
           </a>
           <PrimaryButton variant="secondary" disabled={pending} onClick={() => copyText(false)}>{P.copyText}</PrimaryButton>
           {status === "nacrt" ? (
-            <PrimaryButton disabled={pending} loading={pending} onClick={() => copyText(true)}>{P.copyAndSend}</PrimaryButton>
+            <PrimaryButton className={cn("fx-shine", fx.cta)} disabled={pending} loading={pending} onClick={() => copyText(true)}>{P.copyAndSend}</PrimaryButton>
           ) : null}
           {emailEnabled && supplierEmail ? null : (
             <span className="sr-only">{emailEnabled ? "Dobavljač nema e-poštu" : "Servis za e-poštu nije podešen"}</span>

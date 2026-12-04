@@ -8,7 +8,7 @@ import {
   removeMemberAction,
   revokeInviteAction,
 } from "@/lib/workspace/actions";
-import { Mail, Send, UserMinus, UserPlus } from "lucide-react";
+import { Mail, Send, UserMinus, UserPlus, Users } from "lucide-react";
 import { StatusChip } from "@/components/ui/Chip";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -90,6 +90,7 @@ export function TeamSettingsClient({
       <section className="tb-cd" aria-labelledby="st-team-title">
         <div className="tb-cd-h">
           <h2 id="st-team-title" className="flex items-center gap-2">
+            <span className="tb-ic" aria-hidden="true"><Users /></span>
             {S.tim.title}
             <span className="tp-fc-n st-count">{members.length}</span>
             <span className="text-ui-xs font-normal text-text-3">{seatsText}</span>
@@ -241,6 +242,7 @@ export function TeamSettingsClient({
       <section className="tb-cd" aria-labelledby="st-invites-title">
         <div className="tb-cd-h">
           <h2 id="st-invites-title" className="flex items-center gap-2">
+            <span className="tb-ic" aria-hidden="true"><Send /></span>
             {sr.workspace.activeInvites}
             {invites.length > 0 ? <span className="tp-fc-n st-count">{invites.length}</span> : null}
           </h2>

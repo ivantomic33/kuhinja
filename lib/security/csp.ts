@@ -20,10 +20,6 @@
  * Fonts: `next/font/google` self-hosts Inter under `/_next/static/media`,
  * so `font-src 'self'` is enough (no fonts.googleapis.com).
  *
- * CAPTCHA: Cloudflare Turnstile's api.js is injected by our own nonce'd
- * bundle, so 'strict-dynamic' trusts it without a host allowlist. The
- * challenge itself runs in an iframe, hence frame-src.
- *
  * PWA: `worker-src` / `manifest-src` `'self'` keep `/sw.js` and
  * `/manifest.json` allowed. Middleware matcher already skips those files so
  * they are not gated by auth.
@@ -57,7 +53,6 @@ export function buildCsp(
   nonce: string,
   production = process.env.NODE_ENV === "production",
 ): string {
-  const turnstile = "https://challenges.cloudflare.com";
   // Exact hosts Paddle.js v2 uses (production + sandbox); no *.paddle.com wildcard.
   const paddleConnect = [
     "https://api.paddle.com", "https://sandbox-api.paddle.com",
@@ -80,7 +75,7 @@ export function buildCsp(
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src ${connectSrc}`,
-    `frame-src 'self' ${paddleFrames.join(" ")} ${turnstile}`,
+    `frame-src 'self' ${paddleFrames.join(" ")}`,
     // Service worker + any same-origin workers (Serwist).
     "worker-src 'self' blob:",
     "manifest-src 'self'",

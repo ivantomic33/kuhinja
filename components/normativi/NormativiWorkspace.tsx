@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Download, FileSpreadsheet, Layers, Search, UtensilsCrossed, Wallet } from "lucide-react";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
+import { WorkspaceHero, workspaceFx as styles } from "@/components/ui/WorkspaceHero";
+import { cn } from "@/lib/utils/cn";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { normativiPageSr as N } from "@/lib/i18n/catalog-pages";
 import { minPlanFor } from "@/lib/plan/entitlements";
@@ -287,19 +289,31 @@ export function NormativiWorkspace({
     }
   }
 
+  const hero = (pill?: string, actions?: ReactNode) => (
+    <WorkspaceHero
+      id="normativi-title"
+      title={N.title}
+      pill={pill}
+      lead={`${N.lead} · ${N.leadFormats}`}
+      actions={actions}
+      icon={<FileSpreadsheet />}
+      orbit={[<UtensilsCrossed key="u" />, <Layers key="l" />, <Wallet key="w" />]}
+    />
+  );
+
   if (!workspaceId) {
     return (
-      <div className="grid gap-4">
-        <PageHeader title={N.title} lead={[N.lead, N.leadFormats]} />
+      <SpotlightGroup className={cn("ws-page", styles.page)}>
+        {hero()}
         <p className="text-sm text-text-2">{t.noWorkspace}</p>
-      </div>
+      </SpotlightGroup>
     );
   }
 
   if (locked) {
     return (
-      <div className="grid gap-4">
-        <PageHeader title={N.title} lead={[N.lead, N.leadFormats]} />
+      <SpotlightGroup className={cn("ws-page", styles.page)}>
+        {hero()}
         <LockPanel
           title={N.lockTitle}
           text={N.lockText}
@@ -307,18 +321,26 @@ export function NormativiWorkspace({
           unlockPlan={minPlanFor("accountingNorms") ?? "pro"}
           preview={<LockGhostTable columns={[t.colIngredient, t.colUnit, t.colNet, t.colWaste, t.colGross]} />}
         />
-      </div>
+      </SpotlightGroup>
     );
   }
 
   const periodInvalid = !isoValid(from) || !isoValid(to) || from > to;
 
   return (
-    <div className="ws-page nm-page grid gap-4">
-      <PageHeader
-        title={N.title}
-        lead={[N.lead, N.leadFormats]}
-        actions={
+    <SpotlightGroup className={cn("ws-page nm-page", styles.page)}>
+      {hero(formatPeriod(from, to), (
+        <>
+          <PrimaryButton
+            type="button"
+            className={cn("fx-shine", styles.cta)}
+            leftIcon={<Download className="size-4" aria-hidden />}
+            disabled={selectedCount === 0 || periodInvalid || exporting != null}
+            loading={exporting === "pdf"}
+            onClick={() => void runExport("pdf")}
+          >
+            {t.exportPdf(selectedCount)}
+          </PrimaryButton>
           <PrimaryButton
             type="button"
             variant="outline"
@@ -329,22 +351,11 @@ export function NormativiWorkspace({
           >
             {t.exportExcel}
           </PrimaryButton>
-        }
-        primary={
-          <PrimaryButton
-            type="button"
-            leftIcon={<Download className="size-4" aria-hidden />}
-            disabled={selectedCount === 0 || periodInvalid || exporting != null}
-            loading={exporting === "pdf"}
-            onClick={() => void runExport("pdf")}
-          >
-            {t.exportPdf(selectedCount)}
-          </PrimaryButton>
-        }
-      />
+        </>
+      ))}
 
       {/* Toolbar */}
-      <section className="tb-cd nm-toolbar">
+      <section data-spotlight className="tb-cd nm-toolbar fx-spot-border">
         <div className="tp-norm-bar">
           <div className="tp-fld">
             <span id="norm-period">{t.period}</span>
@@ -415,7 +426,7 @@ export function NormativiWorkspace({
       </section>
 
       {/* Summary: 3 KPIs (§9.4) */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={cn("grid gap-3 sm:grid-cols-3", styles.kpis)}>
         <KpiCard
           label={t.cardDishes}
           icon={<UtensilsCrossed />}
@@ -439,7 +450,7 @@ export function NormativiWorkspace({
       {/* Main split */}
       <div className="tp-norm-split">
         {/* Left list */}
-        <section className="tb-cd nm-panel">
+        <section data-spotlight className="tb-cd nm-panel fx-spot-border">
           <div className="tb-cd-h">
             <label className="flex items-center gap-2.5">
               <input
@@ -516,7 +527,7 @@ export function NormativiWorkspace({
         </section>
 
         {/* Right preview */}
-        <section className="tb-cd nm-panel">
+        <section data-spotlight className="tb-cd nm-panel fx-spot-border">
           {!preview ? (
             <div className="tb-cd-b">
               <p className="text-ui-sm text-text-2">{t.noPreview}</p>
@@ -610,7 +621,7 @@ export function NormativiWorkspace({
           </div>
         </section>
       </div>
-    </div>
+    </SpotlightGroup>
   );
 }
 

@@ -8,14 +8,16 @@ import { StatusChip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
 import { monthLocative } from "@/lib/ingredients/meta";
 import { getPurchaseOrderText, markPurchaseOrderCopied, createPurchaseOrderDraft } from "@/lib/purchase-orders/actions";
 import { matchesPoSearch, type PoStatus } from "@/lib/purchase-orders/list-view";
 import { formatDin } from "@/lib/utils/format";
+import { cn } from "@/lib/utils/cn";
+import { PoPage } from "./PoHero";
 
 export type PoListRow = {
   id: string;
@@ -135,34 +137,35 @@ export function PurchaseOrdersClient({
   const chips: Array<[PoStatus | null, string]> = [[null, P.chipAll], ["nacrt", P.chipDraft], ["poslato", P.chipSent], ["primljeno", P.chipReceived]];
 
   return (
-    <div className="grid gap-5">
-      <PageHeader
-        title={P.title}
-        lead={[P.lead1, P.lead2]}
-        actions={!empty ? (
+    <PoPage
+      title={P.title}
+      pill={kpis.drafts > 0 ? `${P.kpiDrafts}: ${kpis.drafts}` : kpis.awaiting > 0 ? `${P.kpiAwaiting}: ${kpis.awaiting}` : null}
+      lead={`${P.lead1} · ${P.lead2}`}
+      actions={empty ? (
+        <Link href="/trebovanje" className={cn("fx-shine focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-5 font-semibold no-underline", fx.cta)}>
+          <ClipboardList className="size-4" aria-hidden="true" />{P.makeFromTrebovanje}
+        </Link>
+      ) : (
+        <>
+          <PrimaryButton className={cn("fx-shine", fx.cta)} leftIcon={<Plus aria-hidden="true" />} loading={pending} disabled={!workspaceId} onClick={newDraft}>{P.newOrder}</PrimaryButton>
           <Link href="/trebovanje" className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-border-strong px-4 font-semibold text-text no-underline hover:bg-surface-2">
             <ClipboardList className="size-4" aria-hidden="true" />{P.fromTrebovanje}
           </Link>
-        ) : undefined}
-        primary={empty ? (
-          <Link href="/trebovanje" className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-accent px-5 font-semibold text-text-on-accent no-underline hover:bg-accent-hover">
-            <ClipboardList className="size-4" aria-hidden="true" />{P.makeFromTrebovanje}
-          </Link>
-        ) : (
-          <PrimaryButton leftIcon={<Plus aria-hidden="true" />} loading={pending} disabled={!workspaceId} onClick={newDraft}>{P.newOrder}</PrimaryButton>
-        )}
-      />
+        </>
+      )}
+    >
 
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
 
       {/* Ivan 01.12.: same layout without data — KPIs and filters stay; the empty state sits in the list card. */}
       <>
-          <div className="stock-kpis stock-kpis-3">
+          <div className={cn("stock-kpis stock-kpis-3", fx.kpis)}>
             <KpiCard label={P.kpiDrafts} value={kpis.drafts} icon={<FileText />} hint={P.kpiDraftsHint.replace("{x}", din.format(kpis.draftAmount))} />
             <KpiCard label={P.kpiAwaiting} value={kpis.awaiting} icon={<Truck />} />
             <KpiCard label={P.kpiReceived.replace("{month}", monthLocative(month))} value={din.format(kpis.receivedAmount)} suffix="din" icon={<PackageCheck />} />
           </div>
 
+          <section data-spotlight className="tb-cd fx-spot-border px-4 py-3">
           <FilterBar
             activeCount={status ? 1 : 0}
             search={
@@ -186,13 +189,14 @@ export function PurchaseOrdersClient({
               </button>
             ))}
           />
+          </section>
 
           {empty ? (
-            <section className="tp-card">
+            <section data-spotlight className="tb-cd fx-spot-border">
               <EmptyState icon={<Truck />} title={P.emptyTitle} description={P.emptyText} />
             </section>
           ) : <div className="po-split">
-            <section className="tb-cd">
+            <section data-spotlight className="tb-cd fx-spot-border">
               <div className="overflow-x-auto">
                 <table className="app-table table-cards po-table" aria-label={P.title}>
                   <thead>
@@ -249,7 +253,7 @@ export function PurchaseOrdersClient({
             </section>
 
             {selected ? (
-              <section className="tb-cd po-detail" aria-label={`#${selected.number} · ${selected.supplierName ?? P.noSupplier}`}>
+              <section data-spotlight className="tb-cd fx-spot-border po-detail" aria-label={`#${selected.number} · ${selected.supplierName ?? P.noSupplier}`}>
                 <div className="tb-cd-h">
                   <h2 className="tb-tl">#{selected.number} · {selected.supplierName ?? P.noSupplier}</h2>
                   <StatusChip tone={STATUS_CHIP[selected.status].tone}>{STATUS_CHIP[selected.status].label}</StatusChip>
@@ -303,6 +307,6 @@ export function PurchaseOrdersClient({
             ) : null}
           </div>}
       </>
-    </div>
+    </PoPage>
   );
 }

@@ -34,11 +34,17 @@ export function getBrowserCookieOptions(): CookieOptions {
   return getSupabaseCookieOptions();
 }
 
-/** Merge Supabase-provided options with the required session attributes. */
-export function mergeSupabaseCookieOptions(options?: CookieOptions): CookieOptions {
+/**
+ * Merge Supabase-provided options with the required session attributes.
+ * `remember` false ("Zapamti me" off) turns writes into browser-session
+ * cookies; deletions (maxAge 0) keep their maxAge so they still clear.
+ */
+export function mergeSupabaseCookieOptions(options?: CookieOptions, remember = true): CookieOptions {
   const defaults = getSupabaseCookieOptions();
+  const sessionOnly = !remember && (options?.maxAge ?? 1) > 0;
   return {
     ...options,
+    ...(sessionOnly ? { maxAge: undefined, expires: undefined } : {}),
     path: options?.path ?? defaults.path,
     sameSite: options?.sameSite ?? defaults.sameSite,
     httpOnly: false,

@@ -15,6 +15,7 @@ export type RouteAccess = "public" | "guest" | "auth";
 const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/": "guest",
   "/login": "guest",
+  "/login/2fa": "auth", // Middleware lets an aal1 session with a verified factor reach only this page.
   "/register": "guest",
   "/forgot-password": "guest",
   "/reset-password": "public",

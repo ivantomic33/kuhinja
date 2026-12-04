@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { StatusChip, type StatusTone } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { useToast } from "@/components/ui/Toast";
 import { trebovanjeSr as t } from "@/lib/i18n/trebovanje";
 import { formatQty } from "@/lib/stock/math";
 import type { CookIngredientOption, CookRequestRow, CookShortageRow, RequestStatus } from "@/lib/trebovanje/types";
+import { cn } from "@/lib/utils/cn";
 import { RequestForm } from "./RequestForm";
+import { TrebovanjePage } from "./TrebovanjeHero";
 import "@/components/ui/workspace.css";
 import "./trebovanje.css";
 
@@ -62,18 +64,17 @@ export function CookTrebovanje({
   const pending = requests.filter((r) => r.status === "na_cekanju").length;
 
   return (
-    <div className="ws-page grid gap-5">
-      <PageHeader
-        title={t.title}
-        lead={[t.leadCook, pending > 0 ? t.leadCookPending.replace("{n}", String(pending)) : null]}
-      />
+    <TrebovanjePage
+      pill={pending > 0 ? t.leadCookPending.replace("{n}", String(pending)) : null}
+      lead={t.leadCook}
+    >
       {loadError ? <p role="alert" className="text-ui-sm text-danger">{t.loadError}</p> : null}
       {!hasVenue ? (
         <EmptyState title={t.noVenue} />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3.4fr)]">
           <div className="grid gap-4">
-          <BentoCard className="ws-panel" headerClassName="ws-panel-head" header={<h2 className="text-ui-lg font-semibold">{t.formTitle}</h2>}>
+          <BentoCard data-spotlight className={cn("ws-panel fx-spot-border", fx.panel)} headerClassName="ws-panel-head" header={<h2 className="text-ui-lg font-semibold">{t.formTitle}</h2>}>
             <RequestForm
               wide
               options={options}
@@ -86,7 +87,7 @@ export function CookTrebovanje({
             />
           </BentoCard>
 
-            <BentoCard className="ws-panel" headerClassName="ws-panel-head" flush={requests.length > 0} header={<h2 className="flex items-center gap-2 text-ui-lg font-semibold">{t.myRequests}{requests.length ? <span className="count-pill">{requests.length}</span> : null}</h2>}>
+            <BentoCard data-spotlight className={cn("ws-panel fx-spot-border", fx.panel)} headerClassName="ws-panel-head" flush={requests.length > 0} header={<h2 className="flex items-center gap-2 text-ui-lg font-semibold">{t.myRequests}{requests.length ? <span className="count-pill">{requests.length}</span> : null}</h2>}>
               {requests.length === 0 ? (
                 <p className="text-ui-sm text-text-3">{t.myRequestsEmpty}</p>
               ) : (
@@ -136,7 +137,8 @@ export function CookTrebovanje({
           </div>
 
             <BentoCard
-              className="ws-panel"
+              data-spotlight
+              className={cn("ws-panel fx-spot-border", fx.panel)}
               headerClassName="ws-panel-head"
               flush={shortages.length > 0}
               header={<h2 className="text-ui-lg font-semibold">{t.onList}</h2>}
@@ -163,6 +165,6 @@ export function CookTrebovanje({
             </BentoCard>
         </div>
       )}
-    </div>
+    </TrebovanjePage>
   );
 }

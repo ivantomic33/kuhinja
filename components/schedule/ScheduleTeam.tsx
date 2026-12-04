@@ -6,7 +6,8 @@ import { CalendarDays, Check, Clock3, Repeat2, UserRound } from "lucide-react";
 import { LockChip } from "@/components/plan/LockChip";
 import { StatusChip } from "@/components/ui/Chip";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { ScheduleHero } from "./ScheduleHero";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { useToast } from "@/components/ui/Toast";
 import { myShiftsSr } from "@/lib/i18n/people-pages";
 import { getEntitlements } from "@/lib/plan/entitlements";
@@ -102,26 +103,28 @@ export function MySchedule({ data, employee, nav, onRequest }: {
 
   return (
     <div className="r-myshifts grid gap-5">
-      <PageHeader
+      <ScheduleHero
+        id="myshifts-title"
         title={M.title}
+        pill={published ? M.published.replace("{date}", published) : null}
         lead={[
           employee ? `${employee.full_name}${employee.role ? ` · ${employee.role}` : ""}` : null,
           `Nedelja ${weekNumber(data.monday)} · ${shortDate(dates[0])}–${shortDate(dates[6])}`,
-          published ? M.published.replace("{date}", published) : null,
-        ]}
-        actions={mine ? (canRequest
-          ? <PrimaryButton variant="outline" disabled={!upcoming.length || !data.coworkers.length} leftIcon={<Repeat2 />} onClick={() => setRequestType("zamena")}>{M.askSwap}</PrimaryButton>
-          : <PrimaryButton variant="outline" disabled leftIcon={<Repeat2 />}>{M.askSwap} <LockChip plan="business" /></PrimaryButton>) : undefined}
-        primary={mine ? (canRequest
-          ? <PrimaryButton disabled={!upcoming.length} leftIcon={<CalendarDays />} onClick={() => setRequestType("slobodan")}>{M.askDayOff}</PrimaryButton>
-          : <PrimaryButton variant="outline" disabled leftIcon={<CalendarDays />}>{M.askDayOff} <LockChip plan="business" /></PrimaryButton>) : undefined}
+        ].filter(Boolean).join(" · ")}
+        actions={mine ? (canRequest ? <>
+          <PrimaryButton className={cn("fx-shine", fx.cta)} disabled={!upcoming.length} leftIcon={<CalendarDays />} onClick={() => setRequestType("slobodan")}>{M.askDayOff}</PrimaryButton>
+          <PrimaryButton variant="outline" disabled={!upcoming.length || !data.coworkers.length} leftIcon={<Repeat2 />} onClick={() => setRequestType("zamena")}>{M.askSwap}</PrimaryButton>
+        </> : <>
+          <PrimaryButton variant="outline" disabled leftIcon={<CalendarDays />}>{M.askDayOff} <LockChip plan="business" /></PrimaryButton>
+          <PrimaryButton variant="outline" disabled leftIcon={<Repeat2 />}>{M.askSwap} <LockChip plan="business" /></PrimaryButton>
+        </>) : undefined}
       />
-      <div className="r-kpis r-kpis-3">
+      <div className={cn("r-kpis r-kpis-3", fx.kpis)}>
         <KpiCard label={M.kpiHours} value={formatHours(hours)} suffix="h" icon={<Clock3 />} hint={M.kpiHoursHint.replace("{n}", String(working.length))} />
         <KpiCard label={M.kpiNext} value={nextLabel} tone={next ? "default" : "muted"} icon={<CalendarDays />} hint={next ? shifts[next.code].name : undefined} />
         <KpiCard label={M.kpiFree} value={freeDays.length} icon={<UserRound />} hint={freeDays.map((date) => dayShort[dates.indexOf(date)]).join(", ") || undefined} />
       </div>
-      <section className="tp-card r-my-card" aria-label={`Nedelja ${weekNumber(data.monday)}`}>
+      <section data-spotlight className="tp-card tb-cd fx-spot-border r-my-card" aria-label={`Nedelja ${weekNumber(data.monday)}`}>
         {nav ?? <div className="r-panel-head r-my-head"><h2>Nedelja {weekNumber(data.monday)}</h2><span className="r-my-hint">{M.onlyMine}</span></div>}
         <ol className="r-myweek r-myweek-7">
           {dates.map((date, day) => {

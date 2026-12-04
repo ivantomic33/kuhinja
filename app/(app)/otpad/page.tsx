@@ -1,6 +1,7 @@
 import { WasteWorkspace } from "@/components/waste/WasteWorkspace";
 import { OfflineCacheSeeder } from "@/components/offline/OfflineCacheSeeder";
 import type { CachedIngredient } from "@/lib/offline/cache";
+import { getEntitlements } from "@/lib/plan/entitlements";
 import { getPlan } from "@/lib/supabase/plan-server";
 import { createClient, getServerUser } from "@/lib/supabase/server";
 import { requirePageRole, resolveActiveWorkspace } from "@/lib/workspace/server";
@@ -67,7 +68,8 @@ export default async function WastePage() {
         .limit(40),
     ]);
 
-    locked = !logFeat.data;
+    // UI follows the app plan (Pro+) like HACCP; the DB check alone still says Starter+.
+    locked = !logFeat.data || !getEntitlements(plan).wasteLog;
     canExportCsv = Boolean(csvFeat.data);
     canExportPdfXlsx = Boolean(pdfFeat.data);
 

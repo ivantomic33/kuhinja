@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { StatusChip } from "@/components/ui/Chip";
+import { Inbox, Wallet } from "lucide-react";
+import { PoPage } from "@/components/purchase-orders/PoHero";
+import { KpiCard } from "@/components/ui/KpiCard";
+import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
 import { PurchaseOrderDetailClient } from "@/components/purchase-orders/PurchaseOrderDetailClient";
 import { createClient, getServerUser } from "@/lib/supabase/server";
@@ -9,6 +11,10 @@ import { hasWorkspaceFeature } from "@/lib/billing/entitlements-server";
 import { requirePageRole } from "@/lib/workspace/server";
 import { asPoStatus, poAmount } from "@/lib/purchase-orders/list-view";
 import { formatDin } from "@/lib/utils/format";
+import { cn } from "@/lib/utils/cn";
+
+const day = new Intl.DateTimeFormat("sr-Latn-RS", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Belgrade" });
+const fmtDay = (iso: string) => day.format(new Date(iso)).replaceAll(" ", "");
 
 function emailProviderConfigured() {
   return Boolean(
@@ -74,20 +80,26 @@ export default async function PurchaseOrderDetailPage({
   const chip = status === "primljeno" ? { tone: "ok" as const, label: P.statusReceived }
     : status === "poslato" ? { tone: "warn" as const, label: P.statusSent }
     : { tone: "neutral" as const, label: P.statusDraft };
+  const dateLine = status === "primljeno" && order.received_at ? P.received.replace("{date}", fmtDay(String(order.received_at)))
+    : status === "poslato" && order.sent_at ? P.sent.replace("{date}", fmtDay(String(order.sent_at)))
+    : P.created.replace("{date}", fmtDay(String(order.created_at)));
 
   return (
-    <div className="grid gap-5">
-      <p className="text-sm">
-        <Link href="/purchase-orders" className="text-accent hover:underline">{P.back}</Link>
-      </p>
-      <PageHeader
-        title={`#${order.number} ${supplierName}`}
-        titleAddon={<StatusChip tone={chip.tone}>{chip.label}</StatusChip>}
-      />
-      <dl className="tp-card grid grid-cols-2 gap-3 p-4 sm:max-w-md">
-        <div><dt className="text-xs text-text-muted">{P.colItems}</dt><dd className="text-lg font-semibold tabular-nums">{items.length}</dd></div>
-        <div><dt className="text-xs text-text-muted">{P.colAmount}</dt><dd className="text-lg font-semibold tabular-nums">{formatDin(amount)} din</dd></div>
-      </dl>
+    <PoPage
+      id="po-detail-title"
+      title={`#${order.number} ${supplierName}`}
+      pill={chip.label}
+      lead={dateLine.charAt(0).toUpperCase() + dateLine.slice(1)}
+      before={(
+        <p className="text-sm">
+          <Link href="/purchase-orders" className="text-accent hover:underline">{P.back}</Link>
+        </p>
+      )}
+    >
+      <div className={cn("grid grid-cols-2 sm:max-w-xl", fx.kpis)}>
+        <KpiCard label={P.colItems} icon={<Inbox />} value={items.length} />
+        <KpiCard label={P.colAmount} icon={<Wallet />} value={formatDin(amount)} suffix="din" />
+      </div>
       <PurchaseOrderDetailClient
         orderId={order.id as string}
         status={order.status as string}
@@ -111,6 +123,6 @@ export default async function PurchaseOrderDetailPage({
         }))}
         emailEnabled={emailProviderConfigured()}
       />
-    </div>
+    </PoPage>
   );
 }

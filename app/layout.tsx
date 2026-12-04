@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { WebVitals } from "@/components/analytics/WebVitals";
 import { StandaloneFooter } from "@/components/legal/StandaloneFooter";
+import { NonceProvider } from "@/components/security/NonceProvider";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { NONCE_HEADER } from "@/lib/security/csp";
 import { APP_SHORT_NAME } from "@/lib/config/app";
 import icons from "@/lib/config/pwa-icons.json";
 import { SITE_TITLE_TEMPLATE, socialMetadata } from "@/lib/seo/metadata";
@@ -95,12 +98,13 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   await connection();
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html lang="sr" className={inter.variable} suppressHydrationWarning>
       <body className={`${inter.className} antialiased`}>
         <JsonLd data={softwareSchema} />
         <WebVitals />
-        {children}
+        <NonceProvider nonce={nonce}>{children}</NonceProvider>
         <StandaloneFooter />
       </body>
     </html>

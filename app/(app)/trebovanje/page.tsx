@@ -1,7 +1,7 @@
 import { ChefTrebovanje } from "@/components/trebovanje/ChefTrebovanje";
 import { CookTrebovanje } from "@/components/trebovanje/CookTrebovanje";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { TrebovanjePage as TrebovanjeShell } from "@/components/trebovanje/TrebovanjeHero";
 import { canSeeCosts } from "@/lib/auth/permissions";
 import { trebovanjeSr as t } from "@/lib/i18n/trebovanje";
 import { createClient } from "@/lib/supabase/server";
@@ -13,10 +13,9 @@ export default async function TrebovanjePage() {
   const active = await resolveActiveWorkspace();
   if (!active) {
     return (
-      <div className="grid gap-5">
-        <PageHeader title={t.title} lead={[t.leadEmpty]} />
+      <TrebovanjeShell lead={t.leadEmpty}>
         <EmptyState title={t.noVenue} />
-      </div>
+      </TrebovanjeShell>
     );
   }
   const supabase = await createClient();

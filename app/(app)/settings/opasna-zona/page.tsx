@@ -18,8 +18,8 @@ export default async function SettingsDangerPage() {
       <div className="tb-cd-h">
         <h2 id="st-danger-head" className="st-danger-title">
           <TriangleAlert aria-hidden="true" />
-          {S.nav.opasna}
-          <span className="st-card-lead">{S.opasna.lead}</span>
+          <span className="sr-only">{S.nav.opasna}: </span>
+          {S.opasna.lead}
         </h2>
       </div>
       <ul className="tb-lst">

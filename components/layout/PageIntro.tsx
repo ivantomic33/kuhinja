@@ -7,6 +7,7 @@ import { Carrot, Check, ChefHat, FileText, Snowflake } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import {
+  AllergenScene,
   DeliveryScene,
   ImportScene,
   RequisitionScene,
@@ -14,11 +15,12 @@ import {
   ScheduleScene,
   ShiftScene,
   StorageScene,
+  WasteScene,
 } from "./PageIntroMore";
 
 type IntroKind =
   | "cloche" | "book" | "fridge" | "scale" | "printer"
-  | "shift" | "schedule" | "reviews" | "requisition" | "delivery" | "storage" | "import";
+  | "shift" | "schedule" | "reviews" | "requisition" | "delivery" | "storage" | "import" | "waste" | "allergens";
 
 const INTROS: Record<string, IntroKind> = {
   "/dashboard": "cloche",
@@ -33,12 +35,14 @@ const INTROS: Record<string, IntroKind> = {
   "/purchase-orders": "delivery",
   "/skladiste": "storage",
   "/uvoz": "import",
+  "/otpad": "waste",
+  "/allergens": "allergens",
 };
 
 /** How long each scene plays before it exits (ms). */
 const HOLD: Record<IntroKind, number> = {
   cloche: 1050, book: 1250, fridge: 1450, scale: 1350, printer: 1500,
-  shift: 1300, schedule: 1350, reviews: 1300, requisition: 1300, delivery: 1350, storage: 1350, import: 1350,
+  shift: 1300, schedule: 1350, reviews: 1300, requisition: 1300, delivery: 1350, storage: 1350, import: 1350, waste: 1300, allergens: 1300,
 };
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -709,4 +713,6 @@ const SCENES: Record<IntroKind, ReactNode> = {
   delivery: <DeliveryScene />,
   storage: <StorageScene />,
   import: <ImportScene />,
+  waste: <WasteScene />,
+  allergens: <AllergenScene />,
 };

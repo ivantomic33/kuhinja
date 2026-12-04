@@ -15,7 +15,9 @@ import { DataTable, sortTableRows, type DataTableColumn, type DataTableSort } fr
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { monthLocative } from "@/lib/ingredients/meta";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
+import { WorkspaceHero, workspaceFx as styles } from "@/components/ui/WorkspaceHero";
+import { cn } from "@/lib/utils/cn";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import RouteError from "@/components/ui/RouteError";
 import { FilterBar } from "@/components/ui/FilterBar";
@@ -184,36 +186,45 @@ export function IngredientsWorkspace({
   }
 
   return (
-    <div className="ws-page flex min-w-0 flex-col gap-4">
-      <PageHeader
+    <SpotlightGroup className={cn("ws-page", styles.page)}>
+      <WorkspaceHero
+        id="ingredients-title"
         title={P.title}
-        lead={!loadError && items.length === 0
+        pill={!loadError && items.length > 0 ? P.leadCount.replace("{n}", String(items.length)) : null}
+        lead={(!loadError && items.length === 0
           ? [P.leadEmpty]
           : [
-              P.leadCount.replace("{n}", String(items.length)),
               meta ? P.leadSuppliers.replace("{m}", String(meta.supplierCount)) : null,
               meta?.pricesUpdatedAt ? P.leadUpdated.replace("{date}", formatDateSr(meta.pricesUpdatedAt)) : null,
-            ]}
+            ]
+        ).filter(Boolean).join(" · ") || P.leadEmpty}
+        /* Empty state: its own card carries the one solid button (M README). */
         actions={!loadError && items.length > 0 ? (
-          /* .hide-m: export and Excel import are desktop-only header actions (P §11). */
-          <span className="hide-m contents">
-            <ExportButtons scope="ingredients" workspaceId={workspaceId} formats={["csv", "xlsx"]} />
+          <>
             <PrimaryButton
               type="button"
-              variant="outline"
-              leftIcon={<FileSpreadsheet className="size-4" aria-hidden="true" />}
-              onClick={() => router.push("/uvoz?izvor=excel")}
+              className={cn("fx-shine", styles.cta)}
+              leftIcon={<Plus className="size-4" aria-hidden="true" />}
+              onClick={openCreate}
             >
-              {P.importExcel}
+              {P.newIngredient}
             </PrimaryButton>
-          </span>
+            {/* .hide-m: export and Excel import are desktop-only header actions (P §11). */}
+            <span className="hide-m contents">
+              <PrimaryButton
+                type="button"
+                variant="outline"
+                leftIcon={<FileSpreadsheet className="size-4" aria-hidden="true" />}
+                onClick={() => router.push("/uvoz?izvor=excel")}
+              >
+                {P.importExcel}
+              </PrimaryButton>
+              <ExportButtons scope="ingredients" workspaceId={workspaceId} formats={["csv", "xlsx"]} />
+            </span>
+          </>
         ) : undefined}
-        /* Empty state: its own card carries the one solid button (M README). */
-        primary={!loadError && items.length > 0 ? (
-          <PrimaryButton type="button" leftIcon={<Plus className="size-4" aria-hidden="true" />} onClick={openCreate}>
-            {P.newIngredient}
-          </PrimaryButton>
-        ) : undefined}
+        icon={<Carrot />}
+        orbit={[<Truck key="t" />, <TrendingUp key="u" />, <Calculator key="c" />]}
       />
 
       {!loadError && items.length > 0 ? (
@@ -240,7 +251,7 @@ export function IngredientsWorkspace({
       ) : null}
 
       {!loadError ? (
-        <div className={meta ? (meta.costLeader ? "stock-kpis" : "stock-kpis stock-kpis-3") : undefined}>
+        <div className={cn(meta ? (meta.costLeader ? "stock-kpis" : "stock-kpis stock-kpis-3") : undefined, styles.kpis)}>
           <KpiCard label={P.kpiCount} icon={<Carrot />} value={items.length} hint={isFree ? P.kpiCountFree : P.kpiCountUnlimited} />
           <KpiCard
             label={P.kpiUp}
@@ -278,7 +289,8 @@ export function IngredientsWorkspace({
       ) : (
         <>
           <BentoCard
-            className="ws-panel"
+            data-spotlight
+            className={cn("ws-panel fx-spot-border", styles.panel)}
             headerClassName="ws-panel-head"
             header={
               <FilterBar
@@ -396,6 +408,6 @@ export function IngredientsWorkspace({
           );
         }}
       />
-    </div>
+    </SpotlightGroup>
   );
 }

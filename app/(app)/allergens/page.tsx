@@ -1,13 +1,19 @@
+import { Egg, Fish, Milk, Wheat } from "lucide-react";
 import { AllergenMenu } from "@/components/allergens/AllergenMenu";
-import { AllergenUpgradePlaceholder } from "@/components/allergens/AllergenUpgradePlaceholder";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
+import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
+import { WorkspaceHero, workspaceFx as styles } from "@/components/ui/WorkspaceHero";
+import { ALLERGEN_CATALOG } from "@/lib/allergens/catalog";
 import { sr } from "@/lib/i18n/sr";
-import { getEntitlements } from "@/lib/plan/entitlements";
+import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
 import { getPlan } from "@/lib/supabase/plan-server";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils/cn";
 import { requirePageRole } from "@/lib/workspace/server";
 
 export const metadata = { title: sr.allergens.pageTitle };
+
+const A = sr.allergens;
 
 export default async function AllergensPage() {
   const [active, plan] = await Promise.all([requirePageRole("chef"), getPlan()]);
@@ -23,9 +29,27 @@ export default async function AllergensPage() {
     : { data: null };
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title={sr.allergens.pageTitle} description={sr.allergens.pageLead} />
-      {allowed ? <AllergenMenu recipes={(data ?? []) as { id: string; name: string }[]} /> : <AllergenUpgradePlaceholder />}
-    </div>
+    <SpotlightGroup className={cn("ws-page", styles.page)}>
+      <WorkspaceHero
+        id="allergens-title"
+        title={A.pageTitle}
+        pill={A.heroPill(ALLERGEN_CATALOG.length)}
+        lead={A.pageLead}
+        icon={<Wheat />}
+        orbit={[<Egg key="e" />, <Fish key="f" />, <Milk key="m" />]}
+      />
+      {allowed ? (
+        <AllergenMenu recipes={(data ?? []) as { id: string; name: string }[]} />
+      ) : (
+        /* Neutral ghost rows only: no allergen data in the DOM for locked plans. */
+        <LockPanel
+          title={A.lockedTitle}
+          text={A.lockedBody}
+          bullets={[...A.lockBullets]}
+          unlockPlan={minPlanFor("allergens") ?? "pro"}
+          preview={<LockGhostTable columns={[A.ingredientCol, ...ALLERGEN_CATALOG.slice(2, 6).map((entry) => entry.label)]} />}
+        />
+      )}
+    </SpotlightGroup>
   );
 }

@@ -73,13 +73,16 @@ export function DashboardSkeleton() {
   );
   return (
     <div className={styles.dashboard} role="status" aria-label={sr.listStates.dashboard.loading} aria-busy="true">
-      <div className="tp-ph">
+      <div className={styles.hero}>
         <h1 className="sr-only">{sr.dashboard.title}</h1>
-        <div className="grid gap-2">
-          <Skeleton className="h-8 w-56" />
-          <Skeleton className="h-4 w-64" />
+        <div className={styles.heroMain}>
+          <Skeleton className="h-7 w-40 rounded-full" />
+          <Skeleton className="h-11 w-72" />
+          <Skeleton className="h-4 w-48" />
         </div>
-        <Skeleton className="h-11 w-40" />
+        <div className={styles.quick}>
+          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-16 w-full rounded-2xl" />)}
+        </div>
       </div>
       <div className={styles.metrics}>
         {Array.from({ length: 4 }, (_, index) => (
