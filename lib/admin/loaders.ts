@@ -262,14 +262,6 @@ export type SystemHealth = {
     past_due_oldest_at: string | null;
     stale_periods: number;
   };
-  cron: {
-    digest_last_at: string | null;
-    digest_days: { day: string; runs: number }[];
-    alerts_last_run_at: string | null;
-    alerts_runs_24h: number;
-    alerts_last_error: string | null;
-    alerts_pending: number;
-  };
   auth: {
     blocked_24h: { bucket: string; keys: number; blocked: number }[];
     tracking_since: string | null;

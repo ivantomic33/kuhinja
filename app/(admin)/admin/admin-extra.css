@@ -27,10 +27,6 @@
 /* Zdravlje sistema, tiketi (staff), grupne akcije */
 .adm-root .neg{color:var(--danger-text)}
 .adm-root .mt8{margin-top:8px}
-.adm-root .sys-bars{list-style:none;margin:0;padding:4px 14px 14px;display:grid;gap:6px}
-.adm-root .sys-bars li{display:grid;grid-template-columns:52px 1fr 32px;align-items:center;gap:10px}
-.adm-root .sys-bar{display:block;height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden}
-.adm-root .sys-bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
 .adm-root .card > .tbl caption{text-align:left;padding:0 14px 6px}
 .adm-root .bulk-bar{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;margin-top:12px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-2);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .adm-root .bulk-bar .grow{flex:1}

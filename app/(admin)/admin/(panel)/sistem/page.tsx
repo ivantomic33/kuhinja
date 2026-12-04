@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { PaddleFailureActions } from "@/components/admin/PaddleFailureActions";
 import { DeniedCard, LoadError, PageHead, fmt } from "@/components/admin/ui";
-import { ALERT_KIND_LABEL, alertChannels } from "@/lib/admin/alert-format";
-import { formatAgo, formatDateTime, formatDayMonth } from "@/lib/admin/format";
+import { ALERT_KIND_LABEL } from "@/lib/admin/alert-format";
+import { formatAgo, formatDateTime } from "@/lib/admin/format";
 import { PADDLE_FAILURE_REASON, PADDLE_RESOLUTION_LABEL } from "@/lib/admin/insight-filters";
-import { loadPaddleFailures, loadSystemHealth, type PaddleFailures, type SystemHealth } from "@/lib/admin/loaders";
+import { loadPaddleFailures, loadSystemHealth, type PaddleFailures } from "@/lib/admin/loaders";
 import { roleAtLeast } from "@/lib/admin/roles";
 import { adminPage } from "@/lib/admin/page";
 import { healthLevel, type HealthLevel } from "@/lib/admin/overview-filters";
@@ -52,21 +52,6 @@ function Kv({ rows }: { rows: [string, React.ReactNode][] }) {
   );
 }
 
-function DigestBars({ days }: { days: SystemHealth["cron"]["digest_days"] }) {
-  const max = Math.max(1, ...days.map((d) => d.runs));
-  return (
-    <ul className="sys-bars" aria-label="Digest slanja po danu">
-      {days.map((d) => (
-        <li key={d.day}>
-          <span className="xs dim">{formatDayMonth(d.day)}</span>
-          <span className="sys-bar"><i style={{ width: `${(d.runs / max) * 100}%` }} /></span>
-          <b className="xs">{fmt(d.runs)}</b>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export default async function AdminSystemPage() {
   const { session, allowed, title } = await adminPage("sistem");
   if (!allowed) return <DeniedCard role={session.role} page="sistem" pageTitle={title} />;
@@ -83,8 +68,6 @@ export default async function AdminSystemPage() {
   }
   const h = result.data;
   const now = new Date(h.now);
-  const channels = alertChannels(process.env);
-  const cronConfigured = Boolean(process.env.CRON_SECRET?.trim());
 
   const billingLevel = healthLevel({
     lastAt: h.billing.last_event_at,
@@ -93,17 +76,13 @@ export default async function AdminSystemPage() {
     badHours: 24 * 7,
     problems: h.billing.stale_periods,
   });
-  const digestLevel = healthLevel({ lastAt: h.cron.digest_last_at, now, warnHours: 30, badHours: 72 });
-  const alertsLevel: HealthLevel = !cronConfigured
-    ? "unknown"
-    : healthLevel({ lastAt: h.cron.alerts_last_run_at, now, warnHours: 1, badHours: 6, problems: h.cron.alerts_last_error ? 1 : 0 });
   const blockedTotal = h.auth.blocked_24h.reduce((s, b) => s + b.blocked, 0);
 
   return (
     <>
       <PageHead
         title={title}
-        lead="Da li webhookovi, zakazani poslovi i prijave rade kako treba."
+        lead="Da li webhookovi i prijave rade kako treba."
         readOnly={readOnly}
         actions={<Link className="btn btn-o" href="/admin/sistem" prefetch={false}>Osveži</Link>}
       />
@@ -145,24 +124,6 @@ export default async function AdminSystemPage() {
           ) : null}
         </section>
 
-        <section className="card c6" aria-labelledby="h-cron">
-          <div className="sec-h">
-            <h2 id="h-cron">Zakazani poslovi</h2>
-            <Status level={digestLevel === "bad" || alertsLevel === "bad" ? "bad" : digestLevel === "warn" || alertsLevel === "warn" ? "warn" : digestLevel} />
-          </div>
-          <Kv
-            rows={[
-              ["Dnevni digest · poslednje slanje", <When key="d" at={h.cron.digest_last_at} now={now} />],
-              ["Upozorenja · poslednje pokretanje", cronConfigured ? <When key="a" at={h.cron.alerts_last_run_at} now={now} /> : <span key="a" className="dim">CRON_SECRET nije podešen</span>],
-              ["Upozorenja · pokretanja (24 h)", fmt(h.cron.alerts_runs_24h)],
-              ["Upozorenja na čekanju", fmt(h.cron.alerts_pending)],
-              ["Poslednja greška slanja", h.cron.alerts_last_error ? <span key="e" className="neg xs">{h.cron.alerts_last_error}</span> : "—"],
-            ]}
-          />
-          <h3 className="xs dim mt8">Digest slanja po danu (7 d)</h3>
-          <DigestBars days={h.cron.digest_days} />
-        </section>
-
         <section className="card c6" aria-labelledby="h-auth">
           <div className="sec-h">
             <h2 id="h-auth">Prijave i blokade</h2>
@@ -198,24 +159,6 @@ export default async function AdminSystemPage() {
           ) : (
             <p className="xs dim mt8">Nijedan zahtev nije blokiran u poslednja 24 h.</p>
           )}
-        </section>
-
-        <section className="card c6" aria-labelledby="h-channels">
-          <div className="sec-h">
-            <h2 id="h-channels">Upozorenja vlasniku</h2>
-            <Status level={!cronConfigured || (!channels.telegram && !channels.email) ? "unknown" : alertsLevel} />
-          </div>
-          <Kv
-            rows={[
-              ["Zakazivač (CRON_SECRET)", cronConfigured ? "podešen" : <span key="c" className="neg">nije podešen</span>],
-              ["Telegram", channels.telegram ? "podešen" : <span key="t" className="dim">nije podešen</span>],
-              ["Email (Resend)", channels.email ? "podešen" : <span key="m" className="dim">nije podešen</span>],
-            ]}
-          />
-          <p className="xs dim mt8">
-            Šalje se: neuspelo plaćanje, tiket bez odgovora duže od 24 h, nagli skok registracija, opasna akcija drugog admina i admin prijava sa nove IP adrese.
-            Poruke ne sadrže imena ni emailove korisnika, samo link ka panelu.
-          </p>
         </section>
 
         {h.auth.admin_logins ? (
@@ -266,7 +209,6 @@ export default async function AdminSystemPage() {
                     <th>Vrsta</th>
                     <th>Poruka</th>
                     <th>Nastalo</th>
-                    <th>Poslato</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -278,9 +220,6 @@ export default async function AdminSystemPage() {
                         <div className="xs dim">{a.body}</div>
                       </td>
                       <td><time dateTime={a.created_at}>{formatDateTime(a.created_at)}</time></td>
-                      <td className="xs">
-                        {a.sent_at ? formatDateTime(a.sent_at) : a.last_error ? <span className="neg">{a.last_error} ({a.attempts}×)</span> : <span className="dim">čeka</span>}
-                      </td>
                     </tr>
                   ))}
                 </tbody>

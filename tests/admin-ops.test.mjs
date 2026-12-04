@@ -1,55 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { alertChannels, alertUrl, emailContent, sameSecret, telegramText } from "../lib/admin/alert-format.ts";
 import { deviceLabel, gdprFileName, pickUserIds, toggleTag } from "../lib/admin/ops-filters.ts";
 import { healthLevel } from "../lib/admin/overview-filters.ts";
 import { adminNavFor, canOpenAdminPage } from "../lib/admin/roles.ts";
 
 const A = "11111111-2222-4333-8444-555555555555";
 const B = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-
-test("alertUrl only links relative /admin paths on https or localhost", () => {
-  assert.equal(alertUrl("https://treuplate.com", "/admin/tiketi?tiket=1"), "https://treuplate.com/admin/tiketi?tiket=1");
-  assert.equal(alertUrl("http://localhost:3000", "/admin"), "http://localhost:3000/admin");
-  assert.equal(alertUrl("http://example.com", "/admin"), null);
-  assert.equal(alertUrl("https://treuplate.com", "https://evil.test/admin"), null);
-  assert.equal(alertUrl("https://treuplate.com", "//evil.test/admin"), null);
-  assert.equal(alertUrl("https://treuplate.com", "/administrator"), null);
-  assert.equal(alertUrl(null, "/admin"), null);
-});
-
-test("telegramText escapes HTML and stays under the Telegram limit", () => {
-  const text = telegramText([{ id: 1, kind: "x", title: "<b>hi</b>", body: "a & b", link: "/admin" }], "https://treuplate.com");
-  assert.match(text, /&lt;b&gt;hi&lt;\/b&gt;/);
-  assert.match(text, /a &amp; b/);
-  assert.match(text, /href="https:\/\/treuplate.com\/admin"/);
-  const many = Array.from({ length: 200 }, (_, i) => ({ id: i, kind: "x", title: "T".repeat(50), body: "B".repeat(100), link: null }));
-  assert.ok(telegramText(many, null).length <= 4001);
-});
-
-test("emailContent escapes the HTML part", () => {
-  const { subject, html } = emailContent([{ id: 1, kind: "x", title: "<x>", body: "y", link: null }], null);
-  assert.equal(subject, "[Treuplate admin] <x>");
-  assert.ok(html.includes("&lt;x&gt;"));
-});
-
-test("alertChannels needs every value of a channel", () => {
-  assert.deepEqual(alertChannels({}), { telegram: false, email: false });
-  assert.deepEqual(alertChannels({ ADMIN_ALERT_TELEGRAM_BOT_TOKEN: "t", ADMIN_ALERT_TELEGRAM_CHAT_ID: " " }), { telegram: false, email: false });
-  assert.deepEqual(
-    alertChannels({ ADMIN_ALERT_TELEGRAM_BOT_TOKEN: "t", ADMIN_ALERT_TELEGRAM_CHAT_ID: "1", RESEND_API_KEY: "k", ADMIN_ALERT_EMAIL_TO: "a@b.c", ADMIN_ALERT_EMAIL_FROM: "x@y.z" }),
-    { telegram: true, email: true },
-  );
-});
-
-test("sameSecret rejects short, missing and wrong secrets", async () => {
-  const secret = "0123456789abcdef-long";
-  assert.equal(await sameSecret(secret, secret), true);
-  assert.equal(await sameSecret("wrong", secret), false);
-  assert.equal(await sameSecret(null, secret), false);
-  assert.equal(await sameSecret("short", "short"), false);
-  assert.equal(await sameSecret(secret, undefined), false);
-});
 
 test("pickUserIds keeps unique lowercased UUIDs up to the cap", () => {
   assert.deepEqual(pickUserIds([A, A.toUpperCase(), "nope", 5, B]), [A, B]);

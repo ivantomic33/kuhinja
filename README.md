@@ -122,7 +122,7 @@ Odvojen panel za vlasnika servisa, sa obaveznom 2FA i *step-up* potvrdom za oset
 | Tiketi | Tiketi podrške |
 | Dnevnik | Dnevnik admin akcija |
 | Pristup / Admini | Pozivanje drugih admina |
-| Sistem | Stanje sistema i upozorenja (Telegram i e-mail preko cron rute) |
+| Sistem | Stanje sistema i poslednja upozorenja |
 
 ---
 
@@ -182,7 +182,6 @@ flowchart LR
     Hydration --> Browser
     Paddle["Paddle"] -->|webhook| Webhook["/api/webhooks/paddle"]
     Webhook --> Supabase
-    Cron["Scheduler"] -->|Bearer CRON_SECRET| CronRoutes["/api/cron/*"]
 ```
 
 - **Rute** su podeljene na `public`, `guest` i `auth` u [`lib/auth/routes.ts`](lib/auth/routes.ts). Middleware proverava privatne HTML navigacije, a server action-i i handleri ponovo proveravaju korisnika i validiraju ulaz Zod šemom.
@@ -206,7 +205,7 @@ flowchart LR
 | `app/(app)` | Privatni deo aplikacije (moduli iz tabele iznad) |
 | `app/(admin)` | Admin panel, 2FA i admin pozivnice |
 | `app/(legal)` | Pravni dokumenti |
-| `app/api` | Route handleri: naplata, webhook, izvozi, uvoz, cron, Google recenzije, vitals |
+| `app/api` | Route handleri: naplata, webhook, izvozi, uvoz, Google recenzije, vitals |
 | `components/` | UI komponente po modulima |
 | `lib/` | Poslovna logika, proračuni, i18n, šeme, Supabase klijenti, offline skladište, planovi |
 | `content/` | FAQ, tutorijal, podaci o pružaocu usluge, utisci za landing |
@@ -336,15 +335,12 @@ Google prijava, Paddle, Resend i Google recenzije traže zasebne ključeve
 | `SENTRY_TRACES_SAMPLE_RATE`, `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | Udeo praćenja performansi, 0–1 (podrazumevano 0.1) |
 | `ALLOWED_ORIGINS`, `CORS_ALLOW_LOCALHOST` | CORS za Edge Functions (`supabase secrets set`) |
 
-### E-pošta, cron i integracije
+### E-pošta i integracije
 
 | Promenljiva | Opis |
 | --- | --- |
 | `RESEND_API_KEY` | Resend ključ (verifikovan domen pošiljaoca) |
 | `SMTP_URL` / `EMAIL_PROVIDER_URL` | Alternativa za Resend kod slanja e-pošte timu i narudžbenica |
-| `CRON_SECRET` | Tajna za `/api/cron/*` rute, 16+ znakova |
-| `ADMIN_ALERT_TELEGRAM_BOT_TOKEN`, `ADMIN_ALERT_TELEGRAM_CHAT_ID` | Admin upozorenja na Telegram |
-| `ADMIN_ALERT_EMAIL_TO`, `ADMIN_ALERT_EMAIL_FROM` | Admin upozorenja e-poštom (do 5 primalaca) |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Google Business Profile za recenzije |
 | `GOOGLE_TOKEN_KEY` | 32 bajta u base64; šifruje Google refresh token |
 | `REVIEW_ALERT_EMAIL_FROM` | Pošiljalac upozorenja o lošoj recenziji |
@@ -407,14 +403,7 @@ Da provera bude obavezna: **Settings → Branches →** pravilo za `main` → **
    registrujte HTTPS webhook `https://<domen>/api/webhooks/paddle` i u Checkout
    podešavanjima postavite `https://<domen>/checkout` kao podrazumevani link za plaćanje.
 
-5. **Cron:** podesite scheduler koji šalje `Authorization: Bearer $CRON_SECRET` na:
-   - `/api/cron/admin-alerts` — na svakih 5–15 minuta
-   - `/api/cron/google-reviews` — periodično preuzimanje recenzija
-
-   Na Vercelu ovo već radi preko [`vercel.json`](vercel.json) (svakih 15 minuta; zahteva Vercel Pro,
-   jer Hobby dozvoljava cron samo jednom dnevno). Drugde koristite bilo koji spoljni scheduler.
-
-6. **Google OAuth:** dodajte redirect URI `https://<domen>/api/google-reviews/callback`
+5. **Google OAuth:** dodajte redirect URI `https://<domen>/api/google-reviews/callback`
    (recenzije) i podesite Google provajder u Supabase Auth (prijava).
 
 ---
@@ -430,12 +419,11 @@ Da provera bude obavezna: **Settings → Branches →** pravilo za `main` → **
 - [ ] Produkcijski Supabase projekat, `supabase db push`, Auth URL-ovi i SMTP
 - [ ] Hosting i domen sa HTTPS-om
 - [ ] Paddle live nalog (odobrenje), live cene, token i webhook
-- [ ] `RATE_LIMIT_HMAC_KEY`, `CRON_SECRET` i ostale tajne u produkciji
+- [ ] `RATE_LIMIT_HMAC_KEY` i ostale tajne u produkciji
 
 ### Preporučeno
 
 - [ ] Resend ključ i verifikovan domen (slanje narudžbenica dobavljaču trenutno vraća 501 bez provajdera)
-- [ ] `CRON_SECRET` na hostingu (raspored je u `vercel.json`)
 - [ ] Sentry DSN
 - [ ] Ručni test celog toka: registracija → probni period → plaćanje → otkazivanje → brisanje naloga
 - [ ] Pilot podaci za landing (broj restorana, utisci, logotipi) u [`content/landing-social-proof.ts`](content/landing-social-proof.ts)
