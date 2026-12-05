@@ -36,6 +36,7 @@ import {
   hitRateLimit,
   type RateLimitRule,
 } from "@/lib/security/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createAnonClient, createClient } from "@/lib/supabase/server";
 
 export type AuthActionResult = {
@@ -202,11 +203,14 @@ export async function registerAction(
     ...pilotMeta,
   };
 
-  // Always the regular signUp: Supabase sends the confirmation email. There is
-  // deliberately no "pre-confirmed" path any more (former admin switch): an
-  // unverified address marked as confirmed lets an attacker pre-register a
-  // victim's email, and a later Google sign-in by the victim is then linked
-  // into the attacker's account (pre-account takeover).
+  // Admin switch "Potvrda emaila" temporarily off (max 24 h; getPublicSettings
+  // already treats an expired resume_at as "required"). Known risk, shown in
+  // the admin panel: an unverified address is marked confirmed, so someone can
+  // pre-register a victim's email and a later Google sign-in links into it.
+  if (!settings.emailConfirmationRequired) {
+    return registerWithoutConfirmation(supabase, parsed.data.email, parsed.data.password, metadata);
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -263,6 +267,39 @@ export async function registerAction(
 /** The one answer for "new account" and "address already registered" alike. */
 function registerCheckEmailResult(): AuthActionResult {
   return { success: true, needsEmailConfirmation: true, message: sr.auth.registerSuccess };
+}
+
+/** Same as above while confirmation is off: "account ready, log in". */
+function registerReadyResult(message: string = sr.auth.registerReady): AuthActionResult {
+  return { success: true, needsEmailConfirmation: false, message };
+}
+
+async function registerWithoutConfirmation(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  email: string,
+  password: string,
+  metadata: Record<string, unknown>,
+): Promise<AuthActionResult> {
+  // Service role only after the server re-read the switch above. Never reachable from the client.
+  const { error: createError } = await createAdminClient().auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: metadata,
+  });
+  if (createError) {
+    logAuthFailure("register-autoconfirm", createError);
+    const message = mapAuthError(createError.message);
+    // Never confirm that an address has an account (email enumeration).
+    if (message === sr.auth.errors.emailTaken) return registerReadyResult();
+    return { success: false, message, error: { code: "VALIDATION_ERROR", message } };
+  }
+  // Short-lived session only to write legal consent; the user logs in themselves next.
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return registerReadyResult();
+  const recorded = await persistPendingLegalConsent(supabase, data.user);
+  await supabase.auth.signOut({ scope: "local" });
+  return registerReadyResult(recorded ? sr.auth.registerReady : sr.auth.errors.legalConsentRetryLogin);
 }
 
 export async function forgotPasswordAction(
