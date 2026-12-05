@@ -141,6 +141,12 @@ export const COMPARE_GROUPS: CompareGroup[] = [
         label: "Upozorenje i e-pošta za ocene 1–3★",
         values: cells((flags) => flags.reviewAlerts),
       },
+      {
+        label: "Stolovi: raspored sale i rezervacije",
+        values: cells((flags) => flags.tableReservations),
+        badge: "Novo",
+        note: "Pro+",
+      },
     ],
   },
   {
@@ -220,6 +226,7 @@ export const PREMIUM_COMPARE_ROWS: CompareRow[] = [
   { label: "Šabloni pripreme", values: cells((flags) => capLabel(flags.maxShiftTemplates)) },
   { label: "Jutarnji brief na Tabli", values: cells((flags) => flags.dailyBrief) },
   { label: "Google recenzije i upozorenja na loše ocene", values: cells((flags) => flags.reviewAlerts) },
+  { label: "Stolovi i rezervacije", values: cells((flags) => flags.tableReservations) },
   { label: "Alergeni", values: cells((flags) => flags.allergens) },
   { label: "Upozorenja: zalihe i food cost", values: cells((flags) => flags.stockAlerts && flags.foodCostAlarm) },
   { label: "Otpis i dopuna sa cenom", values: cells((flags) => flags.stockWriteOff && flags.stockRestock) },

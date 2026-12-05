@@ -54,6 +54,9 @@ export function MarketingHeader({ variant = "landing" }: MarketingHeaderProps) {
       <Link href="/#funkcije" className={navLinkClass} onClick={close}>
         Funkcije
       </Link>
+      <Link href="/rezervacije" className={navLinkClass} onClick={close}>
+        Rezervacije
+      </Link>
       <Link href="/kako-poceti" className={navLinkClass} onClick={close}>
         Kako početi
       </Link>

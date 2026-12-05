@@ -17,6 +17,7 @@ export const appShellSr = {
     raspored: "Raspored",
     rasporedCook: "Moje smene",
     recenzije: "Recenzije",
+    stolovi: "Rezervacije",
     trebovanje: "Trebovanje",
     narudzbenice: "Narudžbenice",
     skladiste: "Skladište",

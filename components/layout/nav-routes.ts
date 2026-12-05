@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Droplets,
   FileText,
+  Armchair,
   Inbox,
   LayoutDashboard,
   Settings2,
@@ -44,6 +45,7 @@ export type NavKey =
   | "smena"
   | "raspored"
   | "recenzije"
+  | "stolovi"
   | "trebovanje"
   | "narudzbenice"
   | "skladiste"
@@ -80,6 +82,7 @@ export const NAV_ROUTES: readonly NavRoute[] = [
   { key: "smena", href: "/shift", label: R.smena, icon: ClipboardList, group: "ljudi", cook: true },
   { key: "raspored", href: "/raspored", label: R.raspored, cookLabel: R.rasporedCook, icon: CalendarDays, group: "ljudi", cook: true, lockFlag: "scheduling" },
   { key: "recenzije", href: "/recenzije", label: R.recenzije, icon: Star, group: "ljudi", cook: false, lockFlag: "reviewAlerts" },
+  { key: "stolovi", href: "/stolovi", label: R.stolovi, icon: Armchair, group: "ljudi", cook: false, lockFlag: "tableReservations" },
   { key: "trebovanje", href: "/trebovanje", label: R.trebovanje, icon: Inbox, group: "magacin", cook: true },
   { key: "narudzbenice", href: "/purchase-orders", label: R.narudzbenice, icon: Truck, group: "magacin", cook: false, lockFlag: "purchaseOrders" },
   { key: "skladiste", href: "/skladiste", label: R.skladiste, icon: Droplets, group: "magacin", cook: false },

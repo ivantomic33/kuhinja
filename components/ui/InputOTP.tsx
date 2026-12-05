@@ -97,8 +97,9 @@ export function InputOTPSlot({ index, className, ...rest }: HTMLAttributes<HTMLD
   const char = value[index];
   const active = focused && index === Math.min(value.length, maxLength - 1);
   return (
-    <div data-slot="input-otp-slot" data-active={active} aria-hidden="true" className={cn("ui-otp-slot", className)} {...rest}>
-      {char ?? (active ? <span className="ui-otp-caret" /> : null)}
+    <div data-slot="input-otp-slot" data-active={active} data-filled={char !== undefined} aria-hidden="true" className={cn("ui-otp-slot", className)} {...rest}>
+      {/* keyed so each newly typed digit replays the pop-in animation */}
+      {char !== undefined ? <span key={char} className="ui-otp-char">{char}</span> : active ? <span className="ui-otp-caret" /> : null}
     </div>
   );
 }

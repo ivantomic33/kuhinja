@@ -90,6 +90,8 @@ export type PlanEntitlements = {
   scheduleInsights: boolean;
   /** Business: employees see own shifts and send requests (schedule_load plan_rank >= 3). */
   scheduleRequests: boolean;
+  /** Pro+: Stolovi — floor plan editor and table reservations. */
+  tableReservations: boolean;
 };
 
 /** Plans from lowest to highest. */
@@ -166,6 +168,7 @@ export function getEntitlements(plan: PlanId): PlanEntitlements {
     scheduling: proPlus,
     scheduleInsights: proPlus,
     scheduleRequests: business,
+    tableReservations: proPlus,
   };
 }
 
