@@ -87,46 +87,27 @@ export function planFromTable(table: { headers: string[]; records: string[][] },
 }
 
 /**
- * Write the plan: create missing suppliers by name, insert new ingredients,
- * update the price of existing ones (the ingredients price trigger writes
- * price history). Nothing is deleted. Re-running the same file is a no-op.
+ * Write the plan in one transaction (`import_ingredients` RPC): create missing
+ * suppliers by name, insert new ingredients, update the price of existing ones
+ * (the ingredients price trigger writes price history). All or nothing; nothing
+ * is deleted. Re-running the same file is a no-op.
  */
 export async function applyImportPlan(supabase: ServerClient, ctx: ImportContext, plan: ImportPlan): Promise<{ created: number; updated: number; skipped: number } | { error: ImportError }> {
-  const supplierIds = new Map(ctx.suppliers.map((s) => [s.name.trim().toLocaleLowerCase("sr-Latn"), s.id]));
-  for (const name of plan.newSuppliers) {
-    const { data, error } = await supabase
-      .from("suppliers")
-      .insert({ workspace_id: ctx.workspaceId, name } as never)
-      .select("id, name")
-      .single();
-    if (error || !data) return err("INTERNAL_ERROR", "Dobavljač nije sačuvan.", 500);
-    supplierIds.set(name.trim().toLocaleLowerCase("sr-Latn"), String((data as { id: string }).id));
-  }
-
-  const toInsert = plan.rows
+  const inserts = plan.rows
     .filter((row) => row.status === "novo" && row.price != null)
-    .map((row) => ({
-      venue_id: ctx.venueId,
-      name: row.name,
-      unit: row.unit,
-      price: row.price as number,
-      waste_percent: 0,
-      ...(row.supplier ? { supplier_id: supplierIds.get(row.supplier.trim().toLocaleLowerCase("sr-Latn")) ?? null } : {}),
-    }));
-  let created = 0;
-  for (let i = 0; i < toInsert.length; i += 200) {
-    const chunk = toInsert.slice(i, i + 200);
-    const { error } = await supabase.from("ingredients").insert(chunk as never);
-    if (error) return err(error.code === "23505" ? "CONFLICT" : "INTERNAL_ERROR", "Sastojci nisu sačuvani.", 500);
-    created += chunk.length;
-  }
+    .map((row) => ({ name: row.name, unit: row.unit, price: row.price, supplier: row.supplier || null }));
+  const updates = plan.rows
+    .filter((row) => row.status === "azurira" && row.existingId && row.price != null)
+    .map((row) => ({ id: row.existingId, price: row.price }));
 
-  let updated = 0;
-  for (const row of plan.rows) {
-    if (row.status !== "azurira" || !row.existingId || row.price == null) continue;
-    const { error } = await supabase.from("ingredients").update({ price: row.price }).eq("id", row.existingId);
-    if (error) return err("INTERNAL_ERROR", "Cena nije ažurirana.", 500);
-    updated += 1;
-  }
-  return { created, updated, skipped: plan.counts.limit + plan.counts.greska };
+  const { data, error } = await supabase.rpc("import_ingredients" as never, {
+    p_workspace_id: ctx.workspaceId,
+    p_venue_id: ctx.venueId,
+    p_new_suppliers: plan.newSuppliers,
+    p_inserts: inserts,
+    p_updates: updates,
+  } as never);
+  if (error) return err(error.code === "23505" ? "CONFLICT" : "INTERNAL_ERROR", "Uvoz nije sačuvan. Ništa nije promenjeno.", 500);
+  const result = (data ?? {}) as { created?: number; updated?: number };
+  return { created: result.created ?? 0, updated: result.updated ?? 0, skipped: plan.counts.limit + plan.counts.greska };
 }

@@ -1,5 +1,7 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { campaignHtml } from "@/lib/email/campaign-html";
+import { sendOncePerRecipient } from "@/lib/email/campaign-send";
 import { createUnsubscribeToken } from "@/lib/email/unsubscribe-token";
 import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 import { getSiteUrl } from "@/lib/seo/site";
@@ -87,13 +89,35 @@ export async function sendMarketingEmail(to: { userId: string; email: string }, 
   return Boolean(res?.ok);
 }
 
-/** Sends the campaign to every consenting user, one email each (Gmail/Yahoo bulk rules). */
+/**
+ * Sends the campaign to every consenting user, one email each (Gmail/Yahoo bulk rules).
+ * Each recipient is recorded per campaign (subject + text), so clicking send again after
+ * a timeout continues with the rest instead of mailing the first part twice.
+ */
 export async function sendMarketingCampaign(campaign: Campaign) {
-  let sent = 0;
-  let failed = 0;
-  for (const recipient of await listMarketingRecipients()) {
-    if (await sendMarketingEmail(recipient, campaign)) sent += 1;
-    else failed += 1;
-  }
-  return { sent, failed };
+  const admin = createAdminClient();
+  const campaignKey = createHash("sha256").update(`${campaign.subject}\n${campaign.text}`).digest("hex");
+  // marketing_campaign_sends is not in the generated types yet (`pnpm db:types` after migrating).
+  const sends = () => admin.from("marketing_campaign_sends" as never);
+  return sendOncePerRecipient(await listMarketingRecipients(), {
+    claim: async ({ userId }) => {
+      const { data, error } = await sends()
+        .upsert({ campaign_key: campaignKey, user_id: userId } as never, {
+          onConflict: "campaign_key,user_id",
+          ignoreDuplicates: true,
+        })
+        .select("user_id");
+      if (error) throw new Error(`Could not record campaign recipient: ${error.code}`);
+      return (data?.length ?? 0) > 0;
+    },
+    release: async ({ userId }) => {
+      const { error } = await sends()
+        .delete()
+        .eq("campaign_key" as never, campaignKey as never)
+        .eq("user_id" as never, userId as never);
+      // A stuck claim only means this user is skipped on retry, never mailed twice.
+      if (error) console.error("[marketing-email] release failed", error.code);
+    },
+    send: (recipient) => sendMarketingEmail(recipient, campaign),
+  });
 }

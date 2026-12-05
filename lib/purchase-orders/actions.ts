@@ -569,15 +569,6 @@ export async function markPurchaseOrderCopied(
 
   if (error) return mapRpcError(error);
   const row = data as { id?: string; status?: string } | null;
-  // Linked trebovanje requests are received with the order (§6.2).
-  if ((row?.status ?? "primljeno") === "primljeno") {
-    await auth.supabase
-      .from("stock_requests")
-      .update({ status: "primljeno" })
-      .eq("purchase_order_id", parsed.data.orderId)
-      .eq("status", "naruceno");
-    revalidatePath("/trebovanje");
-  }
   return actionData({
     orderId: row?.id ?? parsed.data.orderId,
     status: row?.status ?? "poslato",
@@ -606,15 +597,8 @@ export async function receivePurchaseOrder(
 
   if (error) return mapRpcError(error);
   const row = data as { id?: string; status?: string } | null;
-  // Linked trebovanje requests are received with the order (§6.2).
-  if ((row?.status ?? "primljeno") === "primljeno") {
-    await auth.supabase
-      .from("stock_requests")
-      .update({ status: "primljeno" })
-      .eq("purchase_order_id", parsed.data.orderId)
-      .eq("status", "naruceno");
-    revalidatePath("/trebovanje");
-  }
+  // The RPC closes linked trebovanje requests in the same transaction (§6.2).
+  if (row?.status === "primljeno") revalidatePath("/trebovanje");
   return actionData({
     orderId: row?.id ?? parsed.data.orderId,
     status: row?.status ?? "primljeno",

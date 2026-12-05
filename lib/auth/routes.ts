@@ -39,7 +39,6 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/api/billing/entitlements": "public",
   "/api/csp-report": "public", // Browsers send violation reports without cookies.
   "/api/email/unsubscribe": "public", // Email link without login; the route verifies the signed token.
-  "/api/vitals": "public", // Web Vitals beacons come from signed-out visitors too.
   "/auth/legal-consent": "auth",
   "/robots.txt": "public",
   "/sitemap.xml": "public",

@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import { WebVitals } from "@/components/analytics/WebVitals";
 import { StandaloneFooter } from "@/components/legal/StandaloneFooter";
 import { NonceProvider } from "@/components/security/NonceProvider";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -103,7 +102,6 @@ export default async function RootLayout({
     <html lang="sr" className={inter.variable} suppressHydrationWarning>
       <body className={`${inter.className} antialiased`}>
         <JsonLd data={softwareSchema} />
-        <WebVitals />
         <NonceProvider nonce={nonce}>{children}</NonceProvider>
         <StandaloneFooter />
       </body>

@@ -13,6 +13,7 @@ import { signupMetadataForPilot } from "@/lib/billing/pilot";
 import { currentConsent, persistPendingLegalConsent } from "@/lib/legal/consent";
 import { recordLoginEvent } from "@/lib/auth/login-events";
 import { isFreshRecoverySession } from "@/lib/auth/recovery";
+import { registerAutoConfirmed } from "@/lib/auth/register-autoconfirm";
 import {
   forgotPasswordSchema,
   googleOAuthInputSchema,
@@ -280,26 +281,30 @@ async function registerWithoutConfirmation(
   password: string,
   metadata: Record<string, unknown>,
 ): Promise<AuthActionResult> {
-  // Service role only after the server re-read the switch above. Never reachable from the client.
-  const { error: createError } = await createAdminClient().auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: metadata,
+  const outcome = await registerAutoConfirmed({
+    // Service role only after the server re-read the switch above. Never reachable from the client.
+    createConfirmedUser: async () => {
+      const { error } = await createAdminClient().auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: metadata,
+      });
+      if (error) logAuthFailure("register-autoconfirm", error);
+      return error;
+    },
+    isEmailTaken: (error) => mapAuthError(error.message) === sr.auth.errors.emailTaken,
+    signIn: async () => {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      return error ? null : data.user;
+    },
+    recordConsent: (user) => persistPendingLegalConsent(supabase, user),
+    signOut: () => supabase.auth.signOut({ scope: "local" }),
   });
-  if (createError) {
-    logAuthFailure("register-autoconfirm", createError);
-    const message = mapAuthError(createError.message);
-    // Never confirm that an address has an account (email enumeration).
-    if (message === sr.auth.errors.emailTaken) return registerReadyResult();
-    return { success: false, message, error: { code: "VALIDATION_ERROR", message } };
-  }
-  // Short-lived session only to write legal consent; the user logs in themselves next.
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error || !data.user) return registerReadyResult();
-  const recorded = await persistPendingLegalConsent(supabase, data.user);
-  await supabase.auth.signOut({ scope: "local" });
-  return registerReadyResult(recorded ? sr.auth.registerReady : sr.auth.errors.legalConsentRetryLogin);
+  if (outcome === "ready") return registerReadyResult();
+  if (outcome === "consent-retry") return registerReadyResult(sr.auth.errors.legalConsentRetryLogin);
+  const message = mapAuthError(outcome.error.message);
+  return { success: false, message, error: { code: "VALIDATION_ERROR", message } };
 }
 
 export async function forgotPasswordAction(

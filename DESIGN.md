@@ -60,7 +60,6 @@ korake od 1 do 12, a u CSS-u `--space-1` do `--space-12`. Nula je dozvoljena.
 | `DataTable` | Gusti redovi, hover, izbor i prazna lista. Široka tabela skroluje u sopstvenom kontejneru. Ispod 768 px sastojci i recepti se prikazuju kao kartice sa cenom na vrhu. |
 | `Skeleton`, `EmptyState`, `RouteError` | Skelet pri učitavanju, prazno stanje sa sledećim korakom i poruka sa ponovnim pokušajem. |
 | `BottomSheet`, `ConfirmSheet` | Mobilni panel i desktop dijalog. Sadržaj skroluje između zaglavlja i podnožja sa akcijama. |
-| `PricingCard` | Obična, istaknuta, aktivna i prigušena ponuda. |
 | `Toast` | Potvrda, informacija ili greška. Poruku koja zahteva akciju prikažite i uz kontrolu. |
 
 ## Navigacija
