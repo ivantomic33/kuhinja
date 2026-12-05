@@ -2,7 +2,7 @@
 
 ## CORS
 
-Browser-callable functions (`delete-account`, `send-purchase-order`) only answer origins
+The browser-callable function (`delete-account`) only answers origins
 from `ALLOWED_ORIGINS` (comma separated) or `SITE_URL`; set
 `CORS_ALLOW_LOCALHOST=true` for local development. Without these secrets no browser origin
 is allowed. `digest-food-cost` is scheduler-only and sends no CORS headers.

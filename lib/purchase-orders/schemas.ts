@@ -142,16 +142,6 @@ export const markOrderSentSchema = z
 
 export const purchaseOrderIdSchema = z.string().uuid();
 
-export const sendPurchaseOrderEmailSchema = z
-  .object({
-    orderId: z.string().uuid(),
-    // Server sends to the supplier on file; `to` is only a confirmation and cc/replyTo must be the caller.
-    to: emailSchema.optional(),
-    cc: emailSchema.optional(),
-    replyTo: emailSchema.optional(),
-  })
-  .strict();
-
 export const supplierUpsertSchema = z
   .object({
     workspaceId: z.string().uuid(),

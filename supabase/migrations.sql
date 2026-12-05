@@ -1245,7 +1245,7 @@ end;
 $$;
 -- END MIGRATION: 20260328120000_free_recipe_limit_5.sql
 
--- BEGIN MIGRATION: 20260328120000_recipes_name_trgm.sql
+-- BEGIN MIGRATION: 20260328120100_recipes_name_trgm.sql
 -- =============================================================================
 -- Recipe list search/sort indexes for server-side pagination.
 -- pg_trgm speeds ILIKE '%term%' on recipes.name; venue composites help sort.
@@ -1266,7 +1266,7 @@ create index if not exists idx_recipes_venue_id_portions
 
 create index if not exists idx_recipes_venue_id_selling_price
   on public.recipes (venue_id, selling_price);
--- END MIGRATION: 20260328120000_recipes_name_trgm.sql
+-- END MIGRATION: 20260328120100_recipes_name_trgm.sql
 
 -- BEGIN MIGRATION: 20260329120000_stock_realtime.sql
 do $$
