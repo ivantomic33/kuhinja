@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { escapeHtml, sendResendEmail } from "@/lib/email/resend";
 import { getSeoSiteUrl } from "@/lib/seo/site";
 import {
   isNegative,
@@ -168,14 +169,10 @@ export async function markConnectionError(admin: SupabaseClient, connectionId: s
   }).eq("id", connectionId);
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
 /** E-mail vlasniku i menadžerima. Tiho preskače kad Resend nije podešen. */
 async function emailNegativeReviews(admin: SupabaseClient, workspaceId: string, locationTitle: string | null, reviews: NormalizedReview[]) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.REVIEW_ALERT_EMAIL_FROM?.trim();
+  const from = process.env.REVIEW_ALERT_EMAIL_FROM?.trim() || process.env.EMAIL_FROM?.trim();
   if (!apiKey || !from || reviews.length === 0) return;
 
   const { data: members } = await admin
@@ -200,14 +197,7 @@ async function emailNegativeReviews(admin: SupabaseClient, workspaceId: string, 
   const text = `${lines.join("\n\n")}\n\nOdgovori na vreme: ${link}`;
   const html = `${reviews.map((r, i) => `<p><strong>${escapeHtml(lines[i]!.split(":")[0]!)}</strong><br>${escapeHtml(r.comment ?? "(bez komentara)")}</p>`).join("")}<p><a href="${escapeHtml(link)}">Odgovori na recenziju</a></p>`;
 
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({ from, to: emails, subject, text, html }),
-    signal: AbortSignal.timeout(10_000),
-  }).then((res) => {
-    if (!res.ok) console.error("[reviews:email]", res.status);
-  }).catch((error) => console.error("[reviews:email]", error instanceof Error ? error.message : error));
+  await sendResendEmail("reviews:email", { from, to: emails, subject, text, html });
 }
 
 export type SyncResult = { fetched: number; alerted: number };

@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { campaignHtml } from "@/lib/email/campaign-html";
 import { sendOncePerRecipient } from "@/lib/email/campaign-send";
+import { sendResendEmail } from "@/lib/email/resend";
 import { createUnsubscribeToken } from "@/lib/email/unsubscribe-token";
 import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 import { getSiteUrl } from "@/lib/seo/site";
@@ -69,24 +70,17 @@ export type Campaign = { subject: string; text: string };
 /** One marketing email via Resend with its own unsubscribe link and RFC 8058 one-click headers. */
 export async function sendMarketingEmail(to: { userId: string; email: string }, { subject, text }: Campaign) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.MARKETING_EMAIL_FROM?.trim();
+  const from = process.env.MARKETING_EMAIL_FROM?.trim() || process.env.EMAIL_FROM?.trim();
   if (!apiKey || !from) throw new Error("RESEND_API_KEY or MARKETING_EMAIL_FROM is missing.");
   const link = unsubscribeUrl(to.userId);
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      from,
-      to: [to.email],
-      subject,
-      html: `${campaignHtml(text)}<hr><p style="font-size:12px;color:#888">Dobijaš ovaj mejl jer si uključio novosti i ponude. <a href="${link}">Odjavi se</a></p>`,
-      text: `${text.trim()}\n\n---\nOdjava: ${link}`,
-      headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-    }),
-    signal: AbortSignal.timeout(10_000),
-  }).catch(() => null);
-  if (!res?.ok) console.error("[marketing-email] Resend", res?.status ?? "network");
-  return Boolean(res?.ok);
+  return sendResendEmail("marketing-email", {
+    from,
+    to: [to.email],
+    subject,
+    html: `${campaignHtml(text)}<hr><p style="font-size:12px;color:#888">Dobijaš ovaj mejl jer si uključio novosti i ponude. <a href="${link}">Odjavi se</a></p>`,
+    text: `${text.trim()}\n\n---\nOdjava: ${link}`,
+    headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+  });
 }
 
 /**

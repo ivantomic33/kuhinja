@@ -7,6 +7,7 @@ import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
 import { PurchaseOrderDetailClient } from "@/components/purchase-orders/PurchaseOrderDetailClient";
 import { createClient, getServerUser } from "@/lib/supabase/server";
+import { resendConfigured } from "@/lib/email/resend";
 import { hasWorkspaceFeature } from "@/lib/billing/entitlements-server";
 import { requirePageRole } from "@/lib/workspace/server";
 import { asPoStatus, poAmount } from "@/lib/purchase-orders/list-view";
@@ -15,14 +16,6 @@ import { cn } from "@/lib/utils/cn";
 
 const day = new Intl.DateTimeFormat("sr-Latn-RS", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Belgrade" });
 const fmtDay = (iso: string) => day.format(new Date(iso)).replaceAll(" ", "");
-
-function emailProviderConfigured() {
-  return Boolean(
-    process.env.RESEND_API_KEY ||
-      process.env.SMTP_URL ||
-      process.env.EMAIL_PROVIDER_URL,
-  );
-}
 
 export default async function PurchaseOrderDetailPage({
   params,
@@ -121,7 +114,7 @@ export default async function PurchaseOrderDetailPage({
               ? null
               : Number(item.unit_price_received),
         }))}
-        emailEnabled={emailProviderConfigured()}
+        emailEnabled={resendConfigured()}
       />
     </PoPage>
   );

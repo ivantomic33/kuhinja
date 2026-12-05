@@ -34,6 +34,8 @@ import {
   inviteExpiresAt,
   INVITE_GENERIC_ERROR,
 } from "@/lib/workspace/invite-token";
+import { escapeHtml, resendConfigured, sendResendEmail } from "@/lib/email/resend";
+import { getSeoSiteUrl, SITE_NAME } from "@/lib/seo/site";
 import {
   clearActiveWorkspaceCookie,
   writeActiveWorkspaceCookie,
@@ -81,15 +83,10 @@ export async function createInviteAction(input: unknown): Promise<CreateInviteRe
     };
   }
 
-  const emailConfigured = Boolean(
-    process.env.RESEND_API_KEY ||
-      process.env.SMTP_URL ||
-      process.env.EMAIL_PROVIDER_URL,
-  );
-  if (!emailConfigured) {
+  if (!resendConfigured()) {
     return actionError(
       "INTERNAL_ERROR",
-      "Slanje e-pošte nije konfigurisano. Podesi RESEND_API_KEY ili SMTP_URL.",
+      "Slanje e-pošte nije konfigurisano. Podesi RESEND_API_KEY i EMAIL_FROM.",
     );
   }
 
@@ -114,7 +111,23 @@ export async function createInviteAction(input: unknown): Promise<CreateInviteRe
   }
 
   // Token is only for the email body — never returned in the action payload.
-  void token;
+  const link = `${getSeoSiteUrl()}/invite/${token}`;
+  const title = `Pozvan si u tim „${access.name}“ na ${SITE_NAME}.`;
+  const sent = await sendResendEmail("invite:email", {
+    to: [parsed.data.email],
+    subject: `Pozivnica za tim ${access.name}`,
+    text: `${title}
+
+Prihvati pozivnicu: ${link}
+
+Link važi ograničeno vreme.`,
+    html: `<p><strong>${escapeHtml(title)}</strong></p><p><a href="${escapeHtml(link)}">Prihvati pozivnicu</a></p><p>Link važi ograničeno vreme.</p>`,
+  });
+  if (!sent) {
+    // Nobody has the token, so the row is useless; drop it and let the user retry.
+    await access.supabase.from("workspace_invites").delete().eq("id", data.id);
+    return actionError("INTERNAL_ERROR", "Pozivnica nije poslata e-poštom. Pokušaj ponovo.");
+  }
 
   return actionData({ inviteId: data.id as string, email: parsed.data.email });
 }

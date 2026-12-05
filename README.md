@@ -340,7 +340,7 @@ Google prijava, Paddle, Resend i Google recenzije traže zasebne ključeve
 | Promenljiva | Opis |
 | --- | --- |
 | `RESEND_API_KEY` | Resend ključ (verifikovan domen pošiljaoca) |
-| `SMTP_URL` / `EMAIL_PROVIDER_URL` | Alternativa za Resend kod slanja e-pošte timu i narudžbenica |
+| `EMAIL_FROM` | Podrazumevani pošiljalac za sve e-mailove preko Resend-a (pozivnice, rezervacije, recenzije, marketing) |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Google Business Profile za recenzije |
 | `GOOGLE_TOKEN_KEY` | 32 bajta u base64; šifruje Google refresh token |
 | `REVIEW_ALERT_EMAIL_FROM` | Pošiljalac upozorenja o lošoj recenziji |
