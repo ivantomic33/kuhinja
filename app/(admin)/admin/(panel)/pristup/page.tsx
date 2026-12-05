@@ -50,8 +50,7 @@ export default async function AdminAccessPage() {
           name={t.confirmation}
           text={t.confirmationText}
           on={s.email_confirmation_required}
-          // Locked on (security): only an older "temporarily off" row can still be turned back on.
-          canEdit={canEdit && !s.email_confirmation_required}
+          canEdit={canEdit}
           extra={
             s.email_confirmation_required || !resume ? (
               <small>{t.confirmationHelp}</small>

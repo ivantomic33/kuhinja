@@ -5,8 +5,12 @@ import { isEntitledPaddleStatus } from "./paddle-status";
 import { PLANS, type BillingFeature } from "./plans";
 
 const features = Object.keys(PLANS.free.features) as BillingFeature[];
+// A feature the DB does not send yet reads as off; a missing key must not fail the parse and drop the plan to Free.
 const featureSchema = z.object(
-  Object.fromEntries(features.map((feature) => [feature, z.boolean()])) as Record<BillingFeature, z.ZodBoolean>,
+  Object.fromEntries(features.map((feature) => [feature, z.boolean().default(false)])) as Record<
+    BillingFeature,
+    z.ZodDefault<z.ZodBoolean>
+  >,
 );
 const limits = PLANS.free.limits;
 type Limit = keyof typeof limits;

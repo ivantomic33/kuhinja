@@ -65,12 +65,6 @@ export async function setAccessAction(input: unknown): Promise<ActionResult<{ ok
   const parsed = parseActionInput(accessSchema, input);
   if ("error" in parsed) return parsed;
   const { key, enabled, hours, confirmWord } = parsed.data;
-  // Email confirmation can no longer be switched off: registering without a
-  // verified address enabled pre-account takeover (see docs/security/audit-2026-12.md).
-  // Turning it back ON stays allowed so an older "temporarily off" row can be closed.
-  if (key === "confirmation" && !enabled) {
-    return actionError("FORBIDDEN", sr.admin.pristup.confirmationLocked);
-  }
   // Turning a switch into the dangerous state needs step-up + the type-in word.
   const dangerous = !enabled;
   const session = await requireAdminAction("owner", { stepUp: dangerous });
