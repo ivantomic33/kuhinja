@@ -1200,6 +1200,7 @@ export const sr = {
       flow: {
         eyebrow: "Tok robe",
         title: "Od dobavljača do tanjira, u jednom toku",
+        walker: "Porcija",
         nodes: [
           { title: "Dobavljač", body: "Nabavne cene i narudžbenice" },
           { title: "Magacin", body: "Stanje, minimum i otpis" },

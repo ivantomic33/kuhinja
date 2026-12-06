@@ -1,4 +1,4 @@
-import { ChefHat, Coins, Truck, UtensilsCrossed, Warehouse, Workflow } from "lucide-react";
+import { Check, ChefHat, Coins, Soup, Truck, UtensilsCrossed, Warehouse, Workflow } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
 import { FlowRelay } from "./FlowRelay";
 import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
@@ -8,8 +8,10 @@ const icons = [Truck, Warehouse, ChefHat, UtensilsCrossed, Coins] as const;
 
 /**
  * Supplier → storeroom → recipe → plate → portion cost. FlowRelay lights the
- * stations one by one while a comet fills the beam between them, ending in a
- * burst on the portion cost. Horizontal from md up, vertical on phones.
+ * stations one by one while a comet fills the beam between them and a
+ * "portion" tag walks along it; passed stations get a check and their card's
+ * accent bar draws in, ending in a burst on the portion cost. Horizontal from
+ * md up, vertical on phones.
  */
 export function LandingFlow() {
   const last = copy.nodes.length - 1;
@@ -30,16 +32,29 @@ export function LandingFlow() {
                 className={`fx-flow-node relative z-10 grid size-14 shrink-0 place-items-center rounded-2xl ${final ? "fx-flow-node-final" : ""}`}
               >
                 <Icon className="size-6" strokeWidth={1.75} />
-                {final ? <span className="fx-flow-final-ring" /> : null}
+                {final ? (
+                  <span className="fx-flow-final-ring" />
+                ) : (
+                  <span className="fx-flow-check">
+                    <Check className="size-3" strokeWidth={3} />
+                  </span>
+                )}
               </span>
-              <span className="fx-flow-step min-w-0">
+              <span className={`fx-flow-step min-w-0 flex-1 md:w-full ${final ? "fx-flow-step-final" : ""}`}>
                 <span className="fx-flow-num block font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-3 tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="mt-0.5 block text-ui-lg font-semibold tracking-tight text-text">{title}</span>
                 <span className="mt-0.5 block text-sm leading-relaxed text-text-2">{body}</span>
               </span>
-              {index < last ? <span aria-hidden="true" className="fx-flow-beam" /> : null}
+              {index < last ? (
+                <span aria-hidden="true" className="fx-flow-beam">
+                  <span className="fx-flow-walker">
+                    <Soup className="size-3.5" strokeWidth={2} />
+                    {copy.walker}
+                  </span>
+                </span>
+              ) : null}
             </li>
           );
         })}

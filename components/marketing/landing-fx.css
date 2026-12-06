@@ -567,7 +567,6 @@
   opacity: 0;
   pointer-events: none;
 }
-.fx-flow-step { transition: opacity 0.5s var(--ease-out), translate 0.5s var(--ease-out); }
 .fx-flow-num { transition: color 0.4s; }
 
 /* Lit station. */
@@ -718,6 +717,102 @@
   0% { left: 0; opacity: 1; }
   88% { opacity: 1; }
   100% { left: 100%; opacity: 0; }
+}
+
+/* Station cards: an accent bar draws across the top once the station is lit. */
+.fx-flow-step {
+  position: relative;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.8);
+  transition: opacity 0.5s var(--ease-out), translate 0.5s var(--ease-out), border-color 0.4s, box-shadow 0.5s;
+}
+.fx-flow-step::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 1rem;
+  right: 1rem;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-out) 0.15s;
+}
+:is(.fx-flow:not([data-running]) li, .fx-flow li[data-on]) .fx-flow-step::before { transform: none; }
+:is(.fx-flow:not([data-running]) li, .fx-flow li[data-on]) .fx-flow-step-final {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 18px 40px -16px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Check badge once the relay has moved past a station. */
+.fx-flow-check {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.4rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+  scale: 0;
+  transition: scale 0.45s var(--spring);
+}
+.fx-flow:not([data-running]) .fx-flow-check,
+.fx-flow li[data-on]:has(+ li[data-on]) .fx-flow-check { scale: 1; }
+
+/* "Portion" tag that walks the beam above the comet (md and up). */
+.fx-flow-walker {
+  display: none;
+}
+@media (min-width: 768px) {
+  .fx-flow-walker {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    bottom: 2.4rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem 0.3rem 0.5rem;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    translate: -50% 0;
+    opacity: 0;
+    box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.7);
+  }
+  .fx-flow-walker svg { color: var(--accent); }
+  .fx-flow-walker::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-top-color: var(--text);
+    border-bottom: 0;
+  }
+  .fx-flow[data-running] li[data-on] .fx-flow-walker {
+    animation:
+      fx-flow-comet-x var(--leg) var(--glide) forwards,
+      fx-flow-bob 0.55s ease-in-out infinite alternate;
+  }
+}
+@keyframes fx-flow-bob {
+  from { margin-bottom: 0; }
+  to { margin-bottom: 3px; }
 }
 
 /* Before/after slider (21st.dev "Compare"). */
