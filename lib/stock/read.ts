@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { mergeStockRows } from "./actions";
 import type { StockRow } from "./types";
 import { buildVariance, type VarianceRpcRow } from "./variance";
+import { TREBOVANJE_INGREDIENTS_CAP } from "@/lib/recipes/list-params";
 
 export function keepStockSnapshot(current: StockRow[], incoming: StockRow[]) {
   if (current.length !== incoming.length) return incoming;
@@ -25,11 +26,17 @@ export function supplierNameOf(value: unknown): string | null {
 
 export async function fetchStockRows(venueId: string) {
   const supabase = createClient();
+  const { data: venueData, error: venueError } = await supabase.from("venues")
+    .select("workspace_id").eq("id", venueId).maybeSingle();
+  if (venueError) throw venueError;
+  const venue = venueData as unknown as { workspace_id: string } | null;
+  if (!venue) throw new Error("Lokal nije dostupan.");
   const { data, error } = await supabase.from("ingredients")
     .select("id, name, unit, price, supplier:suppliers(name), stock_levels(id, venue_id, ingredient_id, qty, min_qty, used_today, used_on, storage_location)")
+    .eq("workspace_id" as "id", venue.workspace_id)
     .eq("stock_levels.venue_id", venueId)
     .order("name")
-    .limit(200);
+    .limit(TREBOVANJE_INGREDIENTS_CAP);
   if (error) throw error;
   return mergeStockRows({
     venueId,

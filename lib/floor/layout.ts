@@ -3,6 +3,8 @@
  * (later) the guest page. Units are centimetres; x/y is the table centre.
  */
 
+import type { StatusTone } from "@/components/ui/Chip";
+
 export const FLOOR_SHAPES = ["round", "square", "rect"] as const;
 export type FloorShape = (typeof FLOOR_SHAPES)[number];
 
@@ -180,13 +182,70 @@ export function toFloorRoom(row: { width?: unknown; height?: unknown; items?: un
 // Reservations: public table status and the menu shown to guests.
 // ---------------------------------------------------------------------------
 
-export const TABLE_STATUSES = ["free", "reserved", "unavailable"] as const;
+export const TABLE_STATUSES = ["free", "pending", "reserved", "unavailable"] as const;
 export type TableStatus = (typeof TABLE_STATUSES)[number];
 export const TABLE_STATUS_LABEL: Record<TableStatus, string> = {
   free: "Slobodan",
+  pending: "Čeka potvrdu",
   reserved: "Rezervisan",
   unavailable: "Nije slobodan",
 };
+export const TABLE_STATUS_DOT: Record<TableStatus, string> = {
+  free: "bg-[#3fa45b]",
+  pending: "bg-[#e0a526]",
+  reserved: "bg-[#d9483b]",
+  unavailable: "bg-[#7a7672]",
+};
+export const TABLE_STATUS_TONE: Record<TableStatus, StatusTone> = {
+  free: "ok",
+  pending: "warn",
+  reserved: "bad",
+  unavailable: "neutral",
+};
+
+export const RESERVATION_STATUSES = ["pending", "confirmed", "rejected", "done", "cancelled"] as const;
+export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
+export const RESERVATION_STATUS_LABEL: Record<ReservationStatus, string> = {
+  pending: "Čeka potvrdu",
+  confirmed: "Potvrđena",
+  rejected: "Odbijena",
+  done: "Završena",
+  cancelled: "Otkazana",
+};
+
+/** Same range as floor_plans.reservation_minutes and create_table_reservation. */
+export const RESERVATION_MINUTES_MIN = 60;
+export const RESERVATION_MINUTES_MAX = 240;
+export const RESERVATION_DAYS_AHEAD = 90;
+export const RESERVATION_GUESTS_MAX = 50;
+
+/** Reservation times are venue wall-clock time; all venues are in Serbia. */
+const VENUE_TZ = "Europe/Belgrade";
+
+export const formatSlot = (iso: string) =>
+  new Date(iso).toLocaleString("sr-Latn", { dateStyle: "medium", timeStyle: "short", timeZone: VENUE_TZ });
+
+const wallClock = new Intl.DateTimeFormat("en-CA", {
+  timeZone: VENUE_TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+/** ISO instant → venue `<input type=date>` / `<input type=time>` values. Same on server and browser. */
+export function toSlotInput(iso: string): { date: string; time: string } {
+  const p = Object.fromEntries(wallClock.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+/** Venue date + time inputs → ISO instant, or null if they don't parse. */
+export function fromSlotInput(date: string, time: string): string | null {
+  const asUtc = Date.parse(`${date}T${time}:00Z`);
+  if (Number.isNaN(asUtc)) return null;
+  const wall = toSlotInput(new Date(asUtc).toISOString());
+  const offset = Date.parse(`${wall.date}T${wall.time}:00Z`) - asUtc;
+  return new Date(asUtc - offset).toISOString();
+}
+
+/** Default slot: the next full half hour. */
+export const nextSlot = (now = Date.now()) => new Date(Math.ceil((now + 1) / 1_800_000) * 1_800_000).toISOString();
 
 export const MENU_MAX_ITEMS = 200;
 export const MENU_NAME_MAX = 80;
@@ -203,3 +262,33 @@ export function toMenu(raw: unknown): MenuItem[] {
     return name && price !== null ? [{ name, price }] : [];
   });
 }
+
+export const ADDRESS_MAX = 200;
+export type VenueLocation = { address: string; lat: number; lng: number };
+
+/** venue_locations row / RPC json → location, or null when missing or out of range. */
+export function toLocation(raw: unknown): VenueLocation | null {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const address = typeof o.address === "string" ? o.address.trim().slice(0, ADDRESS_MAX) : "";
+  const lat = Number(o.lat);
+  const lng = Number(o.lng);
+  if (!address || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { address, lat, lng };
+}
+
+/** "44.8125, 20.4612" (as Google Maps copies it) → coordinates, or null. */
+export function parseCoords(text: string): { lat: number; lng: number } | null {
+  const m = text.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
+/** Keyless OpenStreetMap embed centred on the point (CSP frame-src allows openstreetmap.org). */
+export function osmEmbedUrl({ lat, lng }: { lat: number; lng: number }, span = 0.006): string {
+  const bbox = [lng - span, lat - span / 2, lng + span, lat + span / 2].map((n) => n.toFixed(5)).join(",");
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`;
+}
+
+export const directionsUrl = ({ lat, lng }: { lat: number; lng: number }) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;

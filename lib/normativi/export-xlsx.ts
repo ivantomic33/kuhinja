@@ -17,7 +17,7 @@ export async function buildNormativiXlsx(
 ): Promise<Uint8Array> {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "TreuPlate";
+  workbook.creator = "Fudcost";
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet("Normativi", {

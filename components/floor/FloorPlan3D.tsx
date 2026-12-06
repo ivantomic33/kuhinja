@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils/cn";
  * Tables drop in one by one when the view opens; drag a table or a room element to move it.
  */
 
-/** status: guest page colours the table top (free / reserved / unavailable). */
+/** status: guest page colours the table top (free / pending / reserved / unavailable). */
 type Table3D = FloorTable & { key: string; status?: TableStatus };
 type Item3D = FloorItem & { key: string };
 type MoveFn = (key: string, at: { x: number; y: number }) => void;
@@ -51,6 +51,7 @@ const mat = {
   oak: new MeshStandardMaterial({ color: "#b98457", roughness: 0.55 }),
   ash: new MeshStandardMaterial({ color: "#d8c4a0", roughness: 0.6 }),
   free: new MeshStandardMaterial({ color: "#3fa45b", roughness: 0.5 }),
+  pending: new MeshStandardMaterial({ color: "#e0a526", roughness: 0.5 }),
   reserved: new MeshStandardMaterial({ color: "#d9483b", roughness: 0.5 }),
   unavailable: new MeshStandardMaterial({ color: "#7a7672", roughness: 0.7 }),
   selected: new MeshStandardMaterial({ color: "#e0915c", emissive: ACCENT, emissiveIntensity: 0.35, roughness: 0.5 }),

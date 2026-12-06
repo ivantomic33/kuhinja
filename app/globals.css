@@ -1746,7 +1746,7 @@ button.attention-chip:hover {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: var(--accent);
+    background: inherit; /* pulse in the dot's own color */;
     animation: landing-ping 2.2s var(--ease-out) 1s infinite;
   }
 
@@ -4048,17 +4048,3 @@ a.tp-foot-card:hover {
   to { translate: 0 0; }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Start timeline (components/marketing/StartTimeline.tsx)                    */
-/* -------------------------------------------------------------------------- */
-@media (prefers-reduced-motion: no-preference) {
-  .tp-timeline-pulse {
-    animation: tp-timeline-pulse 1.8s var(--ease-out) infinite;
-  }
-}
-
-@keyframes tp-timeline-pulse {
-  0% { box-shadow: 0 0 0 0 var(--accent-soft-strong), 0 0 0 6px var(--accent-soft); }
-  70% { box-shadow: 0 0 0 14px transparent, 0 0 0 6px var(--accent-soft); }
-  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 6px var(--accent-soft); }
-}

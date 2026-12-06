@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
+  ADDRESS_MAX,
   FLOOR_ITEM_KINDS,
   FLOOR_SEATS,
   FLOOR_SHAPES,
@@ -15,6 +16,8 @@ import {
   MENU_MAX_ITEMS,
   MENU_NAME_MAX,
   MENU_PRICE_MAX,
+  RESERVATION_MINUTES_MAX,
+  RESERVATION_MINUTES_MIN,
   TABLE_NAME_MAX,
   duplicateTableName,
   toFloorTable,
@@ -22,8 +25,9 @@ import {
   type FloorTable,
   type FloorTableRow,
   type MenuItem,
+  type VenueLocation,
 } from "@/lib/floor/layout";
-import { emailReservationCancelled } from "@/lib/floor/reservation-email";
+import { emailReservationCancelled, emailReservationConfirmed } from "@/lib/floor/reservation-email";
 import { actionData, actionError, internalError, parseActionInput, type ActionResult } from "@/lib/server/action";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
@@ -125,6 +129,31 @@ export async function saveVenueMenu(input: unknown): Promise<ActionResult<{ item
   return actionData({ items });
 }
 
+const locationSchema = z.object({
+  address: z.string().trim().min(1, "Upiši adresu lokala.").max(ADDRESS_MAX, "Adresa je predugačka."),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+}).strict();
+
+/** Address and map pin guests see first when they open the venue (manager+, Pro+). */
+export async function saveVenueLocation(input: unknown): Promise<ActionResult<VenueLocation>> {
+  const member = await requireWorkspaceMember("manager");
+  if ("error" in member) return member;
+  const parsed = parseActionInput(locationSchema, input);
+  if ("error" in parsed) return parsed;
+  const { address, lat, lng } = parsed.data;
+  const { error } = await (member.supabase as unknown as Rpc).rpc("save_venue_location", {
+    p_workspace_id: member.workspaceId,
+    p_address: address,
+    p_lat: lat,
+    p_lng: lng,
+  });
+  if (error) return floorRpcError("floor:location", error);
+  revalidatePath("/stolovi");
+  revalidatePath("/rezervacije");
+  return actionData({ address, lat, lng });
+}
+
 const availableSchema = z.object({ tableId: z.uuid(), available: z.boolean() }).strict();
 
 /** Mark a table "nije slobodan" (or free again) for guests. */
@@ -142,30 +171,57 @@ export async function setTableAvailable(input: unknown): Promise<ActionResult<{ 
   return actionData({ ok: true });
 }
 
-const statusSchema = z.object({ reservationId: z.uuid(), status: z.enum(["done", "cancelled"]) }).strict();
+const statusSchema = z.object({
+  reservationId: z.uuid(),
+  status: z.enum(["confirmed", "rejected", "done", "cancelled"]),
+}).strict();
 
-/** Close a reservation; the table becomes free for guests again. */
+/** Owner confirms, rejects, finishes or cancels a reservation; the guest gets an email on confirm/reject/cancel. */
 export async function setReservationStatus(input: unknown): Promise<ActionResult<{ ok: true }>> {
   const member = await requireWorkspaceMember("manager");
   if ("error" in member) return member;
   const parsed = parseActionInput(statusSchema, input);
   if ("error" in parsed) return parsed;
-  // Read before the update: only an active reservation that gets cancelled emails the guest.
+  const { reservationId, status } = parsed.data;
   // table_reservations nije u generisanim tipovima; RLS (član lokala) važi.
   const db = member.supabase as unknown as { from: (table: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const { data: before } = (await db
-    .from("table_reservations")
-    .select("email, table_name, status")
-    .eq("id", parsed.data.reservationId)
-    .maybeSingle()) as { data: { email: string; table_name: string; status: string } | null };
+  type Row = { email: string; table_name: string; status: string; starts_at: string };
+  const read = async () =>
+    ((await db.from("table_reservations").select("email, table_name, status, starts_at").eq("id", reservationId).maybeSingle()) as { data: Row | null }).data;
+  const before = await read();
   const { error } = await (member.supabase as unknown as Rpc).rpc("set_table_reservation_status", {
-    p_reservation_id: parsed.data.reservationId,
-    p_status: parsed.data.status,
+    p_reservation_id: reservationId,
+    p_status: status,
   });
   if (error) return floorRpcError("floor:reservation-status", error);
-  if (parsed.data.status === "cancelled" && before?.status === "active") {
-    await emailReservationCancelled({ venue: member.name, table: before.table_name, email: before.email });
+  // The RPC skips invalid transitions: email only when the status really changed.
+  const after = await read();
+  if (after && before?.status !== status && after.status === status && status !== "done") {
+    const notice = { venue: member.name, table: after.table_name, email: after.email, startsAt: after.starts_at };
+    if (status === "confirmed") await emailReservationConfirmed(notice);
+    else await emailReservationCancelled({ ...notice, rejected: status === "rejected" });
   }
   revalidatePath("/stolovi");
+  revalidatePath("/rezervacije");
+  return actionData({ ok: true });
+}
+
+const minutesSchema = z.object({
+  minutes: z.number().int().min(RESERVATION_MINUTES_MIN, `Najmanje ${RESERVATION_MINUTES_MIN} minuta.`).max(RESERVATION_MINUTES_MAX, `Najviše ${RESERVATION_MINUTES_MAX} minuta.`),
+}).strict();
+
+/** How long one reservation holds a table (manager+, Pro+). */
+export async function setReservationMinutes(input: unknown): Promise<ActionResult<{ ok: true }>> {
+  const member = await requireWorkspaceMember("manager");
+  if ("error" in member) return member;
+  const parsed = parseActionInput(minutesSchema, input);
+  if ("error" in parsed) return parsed;
+  const { error } = await (member.supabase as unknown as Rpc).rpc("set_reservation_minutes", {
+    p_workspace_id: member.workspaceId,
+    p_minutes: parsed.data.minutes,
+  });
+  if (error) return floorRpcError("floor:reservation-minutes", error);
+  revalidatePath("/stolovi");
+  revalidatePath("/rezervacije");
   return actionData({ ok: true });
 }

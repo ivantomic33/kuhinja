@@ -1,9 +1,19 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { escapeHtml, sendResendEmail } from "@/lib/email/resend";
+import { formatSlot } from "@/lib/floor/layout";
 import { getSeoSiteUrl } from "@/lib/seo/site";
 
-export type ReservationMail = { venue: string; table: string; seats: number; email: string; phone: string; note: string };
+export type ReservationMail = {
+  venue: string;
+  table: string;
+  seats: number;
+  startsAt: string;
+  guests: number;
+  email: string;
+  phone: string;
+  note: string;
+};
 
 type Mail = { to: string[]; subject: string; title: string; rows: [string, string][]; link?: [string, string]; replyTo?: string };
 
@@ -30,15 +40,12 @@ async function ownerEmails(admin: SupabaseClient, workspaceId: string): Promise<
     .eq("workspace_id", workspaceId)
     .in("role", ["owner", "manager"])
     .limit(5);
-  const emails: string[] = [];
-  for (const member of (members ?? []) as { user_id: string }[]) {
-    const { data } = await admin.auth.admin.getUserById(member.user_id);
-    if (data.user?.email) emails.push(data.user.email);
-  }
-  return emails;
+  const users = await Promise.all(((members ?? []) as { user_id: string }[])
+    .map((member) => admin.auth.admin.getUserById(member.user_id)));
+  return [...new Set(users.flatMap(({ data }) => data.user?.email ? [data.user.email] : []))];
 }
 
-/** New reservation: owner + managers get the details, the guest gets a confirmation. */
+/** New reservation: owner + managers get the details, the guest learns it waits for the venue. */
 export async function emailReservation(admin: SupabaseClient, workspaceId: string, r: ReservationMail) {
   const owners = await ownerEmails(admin, workspaceId);
   const table = `${r.table} (${r.seats} mesta)`;
@@ -49,26 +56,38 @@ export async function emailReservation(admin: SupabaseClient, workspaceId: strin
         replyTo: r.email,
         subject: `Nova rezervacija: sto ${r.table} — ${r.venue}`,
         title: `Nova rezervacija u lokalu ${r.venue}`,
-        rows: [["Sto", table], ["Email", r.email], ["Telefon", r.phone], ["Napomena", r.note || "—"]],
-        link: ["Otvori rezervacije", `${getSeoSiteUrl()}/stolovi?tab=rezervacije`],
+        rows: [["Termin", formatSlot(r.startsAt)], ["Gosti", String(r.guests)], ["Sto", table], ["Email", r.email], ["Telefon", r.phone], ["Napomena", r.note || "—"]],
+        link: ["Potvrdi ili odbij", `${getSeoSiteUrl()}/stolovi?tab=rezervacije`],
       }),
     sendMail("reservation:guest-email", {
       to: [r.email],
       replyTo: owners[0],
       subject: `Rezervacija primljena: ${r.venue}, sto ${r.table}`,
-      title: `Hvala! Tvoja rezervacija u lokalu ${r.venue} je primljena.`,
-      rows: [["Sto", table], ["Telefon", r.phone], ["Napomena", r.note || "—"]],
+      title: `Hvala! Lokal ${r.venue} je primio tvoju rezervaciju. Javićemo ti kad je potvrdi.`,
+      rows: [["Termin", formatSlot(r.startsAt)], ["Gosti", String(r.guests)], ["Sto", table], ["Telefon", r.phone], ["Napomena", r.note || "—"]],
     }),
   ]);
 }
 
-/** Owner cancelled: tell the guest. */
-export async function emailReservationCancelled(r: { venue: string; table: string; email: string }) {
+type GuestNotice = { venue: string; table: string; email: string; startsAt: string };
+
+/** Owner confirmed: tell the guest. */
+export async function emailReservationConfirmed(r: GuestNotice) {
+  await sendMail("reservation:confirm-email", {
+    to: [r.email],
+    subject: `Rezervacija potvrđena: ${r.venue}, sto ${r.table}`,
+    title: `Lokal ${r.venue} je potvrdio tvoju rezervaciju.`,
+    rows: [["Termin", formatSlot(r.startsAt)], ["Sto", r.table]],
+  });
+}
+
+/** Owner rejected or cancelled: tell the guest. */
+export async function emailReservationCancelled(r: GuestNotice & { rejected: boolean }) {
   await sendMail("reservation:cancel-email", {
     to: [r.email],
-    subject: `Rezervacija otkazana: ${r.venue}, sto ${r.table}`,
-    title: `Lokal ${r.venue} je otkazao tvoju rezervaciju stola ${r.table}.`,
-    rows: [["Sto", r.table]],
+    subject: `Rezervacija ${r.rejected ? "odbijena" : "otkazana"}: ${r.venue}, sto ${r.table}`,
+    title: `Lokal ${r.venue} je ${r.rejected ? "odbio" : "otkazao"} tvoju rezervaciju stola ${r.table}.`,
+    rows: [["Termin", formatSlot(r.startsAt)], ["Sto", r.table]],
     link: ["Rezerviši drugi sto", `${getSeoSiteUrl()}/rezervacije`],
   });
 }

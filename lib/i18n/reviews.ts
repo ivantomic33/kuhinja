@@ -4,7 +4,7 @@ export const reviewsCopy = {
   lead: "Google recenzije tvog restorana na jednom mestu",
   lockTitle: "Google recenzije na jednom mestu",
   lockText: "Recenzije tvog restorana stižu same, a za svaku lošu ocenu odmah dobijaš obaveštenje da možeš brzo da odgovoriš.",
-  lockBullets: ["Obaveštenje i e-mail za ocenu 1–3★", "Odgovor gostu direktno iz TreuPlate-a", "Prosek ocena i recenzije bez odgovora"],
+  lockBullets: ["Obaveštenje i e-mail za ocenu 1–3★", "Odgovor gostu direktno iz Fudcost-a", "Prosek ocena i recenzije bez odgovora"],
   lockColumns: ["Ocena", "Gost", "Recenzija", "Odgovor"],
   noWorkspace: "Nema aktivnog radnog prostora.",
   connectTitle: "Poveži Google profil",
@@ -50,6 +50,7 @@ export const reviewsCopy = {
     no_location: "Na ovom Google nalogu nema nijedne lokacije.",
     save: "Veza nije sačuvana. Pokušaj ponovo.",
     google: "Google trenutno ne odgovara. Pokušaj ponovo.",
+    rate: "Previše zahteva. Pokušaj ponovo za minut.",
   } as Record<string, string>,
   connectedNotice: "Google profil je povezan.",
 } as const;

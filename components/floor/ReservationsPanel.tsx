@@ -1,12 +1,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
+import { Armchair, CalendarCheck, Clock, Hourglass, Mail, MessageSquare, Phone, Users } from "lucide-react";
+import { StatusChip, type StatusTone } from "@/components/ui/Chip";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
-import { setReservationStatus, setTableAvailable } from "@/lib/floor/actions";
-import { TABLE_STATUS_LABEL, type TableStatus } from "@/lib/floor/layout";
-import { cn } from "@/lib/utils/cn";
+import { setReservationMinutes, setReservationStatus, setTableAvailable } from "@/lib/floor/actions";
+import {
+  RESERVATION_MINUTES_MAX,
+  RESERVATION_MINUTES_MIN,
+  RESERVATION_STATUS_LABEL,
+  TABLE_STATUS_LABEL,
+  TABLE_STATUS_TONE,
+  toSlotInput,
+  type ReservationStatus,
+  type TableStatus,
+} from "@/lib/floor/layout";
 
 export type OwnerTable = { id: string; name: string; seats: number; status: TableStatus };
 export type OwnerReservation = {
@@ -15,19 +27,73 @@ export type OwnerReservation = {
   email: string;
   phone: string;
   note: string | null;
-  status: "active" | "done" | "cancelled";
+  status: ReservationStatus;
+  starts_at: string;
+  ends_at: string;
+  guests: number | null;
   created_at: string;
 };
 
-const STATUS_DOT: Record<TableStatus, string> = { free: "bg-[#3fa45b]", reserved: "bg-[#d9483b]", unavailable: "bg-[#7a7672]" };
-const RES_LABEL: Record<OwnerReservation["status"], string> = { active: "Aktivna", done: "Završena", cancelled: "Otkazana" };
-const when = (iso: string) => new Date(iso).toLocaleString("sr-Latn", { dateStyle: "medium", timeStyle: "short" });
+type Next = { status: "confirmed" | "rejected" | "done" | "cancelled"; label: string; ok: string; variant: "primary" | "outline" | "ghost" };
+const NEXT: Partial<Record<ReservationStatus, Next[]>> = {
+  pending: [
+    { status: "confirmed", label: "Potvrdi", ok: "Rezervacija je potvrđena, gost je dobio email.", variant: "primary" },
+    { status: "rejected", label: "Odbij", ok: "Rezervacija je odbijena, gost je dobio email.", variant: "ghost" },
+  ],
+  confirmed: [
+    { status: "done", label: "Završi", ok: "Rezervacija je završena.", variant: "outline" },
+    { status: "cancelled", label: "Otkaži", ok: "Rezervacija je otkazana, gost je dobio email.", variant: "ghost" },
+  ],
+};
 
-/** Owner: table statuses and every reservation guests made (email, phone, note, table). */
-export function ReservationsPanel({ tables, reservations, canEdit }: { tables: OwnerTable[]; reservations: OwnerReservation[]; canEdit: boolean }) {
+const STATUS_TONE: Record<ReservationStatus, StatusTone> = {
+  pending: "warn",
+  confirmed: "ok",
+  rejected: "bad",
+  done: "neutral",
+  cancelled: "neutral",
+};
+
+type Filter = "upcoming" | "past" | "all";
+const FILTERS = [
+  { value: "upcoming", label: "Predstojeće" },
+  { value: "past", label: "Prošle" },
+  { value: "all", label: "Sve" },
+] as const;
+
+// Slot date as a short label; noon UTC keeps the venue's calendar day.
+const dayLabel = (date: string) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString("sr-Latn", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** Owner: what needs attention first (pending requests), then every reservation, tables right now and reservation length. */
+export function ReservationsPanel({ tables, reservations, minutes, canEdit }: {
+  tables: OwnerTable[];
+  reservations: OwnerReservation[];
+  minutes: number;
+  canEdit: boolean;
+}) {
+  const id = useId();
   const router = useRouter();
   const { toast } = useToast();
   const [pending, start] = useTransition();
+  const [filter, setFilter] = useState<Filter>("upcoming");
+  const [now] = useState(() => Date.now());
+
+  const today = toSlotInput(new Date(now).toISOString()).date;
+  const active = (r: OwnerReservation) => r.status === "pending" || r.status === "confirmed";
+  const upcoming = (r: OwnerReservation) => Date.parse(r.ends_at) > now;
+  const soonestFirst = (a: OwnerReservation, b: OwnerReservation) => Date.parse(a.starts_at) - Date.parse(b.starts_at);
+
+  const waiting = reservations.filter((r) => r.status === "pending" && upcoming(r)).sort(soonestFirst);
+  const todayCount = reservations.filter((r) => active(r) && toSlotInput(r.starts_at).date === today).length;
+  const freeNow = tables.filter((t) => t.status === "free").length;
+  // Pending requests have their own card above, so "upcoming" lists the rest.
+  const listed =
+    filter === "upcoming"
+      ? reservations.filter((r) => upcoming(r) && r.status !== "pending").sort(soonestFirst)
+      : filter === "past"
+        ? reservations.filter((r) => !upcoming(r))
+        : reservations;
 
   function run(action: () => Promise<{ error?: { message: string } } | object>, ok: string) {
     start(async () => {
@@ -41,84 +107,160 @@ export function ReservationsPanel({ tables, reservations, canEdit }: { tables: O
     });
   }
 
+  function saveMinutes(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = Number(new FormData(event.currentTarget).get("minutes"));
+    run(() => setReservationMinutes({ minutes: value }), "Trajanje rezervacije je sačuvano.");
+  }
+
+  const row = (r: OwnerReservation) => (
+    <ReservationRow
+      key={r.id}
+      reservation={r}
+      actions={canEdit ? NEXT[r.status] ?? [] : []}
+      disabled={pending}
+      onAction={(n) => run(() => setReservationStatus({ reservationId: r.id, status: n.status }), n.ok)}
+    />
+  );
+
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-6">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <KpiCard label="Čeka potvrdu" value={waiting.length} icon={<Hourglass />} tone={waiting.length > 0 ? "warn" : "default"} hint="Zahtevi gostiju za potvrdu" />
+        <KpiCard label="Danas" value={todayCount} icon={<CalendarCheck />} hint="Potvrđene i na čekanju" />
+        <KpiCard label="Slobodno sada" value={freeNow} suffix={`/ ${tables.length}`} icon={<Armchair />} tone={freeNow > 0 ? "ok" : "default"} hint="Stolova u ovom trenutku" />
+      </div>
+
+      {waiting.length > 0 ? (
+        <section className="tb-cd grid gap-3 border-[var(--warning-line)] p-4" aria-labelledby="res-waiting">
+          <h2 id="res-waiting" className="flex items-center gap-2 text-base font-semibold text-text">
+            <Hourglass className="size-4 text-warning" aria-hidden="true" /> Čeka potvrdu
+            <StatusChip tone="warn">{waiting.length}</StatusChip>
+          </h2>
+          <ul className="grid gap-2">{waiting.map(row)}</ul>
+        </section>
+      ) : null}
+
+      <section className="tb-cd fx-spot-border grid gap-4 p-4" aria-labelledby="res-list">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="res-list" className="text-base font-semibold text-text">Rezervacije</h2>
+          <SegmentedControl options={FILTERS} value={filter} onChange={setFilter} ariaLabel="Prikaži rezervacije" size="sm" />
+        </div>
+        {reservations.length === 0 ? (
+          <p className="text-sm text-text-2">Još nema rezervacija. Kad gost rezerviše sto, pojaviće se ovde i stići će ti email.</p>
+        ) : listed.length === 0 ? (
+          <p className="text-sm text-text-2">{filter === "upcoming" ? "Nema predstojećih potvrđenih rezervacija." : "Nema rezervacija za ovaj prikaz."}</p>
+        ) : (
+          <ul className="grid gap-2">{listed.map(row)}</ul>
+        )}
+      </section>
+
       <section className="tb-cd fx-spot-border grid gap-3 p-4" aria-labelledby="res-tables">
-        <h2 id="res-tables" className="text-base font-semibold text-text">Stolovi</h2>
+        <h2 id="res-tables" className="text-base font-semibold text-text">Stolovi sada</h2>
         {tables.length === 0 ? (
           <p className="text-sm text-text-2">Još nema stolova. Napravi raspored u kartici Raspored.</p>
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {tables.map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
-                <span className="flex items-center gap-2 text-sm">
-                  <span className={cn("size-2.5 rounded-full", STATUS_DOT[t.status])} aria-hidden="true" />
-                  <strong>{t.name}</strong> · {t.seats} mesta · {TABLE_STATUS_LABEL[t.status]}
+              <li key={t.id} className="grid gap-2 rounded-lg border border-border bg-surface p-3">
+                <span className="flex items-center justify-between gap-2 text-sm">
+                  <strong className="text-text">{t.name}</strong>
+                  <span className="flex items-center gap-1 text-xs text-text-2">
+                    <Users className="size-3.5" aria-hidden="true" /> {t.seats} mesta
+                  </span>
                 </span>
-                {canEdit && t.status !== "reserved" ? (
-                  <PrimaryButton
-                    size="sm"
-                    variant="ghost"
-                    disabled={pending}
-                    onClick={() => run(() => setTableAvailable({ tableId: t.id, available: t.status === "unavailable" }), "Sto je ažuriran.")}
-                  >
-                    {t.status === "unavailable" ? "Označi slobodnim" : "Nije slobodan"}
-                  </PrimaryButton>
-                ) : null}
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  <StatusChip tone={TABLE_STATUS_TONE[t.status]} dot>{TABLE_STATUS_LABEL[t.status]}</StatusChip>
+                  {canEdit && (t.status === "free" || t.status === "unavailable") ? (
+                    <PrimaryButton
+                      size="sm"
+                      variant="ghost"
+                      disabled={pending}
+                      onClick={() => run(() => setTableAvailable({ tableId: t.id, available: t.status === "unavailable" }), "Sto je ažuriran.")}
+                    >
+                      {t.status === "unavailable" ? "Označi slobodnim" : "Nije slobodan"}
+                    </PrimaryButton>
+                  ) : null}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="tb-cd fx-spot-border grid gap-3 p-4" aria-labelledby="res-list">
-        <h2 id="res-list" className="text-base font-semibold text-text">Rezervacije</h2>
-        {reservations.length === 0 ? (
-          <p className="text-sm text-text-2">Još nema rezervacija. Kad gost rezerviše sto, pojaviće se ovde i stići će ti email.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-text-2">
-                <tr>
-                  <th scope="col" className="py-2 pr-3 font-medium">Vreme</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Sto</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Email</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Telefon</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Napomena</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Status</th>
-                  {canEdit ? <th scope="col" className="py-2 font-medium"><span className="sr-only">Akcije</span></th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {reservations.map((r) => (
-                  <tr key={r.id} className="border-t border-border align-top">
-                    <td className="py-2 pr-3 whitespace-nowrap">{when(r.created_at)}</td>
-                    <td className="py-2 pr-3 font-semibold">{r.table_name}</td>
-                    <td className="py-2 pr-3"><a className="underline" href={`mailto:${r.email}`}>{r.email}</a></td>
-                    <td className="py-2 pr-3 whitespace-nowrap"><a className="underline" href={`tel:${r.phone.replace(/[^+0-9]/g, "")}`}>{r.phone}</a></td>
-                    <td className="py-2 pr-3 max-w-xs break-words">{r.note || "—"}</td>
-                    <td className="py-2 pr-3">{RES_LABEL[r.status]}</td>
-                    {canEdit ? (
-                      <td className="py-2 whitespace-nowrap">
-                        {r.status === "active" ? (
-                          <span className="flex gap-1">
-                            <PrimaryButton size="sm" variant="outline" disabled={pending} onClick={() => run(() => setReservationStatus({ reservationId: r.id, status: "done" }), "Rezervacija je završena, sto je slobodan.")}>
-                              Završi
-                            </PrimaryButton>
-                            <PrimaryButton size="sm" variant="ghost" disabled={pending} onClick={() => run(() => setReservationStatus({ reservationId: r.id, status: "cancelled" }), "Rezervacija je otkazana, sto je slobodan.")}>
-                              Otkaži
-                            </PrimaryButton>
-                          </span>
-                        ) : null}
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <section className="tb-cd grid gap-3 p-4" aria-labelledby="res-length">
+        <h2 id="res-length" className="flex items-center gap-2 text-base font-semibold text-text">
+          <Clock className="size-4 text-text-3" aria-hidden="true" /> Trajanje rezervacije
+        </h2>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={saveMinutes}>
+          <div className="grid gap-1">
+            <label htmlFor={`${id}-minutes`} className="text-sm font-medium text-text-2">Minuta po rezervaciji</label>
+            <input
+              id={`${id}-minutes`}
+              name="minutes"
+              type="number"
+              required
+              min={RESERVATION_MINUTES_MIN}
+              max={RESERVATION_MINUTES_MAX}
+              step={15}
+              defaultValue={minutes}
+              disabled={!canEdit}
+              className="field-control w-28"
+            />
           </div>
-        )}
+          {canEdit ? <PrimaryButton type="submit" size="sm" variant="outline" disabled={pending}>Sačuvaj</PrimaryButton> : null}
+        </form>
+        <p className="text-sm text-text-2">Toliko dugo je sto zauzet posle početka rezervacije. Gost u tom periodu ne može da rezerviše isti sto.</p>
       </section>
     </div>
+  );
+}
+
+function ReservationRow({ reservation: r, actions, disabled, onAction }: {
+  reservation: OwnerReservation;
+  actions: Next[];
+  disabled: boolean;
+  onAction: (next: Next) => void;
+}) {
+  const { date, time } = toSlotInput(r.starts_at);
+  return (
+    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center">
+      <div className="flex shrink-0 items-baseline gap-2 sm:grid sm:w-24 sm:justify-items-center sm:gap-0 sm:rounded-md sm:bg-surface-2 sm:py-2">
+        <span className="text-lg font-semibold tabular-nums text-text">{time}</span>
+        <span className="text-xs capitalize text-text-2">{dayLabel(date)}</span>
+      </div>
+      <div className="grid min-w-0 flex-1 gap-1.5">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <strong className="text-text">Sto {r.table_name}</strong>
+          <span className="flex items-center gap-1 text-text-2">
+            <Users className="size-3.5" aria-hidden="true" /> {r.guests ?? "—"}
+            <span className="sr-only">gostiju</span>
+          </span>
+          <StatusChip tone={STATUS_TONE[r.status]} dot>{RESERVATION_STATUS_LABEL[r.status]}</StatusChip>
+        </p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">
+          <a className="focus-ring inline-flex min-w-0 items-center gap-1.5 break-all hover:text-text" href={`mailto:${r.email}`}>
+            <Mail className="size-3.5 shrink-0" aria-hidden="true" /> {r.email}
+          </a>
+          <a className="focus-ring inline-flex items-center gap-1.5 whitespace-nowrap hover:text-text" href={`tel:${r.phone.replace(/[^+0-9]/g, "")}`}>
+            <Phone className="size-3.5 shrink-0" aria-hidden="true" /> {r.phone}
+          </a>
+        </p>
+        {r.note ? (
+          <p className="flex items-start gap-1.5 break-words text-sm text-text-2">
+            <MessageSquare className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> {r.note}
+          </p>
+        ) : null}
+      </div>
+      {actions.length > 0 ? (
+        <div className="flex shrink-0 gap-2 sm:flex-col lg:flex-row">
+          {actions.map((n) => (
+            <PrimaryButton key={n.status} size="sm" variant={n.variant} disabled={disabled} onClick={() => onAction(n)}>
+              {n.label}
+            </PrimaryButton>
+          ))}
+        </div>
+      ) : null}
+    </li>
   );
 }

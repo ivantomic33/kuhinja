@@ -4,7 +4,7 @@ import {
 } from "@/lib/waste/schemas";
 import { buildWasteCsv, type WasteExportRow } from "@/lib/waste/export-csv";
 import { reasonShares, roundRsd } from "@/lib/waste/math";
-import { requireActionUser } from "@/lib/server/action";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
@@ -15,10 +15,10 @@ function featureForFormat(format: WasteExportFormat): string {
   return "waste_export_pdf_xlsx";
 }
 
-export async function GET(request: Request) {
-  const auth = await requireActionUser();
+async function handleGET(request: Request) {
+  const auth = await requireApiUser();
   if ("error" in auth) {
-    return Response.json(auth, { status: 401 });
+    return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }
 
   const url = new URL(request.url);
@@ -49,14 +49,16 @@ export async function GET(request: Request) {
   );
   if ("error" in member) {
     return Response.json(member, {
-      status: member.error.code === "UNAUTHORIZED" ? 401 : 403,
+      status: actionHttpStatus(member.error),
     });
   }
 
-  const { data: hasLog } = await member.supabase.rpc("workspace_has_feature", {
-    p_workspace_id: member.workspaceId,
-    p_feature: "waste_log",
-  });
+  const exportFeature = featureForFormat(parsed.data.format);
+  const [{ data: hasLog, error: logError }, { data: hasExport, error: exportError }] = await Promise.all([
+    member.supabase.rpc("workspace_has_feature", { p_workspace_id: member.workspaceId, p_feature: "waste_log" }),
+    member.supabase.rpc("workspace_has_feature", { p_workspace_id: member.workspaceId, p_feature: exportFeature }),
+  ]);
+  if (logError || exportError) throw new Error("Waste export authorization unavailable");
   if (!hasLog) {
     return Response.json(
       {
@@ -69,11 +71,6 @@ export async function GET(request: Request) {
     );
   }
 
-  const exportFeature = featureForFormat(parsed.data.format);
-  const { data: hasExport } = await member.supabase.rpc("workspace_has_feature", {
-    p_workspace_id: member.workspaceId,
-    p_feature: exportFeature,
-  });
   if (!hasExport) {
     return Response.json(
       {
@@ -190,3 +187,5 @@ export async function GET(request: Request) {
     },
   });
 }
+
+export const GET = withApiErrors(handleGET);

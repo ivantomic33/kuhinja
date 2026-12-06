@@ -27,7 +27,7 @@ export type MatchRowState = {
   recipeId: string | null;
   skipped: boolean;
   manual: boolean;
-  /** Persist mapping on final confirm (only when switch is on). */
+  /** Persist automatic suggestions and explicit choices on final confirm. */
   remember: boolean;
 };
 
@@ -304,6 +304,7 @@ export function PosImportMatchStep({
                           recipeId: value || null,
                           manual: Boolean(value),
                           skipped: false,
+                          remember: Boolean(value),
                         });
                       }}
                       className={cn(
@@ -343,6 +344,7 @@ export function PosImportMatchStep({
                       onClick={() =>
                         updateRow(row.key, {
                           skipped: !row.skipped,
+                          remember: !row.skipped || Boolean(row.recipeId),
                           ...(row.skipped
                             ? {}
                             : { recipeId: null, manual: false }),

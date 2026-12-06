@@ -1,14 +1,15 @@
 import { ChefHat, Coins, Truck, UtensilsCrossed, Warehouse, Workflow } from "lucide-react";
 import { sr } from "@/lib/i18n/sr";
+import { FlowRelay } from "./FlowRelay";
 import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 const copy = sr.marketing.landing.flow;
 const icons = [Truck, Warehouse, ChefHat, UtensilsCrossed, Coins] as const;
 
 /**
- * Supplier → storeroom → recipe → plate → portion cost, joined by beams that
- * carry a light pulse from one station to the next (after 21st.dev
- * "Animated Beam"). Horizontal from md up, vertical on phones.
+ * Supplier → storeroom → recipe → plate → portion cost. FlowRelay lights the
+ * stations one by one while a comet fills the beam between them, ending in a
+ * burst on the portion cost. Horizontal from md up, vertical on phones.
  */
 export function LandingFlow() {
   const last = copy.nodes.length - 1;
@@ -18,7 +19,7 @@ export function LandingFlow() {
       <SectionEyebrow icon={Workflow}>{copy.eyebrow}</SectionEyebrow>
       <h2 id="flow-title" className={`${sectionTitleClass} mt-4`}>{copy.title}</h2>
 
-      <ol className="fx-flow landing-stagger mt-10 grid w-full gap-8 text-left md:grid-cols-5 md:gap-4 md:text-center">
+      <FlowRelay className="fx-flow landing-stagger mt-10 grid w-full gap-8 text-left md:grid-cols-5 md:gap-4 md:text-center">
         {copy.nodes.map(({ title, body }, index) => {
           const Icon = icons[index] ?? Coins;
           const final = index === last;
@@ -26,12 +27,13 @@ export function LandingFlow() {
             <li key={title} className="relative flex min-w-0 items-center gap-4 md:flex-col md:gap-3">
               <span
                 aria-hidden="true"
-                className={`fx-flow-node relative z-10 grid size-14 shrink-0 place-items-center rounded-2xl ${final ? "fx-flow-node-final text-accent-ink" : "text-accent"}`}
+                className={`fx-flow-node relative z-10 grid size-14 shrink-0 place-items-center rounded-2xl ${final ? "fx-flow-node-final" : ""}`}
               >
                 <Icon className="size-6" strokeWidth={1.75} />
+                {final ? <span className="fx-flow-final-ring" /> : null}
               </span>
-              <span className="min-w-0">
-                <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-3 tabular-nums">
+              <span className="fx-flow-step min-w-0">
+                <span className="fx-flow-num block font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-3 tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="mt-0.5 block text-ui-lg font-semibold tracking-tight text-text">{title}</span>
@@ -41,7 +43,7 @@ export function LandingFlow() {
             </li>
           );
         })}
-      </ol>
+      </FlowRelay>
     </section>
   );
 }

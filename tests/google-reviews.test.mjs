@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
+import loadTs from "./helpers/load-ts.cjs";
 import {
   buildAuthUrl,
   isLocationName,
@@ -113,4 +114,19 @@ test("token crypto round-trips and binds the ciphertext to the workspace", () =>
   assert.throws(() => decryptToken(sealed, key, "ws-2"));
   assert.throws(() => decryptToken(sealed, randomBytes(32).toString("base64"), "ws-1"));
   assert.throws(() => encryptToken("x", "short", "ws-1"), /32 bytes/);
+});
+
+test("OAuth callback redirects and clears the state cookie when the session check fails", async () => {
+  const { NextRequest } = await import("next/server.js");
+  const { GET } = loadTs("app/api/google-reviews/callback/route.ts", {
+    "@/lib/server/api": { requireApiUser: async () => ({ error: { code: "RATE_LIMITED", message: "x", status: 429 } }), withApiErrors: (f) => f },
+    "@/lib/auth/origin": { authOrigin: () => "https://app.test" },
+    "@/lib/reviews/oauth-state": { readState: () => "11111111-2222-4333-8444-555555555555", STATE_COOKIE: "gr_state", STATE_COOKIE_PATH: "/api/google-reviews" },
+    "@/lib/reviews/google-server": {},
+    "@/lib/workspace/server": {},
+  });
+  const response = await GET(new NextRequest("https://app.test/api/google-reviews/callback?state=s&code=c&scope=https://www.googleapis.com/auth/business.manage"));
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("location"), "https://app.test/recenzije?error=rate");
+  assert.match(response.headers.get("set-cookie") ?? "", /gr_state=;.*Max-Age=0/i);
 });

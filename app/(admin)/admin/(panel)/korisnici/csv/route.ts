@@ -1,3 +1,5 @@
+import { withApiErrors } from "@/lib/server/api";
+import { hitRateLimit } from "@/lib/security/rate-limit";
 import { NextResponse, type NextRequest } from "next/server";
 import { planLabel } from "@/components/admin/ui";
 import { toCsv } from "@/lib/admin/csv";
@@ -30,10 +32,13 @@ const notFound = () => new NextResponse("Not found", { status: 404, headers: { "
  * Names and emails leave the panel, so every export writes an audit row
  * (admin_log_export, marked dangerous) BEFORE the file is returned.
  */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const identity = await getAdminIdentity();
   if (identity.state !== "ok" || !roleAtLeast(identity.role, "support")) return notFound();
 
+  if (!(await hitRateLimit({ bucket: "admin:export", limit: 5, windowSeconds: 60, failClosed: true }, identity.userId))) {
+    return new NextResponse("Too many requests", { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60" } });
+  }
   const sp = request.nextUrl.searchParams;
   const search = (single(sp, "q") ?? "").slice(0, 100);
   const plan = single(sp, "plan", PLAN_FILTERS);
@@ -85,9 +90,11 @@ export async function GET(request: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="treuplate-korisnici-${day}.csv"`,
+      "Content-Disposition": `attachment; filename="fudcost-korisnici-${day}.csv"`,
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
     },
   });
 }
+
+export const GET = withApiErrors(handleGET);

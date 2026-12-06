@@ -6,7 +6,7 @@
 export const srAdmin = {
   chrome: {
     tag: "ADMIN",
-    panelPrefix: "TreuPlate kontrolni panel · ",
+    panelPrefix: "Fudcost kontrolni panel · ",
     back: "Nazad u app",
     panelLabel: "ADMIN PANEL",
     role: "Uloga",

@@ -6,6 +6,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createAnonClient } from "@/lib/supabase/server";
 import { BillingBusyError, withBillingLock } from "@/supabase/functions/_shared/billing-lock";
 import { cancelCustomerBilling } from "@/supabase/functions/_shared/paddle-checkout";
+import { readJsonBody, withApiErrors } from "@/lib/server/api";
+import { hitRateLimit } from "@/lib/security/rate-limit";
+import { decodeJwtPayload, mfaPending } from "@/lib/auth/session-policy";
 
 export const runtime = "nodejs";
 
@@ -27,19 +30,25 @@ function failure(error: string, status: number) {
   return Response.json({ error }, { status });
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   if (!assertAppOrigin(request)) {
     return failure("FORBIDDEN", 403);
   }
   const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return failure("UNAUTHORIZED", 401);
-  if (!confirmation.safeParse(await request.json().catch(() => null)).success) {
+  const body = await readJsonBody(request, 1024);
+  if ("response" in body) return body.response;
+  if (!confirmation.safeParse(body.data).success) {
     return failure("INVALID_CONFIRMATION", 400);
   }
 
   try {
     const { data: { user }, error } = await createAnonClient().auth.getUser(token);
     if (error || !user) return failure("UNAUTHORIZED", 401);
+    if (mfaPending(decodeJwtPayload(token)?.aal, user.factors)) return failure("MFA_REQUIRED", 403);
+    if (!(await hitRateLimit({ bucket: "delete:user", limit: 5, windowSeconds: 900, failClosed: true }, user.id))) {
+      return failure("RATE_LIMITED", 429);
+    }
     const sessionId = verifiedTokenSessionId(token);
     if (!sessionId) return failure("RECENT_SIGN_IN_REQUIRED", 403);
 
@@ -81,3 +90,5 @@ export async function POST(request: Request) {
     return failure("DELETE_FAILED", 500);
   }
 }
+
+export const POST = withApiErrors(handlePOST);

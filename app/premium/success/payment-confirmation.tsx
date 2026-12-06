@@ -20,21 +20,13 @@ export function PaymentConfirmation({ confirmed }: { confirmed: ConfirmedSubscri
 
   useEffect(() => {
     if (confirmed || delayed) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      // Ask the server to reconcile active/trialing Paddle subs, then refresh RSC.
-      try {
-        await fetch("/api/billing/entitlements", { method: "POST", cache: "no-store", signal: controller.signal });
-      } catch {
-        // Refresh still re-runs the success page sync path.
-      }
-      if (controller.signal.aborted) return;
+    const timer = window.setTimeout(() => {
+      // The success page reconciles pending subscriptions during this refresh.
       setAttempts((count) => count + 1);
       router.refresh();
     }, 2_000);
     return () => {
       window.clearTimeout(timer);
-      controller.abort();
     };
   }, [attempts, confirmed, delayed, router]);
 

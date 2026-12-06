@@ -4,7 +4,7 @@ import "./admin.css";
 import "./admin-extra.css";
 
 export const metadata: Metadata = {
-  title: "Admin · TreuPlate",
+  title: "Admin · Fudcost",
   robots: { index: false, follow: false, nocache: true },
 };
 

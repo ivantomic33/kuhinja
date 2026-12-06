@@ -13,7 +13,7 @@ import {
   actionError,
   parseActionInput,
   requireActionUser,
-  requireVenueOwner,
+  type ActionUserContext,
   type ActionResult,
   internalError,
 } from "@/lib/server/action";
@@ -24,6 +24,16 @@ import {
   recipeInsertSchema,
 } from "@/lib/schemas/domain";
 import type { Json } from "@/lib/supabase/database.types";
+import { requireWorkspaceMember } from "@/lib/workspace/server";
+
+async function requireVenueChef(auth: ActionUserContext, venueId: string) {
+  const { data, error } = await auth.supabase.from("venues")
+    .select("id, workspace_id").eq("id", venueId).maybeSingle();
+  if (error) return internalError("plan:venue", error);
+  if (!data) return actionError("FORBIDDEN", "You do not have access to this venue.");
+  const member = await requireWorkspaceMember("chef", data.workspace_id, auth);
+  return "error" in member ? member : { venueId: data.id };
+}
 
 function mapInsertError(error: {
   message?: string;
@@ -104,7 +114,7 @@ export async function createIngredientAction(
   const parsed = parseActionInput(ingredientInsertSchema, input);
   if ("error" in parsed) return parsed;
 
-  const venue = await requireVenueOwner(auth, parsed.data.venue_id);
+  const venue = await requireVenueChef(auth, parsed.data.venue_id);
   if ("error" in venue) return venue;
 
   const limit = await assertCanCreateIngredient(auth, venue.venueId);
@@ -150,7 +160,7 @@ export async function createRecipeAction(
   const parsed = parseActionInput(recipeInsertSchema, input);
   if ("error" in parsed) return parsed;
 
-  const venue = await requireVenueOwner(auth, parsed.data.venue_id);
+  const venue = await requireVenueChef(auth, parsed.data.venue_id);
   if ("error" in venue) return venue;
 
   const limit = await assertCanCreateRecipe(auth, venue.venueId);
@@ -193,7 +203,7 @@ export async function createTemplateAction(
   const parsed = parseActionInput(checklistTemplateInsertSchema, input);
   if ("error" in parsed) return parsed;
 
-  const venue = await requireVenueOwner(auth, parsed.data.venue_id);
+  const venue = await requireVenueChef(auth, parsed.data.venue_id);
   if ("error" in venue) return venue;
 
   const limit = await assertCanCreateTemplate(auth, venue.venueId);
@@ -232,10 +242,7 @@ export async function createPriceHistoryAction(
   const parsed = parseActionInput(ingredientPriceHistoryInsertSchema, input);
   if ("error" in parsed) return parsed;
 
-  const access = await assertCanUsePriceHistory(auth);
-  if (access !== true) return access;
-
-  // Confirm the ingredient belongs to a venue the user owns (RLS also enforces).
+  // Confirm chef access in the ingredient's workspace (RLS also enforces).
   const { data: ingredient, error: ingError } = await auth.supabase
     .from("ingredients")
     .select("id, venue_id")
@@ -249,8 +256,11 @@ export async function createPriceHistoryAction(
     return actionError("NOT_FOUND", "Ingredient not found.");
   }
 
-  const venue = await requireVenueOwner(auth, ingredient.venue_id as string);
+  const venue = await requireVenueChef(auth, ingredient.venue_id as string);
   if ("error" in venue) return venue;
+
+  const access = await assertCanUsePriceHistory(auth, venue.venueId);
+  if (access !== true) return access;
 
   const { data, error } = await auth.supabase
     .from("ingredient_price_history")

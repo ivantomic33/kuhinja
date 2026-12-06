@@ -1,18 +1,18 @@
 import { z } from "zod";
-import { requireActionUser } from "@/lib/server/action";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const idSchema = z.string().uuid();
 
-export async function GET(
+async function handleGET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireActionUser();
+  const auth = await requireApiUser();
   if ("error" in auth) {
-    return Response.json(auth, { status: 401 });
+    return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }
 
   const { id: rawId } = await context.params;
@@ -46,10 +46,11 @@ export async function GET(
     );
   }
 
-  const { data: memberOk } = await auth.supabase.rpc("is_member", {
-    p_workspace_id: order.workspace_id,
-    p_min_role: "chef",
-  });
+  const [{ data: memberOk, error: memberError }, feature] = await Promise.all([
+    auth.supabase.rpc("is_member", { p_workspace_id: order.workspace_id, p_min_role: "chef" }),
+    auth.supabase.rpc("workspace_has_feature", { p_workspace_id: order.workspace_id, p_feature: "purchase_orders" }),
+  ]);
+  if (memberError || feature.error) throw new Error("Purchase order authorization unavailable");
   if (!memberOk) {
     return Response.json(
       { error: { code: "FORBIDDEN", message: "Nemaš pristup." } },
@@ -57,10 +58,6 @@ export async function GET(
     );
   }
 
-  const feature = await auth.supabase.rpc("workspace_has_feature", {
-    p_workspace_id: order.workspace_id, p_feature: "purchase_orders",
-  });
-  if (feature.error) return Response.json({ error: "INTERNAL_ERROR" }, { status: 500 });
   if (!feature.data) return Response.json({ error: "UPGRADE_REQUIRED" }, { status: 402 });
 
   const supplier = Array.isArray(order.suppliers) ? order.suppliers[0] : order.suppliers;
@@ -75,7 +72,7 @@ export async function GET(
 
   const { buildPurchaseOrderPdf } = await import("@/lib/purchase-orders/pdf");
   const pdfBytes = await buildPurchaseOrderPdf({
-    workspaceName: (workspace as { name?: string } | null)?.name ?? "TreuPlate",
+    workspaceName: (workspace as { name?: string } | null)?.name ?? "Fudcost",
     orderNumber: Number(order.number) || 0,
     status: order.status as string,
     supplierName: (supplier as { name?: string } | null)?.name ?? null,
@@ -98,4 +95,5 @@ export async function GET(
   });
 }
 
-void z;
+
+export const GET = withApiErrors(handleGET);

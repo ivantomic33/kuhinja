@@ -6,7 +6,7 @@ import { WorkspaceHero, workspaceFx as styles } from "@/components/ui/WorkspaceH
 import { ALLERGEN_CATALOG } from "@/lib/allergens/catalog";
 import { sr } from "@/lib/i18n/sr";
 import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
-import { getPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils/cn";
 import { requirePageRole } from "@/lib/workspace/server";
@@ -16,9 +16,9 @@ export const metadata = { title: sr.allergens.pageTitle };
 const A = sr.allergens;
 
 export default async function AllergensPage() {
-  const [active, plan] = await Promise.all([requirePageRole("chef"), getPlan()]);
+  const [active, supabase] = await Promise.all([requirePageRole("chef"), createClient()]);
+  const plan = active ? await readWorkspacePlan(supabase, active.workspaceId) : "free";
   const allowed = getEntitlements(plan).allergens;
-  const supabase = await createClient();
   const { data } = allowed && active
     ? await supabase
         .from("recipes")

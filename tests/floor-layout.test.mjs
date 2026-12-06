@@ -8,8 +8,11 @@ import {
   duplicateTableName,
   nextTableName,
   normalizeRotation,
+  osmEmbedUrl,
+  parseCoords,
   tableSize,
   toFloorRoom,
+  toLocation,
   toMenu,
 } from "../lib/floor/layout.ts";
 
@@ -84,4 +87,21 @@ test("toMenu keeps valid dishes and drops bad ones", () => {
     ]),
     [{ name: "Pljeskavica", price: 650 }, { name: "Kafa", price: 0 }],
   );
+});
+
+test("coordinates parse as Google Maps copies them and reject junk", () => {
+  assert.deepEqual(parseCoords("44.8125, 20.4612"), { lat: 44.8125, lng: 20.4612 });
+  assert.deepEqual(parseCoords(" -33.86 151.2 "), { lat: -33.86, lng: 151.2 });
+  assert.equal(parseCoords("95, 20"), null);
+  assert.equal(parseCoords("44.8"), null);
+  assert.equal(parseCoords("Beograd"), null);
+});
+
+test("location needs an address and in-range coordinates; embed is centred on it", () => {
+  assert.deepEqual(toLocation({ address: " Knez Mihailova 12 ", lat: 44.81, lng: 20.46 }), { address: "Knez Mihailova 12", lat: 44.81, lng: 20.46 });
+  assert.equal(toLocation({ address: "", lat: 1, lng: 1 }), null);
+  assert.equal(toLocation({ address: "x", lat: 200, lng: 1 }), null);
+  assert.equal(toLocation(null), null);
+  const bbox = new URL(osmEmbedUrl({ lat: 44.81, lng: 20.46 })).searchParams.get("bbox").split(",").map(Number);
+  assert.ok(Math.abs((bbox[0] + bbox[2]) / 2 - 20.46) < 1e-6 && Math.abs((bbox[1] + bbox[3]) / 2 - 44.81) < 1e-6);
 });

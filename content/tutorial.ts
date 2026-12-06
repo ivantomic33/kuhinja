@@ -46,8 +46,8 @@ export type GlossaryTerm = { term: string; definition: string };
 
 export const tutorialCopy = {
   title: "Tutorijal",
-  lead: "Kako TreuPlate radi, korak po korak: od prvog sastojka do rasporeda smena.",
-  leadCook: "Šta radiš u TreuPlate kao kuvar: smena, recepti, trebovanje i tvoje smene.",
+  lead: "Kako Fudcost radi, korak po korak: od prvog sastojka do rasporeda smena.",
+  leadCook: "Šta radiš u Fudcost kao kuvar: smena, recepti, trebovanje i tvoje smene.",
   start: "Kreni od početka",
   glossaryCta: "Rečnik pojmova",
   progress: (done: number, total: number) => `Pročitano ${done} od ${total}`,
@@ -156,7 +156,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     nav: "recepti",
     cook: true,
     summary:
-      "Jela složena od tvojih sastojaka. TreuPlate računa koliko košta jedna porcija i koliki je food cost u odnosu na prodajnu cenu.",
+      "Jela složena od tvojih sastojaka. Fudcost računa koliko košta jedna porcija i koliki je food cost u odnosu na prodajnu cenu.",
     steps: [
       "Klikni „Dodaj recept“ i upiši Naziv, broj Porcija koje recept daje i Prodajnu cenu sa menija.",
       "Otvori recept i u kalkulatoru klikni „Dodaj sastojak“.",
@@ -171,7 +171,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       lines: [
         "Sastojci za 1 porciju koštaju 260 din.",
         "Prodajna cena na meniju je 900 din sa PDV-om (20 %) → 750 din bez PDV-a.",
-        "Food cost = 260 ÷ 750 ≈ 35 %. Ako ti je cilj 30 %, TreuPlate predlaže cenu ≈ 1.040 din.",
+        "Food cost = 260 ÷ 750 ≈ 35 %. Ako ti je cilj 30 %, Fudcost predlaže cenu ≈ 1.040 din.",
       ],
     },
     tips: [
@@ -303,7 +303,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "Tabela treba da ima kolone Naziv, JM (jedinica mere), Cena i po želji Dobavljač.",
       "Prevuci fajl (XLSX ili CSV, do 5 MB). Pre uvoza vidiš šta je novo, šta menja cenu i gde je greška. Ništa se ne briše.",
       "Kasa: izaberi „Prodaja iz kase“ i ubaci dnevni izveštaj (CSV ili Excel).",
-      "Prvi put upariš artikle iz kase sa receptima. TreuPlate to pamti za sledeći put.",
+      "Prvi put upariš artikle iz kase sa receptima. Fudcost to pamti za sledeći put.",
       "Pregledaj i potvrdi — sastojci se skidaju sa stanja i računa se food cost dana.",
     ],
     linkLabel: "Otvori uvoz",
@@ -426,7 +426,7 @@ export const TUTORIAL_GLOSSARY: GlossaryTerm[] = [
   { term: "Narudžbenica", definition: "Porudžbina za jednog dobavljača: nacrt → poslato → primljeno." },
   { term: "Prijem robe", definition: "Potvrda da je narudžbenica stigla. Dopunjuje stanje i ažurira cene." },
   { term: "Uvoz iz kase", definition: "Ubacivanje dnevnog izveštaja prodaje iz kase da se sastojci skinu sa stanja." },
-  { term: "Uparivanje", definition: "Povezivanje artikla iz kase sa receptom u TreuPlate. Radi se jednom, posle se pamti." },
+  { term: "Uparivanje", definition: "Povezivanje artikla iz kase sa receptom u Fudcost. Radi se jednom, posle se pamti." },
   { term: "Smena", definition: "Radni period u kuhinji (jutro, popodne, noć) sa listom pripreme." },
   { term: "Šablon pripreme", definition: "Unapred složen spisak zadataka za smenu koji ekipa štiklira." },
   { term: "Raspored", definition: "Nedeljni plan ko radi koju smenu." },

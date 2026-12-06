@@ -60,14 +60,15 @@ export function DeleteTemplateButton({
 
     try {
       const supabase = createClient();
-      const { error: deleteError } = await supabase
+      const { data: deleted, error: deleteError } = await supabase
         .from("checklist_templates")
         .delete()
-        .eq("id", templateId);
+        .eq("id", templateId)
+        .select("id")
+        .maybeSingle();
 
-      if (deleteError) {
+      if (deleteError || !deleted) {
         setError(sr.create.template.deleteError);
-        setLoading(false);
 
         return;
       }
@@ -84,8 +85,8 @@ export function DeleteTemplateButton({
       }
     } catch {
       setError(sr.create.template.deleteError);
+    } finally {
       setLoading(false);
-
     }
   }
 

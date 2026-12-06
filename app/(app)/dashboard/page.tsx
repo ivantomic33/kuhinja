@@ -6,7 +6,7 @@ import { loadDashboard } from "@/lib/dashboard/load";
 import { loadTablaToday } from "@/lib/dashboard/today-server";
 import { dehydrateQuery, Hydrate } from "@/lib/query/hydrate";
 import { queryKeys } from "@/lib/query/keys";
-import { getPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { createClient, getServerUser } from "@/lib/supabase/server";
 import { requirePageRole } from "@/lib/workspace/server";
 
@@ -14,13 +14,14 @@ export default async function DashboardPage() {
   const active = await requirePageRole("chef");
   const supabase = await createClient();
   const user = getServerUser();
-  const plan = getPlan();
+  const plan = active ? readWorkspacePlan(supabase, active.workspaceId) : Promise.resolve("free" as const);
   // Jutarnji brief: owner + manager only.
   const showBrief = active !== null && ROLE_RANK[active.role] >= ROLE_RANK.manager;
   const { data, venueId, recipeCosts } = await loadDashboard({
     supabase,
     user,
     plan,
+    workspaceId: active?.workspaceId ?? null,
   });
   const brief = showBrief ? loadBriefExtras(supabase, active.workspaceId, plan, venueId).catch(() => null) : null;
   return (

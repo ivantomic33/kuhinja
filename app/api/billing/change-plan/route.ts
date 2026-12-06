@@ -5,28 +5,33 @@ import { changePaddlePlan, retrieveManageablePaddleSubscription, paddleClient, w
 import { checkoutIntent } from "@/lib/billing/checkout-intent";
 import { assertAppOrigin } from "@/lib/security/origin";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
+import { actionHttpStatus, readJsonBody, requireApiUser, withApiErrors } from "@/lib/server/api";
 
 const changePlanSchema = z.object({
   planKey: checkoutIntent.shape.plan_key,
   interval: z.enum(["monthly", "yearly"]),
 }).strict();
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   if (!assertAppOrigin(request)) {
     return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
   }
 
-  const parsed = changePlanSchema.safeParse(await request.json().catch(() => null));
+  const auth = await requireApiUser();
+  if ("error" in auth) return Response.json(auth, { status: actionHttpStatus(auth.error) });
+  const body = await readJsonBody(request);
+  if ("response" in body) return body.response;
+  const parsed = changePlanSchema.safeParse(body.data);
   if (!parsed.success) return Response.json({ error: { code: "VALIDATION_ERROR" } }, { status: 400 });
 
   // Only the workspace owner (the payer) may change the plan — same as cancellation.
-  const member = await requireWorkspaceMember("owner");
+  const member = await requireWorkspaceMember("owner", undefined, auth);
   if ("error" in member) {
-    const status = member.error.code === "UNAUTHORIZED" ? 401 : 403;
+    const status = actionHttpStatus(member.error);
     return Response.json({ error: { code: status === 401 ? "UNAUTHORIZED" : "FORBIDDEN" } }, { status });
   }
 
-  const access = await requireManageableSubscription();
+  const access = await requireManageableSubscription(auth);
   if ("error" in access) return Response.json({ error: access.error }, { status: access.error.status });
 
   const priceId = priceIdFor(parsed.data.planKey, parsed.data.interval);
@@ -47,3 +52,5 @@ export async function POST(request: Request) {
     return Response.json({ error: { code: "BILLING_FAILED" } }, { status: 502 });
   }
 }
+
+export const POST = withApiErrors(handlePOST);

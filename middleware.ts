@@ -72,8 +72,10 @@ export async function middleware(request: NextRequest) {
 
   const finish = (response: NextResponse) => {
     applySecurityHeaders(response.headers, cspValue);
-    if (adminPath) {
+    if (adminPath || pathname.startsWith("/api/")) {
       response.headers.set("Cache-Control", "private, no-store");
+    }
+    if (adminPath) {
       response.headers.set("Referrer-Policy", "no-referrer");
       response.headers.set("X-Robots-Tag", "noindex, nofollow");
     }
@@ -128,6 +130,10 @@ export async function middleware(request: NextRequest) {
       return finish(session ? copySessionCookies(response, session.supabaseResponse) : response);
     }
   }
+
+  // Each API handler verifies its own cookie or bearer-token identity.
+  // Forward expired sessions too so JSON consumers receive an HTTP auth error.
+  if (pathname.startsWith("/api/")) return next();
 
   if (!hasSessionCookie) {
     if (access === "public" || access === "guest") return next();

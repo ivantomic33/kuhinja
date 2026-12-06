@@ -104,7 +104,7 @@ export function MaintenanceEditor({
               <i />
               <i />
               <i />
-              <span>treuplate.rs/tabla</span>
+              <span>fudcost.rs/tabla</span>
             </div>
             <div className="mpage">
               <span className="logo">

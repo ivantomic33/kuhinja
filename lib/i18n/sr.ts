@@ -196,10 +196,10 @@ export const sr = {
     analyticsReject: "Odbij",
     analyticsAccept: "Prihvati",
     faqTitle: "Česta pitanja",
-    faqIntro: "Odgovori na česta pitanja o TreuPlate-u.",
+    faqIntro: "Odgovori na česta pitanja o Fudcost-u.",
     faqSearchPlaceholder: "Pretraži pitanja",
     faqCategoryLabel: "Kategorije pitanja",
-    faqMetaDescription: "Odgovori na česta pitanja o TreuPlate-u i paketima.",
+    faqMetaDescription: "Odgovori na česta pitanja o Fudcost-u i paketima.",
   },
   auth: {
     signIn: "Prijava",
@@ -698,19 +698,20 @@ export const sr = {
       },
     },
     guide: {
-      title: "Kako početi sa TreuPlate",
+      title: "Kako početi sa Fudcost",
       description:
         "Pet kratkih koraka za kuhinju: napravi nalog, unesi sastojke i nabavne cene, sastavi recept, pročitaj trošak porcije, zatim vodi zalihe i smene.",
       eyebrow: "Vodič za početak",
       intro:
-        "TreuPlate pomaže kuhinji da vodi sastojke, recepte, zalihe i smene. Prati ove korake redom.",
+        "Fudcost pomaže kuhinji da vodi sastojke, recepte, zalihe i smene. Prati ove korake redom.",
       primaryCta: "Počni besplatno",
       secondaryCta: "Pogledaj pakete",
       stepsTitle: "Pet koraka za početak",
       stepper: {
         progress: (current: number, total: number) => `Korak ${current} od ${total}`,
         done: "Spremno za početak",
-        listLabel: "Koraci vodiča",
+        next: "Sledeći korak",
+        prev: "Prethodni korak",
       },
       steps: [
         {
@@ -1170,6 +1171,13 @@ export const sr = {
         { title: "Trebovanje", screenshot: "trebovanje", body: "Sastavi listu namirnica potrebnih kuhinji i evidentiraj dopunu zaliha." },
         { title: "Nabavka", screenshot: "nabavka", body: "Pripremi narudžbenice za dobavljače i pregledaj količine i troškove pre naručivanja." },
         { title: "Smene i ček-liste", screenshot: "smene-cek-liste", body: "Podeli raspored sa timom i prati pripremu smene. Izmene ček-liste sačuvane bez interneta šalju se kad se veza vrati." },
+        { title: "Normativi", screenshot: "normativi", body: "Normativ utroška po jelu pravi se sam iz recepata. Izvezi ga i pošalji knjigovođi." },
+        { title: "Otpad", screenshot: "otpad", body: "Upiši šta je bačeno i zašto. Trošak se računa po nabavnoj ceni, pa vidiš gde gubiš novac." },
+        { title: "Alergeni", screenshot: "alergeni", body: "Za svako jelo vidiš koje alergene sadrži, a gostima i inspekciji daješ spreman PDF." },
+        { title: "HACCP evidencija", screenshot: "haccp", body: "Beleži temperature uređaja i proizvoda. Kad je vrednost van granice, upisuješ korektivnu meru." },
+        { title: "Uvoz iz Excela i kase", screenshot: "uvoz", body: "Ubaci cenovnik sastojaka iz Excela i dnevnu prodaju iz kase umesto kucanja." },
+        { title: "Raspored sale", screenshot: "raspored-sale", body: "Nacrtaj svoj lokal i rasporedi stolove i stolice na jednom planu." },
+        { title: "Google recenzije", screenshot: "google-recenzije", body: "Google recenzije tvog restorana na jednom mestu, bez skakanja po aplikacijama." },
       ],
       pricing: "Paketi",
       monthly: "Mesečno",
@@ -1184,7 +1192,7 @@ export const sr = {
         eyebrow: "Pre i posle",
         title: "Sveska i Excel ili jedan ekran",
         before: "Pre: sveska",
-        after: "Posle: TreuPlate",
+        after: "Posle: Fudcost",
         slider: "Pomeri granicu između obračuna na papiru i u aplikaciji",
         description:
           "Levo je ručni obračun sa precrtanim cenama i nejasnim zbirom. Desno je isti recept u aplikaciji sa troškom od 200,00 din po porciji.",
@@ -1211,6 +1219,7 @@ export const sr = {
       closingTitle: "Izračunaj trošak svog prvog recepta",
       closingBody: "Otvori nalog i unesi prvi recept. Free plan ne traži karticu.",
       footerHow: "Kako početi",
+      footerKitchenGuide: "Vodič za kuhinju",
       footerPremium: "Paketi",
       checkoutTitle: (name: string) => `Nastavi uz paket ${name}`,
       checkoutContinue: "Nastavi na naplatu",

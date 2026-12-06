@@ -9,7 +9,7 @@ import {
   type Plan,
   type PlanDetails,
 } from "@/lib/supabase/plan";
-import { entitlementSchema } from "@/lib/billing/entitlements";
+import { getActiveWorkspacePlanAction } from "@/lib/workspace/actions";
 import { getEntitlements } from "@/lib/plan/entitlements";
 import { queryKeys } from "@/lib/query/keys";
 
@@ -33,13 +33,14 @@ export async function fetchPlanDetails(): Promise<PlanQueryResult> {
 
   if (!user) return empty;
 
-  const [{ data, error }, { data: entitlement }] = await Promise.all([
+  const [{ data, error }, workspacePlan] = await Promise.all([
     supabase.from("profiles")
       .select("plan_expires_at, paddle_customer_id, full_name")
       .eq("id", user.id)
       .maybeSingle(),
-    supabase.rpc("get_entitlements", { p_user_id: user.id }),
+    getActiveWorkspacePlanAction(),
   ]);
+  if ("error" in workspacePlan) throw new Error(workspacePlan.error.message);
 
   if (error || !data) {
     return {
@@ -59,7 +60,7 @@ export async function fetchPlanDetails(): Promise<PlanQueryResult> {
     user.email ||
     null;
 
-  const plan = entitlementSchema.safeParse(entitlement).data?.plan ?? "free";
+  const plan = workspacePlan.data.plan;
   return {
     ...resolvePlanDetails(plan, null, data.paddle_customer_id),
     planExpiresAt: plan === "free" ? null : data.plan_expires_at,
@@ -69,7 +70,7 @@ export async function fetchPlanDetails(): Promise<PlanQueryResult> {
 }
 
 /**
- * Client display hook for subscription entitlements and profile details.
+ * Kitchen entitlements for the active workspace plus the caller's profile details.
  * Returns normalized PlanId (`free` | `pro` | `business`).
  * `isPremium` = pro-tier features (pro+).
  *

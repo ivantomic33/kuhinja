@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { planFromPriceId } from "@/lib/billing/plans";
 import { normalizeBillingPlan } from "@/supabase/functions/_shared/entitlements";
@@ -96,14 +97,13 @@ export function shouldRetryApply(outcome: string | null) {
 }
 
 /** Content-addressed reconcile id so identical snapshots stay idempotent. */
-export function reconcileEventId(subscription: PaddleSubscriptionSnapshot, payload: {
-  status: string;
-  current_period_end: string | null;
-  price_id: string | null;
-}) {
-  const end = payload.current_period_end ?? "none";
-  const price = payload.price_id ?? "none";
-  return `reconcile_${subscription.id}_${payload.status}_${end}_${price}`;
+export function reconcileEventId(
+  subscription: PaddleSubscriptionSnapshot,
+  payload: Awaited<ReturnType<typeof buildPaddleSubscriptionPayload>>,
+) {
+  // A synthetic cancellation timestamp changes on retries; real snapshot fields do not.
+  const snapshot = { ...payload, canceled_at: subscription.canceled_at ?? null };
+  return `reconcile_${createHash("sha256").update(JSON.stringify(snapshot)).digest("hex")}`;
 }
 
 export function isPaidEntitledSnapshot(subscription: PaddleSubscriptionSnapshot) {

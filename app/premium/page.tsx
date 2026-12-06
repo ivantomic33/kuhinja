@@ -9,7 +9,7 @@ export const metadata: Metadata = publicPageMetadata(
   "Paketi i cene za restorane",
   `Uporedi ${APP_NAME} pakete za obračun troškova, recepte, zalihe i organizaciju smena. Izaberi mesečni ili godišnji plan koji odgovara tvojoj kuhinji.`,
   "/premium",
-  ["TreuPlate paketi", "cene za restorane", "pretplata za ugostiteljstvo"],
+  ["Fudcost paketi", "cene za restorane", "pretplata za ugostiteljstvo"],
 );
 
 export default function PricingPage() {

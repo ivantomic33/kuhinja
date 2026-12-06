@@ -5,9 +5,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   Calculator,
   ClipboardList,
+  FileText,
+  LayoutGrid,
   ListChecks,
   Package,
   ShoppingCart,
+  Star,
+  Thermometer,
+  Trash2,
+  Upload,
+  Wheat,
 } from "lucide-react";
 
 export type ShowcaseModule = {
@@ -18,7 +25,20 @@ export type ShowcaseModule = {
   time: string;
 };
 
-const icons = [Calculator, Package, ListChecks, ShoppingCart, ClipboardList] as const;
+const icons = [
+  Calculator,
+  Package,
+  ListChecks,
+  ShoppingCart,
+  ClipboardList,
+  FileText,
+  Trash2,
+  Wheat,
+  Thermometer,
+  Upload,
+  LayoutGrid,
+  Star,
+] as const;
 
 /**
  * Screenshots ship with padding and a glow around the browser frame: the frame
@@ -177,7 +197,7 @@ export function ModulesShowcase({ modules }: { modules: readonly ShowcaseModule[
                 <Image
                   key={module.screenshot}
                   src={`/landing/${module.screenshot}.webp`}
-                  alt={index === active ? `Snimak ekrana TreuPlate-a: ${module.title}` : ""}
+                  alt={index === active ? `Snimak ekrana Fudcost-a: ${module.title}` : ""}
                   aria-hidden={index === active ? undefined : true}
                   width={1280}
                   height={720}
@@ -201,3 +221,4 @@ export function ModulesShowcase({ modules }: { modules: readonly ShowcaseModule[
     </div>
   );
 }
+

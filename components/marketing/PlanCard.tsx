@@ -167,7 +167,7 @@ export function PlanCard({
       )}
     >
       <header className="px-6 pt-7 text-center">
-        <p className="receipt-merchant">TreuPlate</p>
+        <p className="receipt-merchant">Fudcost</p>
         <p className="receipt-label mt-1">Kuhinja pod kontrolom</p>
         <hr className="receipt-rule" />
         <ReceiptLine className="receipt-label" label="Račun" value={order} />

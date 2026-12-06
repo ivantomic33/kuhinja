@@ -329,8 +329,9 @@ export async function liftSuspensionAction(input: unknown): Promise<ActionResult
   });
   if (isActionError(result)) return result;
   const members = Array.isArray(result.data) ? result.data : [];
-  await banUsers(members, false);
+  const banFailures = await banUsers(members, false);
   revalidateAdmin();
+  if (banFailures) return actionError("INTERNAL_ERROR", "Suspenzija je uklonjena, ali prijava još nije omogućena svim članovima. Pokušaj ponovo.");
   return actionData({ members: members.length });
 }
 

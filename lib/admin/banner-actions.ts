@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { actionData, isActionError, parseActionInput, requireActionUser, type ActionResult } from "@/lib/server/action";
+import { actionData, internalError, isActionError, parseActionInput, requireActionUser, type ActionResult } from "@/lib/server/action";
 
 /** Hide one admin banner for the signed-in user only (§18 Q5 default). */
 export async function dismissBannerAction(input: unknown): Promise<ActionResult<{ ok: true }>> {
@@ -10,6 +10,6 @@ export async function dismissBannerAction(input: unknown): Promise<ActionResult<
   const ctx = await requireActionUser();
   if (isActionError(ctx)) return ctx;
   const { error } = await ctx.supabase.rpc("dismiss_admin_banner", { p_banner: parsed.data.id });
-  if (error) console.error("[banner:dismiss]", error.code, error.message);
+  if (error) return internalError("banner:dismiss", error);
   return actionData({ ok: true });
 }

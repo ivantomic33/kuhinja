@@ -10,9 +10,9 @@ import {
   type ScalingMode,
 } from "@/lib/calc/scaler";
 import { sr } from "@/lib/i18n/sr";
-import { getPlan } from "@/lib/supabase/plan-server";
 import { createClient } from "@/lib/supabase/server";
 import type { IngredientUnit } from "@/lib/supabase/database.types";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { requirePageRole } from "@/lib/workspace/server";
 
 type ScalerPageProps = {
@@ -68,7 +68,7 @@ export default async function BatchScalerPage({ params }: ScalerPageProps) {
 
   const { data: recipe, error: recipeError } = await supabase
     .from("recipes")
-    .select("id, name, venue_id, portions, description")
+    .select("id, name, venue_id, workspace_id, portions, description")
     .eq("id", id)
     .maybeSingle();
 
@@ -84,7 +84,7 @@ export default async function BatchScalerPage({ params }: ScalerPageProps) {
         "id, ingredient_id, quantity, ingredients ( id, name, unit, notes )"
       )
       .eq("recipe_id", recipe.id),
-    getPlan(),
+    readWorkspacePlan(supabase, recipe.workspace_id),
   ]);
   if (itemsError) throw itemsError;
 

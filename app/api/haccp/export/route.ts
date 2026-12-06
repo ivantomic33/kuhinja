@@ -1,20 +1,20 @@
 import { belgradeLocalToIso } from "@/lib/admin/format";
 import { buildHaccpPdf, type HaccpPdfEntry } from "@/lib/haccp/export-pdf";
 import { wasteReportPeriodSchema } from "@/lib/waste/schemas";
-import { requireActionUser } from "@/lib/server/action";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 import { getEntitlements } from "@/lib/plan/entitlements";
-import { readUserPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// shortcut: one query capped at 5000 rows (~1 year of 2 fridges × 2/day + cleaning); paginate if venues outgrow it.
+// Refuse oversized reports instead of silently dropping inspection records.
 const MAX_ROWS = 5000;
 
-export async function GET(request: Request) {
-  const auth = await requireActionUser();
-  if ("error" in auth) return Response.json(auth, { status: 401 });
+async function handleGET(request: Request) {
+  const auth = await requireApiUser();
+  if ("error" in auth) return Response.json(auth, { status: actionHttpStatus(auth.error) });
 
   const url = new URL(request.url);
   const parsed = wasteReportPeriodSchema.safeParse({
@@ -31,9 +31,9 @@ export async function GET(request: Request) {
 
   const member = await requireWorkspaceMember("cook", parsed.data.workspaceId, auth);
   if ("error" in member) {
-    return Response.json(member, { status: member.error.code === "UNAUTHORIZED" ? 401 : 403 });
+    return Response.json(member, { status: actionHttpStatus(member.error) });
   }
-  const { plan } = await readUserPlan(member.supabase, member.user.id);
+  const plan = await readWorkspacePlan(member.supabase, member.workspaceId);
   if (!getEntitlements(plan).haccp) {
     return Response.json(
       { error: { code: "UPGRADE_REQUIRED", message: "PDF za inspekciju je dostupan od Pro paketa." } },
@@ -47,21 +47,38 @@ export async function GET(request: Request) {
   const fromIso = belgradeLocalToIso(`${parsed.data.from}T00:00`)!;
   const toIso = belgradeLocalToIso(`${dayAfter.toISOString().slice(0, 10)}T00:00`)!;
 
-  const { data, error } = await member.supabase
+  const page = (offset: number, countRows = false) => member.supabase
     .from("haccp_entries")
-    .select("kind, point_type, point, temperature_c, corrective_action, note, created_by_name, created_at")
+    .select("kind, point_type, point, temperature_c, corrective_action, note, created_by_name, created_at", countRows ? { count: "exact" } : undefined)
     .eq("workspace_id", member.workspaceId)
     .gte("created_at", fromIso)
     .lt("created_at", toIso)
     .order("created_at", { ascending: true })
-    .limit(MAX_ROWS);
+    .order("id", { ascending: true })
+    .range(offset, offset + 999);
+
+  const { data, error, count } = await page(0, true);
 
   if (error) {
     console.error("[haccp-export]", error.code, error.message);
     return Response.json({ error: { code: "INTERNAL_ERROR", message: "Internal error." } }, { status: 500 });
   }
 
-  const entries: HaccpPdfEntry[] = (data ?? []).map((row) => ({
+  if ((count ?? 0) > MAX_ROWS) {
+    return Response.json({ error: { code: "VALIDATION_ERROR", message: "Izaberi kraći period za kompletan izveštaj." } }, { status: 400 });
+  }
+
+  const rows = [...(data ?? [])];
+  // Count is known (≤ MAX_ROWS), so fetch the remaining pages in parallel; order is kept by offset.
+  const step = rows.length; // first page size = effective server row cap
+  const offsets: number[] = [];
+  for (let offset = step; step > 0 && offset < (count ?? 0); offset += step) offsets.push(offset);
+  for (const next of await Promise.all(offsets.map((offset) => page(offset)))) {
+    if (next.error || !next.data?.length) throw new Error("HACCP report page unavailable");
+    rows.push(...next.data);
+  }
+
+  const entries: HaccpPdfEntry[] = rows.map((row) => ({
     kind: row.kind === "cleaning" ? "cleaning" : "temperature",
     pointType: row.point_type ?? null,
     point: String(row.point ?? ""),
@@ -89,3 +106,5 @@ export async function GET(request: Request) {
     },
   });
 }
+
+export const GET = withApiErrors(handleGET);

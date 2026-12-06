@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = publicPageMetadata(
   FAQ_VERSION.title, sr.legal.faqMetaDescription, FAQ_VERSION.path,
-  ["TreuPlate česta pitanja", "TreuPlate paketi", "pomoć za restorane"],
+  ["Fudcost česta pitanja", "Fudcost paketi", "pomoć za restorane"],
 );
 
 const categories = Object.fromEntries(FAQ_CATEGORIES.map((category) => [category, category]));

@@ -66,25 +66,26 @@ export function DeleteIngredientButton({
 
     try {
       const supabase = createClient();
-      const { error: deleteError } = await supabase
+      const { data: deleted, error: deleteError } = await supabase
         .from("ingredients")
         .delete()
-        .eq("id", ingredientId);
+        .eq("id", ingredientId)
+        .select("id")
+        .maybeSingle();
 
-      if (deleteError) {
+      if (deleteError || !deleted) {
         setError(sr.create.ingredient.deleteError);
-        setLoading(false);
         return;
       }
 
       await removeCachedIngredient(ingredientId);
       setConfirmOpen(false);
-      setLoading(false);
       toast("Sastojak obrisan", "success");
       onDeleted?.(ingredientId);
       router.refresh();
     } catch {
       setError(sr.create.ingredient.deleteError);
+    } finally {
       setLoading(false);
     }
   }

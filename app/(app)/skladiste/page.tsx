@@ -27,10 +27,11 @@ export type SkladisteLoadMeta = {
   ingredientsLoaded: number;
 };
 
-async function loadRecipes(supabase: Awaited<ReturnType<typeof createClient>>) {
+async function loadRecipes(supabase: Awaited<ReturnType<typeof createClient>>, workspaceId: string) {
   const { data, error } = await supabase
     .from("recipes")
     .select(saleRecipeSelect)
+    .eq("workspace_id", workspaceId)
     .order("name", { ascending: true })
     .limit(TREBOVANJE_RECIPES_CAP);
 
@@ -55,10 +56,11 @@ async function loadRecipes(supabase: Awaited<ReturnType<typeof createClient>>) {
   };
 }
 
-async function loadTemplates(supabase: Awaited<ReturnType<typeof createClient>>) {
+async function loadTemplates(supabase: Awaited<ReturnType<typeof createClient>>, workspaceId: string) {
   const { data, error } = await supabase
     .from("checklist_templates")
     .select("id, name, venue_id")
+    .eq("workspace_id", workspaceId)
     .order("name", { ascending: true });
   return error ? undefined : data ?? [];
 }
@@ -79,20 +81,23 @@ async function DeferredOfflineCache({
 }
 
 export default async function SkladistePage() {
-  await requirePageRole("chef");
+  const workspace = await requirePageRole("chef");
+  const workspaceId = workspace?.workspaceId ?? "00000000-0000-0000-0000-000000000000";
   const supabase = await createClient();
-  const recipeData = loadRecipes(supabase).catch(() => null);
-  const templates = loadTemplates(supabase).catch(() => undefined);
+  const recipeData = loadRecipes(supabase, workspaceId).catch(() => null);
+  const templates = loadTemplates(supabase, workspaceId).catch(() => undefined);
   const [user, venuesRes, ingredientsRes] = await Promise.all([
     getServerUser(),
     supabase
       .from("venues")
       .select("id, stock_levels(id, venue_id, ingredient_id, qty, min_qty, used_today, used_on, storage_location)")
+      .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: true })
       .limit(1),
     supabase
       .from("ingredients")
       .select("id, venue_id, name, unit, price, waste_percent, notes, supplier:suppliers(name)")
+      .eq("workspace_id", workspaceId)
       .order("name", { ascending: true })
       .limit(TREBOVANJE_INGREDIENTS_CAP),
   ]);

@@ -1,0 +1,354 @@
+API AND BACKEND AUDIT — 6 December 2026
+
+Scope and status
+----------------
+Fudcost is a multi-workspace restaurant application using Next.js route handlers,
+Server Actions, Supabase PostgREST/RPCs, and one legacy Edge Function. The audit
+assumes several users per kitchen and multiple concurrent server instances.
+Existing user changes were preserved; this is an audit of the current working
+tree, not only HEAD. The initial audit did not access a live database. A later
+production SQL deployment is recorded in docs/api-deployment-2026-12-06.txt.
+
+"Application fixed" below means code is changed locally and has targeted
+regression coverage where practical. "SQL pending" describes the state at the
+time of this initial audit; the deployment record supersedes those labels.
+Final whole-tree verification
+and the exact audit diff are recorded at the end. This report does not certify
+the deployed database, provider settings, or every possible runtime failure.
+
+Route inventory: 24 Next handler files, 26 explicit HTTP method handlers
+---------------------------------------------------------------------
+All /api entries map to app/api/<path>/route.ts unless otherwise shown.
+
+POST      /api/account/delete                 Fresh bearer/session, confirmation, MFA; cancels billing before deletion.
+GET       /api/allergens/export               Authenticated recipe/workspace access; PDF export.
+POST      /api/billing/cancellation           Workspace owner and owned subscription; stop/resume renewal.
+POST      /api/billing/change-plan            Workspace owner and owned subscription; plan/interval update.
+GET,POST  /api/billing/entitlements           Read entitlement; POST may reconcile Paddle state.
+POST      /api/billing/portal                 Portal for the verified user's Paddle customer.
+POST      /api/billing/transaction            Validated checkout intent and consent.
+POST      /api/csp-report                     Public, bounded/scrubbed browser violation report.
+GET,POST  /api/email/unsubscribe              Signed user token; GET confirmation, POST consent withdrawal.
+GET       /api/google-reviews/connect         Manager+, workspace feature, OAuth state cookie.
+GET       /api/google-reviews/callback        State + session + manager/workspace check before token exchange.
+GET       /api/haccp/export                   Workspace member and workspace plan; dated PDF.
+GET       /api/ingredients/import-template    Active workspace chef+; spreadsheet template.
+POST      /api/ingredients/import             Active workspace chef+; bounded multipart preview/commit.
+GET       /api/normativi/data                Member, feature, venue/date/recipe validation.
+GET       /api/normativi/export              Member, feature, venue/date/recipe validation; PDF/XLSX.
+POST      /api/pos-import/parse               Chef+, workspace feature; bounded file parser.
+GET       /api/purchase-orders/[id]/pdf       Order access and workspace feature; PDF.
+PATCH     /api/versioned-update              Ingredient/recipe optimistic update with expected version.
+GET       /api/waste/export                  Member, workspace feature, dated CSV/XLSX/PDF.
+POST      /api/webhooks/paddle               Public transport; bounded body, Paddle signature, event validation/idempotency.
+GET       /auth/callback                     Auth PKCE exchange; safe redirect and login/account gates.
+GET       /admin/dnevnik/csv                 Admin support+, aal2; audit CSV.
+          app/(admin)/admin/(panel)/dnevnik/csv/route.ts
+GET       /admin/korisnici/csv               Admin support+, aal2; bounded account CSV and export audit.
+          app/(admin)/admin/(panel)/korisnici/csv/route.ts
+
+Legacy endpoint: POST /functions/v1/delete-account, implemented in
+supabase/functions/delete-account/index.ts. The CORS wrapper handles OPTIONS.
+It is the 25th backend handler file when included with the 24 Next files.
+
+Frontend and provider mapping
+-----------------------------
+* lib/billing/start-checkout.ts -> POST /api/billing/transaction.
+* lib/billing/invoke.ts -> POST /api/billing/change-plan and /api/billing/portal.
+* components/billing/{ManageSubscription,CancelSubscription}.tsx -> POST /api/billing/cancellation.
+* components/auth/DeleteAccountButton.tsx -> POST /api/account/delete with fresh bearer token.
+* components/uvoz/ExcelIngredientImport.tsx -> POST /api/ingredients/import and GET import-template.
+* components/pos-import/PosImportWorkspace.tsx -> POST /api/pos-import/parse;
+  saved mappings, apply/undo, and history use lib/pos-import/actions.ts.
+* components/normativi/NormativiWorkspace.tsx -> GET /api/normativi/data and /api/normativi/export.
+* components/allergens/RecipeAllergenMatrix.tsx -> GET /api/allergens/export.
+* components/haccp/HaccpWorkspace.tsx -> GET /api/haccp/export.
+* components/waste/WasteWorkspace.tsx -> GET /api/waste/export.
+* components/purchase-orders/{PurchaseOrdersClient,PurchaseOrderDetailClient}.tsx
+  -> GET /api/purchase-orders/[id]/pdf; CRUD/receive/send use Server Actions/RPCs.
+* lib/domain/versioned-update-client.ts -> PATCH /api/versioned-update.
+* components/reviews/ReviewsWorkspace.tsx -> GET /api/google-reviews/connect;
+  Google returns to /api/google-reviews/callback. Review operations use actions.
+* lib/email/marketing.ts -> signed /api/email/unsubscribe links.
+* app/premium/success/payment-confirmation.tsx refreshes its server page;
+  the server page performs the single entitlement reconciliation.
+* usePlan/useEntitlements use Supabase profiles/get_entitlements. Recipe,
+  checklist and allergen queries use their domain actions or Supabase RPCs.
+* Direct provider calls found: Supabase Auth/PostgREST, Paddle API/SDK,
+  Google OAuth/Business Profile, and Resend. These have no missing local REST route.
+
+No referenced frontend HTTP URL was found without a matching handler. Existing
+Server Actions and database RPCs supply CRUD; adding duplicate REST endpoints
+for those operations would change the architecture without repairing a gap.
+New RPCs below address missing atomic operations and workspace plan resolution.
+
+Findings grouped by file
+------------------------
+middleware.ts; lib/server/{api,action}.ts; lib/security/body-size.ts
+  Application fixed: API requests formerly redirected to HTML login before the
+  handler could return an auth status. API traffic now reaches per-handler auth;
+  private API responses receive no-store. Shared action-to-HTTP mapping separates
+  401/403/400/402/404/409/429/500. Actual JSON/webhook/CSP stream bytes are capped,
+  rather than trusting only Content-Length. Protected data HTTP routes share
+  a distributed per-account limiter. Unexpected handler errors have a sanitized
+  JSON boundary. The action gate checks enrolled MFA before data operations.
+  Regression tests cover max-age enforcement and exception wrappers around
+  authentication and changed exports.
+
+app/api/{billing/*,versioned-update,account/delete}/route.ts
+  Application fixed: bounded JSON input and correct auth/validation statuses;
+  billing role checks reuse verified context. Account deletion verifies the
+  fresh bearer token's MFA state and rate-limits the verified user.
+  Read-only entitlement GET does not perform synchronization.
+
+app/api/{csp-report,webhooks/paddle}/route.ts
+  Application fixed: enforce stream byte limits before parsing/signature work.
+  Signature verification and webhook idempotency remain in place; no cookie auth
+  or browser-origin requirement is added to provider webhook delivery.
+
+app/api/{normativi/data,normativi/export}/route.ts; lib/normativi/read.ts
+  Application fixed: query failures no longer become valid empty sales reports.
+  Only a genuinely missing legacy aggregation RPC permits the paged fallback.
+  Venue access is checked against the workspace whose plan was authorized.
+  Independent recipe/sales reads run concurrently and selected IDs reach the DB.
+  Fallback is bounded; excessively large input fails instead of silently truncating.
+
+app/api/{haccp,allergens,waste}/export/route.ts;
+app/api/ingredients/import-template/route.ts;
+app/api/purchase-orders/[id]/pdf/route.ts
+  Application fixed: shared auth statuses and rate checks;
+  target workspace access and features; required field selection; safe errors.
+  HACCP exports page rows with deterministic ordering and reject over 5,000
+  entries instead of producing a silently incomplete compliance report.
+  Allergen export batches workspace access checks, pages matrix rows and rejects
+  missing selected recipes. Independent waste feature/membership reads run in
+  parallel after workspace resolution.
+
+app/api/google-reviews/{connect,callback}/route.ts;
+app/(admin)/admin/(panel)/{korisnici,dnevnik}/csv/route.ts
+  Application fixed: OAuth starts/callbacks and CSV generation have dedicated
+  verified-user rate checks. Admin CSV retains intentional 404 concealment
+  on failed authorization; it must not expose account data before authorization.
+  Account export remains bounded and records an audit row before returning data.
+
+lib/billing/paddle-server.ts
+  Application fixed: missing/denied/ambiguous billing-lock RPC previously caused
+  checkout, plan or cancellation work to proceed without a lock. Claim failures
+  now stop the mutation. Lock release still runs after success and failure.
+
+lib/billing/apply-paddle-snapshot.ts
+  Application fixed: reconciliation IDs previously used only status, period end
+  and price, treating cancellation/paid-access changes as duplicates. IDs now
+  hash the normalized snapshot, excluding an artificial retry-time cancellation
+  timestamp. Webhook event IDs and public response contracts are unchanged.
+
+lib/billing/catalog.ts
+  Application fixed: React cache only deduplicated within a request, allowing
+  up to eight Paddle price requests per public pricing load. Public catalog data
+  now shares one in-flight request and a single bounded five-minute cache entry
+  per server instance/configuration. Empty/error results are not retained.
+  Checkout still verifies current provider prices; no billing writes are cached.
+
+lib/admin/banner-actions.ts; lib/admin/actions.ts
+  Application fixed: failed banner dismissal and failed Auth unbans previously
+  returned success. They now surface errors. SQL pending: admin_lift_suspension
+  can retry the last completed SQL lift after an external Auth unban failed;
+  users still suspended elsewhere are excluded from the unban result.
+
+supabase/migrations/20270120120000_api_mfa.sql
+  SQL pending: table RLS alone did not protect SECURITY DEFINER RPCs, which run
+  with their owner's table privileges. is_member and eleven direct account/
+  schedule/support guards now require mfa_satisfied(). The restrictive policy
+  loop includes tables created after the original MFA migration. Login-time
+  legal consent, login tracking, admin identity/setup, public signed tokens and
+  service-role billing operations retain their existing intended access paths.
+  Existing function signatures and EXECUTE grants are preserved.
+
+supabase/functions/delete-account/index.ts;
+supabase/functions/_shared/deletion-guards.ts; supabase/functions/README.md
+  Application fixed, Edge redeploy pending: legacy deletion previously accepted
+  unbounded JSON and lacked the web route's per-user protection. It now caps
+  actual body bytes at 1 KiB, refuses aal1 when verified factors exist, and uses
+  the same fail-closed delete:user bucket (5 attempts/15 minutes) and HMAC key.
+
+lib/plan/{actions,server-enforce}.ts; lib/ingredients/excel-import-server.ts;
+lib/haccp/actions.ts; app/(app)/{allergens,haccp,normativi,otpad,purchase-orders}/page.tsx
+  Application fixed; SQL pending: invited chefs were blocked by owner-only
+  creation checks; invited users inherited their personal Free plan rather than
+  the kitchen owner's plan for limits/import/HACCP/features. Membership and the
+  authorized workspace_plan RPC now supply consistent workspace entitlements.
+  HACCP also receives a paid-plan RLS policy for direct PostgREST access.
+
+lib/stock/read.ts; app/(app)/skladiste/page.tsx
+  Application fixed: broad ingredient reads could include other memberships and
+  truncate the active kitchen behind a small global cap. Reads now filter the
+  target workspace and venue before the existing 1,000 ingredient picker cap.
+
+app/(app)/{tutorijal,scaler/[id],shift/[templateId]}/page.tsx
+  Application fixed: tutorial locks, recipe scaling and shift checklist limits
+  used the viewer's personal package. They now use the associated workspace
+  plan. Shift template list and count are limited to the template's venue.
+
+lib/domain/venue.ts; lib/workspace/actions.ts
+  Application fixed: client fallback could pick a venue outside the active
+  workspace. The fallback resolves the active workspace's venue on the server.
+
+lib/{allergens,waste,pos-import,recipes}/actions.ts
+  Application fixed: unexpected database messages could expose schema/constraint
+  details. Known domain errors retain their codes; unexpected failures return
+  generic errors and keep diagnostic details server-side.
+
+lib/reviews/{actions,google-server}.ts;
+supabase/migrations/20270120122000_api_domain.sql
+  Application fixed; SQL pending: simultaneous syncs could fetch repeatedly and
+  race review writes/alerts/checkpoints. A distributed lease and bounded atomic
+  batch persist them together. Connection/location changes clear stale cached
+  reviews and alerts transactionally. Reply persistence/alert updates are atomic,
+  and local persistence failure is reported after a provider reply succeeds.
+
+lib/floor/reservation-actions.ts; lib/floor/reservation-email.ts
+  Application fixed: independent reservation-recipient lookups run concurrently.
+  Reservation writes continue to use the existing SQL constraints and RPCs.
+
+lib/purchase-orders/actions.ts;
+supabase/migrations/20270120121000_api_purchase_orders.sql
+  Application fixed; SQL pending: multi-supplier drafts
+  and request links formerly committed through separate writes; item replacement
+  deleted old items before a later insert could fail. New authorized RPCs perform
+  each operation in one transaction. Ingredient/request inputs are scoped before
+  pagination; selected IDs beyond the first page are no longer silently lost.
+  Selected missing/stale requests fail before mutation and are rechecked under
+  deterministic SQL locks. Bulk linking removes per-request write round trips.
+  Numeric receipt/order quantities retain the public schema's four decimals.
+
+components/pos-import/{PosImportWorkspace,PosImportMatchStep}.tsx
+  Application fixed: reparse used the prior format state, saved mappings were
+  not loaded/applied, malformed success JSON was trusted, manual skip/selection
+  choices were lost, and server-provided history was fetched again on mount.
+  The selected mode is explicit; parse/mapping reads run concurrently; the
+  existing response schema validates data; history uses the initial server data.
+
+components/create/{DeleteIngredientButton,DeleteTemplateButton}.tsx;
+components/recipes/DeleteRecipeButton.tsx
+  Application fixed: zero-row deletion could remove cached entries and show
+  success. Clients require the returned deleted ID and always clear loading.
+
+components/allergens/RecipeAllergenMatrix.tsx;
+app/premium/success/payment-confirmation.tsx
+  Application fixed: allergen export errors are visible and a no-op query
+  subscription is removed. Payment polling no longer causes both a client POST
+  reconciliation and an identical server-page reconciliation per refresh.
+
+Performance, pagination and existing indexes
+--------------------------------------------
+Use tenant predicates before limits, bounded batches for related data, selected
+columns, and Promise.all only for independent reads. Financial writes and
+dependent authorization/mutations remain ordered or transactional.
+
+Existing list limits remain product constraints: recipe lists use 25 by default,
+50 maximum per page; large pickers cap recipes at 500 and ingredients at 1,000.
+At larger kitchen sizes replace picker caps with explicit search/pagination and
+show a limit message. Compliance/financial exports should reject excessive data
+or page it completely, never silently report only the first PostgREST page.
+
+No speculative duplicate index migration was added. On representative staging
+data, use EXPLAIN (ANALYZE, BUFFERS) with real tenant IDs/date ranges and the
+authenticated role/JWT so RLS cost is visible. Compare rows read, rows returned,
+buffer hits and sort cost before deciding whether an index is missing.
+
+1. Active stock picker:
+   select id,name,unit,price from public.ingredients
+   where workspace_id = '<workspace UUID>' order by name limit 1000;
+   Verify ingredients_workspace_id_name_idx plus the stock_levels venue/ingredient
+   key for the nested venue join. Do not add another workspace/name index first.
+
+2. Normativi aggregation:
+   select recipe_id,sum(portions) from public.recipe_sales
+   where venue_id = '<venue UUID>' and not undone
+     and sale_date between '<from date>' and '<to date>' group by recipe_id;
+   Check recipe_sales_venue_sale_date_idx and function/RLS overhead. Confirm the
+   RPC aggregates all matching rows rather than relying on a REST row cap.
+
+3. HACCP/waste range exports:
+   select id,created_at from public.haccp_entries
+   where workspace_id = '<workspace UUID>' and created_at >= '<from timestamp>'
+     and created_at < '<exclusive end timestamp>' order by created_at,id limit 1000;
+   Inspect haccp_entries_workspace_created_idx. For waste, inspect
+   waste_entries_workspace_created_idx and waste_entries_workspace_reason_created_idx.
+
+4. Review inbox/unreplied filter:
+   select id,rating,created_at_google from public.google_reviews
+   where workspace_id = '<workspace UUID>' and reply_comment is null
+   order by created_at_google desc limit 50;
+   Verify google_reviews_workspace_unreplied_idx; the unfiltered list has
+   google_reviews_workspace_created_idx. Sync identity uses the unique
+   (workspace_id,google_review_id) constraint.
+
+5. Purchase-order detail/list and reservation overlap:
+   Check purchase_order_items_order_id_idx for order line joins and
+   purchase_orders_workspace_created_at_idx/purchase_orders_workspace_status_idx
+   for filtered lists. Reservation slot overlap already has a GiST exclusion
+   constraint and table_reservations_workspace_starts. Measure real overlap and
+   workspace-date queries before proposing another index.
+
+Cache and rate boundaries
+-------------------------
+User data and exports use private/no-store; the service worker excludes /api.
+Public catalog caching contains prices only, never sessions or customer data.
+Existing maintenance caching is per instance (15 seconds); Google Auth settings
+already use a five-minute fetch revalidation. Review sync uses its DB lease to
+coordinate instances, rather than an in-memory lock.
+
+The shared HTTP data limit is api:user = 120/minute and fails closed. Deletion
+uses its separate low-volume bucket. Auth forms retain IP/email/user limits.
+Provider webhooks use signatures and idempotency; public unsubscribe uses a
+signed token; CSP reports have byte/type/log limits. These intentionally differ
+from authenticated cookie-route limits.
+
+Deployment and verification limits
+----------------------------------
+The following new API migrations were applied in filename order after the
+existing schema; see the deployment record for the result:
+  20270120120000_api_mfa.sql
+  20270120121000_api_purchase_orders.sql
+  20270120122000_api_domain.sql
+The filename dates follow this repository's existing migration sequence.
+Deploy application changes with those RPCs available. Missing billing-lock RPCs
+now stop payment mutations; the previous unsafe fallback has been removed.
+
+RATE_LIMIT_HMAC_KEY must contain at least 32 characters in the Next deployment;
+auth_rate_limit_hit must be deployed. Set the same secret for the legacy Edge
+function before redeploying it, or undeploy that endpoint if it is unused.
+Missing limiter infrastructure causes protected requests to be refused.
+
+  Rollback SQL fixture: supabase/tests/api_mfa.sql, intended for a disposable
+fully migrated Supabase database via psql with ON_ERROR_STOP=1. It checks aal1
+denial for an enrolled user, aal2 access, new-table policy coverage and continued
+aal1 access for a user without factors. It was NOT executed in this environment.
+Purchase-order rollback/RLS fixture: supabase/tests/api_purchase_orders.sql,
+also NOT executed here. Domain rollback/RLS fixture:
+supabase/tests/api_domain.sql, also NOT executed here.
+
+Behavior tests use the real TypeScript modules with provider/database boundaries
+stubbed; they prove local branching, call ordering, scoping and response behavior.
+They do not prove deployed SQL semantics, provider delivery, production query
+plans, external billing side effects, or browser rendering in a running app.
+The initial audit performed no live schema migration, account deletion, payment,
+email, OAuth exchange or provider write. The later deployment changed only SQL
+schema and migration history. No measured production speedup is claimed.
+
+Final verification and exact audit diff
+---------------------------------------
+After the final source edits: npm test passed 132/132, npm run typecheck passed,
+npm run lint passed, and npm run build completed. The build emitted existing
+Sentry/OpenTelemetry dynamic-require warnings. These checks do not execute the
+SQL fixtures or a live provider.
+
+The exact task-only source diff against .worktrees/api-audit-baseline is in
+docs/api-audit-2026-12-06.patch (87 changed/new source files, 253,509 bytes).
+The patch passes git apply --check against the saved pre-audit baseline.
+It excludes unrelated pre-existing dirty work.
+
+Remaining product boundary: the older schedule module has its own location-owner
+plan model; owner and employee schedule RPCs still follow that model. It should
+be reviewed as a separate migration if schedules are to become workspace-owned.

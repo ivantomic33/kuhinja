@@ -9,31 +9,34 @@ import { buildIngredientsMeta, costShareLeader } from "@/lib/ingredients/meta";
 import type { CalcUnit } from "@/lib/calc/foodcost";
 import { belgradeMonthBounds } from "@/lib/waste/period";
 import { getEntitlements } from "@/lib/plan/entitlements";
-import { getPlan } from "@/lib/supabase/plan-server";
-import { requirePageRole, resolveActiveWorkspace } from "@/lib/workspace/server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
+import { requirePageRole } from "@/lib/workspace/server";
 
 export default async function IngredientsPage() {
-  await requirePageRole("chef");
+  const active = await requirePageRole("chef");
+  const workspaceId = active?.workspaceId ?? "00000000-0000-0000-0000-000000000000";
   const supabase = await createClient();
 
   const [venuesRes, ingredientsRes, recipesRes, templatesRes] = await Promise.all([
-    supabase.from("venues").select("id").order("created_at", { ascending: true }).limit(1),
+    supabase.from("venues").select("id").eq("workspace_id", workspaceId).order("created_at", { ascending: true }).limit(1),
     supabase
       .from("ingredients")
       .select("id, venue_id, name, unit, price, waste_percent, notes, version")
+      .eq("workspace_id", workspaceId)
       .order("name", { ascending: true })
       .limit(200),
     supabase
       .from("recipes")
       .select("id, name, venue_id, portions, selling_price, description")
+      .eq("workspace_id", workspaceId)
       .order("updated_at", { ascending: false })
       .limit(20),
-    supabase.from("checklist_templates").select("id, name, venue_id").order("name", { ascending: true }),
+    supabase.from("checklist_templates").select("id, name, venue_id").eq("workspace_id", workspaceId).order("name", { ascending: true }),
   ]);
   const venueId = venuesRes.data?.[0]?.id ?? null;
 
   // §9.3 meta: suppliers, recipe usage, 30-day price change (Pro+ priceHistory).
-  const [active, plan] = await Promise.all([resolveActiveWorkspace(), getPlan()]);
+  const plan = active ? await readWorkspacePlan(supabase, workspaceId) : "free";
   const withHistory = getEntitlements(plan).priceHistory;
   const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
   const [metaIngredientsRes, suppliersRes, recipeItemsRes, historyRes] = active
@@ -44,11 +47,12 @@ export default async function IngredientsPage() {
           .eq("workspace_id" as "id", active.workspaceId)
           .limit(1000),
         supabase.from("suppliers").select("id, name").eq("workspace_id", active.workspaceId).limit(500),
-        supabase.from("recipe_items").select("ingredient_id, recipe_id").limit(10000),
+        supabase.from("recipe_items").select("ingredient_id, recipe_id").eq("workspace_id", workspaceId).limit(10000),
         withHistory
           ? supabase
               .from("ingredient_price_history")
               .select("ingredient_id, price, recorded_at")
+              .eq("workspace_id", workspaceId)
               .gte("recorded_at", since)
               .order("recorded_at", { ascending: false })
               .limit(5000)

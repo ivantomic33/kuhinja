@@ -2,10 +2,8 @@ import { notFound } from "next/navigation";
 import { DeleteTemplateButton } from "@/components/create/DeleteTemplateButton";
 import { OfflineCacheSeeder } from "@/components/offline/OfflineCacheSeeder";
 import { ShiftChecklist } from "@/components/shift/ShiftChecklist";
-import { getEntitlement } from "@/lib/billing/entitlements";
 import { parseChecklistItems } from "@/lib/shift/parse-items";
 import { runFromRow } from "@/lib/shift/run";
-import { FREE_MAX_PARALLEL_TIMERS } from "@/lib/shift/constants";
 import { createClient, getServerUser } from "@/lib/supabase/server";
 import { NewTemplateButton } from "@/components/shift/NewTemplateButton";
 import { canSeeCosts } from "@/lib/auth/permissions";
@@ -14,7 +12,7 @@ import { loadSchedule } from "@/lib/schedule/server";
 import { loadShiftShortages } from "@/lib/shift/shortages";
 import { belgradeHour, todayLead } from "@/lib/shift/template-cookie";
 import { shiftCrew } from "@/lib/shift/today";
-import { getPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { resolveActiveWorkspace } from "@/lib/workspace/server";
 
 type ShiftPageProps = {
@@ -40,8 +38,14 @@ export default async function ShiftChecklistPage({ params }: ShiftPageProps) {
     notFound();
   }
 
-  const [entitlement, { data: activeRun, error: runError }, active, plan, templatesRes, schedule] = await Promise.all([
-    getEntitlement(supabase, user.id).catch(() => null),
+  const { data: templateVenue, error: venueError } = await supabase
+    .from("venues")
+    .select("workspace_id")
+    .eq("id", template.venue_id)
+    .single();
+  if (venueError || !templateVenue) throw venueError ?? new Error("Template venue unavailable");
+
+  const [{ data: activeRun, error: runError }, active, plan, templatesRes, schedule] = await Promise.all([
     supabase
       .from("checklist_runs")
       .select("id, venue_id, template_id, user_id, status, checked_item_ids, started_at, completed_at, created_at, updated_at")
@@ -50,8 +54,8 @@ export default async function ShiftChecklistPage({ params }: ShiftPageProps) {
       .eq("status", "active")
       .maybeSingle(),
     resolveActiveWorkspace(),
-    getPlan(),
-    supabase.from("checklist_templates").select("id, name").order("name"),
+    readWorkspacePlan(supabase, templateVenue.workspace_id),
+    supabase.from("checklist_templates").select("id, name").eq("venue_id", template.venue_id).order("name"),
     loadSchedule().catch(() => null),
   ]);
   if (runError) throw runError;
@@ -103,7 +107,7 @@ export default async function ShiftChecklistPage({ params }: ShiftPageProps) {
         templateName={template.name}
         venueId={template.venue_id}
         userId={user.id}
-        timerLimit={entitlement ? entitlement.limits.timers : FREE_MAX_PARALLEL_TIMERS}
+        timerLimit={flags.maxTimers}
         items={items}
         initialRun={initialRun}
         initialCheckedAt={initialCheckedAt}

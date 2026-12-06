@@ -1,4 +1,4 @@
-# TreuPlate — smernice za dizajn
+# Fudcost — smernice za dizajn
 
 Ovaj vodič opisuje komponente i ekrane koji se održavaju u aplikaciji. U
 interfejsu za kuhinju istaknite trenutnu cenu, najvažniji zadatak i primarnu
@@ -80,7 +80,7 @@ korake od 1 do 12, a u CSS-u `--space-1` do `--space-12`. Nula je dozvoljena.
 ## Pristupačnost
 
 - Ciljajte najmanje **4,5:1** za normalan tekst i **3:1** za veliki tekst.
-  TreuPlate primenjuje minimum 4,5:1 na oznake dugmadi i dok su nedostupna ili
+  Fudcost primenjuje minimum 4,5:1 na oznake dugmadi i dok su nedostupna ili
   učitavaju. Za punu akcentnu pozadinu koristite `--accent-ink`.
   [WCAG minimalni kontrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
 - Čuvajte vidljiv fokus od 2 px na dugmadima i linkovima. Dijalog treba da

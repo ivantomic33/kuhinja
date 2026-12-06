@@ -1,9 +1,10 @@
 import { applyImportPlan, loadImportContext, planFromTable, readImportFile } from "@/lib/ingredients/excel-import-server";
+import { z } from "zod";
 import { EXCEL_IMPORT_MAX_BYTES } from "@/lib/ingredients/excel-import";
 import { uploadTooLarge } from "@/lib/security/body-size";
-import { assertSameOrigin } from "@/lib/security/origin";
-import { requireActionUser } from "@/lib/server/action";
-import { resolveActiveWorkspace } from "@/lib/workspace/server";
+import { assertAppOrigin } from "@/lib/security/origin";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,20 +15,18 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
  * Sastojci import (§9.10, D10). multipart/form-data: `file` (.xlsx/.csv ≤5 MB),
  * `mode` = "preview" | "commit". Chef+; commit re-plans against the database.
  */
-export async function POST(request: Request) {
-  if (!assertSameOrigin(request)) {
+async function handlePOST(request: Request) {
+  if (!assertAppOrigin(request)) {
     return json({ error: { code: "FORBIDDEN_ORIGIN", message: "Zahtev nije dozvoljen." } }, 403);
   }
   // + multipart overhead
   if (uploadTooLarge(request, EXCEL_IMPORT_MAX_BYTES + 64 * 1024)) {
     return json({ error: { code: "TOO_LARGE", message: "Fajl je veći od 5 MB." } }, 413);
   }
-  const auth = await requireActionUser();
-  if ("error" in auth) return json(auth, 401);
-  const active = await resolveActiveWorkspace();
-  if (!active) return json({ error: { code: "FORBIDDEN", message: "Nema aktivnog lokala." } }, 403);
-  const { data: isChef } = await auth.supabase.rpc("is_member", { p_workspace_id: active.workspaceId, p_min_role: "chef" });
-  if (!isChef) return json({ error: { code: "FORBIDDEN", message: "Uvoz je dostupan šefu kuhinje i iznad." } }, 403);
+  const auth = await requireApiUser();
+  if ("error" in auth) return json(auth, actionHttpStatus(auth.error));
+  const active = await requireWorkspaceMember("chef", undefined, auth);
+  if ("error" in active) return json(active, actionHttpStatus(active.error));
 
   let form: FormData;
   try {
@@ -36,7 +35,9 @@ export async function POST(request: Request) {
     return json({ error: { code: "VALIDATION_ERROR", message: "Neispravan zahtev." } }, 400);
   }
   const file = form.get("file");
-  const mode = form.get("mode") === "commit" ? "commit" : "preview";
+  const parsedMode = z.enum(["preview", "commit"]).safeParse(form.get("mode") ?? "preview");
+  if (!parsedMode.success) return json({ error: { code: "VALIDATION_ERROR", message: "Neispravan režim uvoza." } }, 400);
+  const mode = parsedMode.data;
   if (!(file instanceof File)) return json({ error: { code: "VALIDATION_ERROR", message: "Izaberi fajl." } }, 400);
 
   const table = await readImportFile(file);
@@ -53,3 +54,5 @@ export async function POST(request: Request) {
   if ("error" in result) return json({ error: result.error }, result.error.status);
   return json({ data: { ...result, counts: plan.counts } });
 }
+
+export const POST = withApiErrors(handlePOST);

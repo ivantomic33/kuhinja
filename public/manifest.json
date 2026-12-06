@@ -1,7 +1,7 @@
 {
-  "name": "TreuPlate",
-  "short_name": "TreuPlate",
-  "description": "TreuPlate pomaže restoranima da izračunaju trošak porcije, prate nabavne cene, skaliraju recepte i na jednom mestu organizuju zalihe, pripremu i raspored smena.",
+  "name": "Fudcost",
+  "short_name": "Fudcost",
+  "description": "Fudcost pomaže restoranima da izračunaju trošak porcije, prate nabavne cene, skaliraju recepte i na jednom mestu organizuju zalihe, pripremu i raspored smena.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

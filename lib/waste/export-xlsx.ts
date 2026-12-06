@@ -15,7 +15,7 @@ export type WasteXlsxInput = {
 export async function buildWasteXlsx(input: WasteXlsxInput): Promise<Uint8Array> {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "TreuPlate";
+  workbook.creator = "Fudcost";
   workbook.created = new Date();
 
   const detail = workbook.addWorksheet("Detalji", {

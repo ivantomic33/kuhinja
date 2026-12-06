@@ -6,6 +6,7 @@ import {
   parseActionInput,
   requireActionUser,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 import { canSeeCosts } from "@/lib/auth/permissions";
 import { requireWorkspaceMember, resolveActiveWorkspace } from "@/lib/workspace/server";
@@ -55,7 +56,7 @@ function mapRpcError(error: {
   ) {
     return actionError("VALIDATION_ERROR", message);
   }
-  return actionError("INTERNAL_ERROR", message);
+  return internalError("waste/actions", error);
 }
 
 export type WasteEntryRow = {

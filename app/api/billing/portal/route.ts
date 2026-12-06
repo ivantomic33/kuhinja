@@ -1,17 +1,17 @@
 import { getEntitlement } from "@/lib/billing/entitlements";
 import { paddleSdk } from "@/lib/paddle/sdk";
 import { assertAppOrigin } from "@/lib/security/origin";
-import { requireActionUser } from "@/lib/server/action";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   if (!assertAppOrigin(request)) {
     return Response.json({ error: "FORBIDDEN" }, { status: 403 });
   }
 
-  const auth = await requireActionUser();
-  if ("error" in auth) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const auth = await requireApiUser();
+  if ("error" in auth) return Response.json({ error: auth.error.code }, { status: actionHttpStatus(auth.error) });
 
   try {
     const entitlement = await getEntitlement(auth.supabase, auth.user.id);
@@ -37,3 +37,5 @@ export async function POST(request: Request) {
     return Response.json({ error: "PORTAL_FAILED" }, { status: 502 });
   }
 }
+
+export const POST = withApiErrors(handlePOST);

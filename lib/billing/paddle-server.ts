@@ -18,19 +18,13 @@ export function paddleClient() {
 
 export class BillingConflict extends Error {}
 
-function isBillingLockUnavailable(error: { code?: string } | null) {
-  const code = error?.code ?? "";
-  return code === "PGRST202" || code === "PGRST203" || code === "42883" || code === "42501";
-}
-
 export async function withPlanMutation<T>(userId: string, mutate: () => Promise<T>): Promise<T> {
   const admin = createAdminClient();
   const params = { p_key: `customer:${userId}`, p_token: crypto.randomUUID() };
   const claim = await admin.rpc("claim_billing_lock", params);
   if (claim.error) {
     console.error("Billing lock claim failed", claim.error);
-    if (!isBillingLockUnavailable(claim.error)) throw new Error("Billing lock unavailable");
-    return await mutate();
+    throw new Error("Billing lock unavailable");
   }
   if (!claim.data) throw new BillingConflict("Billing busy");
   try {

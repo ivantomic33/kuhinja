@@ -8,7 +8,7 @@ export { APP_NAME as SITE_NAME } from "../config/app";
 
 /** Product blurb: ingredients, recipes, purchase prices, stock, shifts, portion cost. */
 export const DEFAULT_DESCRIPTION =
-  "TreuPlate prati sastojke, recepte, nabavne cene, zalihe i smene i računa trošak porcije.";
+  "Fudcost prati sastojke, recepte, nabavne cene, zalihe i smene i računa trošak porcije.";
 
 const FALLBACK_SITE_URL = "http://localhost:3000";
 const DEPLOYED_SITE_URL = "https://kuhinja-forum13.vercel.app";

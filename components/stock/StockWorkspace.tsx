@@ -5,8 +5,6 @@ import dynamic from "next/dynamic";
 import {
   AlertTriangle,
   Boxes,
-  History,
-  MapPin,
   MoreHorizontal,
   Minus,
   Package,
@@ -14,29 +12,27 @@ import {
   Scale,
   ScanSearch,
   Search,
-  Trash2,
   Wallet,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { usePlanUi } from "@/components/plan/PlanProvider";
-import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/DropdownMenu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/DropdownMenu";
 import { AnimatePresence } from "framer-motion";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import RouteError from "@/components/ui/RouteError";
 import { FormSkeleton, StateLink } from "@/components/ui/RouteStates";
 import { useToast } from "@/components/ui/Toast";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { LockChip } from "@/components/plan/LockChip";
-import { StockMinimum } from "@/components/stock/StockMinimum";
+import { StockTable } from "@/components/stock/StockTable";
+import { useStockFilters } from "@/components/stock/useStockFilters";
 import { StockPage } from "@/components/stock/StockHero";
 import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { usePlan } from "@/lib/hooks/usePlan";
@@ -49,17 +45,10 @@ import {
   minPlanFor,
   planDisplayName,
 } from "@/lib/plan/entitlements";
-import { classifyStockAlert, type StockAlertStatus } from "@/lib/stock/alerts";
 import { removeStockLevel } from "@/lib/stock/actions";
-import {
-  effectiveUsedToday,
-  formatQty,
-  stockLevelPercent,
-  stockValue,
-} from "@/lib/stock/math";
+import { stockValue } from "@/lib/stock/math";
 import {
   STORAGE_LOCATIONS,
-  toStorageLocation,
   type RecipeForSale,
   type StockRow,
   type StorageLocation,
@@ -78,7 +67,6 @@ const VarianceSheet = dynamic(() => import("./VarianceSheet").then((module) => m
 const RestockModal = dynamic(() => import("./RestockModal").then((module) => module.RestockModal));
 const SaleModal = dynamic(() => import("./SaleModal").then((module) => module.SaleModal));
 const WriteOffModal = dynamic(() => import("./WriteOffModal").then((module) => module.WriteOffModal));
-const stockPageSize = 25;
 
 type ModalKind =
   | null
@@ -109,59 +97,6 @@ export type StockWorkspaceProps = {
   loadMeta?: StockLoadMeta;
 };
 
-function stockBarTone(
-  status: StockAlertStatus,
-  hasMin: boolean
-): "success" | "warning" | "danger" | "empty" | "accent" {
-  if (status === "bez") return "empty";
-  if (status === "crit") return "danger";
-  if (status === "warn") return "warning";
-  if (status === "ok" && hasMin) return "success";
-  return "accent";
-}
-
-function StockLevel({
-  row,
-  status,
-  compact = false,
-}: {
-  row: StockRow;
-  status: StockAlertStatus;
-  compact?: boolean;
-}) {
-  const hasMin = row.min > 0;
-  const label = row.hasLevel
-    ? `${row.name}: ${formatQty(row.qty)} ${row.unit}${hasMin ? "" : ` · ${t.levelWithoutMin}`}`
-    : `${row.name}: ${t.statusNone}`;
-  const tone = stockBarTone(status, hasMin);
-  return (
-    <div className={compact ? "max-w-[120px]" : undefined} title={label}>
-      <ProgressBar
-        value={
-          row.hasLevel
-            ? stockLevelPercent(row.qty, row.min, effectiveUsedToday(row))
-            : 0
-        }
-        tone={tone}
-        trackClassName={cn(
-          "stock-bar",
-          !hasMin && row.hasLevel && "stock-bar-presence"
-        )}
-        ariaLabel={label}
-      />
-    </div>
-  );
-}
-
-const alertRank = { crit: 0, warn: 1, bez: 2, ok: 3 };
-
-const shiftFormat = new Intl.NumberFormat("sr-Latn-RS", { maximumFractionDigits: 1 });
-
-/** "još 0,4 smene" / "još 2,5 smene" (P §9.9, M shot 10). */
-function shiftEta(shifts: number) {
-  const shown = shiftFormat.format(Math.max(0.1, shifts));
-  return `još ${shown} ${shown === "1" ? "smena" : "smene"}`;
-}
 
 export function StockWorkspace({
   venueId,
@@ -177,24 +112,19 @@ export function StockWorkspace({
   const { entitlements, plan } = usePlan();
   const { showFreeLimit } = usePlanUi();
   const [rows, setRows] = useState(initialRows);
-  const [query, setQuery] = useState("");
   const searchId = useId();
-  const [page, setPage] = useState(0);
-  const [onlyRunout, setOnlyRunout] = useState(false);
-  const [locationFilter, setLocationFilter] = useState<StorageLocation | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StockStatusFilter | null>(null);
+  const {
+    query, setQuery, locationFilter, statusFilter, setUrlFilters, clearFilters, activeFilterCount,
+    stock, filtered, outRows, lowCount, page: currentPage, setPage, pageCount, start, visibleStock,
+  } = useStockFilters(rows, plan);
   const [locationRow, setLocationRow] = useState<StockRow | null>(null);
   const locationReturnRef = useRef<HTMLElement | null>(null);
 
   const [modal, setModal] = useState<ModalKind>(null);
   const [saleMounted, setSaleMounted] = useState(false);
   useEffect(() => {
-    // ?mesto=&status= deep links (§6.1); read once on mount, no router dependency.
-    const params = new URLSearchParams(window.location.search);
-    setLocationFilter(toStorageLocation(params.get("mesto")));
-    setStatusFilter(toStatusFilter(params.get("status")));
     // Tabla "Unesi prodaju" opens the sale sheet here (?prodaja=1); the header has no sale button (P §9.9).
-    if (params.get("prodaja") === "1") {
+    if (new URLSearchParams(window.location.search).get("prodaja") === "1") {
       setSaleMounted(true);
       setModal("sale");
     }
@@ -274,21 +204,6 @@ export function StockWorkspace({
 
   const canWarn = hasMinPlan(plan, "pro");
 
-  function setUrlFilters(next: { mesto?: StorageLocation | null; status?: StockStatusFilter | null }) {
-    const mesto = next.mesto !== undefined ? next.mesto : locationFilter;
-    const status = next.status !== undefined ? next.status : statusFilter;
-    setLocationFilter(mesto);
-    setStatusFilter(status);
-    setPage(0);
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (mesto) url.searchParams.set("mesto", mesto);
-    else url.searchParams.delete("mesto");
-    if (status) url.searchParams.set("status", status);
-    else url.searchParams.delete("status");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-  }
-
   async function saveLocation(row: StockRow, location: StorageLocation | null) {
     if (!venueId || !row.hasLevel) return;
     const previous = row.location ?? null;
@@ -302,33 +217,7 @@ export function StockWorkspace({
     }
     toast(t.locationSaved);
   }
-  const filterRunout = canWarn && onlyRunout;
-  const stock = useMemo(() => {
-    return rows
-      .filter((row) => row.hasLevel)
-      .map((row) => ({ row, ...classifyStockAlert(row, plan) }))
-      .sort((a, b) =>
-        alertRank[a.status] - alertRank[b.status] ||
-        a.row.name.localeCompare(b.row.name, "sr")
-      );
-  }, [rows, plan]);
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return stock.filter(
-      ({ row, soon }) =>
-        (!filterRunout || soon) &&
-        (!locationFilter || row.location === locationFilter) &&
-        (!statusFilter || stockFilterStatus(row) === statusFilter) &&
-        (row.name.toLowerCase().includes(q) || row.unit.toLowerCase().includes(q))
-    );
-  }, [stock, query, filterRunout, locationFilter, statusFilter]);
-  const outCount = stock.filter(({ row }) => stockFilterStatus(row) === "nestalo").length;
-  const lowCount = stock.filter(({ row }) => stockFilterStatus(row) === "nisko").length;
-  const activeFilterCount = (locationFilter ? 1 : 0) + (statusFilter ? 1 : 0);
-  const pageCount = filtered.length > 50 ? Math.ceil(filtered.length / stockPageSize) : 1;
-  const currentPage = Math.min(page, pageCount - 1);
-  const start = pageCount === 1 ? 0 : currentPage * stockPageSize;
-  const visibleStock = pageCount === 1 ? filtered : filtered.slice(start, start + stockPageSize);
+  const outCount = outRows.length;
   const belowMin = canWarn ? rows.filter((row) => row.hasLevel && row.qty > 0 && row.qty < row.min).length : 0;
   const stockItemCount = stock.length;
   const value = useMemo(() => stockValue(rows), [rows]);
@@ -538,7 +427,7 @@ export function StockWorkspace({
           label={t.kpiOut}
           value={outCount}
           tone={outCount > 0 ? "bad" : undefined}
-          hint={outCount > 0 ? stock.filter(({ row }) => stockFilterStatus(row) === "nestalo").map(({ row }) => row.name).slice(0, 3).join(", ") : t.kpiAllInStock}
+          hint={outCount > 0 ? outRows.map(({ row }) => row.name).slice(0, 3).join(", ") : t.kpiAllInStock}
           icon={<X className="size-5" />}
         />
         <KpiCard
@@ -560,10 +449,7 @@ export function StockWorkspace({
               id={searchId}
               type="search"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(0);
-              }}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
             />
           </div>
@@ -634,11 +520,7 @@ export function StockWorkspace({
               title={t.filterEmptyTitle}
               description={t.filterEmptyBody}
               actionLabel={t.filterClear}
-              onAction={() => {
-                setUrlFilters({ mesto: null, status: null });
-                setOnlyRunout(false);
-                setQuery("");
-              }}
+              onAction={clearFilters}
             />
           ) : stockItemCount === 0 && !query.trim() ? (
             <EmptyState
@@ -650,11 +532,10 @@ export function StockWorkspace({
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={<Package className="size-6" />}
-              title={filterRunout ? sr.listStates.stock.filteredEmpty : query.trim() ? sr.listStates.noResults : sr.listStates.stock.empty}
-              actionLabel={filterRunout || query.trim() ? sr.listStates.clearFilter : t.restockPrimary}
+              title={query.trim() ? sr.listStates.noResults : sr.listStates.stock.empty}
+              actionLabel={query.trim() ? sr.listStates.clearFilter : t.restockPrimary}
               onAction={() => {
-                if (filterRunout || query.trim()) {
-                  setOnlyRunout(false);
+                if (query.trim()) {
                   setQuery("");
                 } else {
                   openRestock();
@@ -662,114 +543,22 @@ export function StockWorkspace({
               }}
             />
           ) : (
-            <div className="app-scroll stock-table-scroll overflow-auto" role="region" aria-label={t.title} tabIndex={0}>
-              <table className="app-table stock-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t.colIngredient}</th>
-                    <th scope="col" className="num">{t.colOnHand}</th>
-                    <th scope="col" className="num col-min" tabIndex={-1}>{t.colMin}</th>
-                    <th scope="col" className="stk-wide">{t.colLevel}</th>
-                    <th scope="col" className="stk-wide">{t.colEnough}</th>
-                    <th scope="col">{t.colStatus}</th>
-                    <th scope="col"><span className="sr-only">{t.actions}</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleStock.map(({ row, status, remainingShifts }) => {
-                    const out = row.hasLevel && row.qty <= 0;
-                    const low = row.hasLevel && !out && row.min > 0 && row.qty < row.min;
-                    return (
-                      <tr key={row.ingredientId} className={stockRail(canWarn, status)}>
-                        <td>
-                          <p className="font-semibold text-text">{row.name}</p>
-                          {stockSubline(row) ? <p className="text-ui-xs text-text-3">{stockSubline(row)}</p> : null}
-                        </td>
-                        <td data-label={t.colOnHand} className={cn("num stk-on", canWarn && out && "text-danger", canWarn && low && "text-warning")}>
-                          {row.hasLevel ? (
-                            <>
-                              <span className="stock-qty">{formatQty(row.qty)}</span>
-                              <span className="stock-qty-unit">{row.unit}</span>
-                            </>
-                          ) : (
-                            <span className="text-text-3">—</span>
-                          )}
-                        </td>
-                        <td className="num col-min" data-label={t.colMin}>
-                          <StockMinimum
-                            row={row}
-                            onSetUp={() => openRestock(row.ingredientId)}
-                            onSaved={(min) => {
-                              setRows((current) => current.map((item) => item.id === row.id ? { ...item, min } : item));
-                              refreshLiveStock.current();
-                              document.querySelector<HTMLElement>("th.col-min")?.focus();
-                            }}
-                          />
-                        </td>
-                        <td className="stk-wide min-w-[120px]" data-label={t.colLevel}>
-                          <StockLevel row={row} status={status} compact />
-                        </td>
-                        <td data-label={t.colEnoughShort} className={cn("stk-wide stk-enough text-ui-sm", canWarn && out ? "text-danger" : canWarn && remainingShifts < 1 && row.hasLevel ? "text-warning" : "text-text-2")}>
-                          {!row.hasLevel ? "—" : out ? t.enoughOut : Number.isFinite(remainingShifts) ? shiftEta(remainingShifts) : "—"}
-                        </td>
-                        <td className="stk-status">
-                          <StatusBadge row={row} status={status} canWarn={canWarn} />
-                        </td>
-                        <td className="stk-act">
-                          <div className="flex items-center justify-end gap-1">
-                            <PrimaryButton
-                              size="sm"
-                              variant="outline"
-                              className="stock-restock "
-                              leftIcon={<Plus aria-hidden="true" />}
-                              aria-label={`${t.restock} ${row.name}`}
-                              onClick={() => openRestock(row.ingredientId)}
-                            >
-                              <span>{t.restock}</span>
-                            </PrimaryButton>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger>
-                                <button
-                                  type="button"
-                                  className="icon-btn"
-                                  aria-label={`${t.rowMenu}: ${row.name}`}
-                                  onClick={(event) => { locationReturnRef.current = event.currentTarget; }}
-                                >
-                                  <MoreHorizontal className="size-[18px]" aria-hidden="true" />
-                                </button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent>
-                                <DropdownMenuLabel>{row.name}</DropdownMenuLabel>
-                                <DropdownMenuItem onSelect={() => openWriteOff()}>
-                                  <Minus aria-hidden="true" />{t.writeOff}
-                                  {!entitlements.stockWriteOff && minPlanFor("stockWriteOff") ? <span className="ui-menu-trail"><LockChip plan={minPlanFor("stockWriteOff")!} /></span> : null}
-                                </DropdownMenuItem>
-                                {row.hasLevel ? (
-                                  <DropdownMenuItem onSelect={() => setLocationRow(row)}>
-                                    <MapPin aria-hidden="true" />{t.setLocation}
-                                  </DropdownMenuItem>
-                                ) : null}
-                                <DropdownMenuItem onSelect={() => openHistory(row.ingredientId)}>
-                                  <History aria-hidden="true" />{t.history}
-                                </DropdownMenuItem>
-                                {row.hasLevel ? (
-                                  <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem variant="destructive" onSelect={() => { setRemoveError(undefined); setRemoveTarget(row); }}>
-                                      <Trash2 aria-hidden="true" />{t.remove}
-                                    </DropdownMenuItem>
-                                  </>
-                                ) : null}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <StockTable
+              items={visibleStock}
+              canWarn={canWarn}
+              canWriteOff={entitlements.stockWriteOff}
+              menuReturnRef={locationReturnRef}
+              onRestock={openRestock}
+              onMinSaved={(row, min) => {
+                setRows((current) => current.map((item) => item.id === row.id ? { ...item, min } : item));
+                refreshLiveStock.current();
+                document.querySelector<HTMLElement>("th.col-min")?.focus();
+              }}
+              onWriteOff={openWriteOff}
+              onSetLocation={setLocationRow}
+              onHistory={openHistory}
+              onRemove={(row) => { setRemoveError(undefined); setRemoveTarget(row); }}
+            />
           )}
         </BentoCard>
 
@@ -880,38 +669,4 @@ export function StockWorkspace({
       </Suspense>
     </StockPage>
   );
-}
-
-function stockRail(canWarn: boolean, status: StockAlertStatus) {
-  return canWarn && (status === "crit" || status === "warn") ? `stock-${status}` : undefined;
-}
-
-type StockStatusFilter = "nisko" | "nestalo";
-
-function toStatusFilter(value: string | null): StockStatusFilter | null {
-  return value === "nisko" || value === "nestalo" ? value : null;
-}
-
-/** Nestalo = 0 on hand; Nisko = above 0 but under the set minimum. */
-function stockFilterStatus(row: StockRow): StockStatusFilter | "ok" {
-  if (row.hasLevel && row.qty <= 0) return "nestalo";
-  if (row.hasLevel && row.min > 0 && row.qty < row.min) return "nisko";
-  return "ok";
-}
-
-function stockSubline(row: StockRow): string | null {
-  const parts = [row.location ? t.locations[row.location] : null, row.supplierName ?? null].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : null;
-}
-
-/** Mockup chips: Nestalo (0 on hand) / Nisko (under the minimum) / OK. */
-function StatusBadge({ row, status, canWarn }: { row: StockRow; status: StockAlertStatus; canWarn: boolean }) {
-  if (status === "bez") {
-    return <Badge variant="neutral">{t.statusNone}</Badge>;
-  }
-  const filterStatus = stockFilterStatus(row);
-  if (filterStatus === "nestalo") return <Badge variant="danger">{t.statusFilterOut}</Badge>;
-  // Free: low-stock alerts are a Pro feature (stockAlerts), so no Nisko chip.
-  if (filterStatus === "nisko" && canWarn) return <Badge variant="warning">{t.statusFilterLow}</Badge>;
-  return <Badge variant="success">{t.statusOk}</Badge>;
 }

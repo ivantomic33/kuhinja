@@ -6,9 +6,22 @@ import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 const copy = sr.marketing.landing;
 
 /** Kitchen station each module "lives" at — shown on the order ticket. */
-const stations = ["Pass · šef kuhinje", "Hladna komora", "Priprema", "Prijem robe", "Brigada"] as const;
+const stations = [
+  "Pass · šef kuhinje",
+  "Hladna komora",
+  "Priprema",
+  "Prijem robe",
+  "Brigada",
+  "Kancelarija",
+  "Linija",
+  "Pass · sala",
+  "Rashladne vitrine",
+  "Kasa",
+  "Sala",
+  "Menadžer",
+] as const;
 /** Fake ticket times so the rail reads like a real service. */
-const times = ["11:45", "11:52", "12:03", "12:10", "12:18"] as const;
+const times = ["11:45", "11:52", "12:03", "12:10", "12:18", "12:25", "12:31", "12:40", "12:46", "12:55", "13:02", "13:10"] as const;
 const total = String(copy.modules.length).padStart(2, "0");
 
 const modules: ShowcaseModule[] = copy.modules.map((module, index) => ({

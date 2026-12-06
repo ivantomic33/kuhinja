@@ -36,7 +36,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
-          NEXT_PUBLIC_SITE_URL: https://treuplate.example
+          NEXT_PUBLIC_SITE_URL: https://fudcost.example
 
   dependency-audit:
     name: Dependency audit

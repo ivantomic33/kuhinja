@@ -4,10 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeHtml, sendResendEmail } from "@/lib/email/resend";
 import { getSeoSiteUrl } from "@/lib/seo/site";
 import {
-  isNegative,
   locationOptions,
   normalizeReview,
-  reviewsToAlert,
   shouldFetchNextPage,
   type GoogleApiReview,
   type LocationOption,
@@ -25,6 +23,13 @@ const TIMEOUT = 15_000;
 export class GoogleApiError extends Error {
   constructor(message: string, readonly status: number, readonly revoked = false) {
     super(message);
+  }
+}
+
+export class GoogleSyncBusyError extends Error {
+  constructor() {
+    super("Google reviews are already being refreshed.");
+    this.name = "GoogleSyncBusyError";
   }
 }
 
@@ -161,12 +166,18 @@ export type ConnectionRow = {
 export const CONNECTION_COLUMNS =
   "id, workspace_id, status, location_name, location_title, token_ciphertext, connected_at, last_sync_at";
 
-export async function markConnectionError(admin: SupabaseClient, connectionId: string, message: string, revoked: boolean) {
-  await admin.from("google_connections").update({
+export async function markConnectionError(
+  admin: SupabaseClient, connectionId: string, message: string, revoked: boolean,
+  expected: { tokenCiphertext: string; locationName: string | null; claim?: string },
+) {
+  let query = admin.from("google_connections").update({
     ...(revoked ? { status: "error" } : {}),
     last_error: message.slice(0, 300),
     updated_at: new Date().toISOString(),
-  }).eq("id", connectionId);
+  }).eq("id", connectionId).eq("token_ciphertext", expected.tokenCiphertext);
+  query = expected.locationName === null ? query.is("location_name", null) : query.eq("location_name", expected.locationName);
+  if (expected.claim) query = query.eq("sync_claim", expected.claim);
+  await query;
 }
 
 /** E-mail vlasniku i menadžerima. Tiho preskače kad Resend nije podešen. */
@@ -181,11 +192,9 @@ async function emailNegativeReviews(admin: SupabaseClient, workspaceId: string, 
     .eq("workspace_id", workspaceId)
     .in("role", ["owner", "manager"])
     .limit(5);
-  const emails: string[] = [];
-  for (const member of (members ?? []) as { user_id: string }[]) {
-    const { data } = await admin.auth.admin.getUserById(member.user_id);
-    if (data.user?.email) emails.push(data.user.email);
-  }
+  const users = await Promise.all(((members ?? []) as { user_id: string }[])
+    .map((member) => admin.auth.admin.getUserById(member.user_id)));
+  const emails = [...new Set(users.flatMap(({ data }) => data.user?.email ? [data.user.email] : []))];
   if (emails.length === 0) return;
 
   const place = locationTitle ?? "tvoj restoran";
@@ -205,69 +214,28 @@ export type SyncResult = { fetched: number; alerted: number };
 /** Povuče nove/izmenjene recenzije, upiše ih i napravi upozorenja za nove loše. */
 export async function syncConnection(admin: SupabaseClient, connection: ConnectionRow): Promise<SyncResult> {
   if (connection.status !== "active" || !connection.location_name) return { fetched: 0, alerted: 0 };
-  const startedAt = new Date().toISOString();
+  const { data: claim, error: claimError } = await admin.rpc("claim_google_review_sync", {
+    p_connection_id: connection.id, p_location_name: connection.location_name,
+  });
+  if (claimError) throw new Error(`claim ${claimError.code}`);
+  if (typeof claim !== "string") throw new GoogleSyncBusyError();
   try {
     const accessToken = await accessTokenFor(openToken(connection.token_ciphertext, connection.workspace_id));
     const reviews = await fetchReviewPages(connection.location_name, accessToken, connection.last_sync_at);
 
-    let alerted = 0;
-    if (reviews.length > 0) {
-      const ids = reviews.map((r) => r.googleReviewId);
-      const { data: existing, error: existingError } = await admin
-        .from("google_reviews")
-        .select("google_review_id")
-        .eq("workspace_id", connection.workspace_id)
-        .in("google_review_id", ids);
-      if (existingError) throw new Error(`existing ${existingError.code}`);
-      const known = new Set(((existing ?? []) as { google_review_id: string }[]).map((r) => r.google_review_id));
-      const toAlert = reviewsToAlert(reviews, known, connection.connected_at);
-
-      const { data: saved, error: upsertError } = await admin
-        .from("google_reviews")
-        .upsert(reviews.map((r) => ({
-          workspace_id: connection.workspace_id,
-          google_review_id: r.googleReviewId,
-          rating: r.rating,
-          comment: r.comment,
-          reviewer_name: r.reviewerName,
-          created_at_google: r.createdAt,
-          updated_at_google: r.updatedAt,
-          reply_comment: r.replyComment,
-          reply_updated_at: r.replyUpdatedAt,
-          synced_at: startedAt,
-        })), { onConflict: "workspace_id,google_review_id" })
-        .select("id, google_review_id");
-      if (upsertError) throw new Error(`upsert ${upsertError.code}`);
-
-      const rowId = new Map(((saved ?? []) as { id: string; google_review_id: string }[]).map((r) => [r.google_review_id, r.id]));
-      const fresh: NormalizedReview[] = [];
-      for (const review of toAlert) {
-        const subjectId = rowId.get(review.googleReviewId);
-        if (!subjectId || !isNegative(review.rating)) continue;
-        const { error } = await admin.from("alerts").insert({
-          workspace_id: connection.workspace_id,
-          kind: "review_negative",
-          subject_id: subjectId,
-          payload: {
-            rating: review.rating,
-            reviewer: review.reviewerName,
-            excerpt: review.comment?.slice(0, 200) ?? null,
-            created_at: review.createdAt,
-          },
-        });
-        // 23505 = već postoji nepročitano upozorenje za ovu recenziju.
-        if (!error) fresh.push(review);
-        else if (error.code !== "23505") console.error("[reviews:alert]", error.code);
-      }
-      alerted = fresh.length;
-      await emailNegativeReviews(admin, connection.workspace_id, connection.location_title, fresh);
-    }
-
-    await admin.from("google_connections").update({
-      last_sync_at: startedAt,
-      last_error: null,
-      updated_at: startedAt,
-    }).eq("id", connection.id);
+    // Review rows, new alerts and checkpoint commit under the same connection lock.
+    const { data, error: saveError } = await admin.rpc("save_google_review_sync", {
+      p_connection_id: connection.id,
+      p_location_name: connection.location_name,
+      p_claim: claim,
+      p_reviews: reviews,
+    });
+    if (saveError) throw new Error(`save ${saveError.code}`);
+    if (!Array.isArray(data)) throw new Error("Invalid Google sync result");
+    const alertedIds = new Set(data as string[]);
+    const fresh = reviews.filter((review) => alertedIds.has(review.googleReviewId));
+    const alerted = fresh.length;
+    await emailNegativeReviews(admin, connection.workspace_id, connection.location_title, fresh);
     return { fetched: reviews.length, alerted };
   } catch (error) {
     const revoked = error instanceof GoogleApiError && error.revoked;
@@ -277,7 +245,9 @@ export async function syncConnection(admin: SupabaseClient, connection: Connecti
         ? "Google nije dozvolio pristup recenzijama za ovu lokaciju."
         : "Sinhronizacija nije uspela. Pokušaćemo ponovo.";
     console.error("[reviews:sync]", connection.id, error instanceof Error ? error.message : error);
-    await markConnectionError(admin, connection.id, message, revoked);
+    await markConnectionError(admin, connection.id, message, revoked, {
+      tokenCiphertext: connection.token_ciphertext, locationName: connection.location_name, claim,
+    });
     throw error;
   }
 }

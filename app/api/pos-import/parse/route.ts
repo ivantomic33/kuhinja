@@ -1,5 +1,5 @@
 import { posImportSr } from "@/lib/i18n/pos-import";
-import { assertSameOrigin } from "@/lib/security/origin";
+import { assertAppOrigin } from "@/lib/security/origin";
 import {
   isParsePosFileError,
   parsePosFile,
@@ -7,7 +7,7 @@ import {
   type PosFormatMode,
 } from "@/lib/pos-import/parse";
 import { posFormatModeSchema } from "@/lib/pos-import/schemas";
-import { requireActionUser } from "@/lib/server/action";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 import { uploadTooLarge } from "@/lib/security/body-size";
 
@@ -25,8 +25,8 @@ function jsonError(
   );
 }
 
-export async function POST(request: Request) {
-  if (!assertSameOrigin(request)) {
+async function handlePOST(request: Request) {
+  if (!assertAppOrigin(request)) {
     return jsonError(403, "FORBIDDEN_ORIGIN", posImportSr.errorOrigin);
   }
 
@@ -35,9 +35,9 @@ export async function POST(request: Request) {
     return jsonError(413, "TOO_LARGE", posImportSr.errorTooLarge);
   }
 
-  const auth = await requireActionUser();
+  const auth = await requireApiUser();
   if ("error" in auth) {
-    return jsonError(401, "UNAUTHORIZED", posImportSr.errorAuth);
+    return jsonError(actionHttpStatus(auth.error), auth.error.code, auth.error.message);
   }
 
   let form: FormData;
@@ -53,19 +53,20 @@ export async function POST(request: Request) {
       ? workspaceIdRaw
       : undefined;
 
-  const member = await requireWorkspaceMember("chef", workspaceId, auth) // §5.2: returns recipe matches → chef;
+  const member = await requireWorkspaceMember("chef", workspaceId, auth);
   if ("error" in member) {
     return jsonError(
-      member.error.code === "UNAUTHORIZED" ? 401 : 403,
+      actionHttpStatus(member.error),
       member.error.code,
       member.error.message,
     );
   }
 
-  const { data: hasFeature } = await member.supabase.rpc("workspace_has_feature", {
+  const { data: hasFeature, error: featureError } = await member.supabase.rpc("workspace_has_feature", {
     p_workspace_id: member.workspaceId,
     p_feature: "pos_import",
   });
+  if (featureError) throw new Error("Workspace entitlement lookup failed");
   if (!hasFeature) {
     return jsonError(402, "UPGRADE_REQUIRED", posImportSr.errorUpgrade);
   }
@@ -133,3 +134,5 @@ export async function POST(request: Request) {
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }
+
+export const POST = withApiErrors(handlePOST);

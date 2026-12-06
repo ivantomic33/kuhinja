@@ -5,14 +5,15 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { belgradeLocalToIso } from "@/lib/admin/format";
 import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
 import { createClient } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { belgradeMonthBounds } from "@/lib/waste/period";
 import { requirePageRole } from "@/lib/workspace/server";
 
 const LEAD = "Temperature i čišćenje";
 
 export default async function HaccpPage() {
-  const [workspace, plan] = await Promise.all([requirePageRole("cook"), getPlan()]);
+  const [workspace, supabase] = await Promise.all([requirePageRole("cook"), createClient()]);
+  const plan = workspace ? await readWorkspacePlan(supabase, workspace.workspaceId) : "free";
 
   if (!getEntitlements(plan).haccp) {
     return (
@@ -20,7 +21,7 @@ export default async function HaccpPage() {
         <HaccpHero lead={LEAD} />
         <LockPanel
           title="Evidencija za sanitarnu inspekciju"
-          text="Merenja temperature i čišćenje upisuješ za 10 sekundi, a TreuPlate pazi na granice i od svega pravi PDF spreman za inspekciju."
+          text="Merenja temperature i čišćenje upisuješ za 10 sekundi, a Fudcost pazi na granice i od svega pravi PDF spreman za inspekciju."
           bullets={[
             "Upozorenje kad je temperatura van granice",
             "Korektivna mera uz svako odstupanje",
@@ -37,7 +38,6 @@ export default async function HaccpPage() {
   let entries: HaccpListEntry[] = [];
 
   if (workspace) {
-    const supabase = await createClient();
     // shortcut: list and summary counts use the newest 200 rows of the month; add a count query if kitchens exceed that.
     const { data, error } = await supabase
       .from("haccp_entries")
@@ -81,7 +81,7 @@ export default async function HaccpPage() {
   return (
     <HaccpWorkspace
       workspaceId={workspace?.workspaceId ?? null}
-      workspaceName={workspace?.name ?? "TreuPlate"}
+      workspaceName={workspace?.name ?? "Fudcost"}
       from={bounds.from}
       to={bounds.to}
       entries={entries}

@@ -1,4 +1,4 @@
-TREUPLATE — KOLIKO TE KOŠTA PORCIJA?
+FUDCOST — KOLIKO TE KOŠTA PORCIJA?
 
 Reklama od 20 sekundi za vlasnike restorana i šefove kuhinja.
 Format 9:16, 1080 × 1920, 30 fps. Naracija i natpisi na srpskom (latinica).
@@ -11,9 +11,9 @@ Naracija: „Koliko te stvarno košta jedna porcija?“
 Natpis: Koliko te košta jedna porcija?
 Zvuk: Šuštanje papira i tih ambijent profesionalne kuhinje.
 
-00:04–00:11 | 02-treuplate-kalkulacija.webp
+00:04–00:11 | 02-fudcost-kalkulacija.webp
 Slika: Prikaži ceo snimak ekrana unutar vertikalnog kadra, centriran na tamnoj pozadini. Zatim rez na uvećan desni panel, sa čitljivim iznosom 364,40 din. Prikaži sitniju oznaku „Primer kalkulacije“ izvan interfejsa.
-Naracija: „U TreuPlate-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.“
+Naracija: „U Fudcost-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.“
 Natpis: Recept + nabavne cene
 Zvuk: Tih klik na prelazu na iznos.
 
@@ -23,37 +23,37 @@ Naracija: „Tako imaš osnovu da odrediš cenu na meniju.“
 Natpis: Odredi cenu na meniju.
 Zvuk: Blag dodir tanjira i metalne radne površine.
 
-00:16–00:20 | 04-treuplate-ikona.png
+00:16–00:20 | 04-fudcost-ikona.png
 Slika: Tamna podloga #0E0E10. Centriraj postojeću narandžastu ikonu i ispod nje prikaži ime i adresu. Drži završnu karticu sve četiri sekunde.
-Naracija: „Pogledaj kako radi na treuplate tačka er es.“
+Naracija: „Pogledaj kako radi na fudcost tačka er es.“
 Natpis, u tri reda:
-TreuPlate
+Fudcost
 Pogledaj kako radi
-treuplate.rs
+fudcost.rs
 
 NARACIJA ZA LEPLJENJE
 
 Koliko te stvarno košta jedna porcija?
-U TreuPlate-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.
+U Fudcost-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.
 Tako imaš osnovu da odrediš cenu na meniju.
-Pogledaj kako radi na treuplate tačka er es.
+Pogledaj kako radi na fudcost tačka er es.
 
-Glas: Srpski (Srbija), prirodan razgovorni ton, sa kratkom pauzom između rečenica. Naziv TreuPlate se u naraciji može izgovoriti „Treu Plejt“.
+Glas: Srpski (Srbija), prirodan razgovorni ton, sa kratkom pauzom između rečenica. Naziv Fudcost se u naraciji može izgovoriti „Fud kost“.
 
 GLAVNI PROMPT ZA AI VIDEO ALAT
 
 Create a 20-second vertical 9:16 Serbian restaurant software ad at 1080 × 1920 and 30 fps. Use the four attached files in the exact order below. Use direct cuts, warm amber kitchen lighting, charcoal tones and understated motion. Keep captions centered in the safe area, away from the lower and right edges. Apply graphics as crisp separate overlays. Use the original product screenshot and icon as static layers, preserving all UI text, figures and branding exactly.
 
 00–04: 01-racun-dobavljaca.png. Slow camera push toward the paper supplier invoice, subtle natural paper motion. Overlay “Koliko te košta jedna porcija?”
-04–11: 02-treuplate-kalkulacija.webp. First fit the full screenshot within the portrait frame on charcoal. Then cut to a larger crop of the right-hand “Cena porcije” panel so “364,40 din” is readable on mobile. Add “Recept + nabavne cene” and the smaller label “Primer kalkulacije” as separate overlays.
+04–11: 02-fudcost-kalkulacija.webp. First fit the full screenshot within the portrait frame on charcoal. Then cut to a larger crop of the right-hand “Cena porcije” panel so “364,40 din” is readable on mobile. Add “Recept + nabavne cene” and the smaller label “Primer kalkulacije” as separate overlays.
 11–16: 03-karadjordjeva-snicla.png. Make the smallest plausible movement as the plate settles onto the counter, then hold focus on the cutlet. Overlay “Odredi cenu na meniju.”
-16–20: 04-treuplate-ikona.png. Center the original icon on a solid #0E0E10 background. Set these three lines under the icon: “TreuPlate”, “Pogledaj kako radi”, “treuplate.rs”. Hold all three lines legible throughout the shot.
+16–20: 04-fudcost-ikona.png. Center the original icon on a solid #0E0E10 background. Set these three lines under the icon: “Fudcost”, “Pogledaj kako radi”, “fudcost.rs”. Hold all three lines legible throughout the shot.
 
 Use a conversational Serbian (Serbia) voice. Read the four lines below, one in each time range above. Keep kitchen ambience low and any instrumental music under the voice:
 “Koliko te stvarno košta jedna porcija?”
-“U TreuPlate-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.”
+“U Fudcost-u uneseš recept i nabavne cene, a aplikacija izračuna trošak po porciji.”
 “Tako imaš osnovu da odrediš cenu na meniju.”
-“Pogledaj kako radi na treuplate tačka er es.”
+“Pogledaj kako radi na fudcost tačka er es.”
 
 PROMPTOVI ZA ALATE KOJI ANIMIRAJU JEDNU SLIKU PO KLIPU
 

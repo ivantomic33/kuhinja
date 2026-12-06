@@ -1,17 +1,7 @@
-import { createClient } from "@/lib/supabase/client";
+import { getActiveVenueIdAction } from "@/lib/workspace/actions";
 
-/** Resolve the current user's primary venue id (oldest first). */
+/** Resolve the oldest venue in the verified active workspace. */
 export async function getPrimaryVenueId(): Promise<string | null> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("venues")
-    .select("id")
-    .order("created_at", { ascending: true })
-    .limit(1);
-
-  if (error || !data || data.length === 0) {
-    return null;
-  }
-
-  return data[0]?.id ?? null;
+  const result = await getActiveVenueIdAction();
+  return "data" in result ? result.data.venueId : null;
 }

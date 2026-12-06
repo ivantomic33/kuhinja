@@ -6,9 +6,9 @@ import { publicPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = publicPageMetadata(
   LEGAL_VERSIONS.privacy.title,
-  "Saznaj koje podatke TreuPlate obrađuje, u koje svrhe i kako možeš ostvariti svoja prava u vezi sa privatnošću.",
+  "Saznaj koje podatke Fudcost obrađuje, u koje svrhe i kako možeš ostvariti svoja prava u vezi sa privatnošću.",
   LEGAL_VERSIONS.privacy.path,
-  ["TreuPlate privatnost", "obrada ličnih podataka", "prava korisnika"],
+  ["Fudcost privatnost", "obrada ličnih podataka", "prava korisnika"],
 );
 
 export default function PrivacyPolicyPage() {

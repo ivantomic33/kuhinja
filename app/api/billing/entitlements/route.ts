@@ -1,13 +1,13 @@
 import { getEntitlement } from "@/lib/billing/entitlements";
 import { syncPaddleSubscriptionForUser } from "@/lib/billing/sync-subscription";
 import { assertAppOrigin } from "@/lib/security/origin";
-import { requireActionUser } from "@/lib/server/action";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 
 export const runtime = "nodejs";
 
 async function handle(sync: boolean) {
-  const auth = await requireActionUser();
-  if ("error" in auth) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const auth = await requireApiUser();
+  if ("error" in auth) return Response.json({ error: auth.error.code }, { status: actionHttpStatus(auth.error) });
 
   try {
     // Pull active/trialing Paddle subscriptions into `subscriptions` when the
@@ -34,13 +34,16 @@ async function handle(sync: boolean) {
   }
 }
 
-export async function GET() {
+async function handleGET() {
   return handle(false);
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   if (!assertAppOrigin(request)) {
     return Response.json({ error: "FORBIDDEN" }, { status: 403 });
   }
   return handle(true);
 }
+
+export const GET = withApiErrors(handleGET);
+export const POST = withApiErrors(handlePOST);

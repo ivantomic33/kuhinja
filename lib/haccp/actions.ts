@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { actionData, actionError, parseActionInput, type ActionResult } from "@/lib/server/action";
 import { getEntitlements } from "@/lib/plan/entitlements";
-import { readUserPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 import { HACCP_POINT_TYPES, isOutOfRange } from "./limits";
 
@@ -43,7 +43,12 @@ export async function addHaccpEntry(input: unknown): Promise<ActionResult<{ id: 
 
   const member = await requireWorkspaceMember("cook", parsed.data.workspaceId);
   if ("error" in member) return member;
-  const { plan } = await readUserPlan(member.supabase, member.user.id);
+  let plan;
+  try {
+    plan = await readWorkspacePlan(member.supabase, member.workspaceId);
+  } catch {
+    return actionError("INTERNAL_ERROR", "Prava radnog prostora nisu dostupna.");
+  }
   if (!getEntitlements(plan).haccp) {
     return actionError("UPGRADE_REQUIRED", "Evidencija bezbednosti hrane je dostupna od Pro paketa.");
   }

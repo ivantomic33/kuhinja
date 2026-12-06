@@ -6,6 +6,7 @@ import {
   parseActionInput,
   requireActionUser,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 import {
@@ -51,7 +52,7 @@ function mapRpcError(error: {
   ) {
     return actionError("VALIDATION_ERROR", message);
   }
-  return actionError("INTERNAL_ERROR", message);
+  return internalError("pos-import/actions", error);
 }
 
 export type PosImportApplyResult = {

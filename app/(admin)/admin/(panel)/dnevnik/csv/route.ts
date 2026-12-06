@@ -1,3 +1,5 @@
+import { withApiErrors } from "@/lib/server/api";
+import { hitRateLimit } from "@/lib/security/rate-limit";
 import { NextResponse, type NextRequest } from "next/server";
 import { AUDIT_ACTION_PREFIX, AUDIT_CSV_MAX_ROWS, parseAuditQuery } from "@/lib/admin/audit-filters";
 import { toCsv } from "@/lib/admin/csv";
@@ -14,10 +16,13 @@ export const dynamic = "force-dynamic";
  * Server-side auth here (route handlers are not covered by the layout), and
  * the RPC checks role + aal2 again. Cells are formula-escaped.
  */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const identity = await getAdminIdentity();
   if (identity.state !== "ok" || !roleAtLeast(identity.role, "support")) {
     return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
+  if (!(await hitRateLimit({ bucket: "admin:export", limit: 5, windowSeconds: 60, failClosed: true }, identity.userId))) {
+    return new NextResponse("Too many requests", { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60" } });
   }
   const query = parseAuditQuery(request.nextUrl.searchParams);
   const result = await loadAudit(identity, {
@@ -49,9 +54,11 @@ export async function GET(request: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="treuplate-dnevnik-${day}.csv"`,
+      "Content-Disposition": `attachment; filename="fudcost-dnevnik-${day}.csv"`,
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
     },
   });
 }
+
+export const GET = withApiErrors(handleGET);

@@ -1,3 +1,4 @@
+import { requireApiUser, withApiErrors } from "@/lib/server/api";
 import { NextResponse, type NextRequest } from "next/server";
 import { authOrigin } from "@/lib/auth/origin";
 import { GOOGLE_REVIEWS_SCOPE } from "@/lib/reviews/google";
@@ -18,7 +19,7 @@ import { requireWorkspaceMember } from "@/lib/workspace/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const origin = authOrigin(request.headers, request.nextUrl.origin);
   const params = request.nextUrl.searchParams;
   const finish = (query: string) => {
@@ -36,7 +37,10 @@ export async function GET(request: NextRequest) {
   if (!(params.get("scope") ?? "").split(" ").includes(GOOGLE_REVIEWS_SCOPE)) return finish("error=scope");
 
   // Ponovna provera: korisnik je i dalje menadžer+ upravo tog workspace-a.
-  const member = await requireWorkspaceMember("manager", workspaceId);
+  // Browser navigation: always redirect (and clear the state cookie), never return raw JSON.
+  const auth = await requireApiUser();
+  if ("error" in auth) return finish(auth.error.code === "RATE_LIMITED" ? "error=rate" : "error=forbidden");
+  const member = await requireWorkspaceMember("manager", workspaceId, auth);
   if ("error" in member || member.workspaceId !== workspaceId) return finish("error=forbidden");
 
   try {
@@ -89,3 +93,5 @@ export async function GET(request: NextRequest) {
     return finish("error=google");
   }
 }
+
+export const GET = withApiErrors(handleGET);

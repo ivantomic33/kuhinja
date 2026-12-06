@@ -70,20 +70,20 @@ export function DeleteRecipeButton({
 
     try {
       const supabase = createClient();
-      const { error: deleteError } = await supabase
+      const { data: deleted, error: deleteError } = await supabase
         .from("recipes")
         .delete()
-        .eq("id", recipeId);
+        .eq("id", recipeId)
+        .select("id")
+        .maybeSingle();
 
-      if (deleteError) {
+      if (deleteError || !deleted) {
         setError(sr.create.recipe.deleteError);
-        setLoading(false);
         return;
       }
 
       await removeCachedRecipe(recipeId);
       setConfirmOpen(false);
-      setLoading(false);
       toast("Recept obrisan", "success");
       onDeleted?.(recipeId);
 
@@ -95,6 +95,7 @@ export function DeleteRecipeButton({
       }
     } catch {
       setError(sr.create.recipe.deleteError);
+    } finally {
       setLoading(false);
     }
   }

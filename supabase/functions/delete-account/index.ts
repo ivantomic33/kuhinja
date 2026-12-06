@@ -6,13 +6,14 @@ import { withCors } from "../_shared/cors.ts";
 import { paddleApi } from "../_shared/paddle.ts";
 import { cancelCustomerBilling } from "../_shared/paddle-checkout.ts";
 import { z } from "https://esm.sh/zod@4.6.7";
+import { allowDeletionAttempt, readDeletionBody } from "../_shared/deletion-guards.ts";
 import {
   BillingBusyError,
   withBillingLock,
 } from "../_shared/billing-lock.ts";
 
 const confirmationSchema = z.object({ confirmation: z.literal("OBRIŠI") }).strict();
-const sessionSchema = z.object({ session_id: z.string().uuid() });
+const sessionSchema = z.object({ session_id: z.string().uuid(), aal: z.string().optional() });
 
 const CORS_ALLOW_HEADERS = "authorization, x-client-info, apikey, content-type";
 
@@ -21,14 +22,14 @@ function json(body: object, status = 200) {
 }
 
 /** Decode JWT payload (base64url) and read session_id without trusting unverified claims alone. */
-function readSessionId(token: string): string | null {
+function readSessionClaims(token: string): z.infer<typeof sessionSchema> | null {
   try {
     const payload = token.split(".")[1];
     if (!payload) return null;
     const b64 = payload.replace(/-/g, "+").replace(/_/g, "/");
     const pad = "=".repeat((4 - (b64.length % 4)) % 4);
     const parsed = sessionSchema.safeParse(JSON.parse(atob(b64 + pad)));
-    return parsed.success ? parsed.data.session_id : null;
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
@@ -55,11 +56,6 @@ Deno.serve(withCors(CORS_ALLOW_HEADERS, async (req) => {
       return json({ error: "UNAUTHORIZED" }, 401);
     }
 
-    const body = await req.json().catch(() => null);
-    if (!confirmationSchema.safeParse(body).success) {
-      return json({ error: "INVALID_CONFIRMATION" }, 400);
-    }
-
     const userClient = createClient(supabaseUrl, anonKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
@@ -74,14 +70,31 @@ Deno.serve(withCors(CORS_ALLOW_HEADERS, async (req) => {
     }
 
     // session_id only from the token already verified by Auth above.
-    const sessionId = readSessionId(token);
-    if (!sessionId) {
+    const claims = readSessionClaims(token);
+    if (!claims) {
       return json({ error: "RECENT_SIGN_IN_REQUIRED" }, 403);
     }
+    if (claims.aal !== "aal2" && user.factors?.some((factor) => factor.status === "verified")) {
+      return json({ error: "MFA_REQUIRED" }, 403);
+    }
+    const sessionId = claims.session_id;
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    if (!await allowDeletionAttempt(admin, user.id, Deno.env.get("RATE_LIMIT_HMAC_KEY"))) {
+      return new Response(JSON.stringify({ error: "RATE_LIMITED" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json", "Retry-After": "900" },
+      });
+    }
+    const input = await readDeletionBody(req);
+    if ("error" in input) {
+      return json({ error: input.error }, input.error === "PAYLOAD_TOO_LARGE" ? 413 : 400);
+    }
+    if (!confirmationSchema.safeParse(input.body).success) {
+      return json({ error: "INVALID_CONFIRMATION" }, 400);
+    }
     return await withBillingLock(
       admin,
       `customer:${user.id}`,

@@ -47,7 +47,7 @@ export function formatPurchaseOrderText(input: PurchaseOrderTextInput): string {
   const supplier = input.supplierName?.trim() || "Bez dobavljača";
   const header = [
     `Narudžbenica br. ${input.orderNumber}`,
-    `Radni prostor: ${input.workspaceName || "TreuPlate"}`,
+    `Radni prostor: ${input.workspaceName || "Fudcost"}`,
     `Dobavljač: ${supplier}`,
     `Datum: ${formatDate(input.createdAt)}`,
     `Status: ${input.status}`,
@@ -63,5 +63,5 @@ export function formatPurchaseOrderText(input: PurchaseOrderTextInput): string {
             `${index + 1}. ${line.name} — ${formatQty(line.qty)} ${line.unit}`,
         );
 
-  return [...header, ...lines, "", "— TreuPlate"].join("\n");
+  return [...header, ...lines, "", "— Fudcost"].join("\n");
 }

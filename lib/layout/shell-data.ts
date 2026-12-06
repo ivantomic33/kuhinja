@@ -7,6 +7,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { canSeeCosts } from "@/lib/auth/permissions";
 import { sharedTrebovanjeCount } from "@/lib/trebovanje/load";
 import { resolveActiveWorkspace } from "@/lib/workspace/server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -33,9 +34,11 @@ export async function loadShellContext(
   let venueName: string | null = null;
   let venueCount = 0;
   let trebovanjeCount: number | null = null;
+  let plan = input.plan;
   if (active) {
     // Šef badge (§4.2): rows on the shopping list. Cooks get no badge.
     const countPromise = canSeeCosts(active.role) ? sharedTrebovanjeCount(active.workspaceId) : Promise.resolve(null);
+    const planPromise = readWorkspacePlan(supabase, active.workspaceId).catch(() => "free" as const);
     const venues = await Promise.resolve(
       supabase
         .from("venues")
@@ -49,15 +52,16 @@ export async function loadShellContext(
       venueCount = venues.count ?? venues.data?.length ?? 0;
     }
     trebovanjeCount = await countPromise;
+    plan = await planPromise;
   }
 
   const profileName = (profile && !profile.error ? profile.data?.full_name : null)?.trim() || null;
-  const displayName = profileName || input.metadataName || input.email || "TreuPlate";
+  const displayName = profileName || input.metadataName || input.email || "Fudcost";
 
   return {
     role,
     workspaceId: active?.workspaceId ?? null,
-    plan: input.plan,
+    plan,
     venueName,
     venueCount,
     trebovanjeCount,

@@ -7,6 +7,7 @@ import {
 import { getPaddleConfig, paddleId } from "@/lib/paddle/config";
 import { paddleSdk } from "@/lib/paddle/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readBodyText, RequestBodyTooLarge } from "@/lib/security/body-size";
 
 export const runtime = "nodejs";
 
@@ -98,12 +99,12 @@ export async function POST(request: Request) {
 
   let parsed: ReturnType<typeof envelope.safeParse>;
   try {
-    const raw = await request.text();
+    const raw = await readBodyText(request, 1024 * 1024);
     const verified = await paddleSdk().webhooks.isSignatureValid(raw, config.PADDLE_WEBHOOK_SECRET, signature);
     if (!verified) return new Response(null, { status: 400 });
     parsed = envelope.safeParse(JSON.parse(raw));
-  } catch {
-    return new Response(null, { status: 400 });
+  } catch (error) {
+    return new Response(null, { status: error instanceof RequestBodyTooLarge ? 413 : 400 });
   }
 
   if (!parsed.success) return new Response(null, { status: 400 });

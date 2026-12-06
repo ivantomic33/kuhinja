@@ -6,6 +6,7 @@ import { REPLY_MAX_LENGTH, isLocationName, type LocationOption } from "@/lib/rev
 import {
   CONNECTION_COLUMNS,
   GoogleApiError,
+  GoogleSyncBusyError,
   accessTokenFor,
   markConnectionError,
   openToken,
@@ -96,8 +97,9 @@ export async function syncReviewsNow(): Promise<ActionResult<{ fetched: number; 
     const result = await syncConnection(admin, connection);
     revalidatePath("/recenzije");
     return actionData(result);
-  } catch {
+  } catch (error) {
     revalidatePath("/recenzije");
+    if (error instanceof GoogleSyncBusyError) return actionError("RATE_LIMITED", "Recenzije su upravo osvežene. Pokušaj za par minuta.");
     return actionError("INTERNAL_ERROR", "Google trenutno ne odgovara. Pokušaj ponovo kasnije.");
   }
 }
@@ -150,7 +152,9 @@ export async function replyToReview(input: unknown): Promise<ActionResult<{ revi
     await putReply(connection.location_name, (review as { google_review_id: string }).google_review_id, parsed.data.comment, accessToken);
   } catch (err) {
     if (err instanceof GoogleApiError && err.revoked) {
-      await markConnectionError(admin, connection.id, "Google pristup je opozvan. Poveži nalog ponovo.", true);
+      await markConnectionError(admin, connection.id, "Google pristup je opozvan. Poveži nalog ponovo.", true, {
+        tokenCiphertext: connection.token_ciphertext, locationName: connection.location_name,
+      });
       revalidatePath("/recenzije");
       return actionError("FORBIDDEN", "Google pristup je opozvan. Poveži nalog ponovo.");
     }
@@ -158,18 +162,14 @@ export async function replyToReview(input: unknown): Promise<ActionResult<{ revi
     return actionError("INTERNAL_ERROR", "Google nije prihvatio odgovor. Pokušaj ponovo.");
   }
 
-  const now = new Date().toISOString();
-  await admin.from("google_reviews")
-    .update({ reply_comment: parsed.data.comment, reply_updated_at: now })
-    .eq("id", parsed.data.reviewId)
-    .eq("workspace_id", member.workspaceId);
-  // Odgovorena loša recenzija više nije otvoreno upozorenje.
-  await admin.from("alerts")
-    .update({ read_at: now })
-    .eq("workspace_id", member.workspaceId)
-    .eq("kind", "review_negative")
-    .eq("subject_id", parsed.data.reviewId)
-    .is("read_at", null);
+  // Keep the local reply and alert state together; reject a connection changed during the Google call.
+  const { error: saveError } = await admin.rpc("save_google_review_reply", {
+    p_connection_id: connection.id,
+    p_location_name: connection.location_name,
+    p_review_id: parsed.data.reviewId,
+    p_comment: parsed.data.comment,
+  });
   revalidatePath("/recenzije");
+  if (saveError) return internalError("reviews:save-reply", saveError);
   return actionData({ reviewId: parsed.data.reviewId });
 }

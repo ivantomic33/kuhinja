@@ -14,13 +14,14 @@ import {
   type RecipeListPageResult,
 } from "@/lib/recipes/list-server";
 import { hasMinPlan } from "@/lib/plan/entitlements";
-import { getPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import {
   actionData,
   actionError,
   parseActionInput,
   requireActionUser,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 
 const listRecipesInputSchema = z
@@ -66,7 +67,7 @@ export async function listRecipesAction(
   // Confirm venue is visible under RLS (membership / ownership).
   const { data: venue, error: venueError } = await ctx.supabase
     .from("venues")
-    .select(`id, ${VENUE_TARGET_COLUMNS}` as "id")
+    .select(`id, workspace_id, ${VENUE_TARGET_COLUMNS}` as "id, workspace_id")
     .eq("id", venueId)
     .maybeSingle();
 
@@ -78,7 +79,7 @@ export async function listRecipesAction(
   }
 
   try {
-    const plan = await getPlan();
+    const plan = await readWorkspacePlan(ctx.supabase, venue.workspace_id);
     const canSeeInsights = hasMinPlan(plan, "pro");
     const result = await fetchRecipeListPageWithCosts(
       ctx.supabase,
@@ -94,7 +95,6 @@ export async function listRecipesAction(
     );
     return actionData(result);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load recipes.";
-    return actionError("INTERNAL_ERROR", message);
+    return internalError("recipes:list", err instanceof Error ? err : null);
   }
 }

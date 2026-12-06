@@ -73,7 +73,7 @@ export function PremiumPlans({
           return (
             <article key={plan.id} className={cn("receipt flex flex-col px-5 pt-7 pb-8", plan.recommended && "receipt-pro")}>
               <header className="text-center">
-                <p className="receipt-merchant">TreuPlate</p>
+                <p className="receipt-merchant">Fudcost</p>
                 <hr className="receipt-rule" />
                 <h3 className="receipt-plan">{plan.name}</h3>
                 <p className="receipt-label mt-1.5 inline-flex items-center gap-1.5">

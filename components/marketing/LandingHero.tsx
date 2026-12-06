@@ -106,23 +106,43 @@ export function LandingHero() {
         </div>
       </div>
 
-      <figure className="landing-enter-media fx-tilt-stage relative mx-auto w-full min-w-0 max-w-xl lg:max-w-none">
-        {/* Leans back in perspective and straightens as the page scrolls. */}
-        <div className="fx-tilt relative">
-        {/* The screenshot carries its own browser frame (1200×656 at 40,32 on a
-            1280×720 canvas); crop to it so the moving border hugs the frame. */}
-        <div className="fx-browser fx-beam fx-beam-thick relative aspect-[1200/656] w-full overflow-hidden rounded-xl">
-          <Image
-            src="/landing/pileca-supa.webp"
-            alt={copy.previewAlt}
-            width={1280}
-            height={720}
-            unoptimized
-            priority
-            className="absolute left-[-3.3333%] top-[-4.878%] h-auto w-[106.6667%] max-w-none"
-          />
+      <figure className="landing-enter-media relative mx-auto w-full min-w-0 max-w-xl lg:max-w-none">
+        <div className="relative">
+        {/* CSS 3D laptop; the lid opens once on load to reveal the screenshot. */}
+        <div className="fx-laptop">
+          <div className="fx-laptop-scene">
+            <div className="fx-laptop-lid">
+              <div className="fx-laptop-screen">
+                {/* The screenshot carries its own browser frame (1200×656 at 40,32 on a
+                    1280×720 canvas); crop to it so the moving border hugs the frame. */}
+                <div className="fx-browser fx-beam fx-beam-thick relative aspect-[1200/656] w-full overflow-hidden rounded-[3px]">
+                  <Image
+                    src="/landing/pileca-supa.webp"
+                    alt={copy.previewAlt}
+                    width={1280}
+                    height={720}
+                    unoptimized
+                    priority
+                    className="absolute left-[-3.3333%] top-[-4.878%] h-auto w-[106.6667%] max-w-none"
+                  />
+                </div>
+              </div>
+              <span aria-hidden="true" className="fx-laptop-back" />
+              <span aria-hidden="true" className="fx-laptop-edge fx-laptop-edge-t" />
+              <span aria-hidden="true" className="fx-laptop-edge fx-laptop-edge-l" />
+              <span aria-hidden="true" className="fx-laptop-edge fx-laptop-edge-r" />
+            </div>
+            <div aria-hidden="true" className="fx-laptop-base">
+              <span className="fx-laptop-shadow" />
+              <span className="fx-laptop-keys" />
+              <span className="fx-laptop-pad" />
+              <span className="fx-laptop-front" />
+              <span className="fx-laptop-side fx-laptop-side-l" />
+              <span className="fx-laptop-side fx-laptop-side-r" />
+            </div>
+          </div>
         </div>
-        <figcaption className="landing-float relative mx-auto -mt-6 w-[calc(100%-2rem)] max-w-xs [filter:drop-shadow(0_16px_28px_rgb(0_0_0/0.5))] sm:absolute sm:-bottom-14 sm:-left-6 sm:mx-0 sm:mt-0 sm:w-72">
+        <figcaption className="fx-laptop-ticket landing-float relative mx-auto -mt-6 w-[calc(100%-2rem)] max-w-xs [filter:drop-shadow(0_16px_28px_rgb(0_0_0/0.5))] sm:absolute sm:-bottom-10 sm:-left-2 sm:mx-0 sm:mt-0 sm:w-64">
           <LivePortionTicket />
         </figcaption>
         </div>

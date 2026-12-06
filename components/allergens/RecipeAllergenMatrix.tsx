@@ -1,19 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { AllergenNotice } from "@/components/allergens/AllergenNotice";
 import { AllergenUpgradePlaceholder } from "@/components/allergens/AllergenUpgradePlaceholder";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { useToast } from "@/components/ui/Toast";
 import { getRecipeAllergenMatrix } from "@/lib/allergens/actions";
 import {
   ALLERGEN_CATALOG,
   type AllergenCode,
   type AllergenPresence,
 } from "@/lib/allergens/catalog";
-import { allergenLabel } from "@/lib/allergens/catalog";
 import {
   presenceAriaLabel,
   presenceSymbol,
@@ -40,7 +40,7 @@ export function RecipeAllergenMatrix({
   recipeId: string;
   className?: string;
 }) {
-  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const query = useQuery({
     queryKey: ["recipe-allergens", recipeId],
     queryFn: () => fetchMatrix(recipeId),
@@ -49,20 +49,6 @@ export function RecipeAllergenMatrix({
   });
 
   const [exporting, setExporting] = useState(false);
-
-  useEffect(() => {
-    // Refetch when ingredient allergens change elsewhere.
-    const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-      if (
-        event.type === "updated" &&
-        Array.isArray(event.query.queryKey) &&
-        event.query.queryKey[0] === "recipe-allergens"
-      ) {
-        /* cache already handles */
-      }
-    });
-    return unsubscribe;
-  }, [queryClient]);
 
   const cellMap = useMemo(() => {
     const map = new Map<string, AllergenPresence | null>();
@@ -115,11 +101,11 @@ export function RecipeAllergenMatrix({
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (error) {
-      console.error(error);
+      toast(error instanceof Error ? error.message : sr.allergens.exportFailed, "danger");
     } finally {
       setExporting(false);
     }
-  }, [recipeId]);
+  }, [recipeId, toast]);
 
   if (query.isLoading) {
     return (
@@ -300,6 +286,3 @@ export function RecipeAllergenMatrix({
     </BentoCard>
   );
 }
-
-// silence unused import if tree-shaken oddly
-void allergenLabel;

@@ -72,7 +72,7 @@ export function SecurityFactors({ email }: { email: string }) {
 
   const startTotp = () => run(async () => {
     await clearUnverified("totp");
-    const { data, error: e } = await createClient().auth.mfa.enroll({ factorType: "totp", friendlyName: "TreuPlate" });
+    const { data, error: e } = await createClient().auth.mfa.enroll({ factorType: "totp", friendlyName: "Fudcost" });
     if (e || !data) return copy.mfaError;
     setCode("");
     setPending({ kind: "totp", factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });

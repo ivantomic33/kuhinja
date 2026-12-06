@@ -13,6 +13,7 @@ import { getPlanDetails } from "@/lib/supabase/plan-server";
 import { hasRequiredConsents } from "@/lib/legal/consent";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { getEntitlements } from "@/lib/plan/entitlements";
 
 /** Shared authenticated shell for app routes and standalone pages like /premium. */
 export default async function ProtectedAppShell({ children }: { children: ReactNode }) {
@@ -47,6 +48,8 @@ export default async function ProtectedAppShell({ children }: { children: ReactN
 
   const initialPlan: PlanQueryResult = {
     ...planDetails,
+    plan: shell.plan,
+    entitlements: getEntitlements(shell.plan),
     accountName: displayName ?? user.email ?? null,
     email: user.email ?? null,
   };

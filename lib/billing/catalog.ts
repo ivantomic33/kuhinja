@@ -15,7 +15,10 @@ function emptyCatalog(): BillingCatalog {
   };
 }
 
-export const getBillingCatalog = cache(async (): Promise<BillingCatalog> => {
+const CATALOG_TTL_MS = 300_000;
+let catalogCache: { key: string; expiresAt: number; value: Promise<BillingCatalog> } | null = null;
+
+async function loadBillingCatalog(): Promise<BillingCatalog> {
   const catalog = emptyCatalog();
   const environment = process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT;
   if (!process.env.PADDLE_API_KEY || (environment !== "sandbox" && environment !== "production")) {
@@ -53,4 +56,27 @@ export const getBillingCatalog = cache(async (): Promise<BillingCatalog> => {
     }
   })));
   return catalog;
+}
+
+/** Public prices only; checkout still verifies current prices directly with Paddle. */
+export const getBillingCatalog = cache(async (): Promise<BillingCatalog> => {
+  const key = JSON.stringify([
+    process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT,
+    Boolean(process.env.PADDLE_API_KEY),
+    ...paidPlans.flatMap((plan) => billingIntervals.flatMap((interval) => [
+      priceIdFor(plan, interval), trialPriceIdFor(plan, interval),
+    ])),
+  ]);
+  if (!catalogCache || catalogCache.key !== key || catalogCache.expiresAt <= Date.now()) {
+    const value = loadBillingCatalog();
+    catalogCache = { key, expiresAt: Date.now() + CATALOG_TTL_MS, value };
+    void value.then((catalog) => {
+      if (catalogCache?.value === value && paidPlans.every((plan) => billingIntervals.every((interval) => !catalog[plan][interval]))) {
+        catalogCache = null;
+      }
+    }, () => {
+      if (catalogCache?.value === value) catalogCache = null;
+    });
+  }
+  return catalogCache.value;
 });

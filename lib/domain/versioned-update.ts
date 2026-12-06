@@ -1,12 +1,13 @@
-"use server";
+// Plain server module (not "use server"): reachable only via the rate-limited /api/versioned-update route.
+import "server-only";
 
 import { versionConflictError } from "@/lib/auth/version-conflict";
 import {
   actionData,
   actionError,
   parseActionInput,
-  requireActionUser,
   type ActionResult,
+  type ActionUserContext,
   internalError,
 } from "@/lib/server/action";
 import {
@@ -58,11 +59,9 @@ export type VersionedRecipe = {
  * Returns VERSION_CONFLICT when another device won (HTTP 409 semantics).
  */
 export async function updateIngredientVersionedAction(
+  auth: ActionUserContext,
   input: unknown
 ): Promise<ActionResult<VersionedIngredient>> {
-  const auth = await requireActionUser();
-  if ("error" in auth) return auth;
-
   const parsed = parseActionInput(ingredientVersionedSchema, input);
   if ("error" in parsed) return parsed;
 
@@ -99,11 +98,9 @@ export async function updateIngredientVersionedAction(
  * Update recipe with optimistic lock (WHERE version = n).
  */
 export async function updateRecipeVersionedAction(
+  auth: ActionUserContext,
   input: unknown
 ): Promise<ActionResult<VersionedRecipe>> {
-  const auth = await requireActionUser();
-  if ("error" in auth) return auth;
-
   const parsed = parseActionInput(recipeVersionedSchema, input);
   if ("error" in parsed) return parsed;
 

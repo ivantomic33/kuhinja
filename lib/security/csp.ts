@@ -75,7 +75,8 @@ export function buildCsp(
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src ${connectSrc}`,
-    `frame-src 'self' ${paddleFrames.join(" ")}`,
+    // OpenStreetMap: venue location map on /rezervacije.
+    `frame-src 'self' ${paddleFrames.join(" ")} https://www.openstreetmap.org`,
     // Service worker + any same-origin workers (Serwist).
     "worker-src 'self' blob:",
     "manifest-src 'self'",

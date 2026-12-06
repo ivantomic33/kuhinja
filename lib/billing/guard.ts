@@ -9,7 +9,7 @@ export async function requireFeature(
   feature: BillingFeature, context?: ActionUserContext,
 ): Promise<(ActionUserContext & { entitlements: Entitlements }) | ActionError> {
   const auth = context ?? await requireActionUser();
-  if ("error" in auth) return { error: { ...auth.error, status: 401 } } satisfies ActionError;
+  if ("error" in auth) return { error: { ...auth.error, status: auth.error.code === "UNAUTHORIZED" ? 401 : 403 } } satisfies ActionError;
 
   const entitlements = await getEntitlement(auth.supabase, auth.user.id).catch(() => null);
   if (!entitlements) {
@@ -34,8 +34,8 @@ type ManageableSubscription = Pick<BillingSubscription,
   "current_period_end" | "cancel_at_period_end"
 > & { plan_key: PaidPlan; paddle_subscription_id: string; paddle_customer_id: string };
 
-export async function requireManageableSubscription(): Promise<{ subscription: ManageableSubscription; userId: string } | ActionError> {
-  const access = await requireFeature("manageSubscription");
+export async function requireManageableSubscription(context?: ActionUserContext): Promise<{ subscription: ManageableSubscription; userId: string } | ActionError> {
+  const access = await requireFeature("manageSubscription", context);
   if ("error" in access) return access;
 
   const { data, error } = await access.supabase.from("subscriptions")

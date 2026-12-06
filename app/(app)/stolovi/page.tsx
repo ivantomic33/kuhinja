@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { FloorHero, FloorPlanEditor, FloorShell } from "@/components/floor/FloorPlanEditor";
 import { ReservationsPanel, type OwnerReservation, type OwnerTable } from "@/components/floor/ReservationsPanel";
 import { STOLOVI_TABS, StoloviTabs, type StoloviTab } from "@/components/floor/StoloviTabs";
+import { VenueLocationEditor } from "@/components/floor/VenueLocationEditor";
 import { VenueMenuEditor } from "@/components/floor/VenueMenuEditor";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { ROLE_RANK } from "@/lib/auth/permissions";
-import { toFloorRoom, toFloorTable, toMenu, type FloorTableRow } from "@/lib/floor/layout";
+import { toFloorRoom, toFloorTable, toLocation, toMenu, type FloorTableRow } from "@/lib/floor/layout";
 import { minPlanFor } from "@/lib/plan/entitlements";
 import { createClient } from "@/lib/supabase/server";
 import { requirePageRole } from "@/lib/workspace/server";
@@ -45,7 +46,7 @@ export default async function StoloviPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  // floor_tables / floor_plans / venue_menus / table_reservations nisu u generisanim tipovima — RLS važi i ovde.
+  // floor_tables / floor_plans / venue_menus / venue_locations / table_reservations nisu u generisanim tipovima — RLS važi i ovde.
   const db = supabase as unknown as {
     from: (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
   };
@@ -57,27 +58,39 @@ export default async function StoloviPage({ searchParams }: { searchParams: Prom
     const { data, error } = await db.from("venue_menus").select("items").eq("workspace_id", workspace.workspaceId).maybeSingle();
     if (error) throw fail("floor-menu", error);
     body = <VenueMenuEditor initialItems={toMenu(data?.items)} canEdit={canEdit} />;
+  } else if (tab === "lokacija") {
+    const { data, error } = await db.from("venue_locations").select("address, lat, lng").eq("workspace_id", workspace.workspaceId).maybeSingle();
+    if (error) throw fail("floor-location", error);
+    body = <VenueLocationEditor venueName={workspace.name} initial={toLocation(data)} canEdit={canEdit} />;
   } else if (tab === "rezervacije") {
-    const [tables, reservations] = await Promise.all([
+    const [tables, reservations, plan] = await Promise.all([
       db.from("floor_tables").select("id, name, seats, available").eq("workspace_id", workspace.workspaceId).order("created_at", { ascending: true }),
       db
         .from("table_reservations")
-        .select("id, table_id, table_name, email, phone, note, status, created_at")
+        .select("id, table_id, table_name, email, phone, note, status, starts_at, ends_at, guests, created_at")
         .eq("workspace_id", workspace.workspaceId)
-        .order("created_at", { ascending: false })
+        .order("starts_at", { ascending: false })
         .limit(200),
+      db.from("floor_plans").select("reservation_minutes").eq("workspace_id", workspace.workspaceId).maybeSingle(),
     ]);
     if (tables.error) throw fail("floor-tables", tables.error);
     if (reservations.error) throw fail("floor-reservations", reservations.error);
+    if (plan.error) throw fail("floor-plan", plan.error);
     const rows = (reservations.data ?? []) as (OwnerReservation & { table_id: string | null })[];
-    const reserved = new Set(rows.filter((r) => r.status === "active").map((r) => r.table_id));
+    // Table status right now: a confirmed or pending reservation whose slot covers this moment.
+    const now = Date.now();
+    const current = new Map<string | null, OwnerReservation["status"]>();
+    for (const r of rows) {
+      if ((r.status !== "confirmed" && r.status !== "pending") || Date.parse(r.starts_at) > now || Date.parse(r.ends_at) <= now) continue;
+      if (current.get(r.table_id) !== "confirmed") current.set(r.table_id, r.status);
+    }
     const ownerTables: OwnerTable[] = ((tables.data ?? []) as { id: string; name: string; seats: number; available: boolean }[]).map((t) => ({
       id: t.id,
       name: t.name,
       seats: t.seats,
-      status: !t.available ? "unavailable" : reserved.has(t.id) ? "reserved" : "free",
+      status: !t.available ? "unavailable" : current.get(t.id) === "confirmed" ? "reserved" : current.get(t.id) === "pending" ? "pending" : "free",
     }));
-    body = <ReservationsPanel tables={ownerTables} reservations={rows} canEdit={canEdit} />;
+    body = <ReservationsPanel tables={ownerTables} reservations={rows} minutes={plan.data?.reservation_minutes ?? 120} canEdit={canEdit} />;
   } else {
     const [{ data, error }, plan] = await Promise.all([
       db

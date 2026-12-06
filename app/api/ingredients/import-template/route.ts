@@ -1,17 +1,15 @@
-import { requireActionUser } from "@/lib/server/action";
-import { resolveActiveWorkspace } from "@/lib/workspace/server";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** "Preuzmi šablon (XLSX)" (§9.10): header row only (no sample data) + an instructions sheet. Chef+. */
-export async function GET() {
-  const auth = await requireActionUser();
-  if ("error" in auth) return Response.json(auth, { status: 401 });
-  const active = await resolveActiveWorkspace();
-  if (!active) return Response.json({ error: { code: "FORBIDDEN", message: "Nema aktivnog lokala." } }, { status: 403 });
-  const { data: isChef } = await auth.supabase.rpc("is_member", { p_workspace_id: active.workspaceId, p_min_role: "chef" });
-  if (!isChef) return Response.json({ error: { code: "FORBIDDEN", message: "Nemaš pristup." } }, { status: 403 });
+async function handleGET() {
+  const auth = await requireApiUser();
+  if ("error" in auth) return Response.json(auth, { status: actionHttpStatus(auth.error) });
+  const active = await requireWorkspaceMember("chef", undefined, auth);
+  if ("error" in active) return Response.json(active, { status: actionHttpStatus(active.error) });
 
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
@@ -30,8 +28,10 @@ export async function GET() {
   return new Response(buffer as ArrayBuffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": 'attachment; filename="treuplate-sastojci-sablon.xlsx"',
+      "Content-Disposition": 'attachment; filename="fudcost-sastojci-sablon.xlsx"',
       "Cache-Control": "no-store",
     },
   });
 }
+
+export const GET = withApiErrors(handleGET);

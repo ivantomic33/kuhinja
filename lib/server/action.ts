@@ -2,6 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { gateBlocks, getRequestGate } from "@/lib/admin/gate";
 import { createClient } from "@/lib/supabase/server";
+import { mfaPending, sessionExpired } from "@/lib/auth/session-policy";
 
 export type ActionErrorCode =
   | "UNAUTHORIZED"
@@ -104,6 +105,14 @@ export async function requireActionUser(): Promise<
 
   if (error || !user) {
     return actionError("UNAUTHORIZED", "Authentication required.");
+  }
+
+  const claims = await supabase.auth.getClaims();
+  if (claims.error || !claims.data?.claims || sessionExpired(claims.data.claims)) {
+    return actionError("UNAUTHORIZED", "Authentication required.");
+  }
+  if (mfaPending(claims.data.claims.aal, user.factors)) {
+    return actionError("FORBIDDEN", "Potvrdi prijavu drugim faktorom.");
   }
 
   // Admin panel gate: suspended accounts and (for non-admins) maintenance

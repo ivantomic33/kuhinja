@@ -5,7 +5,7 @@ import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
 import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
 import { asPoStatus, parseStatusFilter, poAmount, poKpis, type PoLite } from "@/lib/purchase-orders/list-view";
 import { createClient } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { belgradeMonthBounds } from "@/lib/waste/period";
 import { requirePageRole } from "@/lib/workspace/server";
 
@@ -13,8 +13,9 @@ type Props = { searchParams: Promise<{ status?: string; q?: string }> };
 
 /** Narudžbenice (§9.8): Pro+ list with 3 KPIs (D15), status chips and search. */
 export default async function PurchaseOrdersPage({ searchParams }: Props) {
-  const [active, plan, sp] = await Promise.all([requirePageRole("chef"), getPlan(), searchParams]);
+  const [active, supabase, sp] = await Promise.all([requirePageRole("chef"), createClient(), searchParams]);
   const workspaceId = active?.workspaceId ?? null;
+  const plan = workspaceId ? await readWorkspacePlan(supabase, workspaceId) : "free";
 
   if (!getEntitlements(plan).purchaseOrders) {
     return (
@@ -30,7 +31,6 @@ export default async function PurchaseOrdersPage({ searchParams }: Props) {
     );
   }
 
-  const supabase = await createClient();
   let orders: PoLite[] = [];
   const prices = new Map<string, number>();
   const ingredientInfo = new Map<string, { name: string; unit: string }>();

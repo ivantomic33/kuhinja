@@ -47,7 +47,7 @@ export function MfaSetup() {
       for (const factor of list?.all ?? []) {
         if (factor.factor_type === "totp" && factor.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: factor.id });
       }
-      const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "TreuPlate admin" });
+      const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "Fudcost admin" });
       if (enrollError || !data) {
         setError(t.error);
         return;

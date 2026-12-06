@@ -33,6 +33,7 @@ export function SiteFooter() {
             <h2 className="mb-2 text-sm font-semibold">{sr.app.name}</h2>
             <nav aria-label={sr.app.name} className="flex flex-col items-start text-sm">
               <Link href="/kako-poceti" className={textLinkClass}>{copy.footerHow}</Link>
+              <Link href="/blog/kuhinja-trebovanje-namernice-recenzije" className={textLinkClass}>{copy.footerKitchenGuide}</Link>
               <Link href="/premium" className={textLinkClass}>{copy.footerPremium}</Link>
               <Link href="/login" prefetch={false} className={textLinkClass}>{sr.marketing.footerLogin}</Link>
             </nav>

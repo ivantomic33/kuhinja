@@ -3,12 +3,8 @@ import { buildNormRecipe } from "@/lib/normativi/calc";
 import {
   loadNormativiRecipes,
   loadNormativiSales,
-  loadNormativiVenues,
-  venueInWorkspace,
 } from "@/lib/normativi/read";
-import { requireActionUser } from "@/lib/server/action";
-import { getEntitlements } from "@/lib/plan/entitlements";
-import { readUserPlan } from "@/lib/supabase/plan-server";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
@@ -22,15 +18,17 @@ function parseRecipeIds(raw: string | null): string[] {
     .filter(Boolean);
 }
 
-function parseIncludeSales(raw: string | null): boolean {
+function parseIncludeSales(raw: string | null): unknown {
   if (raw == null || raw === "") return true;
-  return raw === "1" || raw === "true" || raw === "yes";
+  if (["1", "true", "yes"].includes(raw)) return true;
+  if (["0", "false", "no"].includes(raw)) return false;
+  return raw;
 }
 
-export async function GET(request: Request) {
-  const auth = await requireActionUser();
+async function handleGET(request: Request) {
+  const auth = await requireApiUser();
   if ("error" in auth) {
-    return Response.json(auth, { status: 401 });
+    return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }
 
   const url = new URL(request.url);
@@ -65,20 +63,20 @@ export async function GET(request: Request) {
   );
   if ("error" in member) {
     return Response.json(member, {
-      status: member.error.code === "UNAUTHORIZED" ? 401 : 403,
+      status: actionHttpStatus(member.error),
     });
   }
 
-  const { data: hasFeature } = await member.supabase.rpc(
-    "workspace_has_feature",
-    {
+  const [{ data: hasFeature, error: featureError }, { data: venue, error: venueError }] = await Promise.all([
+    member.supabase.rpc("workspace_has_feature", {
       p_workspace_id: member.workspaceId,
       p_feature: "accounting_norms",
-    },
-  );
-  // Billing plan too, so the API matches the locked page and sidebar.
-  const { plan } = await readUserPlan(member.supabase, member.user.id);
-  if (!hasFeature || !getEntitlements(plan).accountingNorms) {
+    }),
+    member.supabase.from("venues")
+      .select("id, name").eq("id", parsed.data.venueId).eq("workspace_id", member.workspaceId).maybeSingle(),
+  ]);
+  if (featureError) throw new Error("Workspace entitlement lookup failed", { cause: featureError });
+  if (!hasFeature) {
     return Response.json(
       {
         error: {
@@ -90,9 +88,8 @@ export async function GET(request: Request) {
     );
   }
 
-  const venues = await loadNormativiVenues(member.supabase);
-  const venue = venues.find((v) => v.id === parsed.data.venueId);
-  if (!venue || !(await venueInWorkspace(member.supabase, venue.id, member.workspaceId))) {
+  if (venueError) throw new Error("Venue lookup failed", { cause: venueError });
+  if (!venue) {
     return Response.json(
       {
         error: {
@@ -106,7 +103,7 @@ export async function GET(request: Request) {
 
   const recipeIdSet = new Set(parsed.data.recipeIds);
   const [allRecipes, sales] = await Promise.all([
-    loadNormativiRecipes(member.supabase, parsed.data.venueId),
+    loadNormativiRecipes(member.supabase, parsed.data.venueId, [...recipeIdSet]),
     parsed.data.includeSales
       ? loadNormativiSales(
           member.supabase,
@@ -179,3 +176,5 @@ export async function GET(request: Request) {
     },
   });
 }
+
+export const GET = withApiErrors(handleGET);

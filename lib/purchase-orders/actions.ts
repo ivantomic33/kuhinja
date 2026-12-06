@@ -21,7 +21,7 @@ import {
   updateIngredientStockFieldsSchema,
   updatePurchaseOrderDraftItemsSchema,
 } from "./schemas";
-import { applyEditedQuantities, groupBySupplier, mergeOrderCandidates } from "./qty";
+import { applyEditedQuantities, mergeOrderCandidates } from "./qty";
 import { formatPurchaseOrderText, waMeLink } from "./text";
 
 const orderIdOnlySchema = z.object({ orderId: z.string().uuid() }).strict();
@@ -46,19 +46,52 @@ function mapRpcError(error: {
   if (message.includes("UPGRADE_REQUIRED")) {
     return actionError("UPGRADE_REQUIRED", "Ova funkcija zahteva viši paket.");
   }
+  if (message.includes("REQUEST_NOT_PENDING") || message.includes("REQUEST_NOT_MATCHED")) {
+    return actionError("VALIDATION_ERROR", "Izabrani zahtevi više nisu dostupni. Osveži listu.");
+  }
   if (
     message.includes("INVALID_") ||
     message.includes("INGREDIENT_") ||
     message.includes("ORDER_") ||
     message.includes("ITEM_") ||
-    error.code === "22023" ||
-    error.code === "P0001" ||
-    error.code === "P0002"
+    error.code === "22023"
   ) {
     return actionError("VALIDATION_ERROR", message);
   }
-  return actionError("INTERNAL_ERROR", message);
+  return internalError("purchase-orders/actions", error);
 }
+
+const DRAFT_SOURCE_PAGE_SIZE = 500;
+const DRAFT_SOURCE_MAX_ROWS = 5000;
+
+async function loadDraftSource<T>(
+  page: (from: number, to: number) => PromiseLike<{
+    data: T[] | null;
+    error: { message?: string; code?: string } | null;
+  }>,
+): Promise<ActionResult<T[]>> {
+  const rows: T[] = [];
+  for (let from = 0; from <= DRAFT_SOURCE_MAX_ROWS; from += DRAFT_SOURCE_PAGE_SIZE) {
+    const result = await page(from, from + DRAFT_SOURCE_PAGE_SIZE - 1);
+    if (result.error) return internalError("purchase-orders/actions", result.error);
+    rows.push(...(result.data ?? []));
+    if (rows.length > DRAFT_SOURCE_MAX_ROWS) {
+      return actionError("VALIDATION_ERROR", "Previše stavki. Izaberi sastojke za narudžbenicu.");
+    }
+    if ((result.data?.length ?? 0) < DRAFT_SOURCE_PAGE_SIZE) return actionData(rows);
+  }
+  return actionData(rows);
+}
+
+type DraftIngredient = {
+  id: string;
+  name: string;
+  unit: string;
+  par_level: number | null;
+  current_stock: number;
+  pack_size: number | null;
+  supplier_id: string | null;
+};
 
 async function requireChef(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -273,20 +306,18 @@ export async function createPurchaseOrderDraft(
     }
   }
 
-  const { data: ingredients, error: ingError } = await auth.supabase
-    .from("ingredients")
-    .select(
-      "id, name, unit, par_level, current_stock, pack_size, supplier_id, workspace_id",
-    )
-    .eq("workspace_id", workspaceId)
-    .limit(500);
-
-  if (ingError) return internalError("purchase-orders/actions", ingError);
-
-  let list = ingredients ?? [];
-  if (parsed.data.ingredientIds?.length) {
-    const allow = new Set(parsed.data.ingredientIds);
-    list = list.filter((row) => allow.has(row.id as string));
+  const selectedIds = [...new Set(parsed.data.ingredientIds ?? [])];
+  const ingredients = await loadDraftSource<DraftIngredient>((from, to) => {
+    let query = auth.supabase.from("ingredients")
+      .select("id, name, unit, par_level, current_stock, pack_size, supplier_id")
+      .eq("workspace_id", workspaceId);
+    if (selectedIds.length) query = query.in("id", selectedIds);
+    return query.order("id").range(from, to);
+  });
+  if ("error" in ingredients) return ingredients;
+  const list = ingredients.data;
+  if (selectedIds.length && list.length !== selectedIds.length) {
+    return actionError("VALIDATION_ERROR", "Izabrani sastojci više nisu dostupni. Osveži listu.");
   }
 
   type Cand = {
@@ -320,14 +351,26 @@ export async function createPurchaseOrderDraft(
   }
 
   if (parsed.data.sourceTrebovanje) {
-    const { data: levels, error: levelError } = await auth.supabase
-      .from("stock_levels")
-      .select("ingredient_id, qty, min_qty")
-      .limit(500);
-    if (levelError) return internalError("purchase-orders/actions", levelError);
+    const batches = [];
+    for (let offset = 0; offset < list.length; offset += 200) {
+      const ids = list.slice(offset, offset + 200).map((row) => row.id);
+      batches.push(loadDraftSource<{ ingredient_id: string; qty: number; min_qty: number }>((from, to) =>
+        auth.supabase.from("stock_levels").select("ingredient_id, qty, min_qty")
+          .eq("workspace_id", workspaceId).in("ingredient_id", ids).order("id").range(from, to),
+      ));
+    }
+    const loaded = await Promise.all(batches);
+    const levels: Array<{ ingredient_id: string; qty: number; min_qty: number }> = [];
+    for (const batch of loaded) {
+      if ("error" in batch) return batch;
+      levels.push(...batch.data);
+    }
+    if (levels.length > DRAFT_SOURCE_MAX_ROWS) {
+      return actionError("VALIDATION_ERROR", "Previše stavki. Izaberi sastojke za narudžbenicu.");
+    }
 
     const byId = new Map(list.map((row) => [row.id as string, row]));
-    for (const level of levels ?? []) {
+    for (const level of levels) {
       const ing = byId.get(level.ingredient_id as string);
       if (!ing) continue;
       const qty = Number(level.qty) || 0;
@@ -347,7 +390,7 @@ export async function createPurchaseOrderDraft(
   }
 
   // Trebovanje requests (§6.2): selected pending rows add their quantity.
-  const requestRows: Array<{ id: string; ingredient_id: string; qty: number }> = [];
+  const requestRows: Array<{ id: string }> = [];
   if (parsed.data.sourceTrebovanje && parsed.data.requestIds?.length) {
     const { data: reqs, error: reqError } = await auth.supabase
       .from("stock_requests")
@@ -357,10 +400,14 @@ export async function createPurchaseOrderDraft(
       .in("id", parsed.data.requestIds);
     if (reqError) return internalError("purchase-orders/actions", reqError);
     const byId = new Map(list.map((row) => [row.id as string, row]));
+    if ((reqs?.length ?? 0) !== new Set(parsed.data.requestIds).size ||
+      (reqs ?? []).some((req) => !byId.has(req.ingredient_id))) {
+      return mapRpcError({ message: "REQUEST_NOT_PENDING" });
+    }
     const sums = new Map<string, number>();
     for (const req of reqs ?? []) {
       if (!byId.has(req.ingredient_id)) continue;
-      requestRows.push({ id: req.id, ingredient_id: req.ingredient_id, qty: Number(req.qty) || 0 });
+      requestRows.push({ id: req.id });
       sums.set(req.ingredient_id, (sums.get(req.ingredient_id) ?? 0) + (Number(req.qty) || 0));
     }
     for (const [ingredientId, need] of sums) {
@@ -382,70 +429,18 @@ export async function createPurchaseOrderDraft(
     return actionError("VALIDATION_ERROR", "Nema stavki za narudžbenicu.");
   }
 
-  const groups = groupBySupplier(merged);
-  const orderIds: string[] = [];
-  const orderByIngredient = new Map<string, string>();
-
-  for (const [supplierId, lines] of groups) {
-    const { data: number, error: numError } = await auth.supabase.rpc(
-      "allocate_purchase_order_number",
-      { p_workspace_id: workspaceId },
-    );
-    if (numError) return mapRpcError(numError);
-
-    const { data: order, error: orderError } = await auth.supabase
-      .from("purchase_orders")
-      .insert({
-        workspace_id: workspaceId,
-        supplier_id: supplierId,
-        number: number as number,
-        status: "nacrt",
-        created_by: auth.user.id,
-      })
-      .select("id")
-      .single();
-
-    if (orderError || !order) {
-      return actionError(
-        "INTERNAL_ERROR",
-        orderError?.message ?? "Order insert failed",
-      );
-    }
-
-    const { error: itemsError } = await auth.supabase
-      .from("purchase_order_items")
-      .insert(
-        lines.map((line) => ({
-          purchase_order_id: order.id,
-          ingredient_id: line.ingredientId,
-          ingredient_name_snapshot: line.name,
-          unit: line.unit,
-          qty_ordered: line.qty,
-        })),
-      );
-    if (itemsError) return internalError("purchase-orders/actions", itemsError);
-    orderIds.push(order.id as string);
-    for (const line of lines) orderByIngredient.set(line.ingredientId, order.id as string);
+  const { data, error } = await auth.supabase.rpc("create_purchase_order_drafts", {
+    p_workspace_id: workspaceId,
+    p_lines: merged.map((line) => ({ ingredient_id: line.ingredientId, qty_ordered: line.qty })),
+    p_request_ids: requestRows.map((row) => row.id),
+    p_source_alerts: parsed.data.sourceAlerts,
+    p_source_trebovanje: parsed.data.sourceTrebovanje,
+  });
+  if (error) return mapRpcError(error);
+  if (!Array.isArray(data) || !data.length || !data.every((id) => typeof id === "string")) {
+    return internalError("purchase-orders/actions", { message: "Invalid draft transaction response" });
   }
-
-  // Mark the included requests as ordered and link them to their draft.
-  const decidedAt = new Date().toISOString();
-  for (const req of requestRows) {
-    const orderId = orderByIngredient.get(req.ingredient_id);
-    if (!orderId) continue;
-    const { error: reqUpdateError } = await auth.supabase
-      .from("stock_requests")
-      .update({
-        status: "naruceno",
-        purchase_order_id: orderId,
-        decided_by: auth.user.id,
-        decided_at: decidedAt,
-      })
-      .eq("id", req.id)
-      .eq("workspace_id", workspaceId)
-      .eq("status", "na_cekanju");
-    if (reqUpdateError) return internalError("purchase-orders/actions", reqUpdateError);
-  }
+  const orderIds = data as string[];
   if (requestRows.length > 0) revalidatePath("/trebovanje");
 
   return actionData({ orderIds, count: orderIds.length });
@@ -475,26 +470,16 @@ export async function replacePurchaseOrderDraftItems(
   const denied = await requireChef(auth.supabase, order.workspace_id as string);
   if (denied) return denied;
 
-  const { error: delError } = await auth.supabase
-    .from("purchase_order_items")
-    .delete()
-    .eq("purchase_order_id", order.id);
-  if (delError) return internalError("purchase-orders/actions", delError);
-
-  if (parsed.data.items.length > 0) {
-    const { error: insError } = await auth.supabase
-      .from("purchase_order_items")
-      .insert(
-        parsed.data.items.map((item) => ({
-          purchase_order_id: order.id,
-          ingredient_id: item.ingredientId ?? null,
-          ingredient_name_snapshot: item.ingredientName,
-          unit: item.unit,
-          qty_ordered: item.qtyOrdered,
-        })),
-      );
-    if (insError) return internalError("purchase-orders/actions", insError);
-  }
+  const { error } = await auth.supabase.rpc("replace_purchase_order_draft_items", {
+    p_order_id: order.id,
+    p_items: parsed.data.items.map((item) => ({
+      ingredient_id: item.ingredientId ?? null,
+      ingredient_name_snapshot: item.ingredientName,
+      unit: item.unit,
+      qty_ordered: item.qtyOrdered,
+    })),
+  });
+  if (error) return mapRpcError(error);
 
   return actionData({ orderId: order.id as string });
 }
@@ -533,7 +518,7 @@ export async function getPurchaseOrderText(
   }>;
 
   const text = formatPurchaseOrderText({
-    workspaceName: (workspace as { name?: string } | null)?.name ?? "TreuPlate",
+    workspaceName: (workspace as { name?: string } | null)?.name ?? "Fudcost",
     orderNumber: Number(order.number) || 0,
     status: order.status as string,
     supplierName: (supplier as { name?: string } | null)?.name ?? null,

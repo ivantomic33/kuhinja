@@ -79,7 +79,7 @@ export const ingredientsPageSr = {
   noChange: "bez promene",
   footer: "Cena porcije se računa sa škartom: neto ÷ (1 − škart).",
   emptyTitle: "Dodaj sastojke sa nabavnim cenama",
-  emptyBody: "Iz njih TreuPlate računa cenu svake porcije. Najbrže je da uvezeš cenovnik dobavljača.",
+  emptyBody: "Iz njih Fudcost računa cenu svake porcije. Najbrže je da uvezeš cenovnik dobavljača.",
 } as const;
 
 export const normativiPageSr = {
@@ -87,7 +87,7 @@ export const normativiPageSr = {
   lead: "Normativ utroška po jelu, iz tvojih recepata",
   leadFormats: "PDF ili Excel",
   lockTitle: "Normativi spremni za knjigovođu",
-  lockText: "TreuPlate pravi normativ utroška za svako jelo iz recepata i prodaje u periodu. Izvezeš ga u PDF ili Excel jednim klikom.",
+  lockText: "Fudcost pravi normativ utroška za svako jelo iz recepata i prodaje u periodu. Izvezeš ga u PDF ili Excel jednim klikom.",
   lockBullets: ["Neto, škart i bruto po sastojku", "Utrošak po prodatim porcijama", "Naziv lokala u zaglavlju"],
   kpiDishes: "{n} od {m}",
   kpiDishesOf: "od {m}",

@@ -111,9 +111,9 @@ type VenueRow = {
  * venue / switcher is still an open question (§16 Q18).
  * Falls back to the old column list if the target migration has not run yet.
  */
-async function loadVenues(supabase: Supabase): Promise<{ rows: VenueRow[]; error: boolean }> {
+async function loadVenues(supabase: Supabase, workspaceId: string): Promise<{ rows: VenueRow[]; error: boolean }> {
   const query = (columns: string) =>
-    Promise.resolve(supabase.from("venues").select(columns).order("created_at", { ascending: true }).limit(100));
+    Promise.resolve(supabase.from("venues").select(columns).eq("workspace_id", workspaceId).order("created_at", { ascending: true }).limit(100));
   const res = await query(`id, name, workspace_id, ${VENUE_TARGET_COLUMNS}`);
   if (res.error && (res.error as { code?: string }).code === "42703") {
     const legacy = await query("id, name, workspace_id");
@@ -267,12 +267,14 @@ export async function loadDashboard(input: {
   supabase: Supabase;
   user: Promise<UserLike>;
   plan: Promise<PlanId>;
+  workspaceId: string | null;
   now?: Date;
 }): Promise<{ data: DashboardData; venueId: string | null; recipeCosts: Promise<DashboardRecipeCosts> }> {
   const { supabase } = input;
   const now = input.now ?? new Date();
 
-  const venues = loadVenues(supabase);
+  const workspaceId = input.workspaceId ?? "00000000-0000-0000-0000-000000000000";
+  const venues = loadVenues(supabase, workspaceId);
   const venue = venues.then(({ rows }) => rows[0] ?? null);
   const recipeCosts = venue
     .then((row) => loadRecipeCosts(supabase, row?.id ?? null))
@@ -298,16 +300,19 @@ export async function loadDashboard(input: {
     supabase
       .from("recipes")
       .select("id, name, venue_id, portions, selling_price, description", { count: "exact" })
+      .eq("workspace_id", workspaceId)
       .order("updated_at", { ascending: false })
       .limit(20),
     supabase
       .from("ingredients")
       .select("id, venue_id, name, unit, price, waste_percent, notes", { count: "exact" })
+      .eq("workspace_id", workspaceId)
       .order("name", { ascending: true })
       .limit(100),
     supabase
       .from("checklist_templates")
       .select("id, name, venue_id, items")
+      .eq("workspace_id", workspaceId)
       .order("updated_at", { ascending: false }),
   ]);
 

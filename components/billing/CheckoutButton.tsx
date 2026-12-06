@@ -22,7 +22,7 @@ type CheckoutButtonProps = {
 
 /**
  * Starts authorized checkout (customer bind + transaction authorization).
- * Webhooks only grant plans for authorized TreuPlate transactions.
+ * Webhooks only grant plans for authorized Fudcost transactions.
  */
 export function CheckoutButton({
   planKey = "pro",

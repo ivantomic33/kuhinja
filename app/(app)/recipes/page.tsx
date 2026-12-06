@@ -8,7 +8,7 @@ import { dehydrateQuery, Hydrate } from "@/lib/query/hydrate";
 import { queryKeys } from "@/lib/query/keys";
 import { RECIPE_LIST_PAGE_SIZE } from "@/lib/recipes/list-params";
 import { fetchRecipeListPageWithCosts } from "@/lib/recipes/list-server";
-import { getPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { createClient } from "@/lib/supabase/server";
 import { VENUE_TARGET_COLUMNS, venueFoodCostTarget } from "@/lib/venues/food-cost-target";
 import type { Ingredient } from "@/lib/supabase/database.types";
@@ -20,9 +20,9 @@ import { resolveActiveWorkspace } from "@/lib/workspace/server";
 type VenueTargetRow = { id: string; target_food_cost_min_pct?: unknown; target_food_cost_max_pct?: unknown };
 
 /** First venue + its trošak namirnica band; tolerates the target migration not being applied yet. */
-async function loadFirstVenue(supabase: Awaited<ReturnType<typeof createClient>>) {
+async function loadFirstVenue(supabase: Awaited<ReturnType<typeof createClient>>, workspaceId: string) {
   const query = (columns: string) =>
-    Promise.resolve(supabase.from("venues").select(columns).order("created_at", { ascending: true }).limit(1));
+    Promise.resolve(supabase.from("venues").select(columns).eq("workspace_id", workspaceId).order("created_at", { ascending: true }).limit(1));
   let res = await query(`id, ${VENUE_TARGET_COLUMNS}`);
   if (res.error && (res.error as { code?: string }).code === "42703") res = await query("id");
   return { data: (res.data ?? null) as VenueTargetRow[] | null, error: res.error };
@@ -51,15 +51,17 @@ export default async function RecipesPage({
     return <CookRecipesPage workspaceId={active.workspaceId} selectedId={typeof raw === "string" ? raw : null} />;
   }
   const supabase = await createClient();
+  const workspaceId = active?.workspaceId ?? "00000000-0000-0000-0000-000000000000";
   const [plan, venuesRes, ingredientsRes, templatesRes] = await Promise.all([
-    getPlan(),
-    loadFirstVenue(supabase),
+    active ? readWorkspacePlan(supabase, workspaceId) : Promise.resolve("free" as const),
+    loadFirstVenue(supabase, workspaceId),
     supabase
       .from("ingredients")
       .select("id, venue_id, name, unit, price, waste_percent, notes")
+      .eq("workspace_id", workspaceId)
       .order("name", { ascending: true })
       .limit(RECENT_RECIPE_LIMIT),
-    supabase.from("checklist_templates").select("id, name, venue_id").order("name", { ascending: true }),
+    supabase.from("checklist_templates").select("id, name, venue_id").eq("workspace_id", workspaceId).order("name", { ascending: true }),
   ]);
   const canSeeInsights = hasMinPlan(plan, "pro");
   const venueId = venuesRes.data?.[0]?.id ?? null;

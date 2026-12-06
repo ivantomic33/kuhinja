@@ -1,4 +1,4 @@
-# Security review — treuplate / kuhinja
+# Security review — fudcost / kuhinja
 
 Static review of the code, configuration, migrations and lock file as of 2026-12-03 (branch `main`, working tree). No database was contacted, no requests were sent to any running system, no exploit code was written.
 

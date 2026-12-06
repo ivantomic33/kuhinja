@@ -6,6 +6,8 @@ import { TUTORIAL_MODULES } from "@/content/tutorial";
 import { requireUser } from "@/lib/auth/require-user";
 import type { PlanId } from "@/lib/plan/entitlements";
 import { getPlan } from "@/lib/supabase/plan-server";
+import { createClient } from "@/lib/supabase/server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { resolveActiveWorkspace } from "@/lib/workspace/server";
 
 export const metadata: Metadata = { title: "Tutorijal" };
@@ -13,7 +15,10 @@ export const metadata: Metadata = { title: "Tutorijal" };
 /** In-app tutorial: how every module works, filtered by role, lock chips by plan. */
 export default async function TutorialPage() {
   await requireUser();
-  const [plan, workspace] = await Promise.all([getPlan(), resolveActiveWorkspace()]);
+  const workspace = await resolveActiveWorkspace();
+  const plan = workspace
+    ? await readWorkspacePlan(await createClient(), workspace.workspaceId)
+    : await getPlan();
   const role = workspace?.role ?? "cook";
 
   const locks: Record<string, PlanId | null> = {};

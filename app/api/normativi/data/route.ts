@@ -1,17 +1,15 @@
 import { loadNormativiBundle, venueInWorkspace } from "@/lib/normativi/read";
 import { normativiDataQuerySchema } from "@/lib/normativi/schemas";
-import { requireActionUser } from "@/lib/server/action";
-import { getEntitlements } from "@/lib/plan/entitlements";
-import { readUserPlan } from "@/lib/supabase/plan-server";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
-  const auth = await requireActionUser();
+async function handleGET(request: Request) {
+  const auth = await requireApiUser();
   if ("error" in auth) {
-    return Response.json(auth, { status: 401 });
+    return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }
 
   const url = new URL(request.url);
@@ -43,20 +41,19 @@ export async function GET(request: Request) {
   );
   if ("error" in member) {
     return Response.json(member, {
-      status: member.error.code === "UNAUTHORIZED" ? 401 : 403,
+      status: actionHttpStatus(member.error),
     });
   }
 
-  const { data: hasFeature } = await member.supabase.rpc(
-    "workspace_has_feature",
-    {
+  const [{ data: hasFeature, error: featureError }, venueOk] = await Promise.all([
+    member.supabase.rpc("workspace_has_feature", {
       p_workspace_id: member.workspaceId,
       p_feature: "accounting_norms",
-    },
-  );
-  // Billing plan too, so the API matches the locked page and sidebar.
-  const { plan } = await readUserPlan(member.supabase, member.user.id);
-  if (!hasFeature || !getEntitlements(plan).accountingNorms) {
+    }),
+    venueInWorkspace(member.supabase, parsed.data.venueId, member.workspaceId),
+  ]);
+  if (featureError) throw new Error("Workspace entitlement lookup failed", { cause: featureError });
+  if (!hasFeature) {
     return Response.json(
       {
         error: {
@@ -68,7 +65,7 @@ export async function GET(request: Request) {
     );
   }
 
-  if (!(await venueInWorkspace(member.supabase, parsed.data.venueId, member.workspaceId))) {
+  if (!venueOk) {
     return Response.json(
       { error: { code: "NOT_FOUND", message: "Lokal nije pronađen." } },
       { status: 404 },
@@ -87,3 +84,5 @@ export async function GET(request: Request) {
     headers: { "Cache-Control": "no-store" },
   });
 }
+
+export const GET = withApiErrors(handleGET);

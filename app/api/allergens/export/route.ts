@@ -1,8 +1,7 @@
-import { z } from "zod";
 import { allergenExportQuerySchema } from "@/lib/allergens/schemas";
 import type { AllergenCode, AllergenPresence } from "@/lib/allergens/catalog";
 import { ALLERGEN_CODES } from "@/lib/allergens/catalog";
-import { requireActionUser } from "@/lib/server/action";
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,10 +14,10 @@ function parseRecipesParam(raw: string | null): string[] {
     .filter(Boolean);
 }
 
-export async function GET(request: Request) {
-  const auth = await requireActionUser();
+async function handleGET(request: Request) {
+  const auth = await requireApiUser();
   if ("error" in auth) {
-    return Response.json(auth, { status: 401 });
+    return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }
 
   const url = new URL(request.url);
@@ -55,7 +54,7 @@ export async function GET(request: Request) {
     );
   }
 
-  if (!recipes || recipes.length === 0) {
+  if (!recipes || recipes.length !== recipeIds.length) {
     return Response.json(
       { error: { code: "NOT_FOUND", message: "Recepti nisu pronađeni." } },
       { status: 404 },
@@ -66,52 +65,48 @@ export async function GET(request: Request) {
     ...new Set(recipes.map((row) => row.workspace_id as string).filter(Boolean)),
   ];
 
-  for (const workspaceId of workspaceIds) {
-    const { data: memberOk } = await auth.supabase.rpc("is_member", {
-      p_workspace_id: workspaceId,
-      p_min_role: "cook",
-    });
-    if (!memberOk) {
-      return Response.json(
-        {
-          error: {
-            code: "FORBIDDEN",
-            message: "Nemaš pristup ovom radnom prostoru.",
-          },
-        },
-        { status: 403 },
-      );
-    }
-
-    const { data: hasFeature } = await auth.supabase.rpc("workspace_has_feature", {
-      p_workspace_id: workspaceId,
-      p_feature: "allergens",
-    });
-    if (!hasFeature) {
-      return Response.json(
-        {
-          error: {
-            code: "UPGRADE_REQUIRED",
-            message:
-              "Za izvoz alergena potreban je Pro paket vlasnika radnog prostora.",
-          },
-        },
-        { status: 402 },
-      );
-    }
+  const access = await auth.supabase.rpc("workspace_feature_access", {
+    p_workspace_ids: workspaceIds,
+    p_feature: "allergens",
+  });
+  if (access.error || !Array.isArray(access.data)) {
+    throw new Error("Allergen export authorization unavailable");
+  }
+  const permissions = access.data as Array<{ workspace_id: string; member_ok: boolean; has_feature: boolean }>;
+  if (permissions.length !== workspaceIds.length || permissions.some((row) => row.member_ok !== true)) {
+    return Response.json({ error: { code: "FORBIDDEN", message: "Nemaš pristup ovom radnom prostoru." } }, { status: 403 });
+  }
+  if (permissions.some((row) => row.has_feature !== true)) {
+    return Response.json({ error: { code: "UPGRADE_REQUIRED", message: "Za izvoz alergena potreban je Pro paket vlasnika radnog prostora." } }, { status: 402 });
   }
 
-  const { data: matrixRows, error: matrixError } = await auth.supabase
+  const matrixPage = (offset: number) => auth.supabase
     .from("recipe_allergens")
     .select("recipe_id, allergen_code, presence")
-    .in("recipe_id", recipeIds);
+    .in("recipe_id", recipeIds)
+    .order("recipe_id", { ascending: true })
+    .order("allergen_code", { ascending: true })
+    .range(offset, offset + 999);
+  const [matrix, { data: workspace, error: workspaceError }] = await Promise.all([
+    matrixPage(0),
+    auth.supabase.from("workspaces").select("name").eq("id", recipes[0].workspace_id).maybeSingle(),
+  ]);
 
-  if (matrixError) {
-    console.error("[allergens-export]", matrixError.code, matrixError.message);
+  if (matrix.error) {
+    console.error("[allergens-export]", matrix.error.code, matrix.error.message);
     return Response.json(
       { error: { code: "INTERNAL_ERROR", message: "Internal error." } },
       { status: 500 },
     );
+  }
+
+  const matrixRows = [...(matrix.data ?? [])];
+  let pageSize = matrixRows.length;
+  while (pageSize === 1000) {
+    const next = await matrixPage(matrixRows.length);
+    if (next.error) throw new Error("Allergen matrix page unavailable");
+    pageSize = next.data?.length ?? 0;
+    matrixRows.push(...(next.data ?? []));
   }
 
   const totalsByRecipe = new Map<
@@ -129,17 +124,12 @@ export async function GET(request: Request) {
     totalsByRecipe.set(row.recipe_id as string, map);
   }
 
-  const workspaceId = recipes[0].workspace_id as string;
-  const { data: workspace } = await auth.supabase
-    .from("workspaces")
-    .select("name")
-    .eq("id", workspaceId)
-    .maybeSingle();
+  if (workspaceError) throw new Error("Workspace lookup failed", { cause: workspaceError });
 
   const { buildAllergenPdf } = await import("@/lib/allergens/pdf");
 
   const pdfBytes = await buildAllergenPdf({
-    workspaceName: workspace?.name ?? "TreuPlate",
+    workspaceName: workspace?.name ?? "Fudcost",
     generatedAt: new Date(),
     recipes: recipes.map((recipe) => ({
       id: recipe.id as string,
@@ -159,5 +149,5 @@ export async function GET(request: Request) {
   });
 }
 
-// Keep zod import used for tree-shaking clarity in some bundlers
-void z;
+
+export const GET = withApiErrors(handleGET);

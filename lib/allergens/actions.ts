@@ -61,7 +61,7 @@ function mapRpcError(error: {
   ) {
     return actionError("VALIDATION_ERROR", message);
   }
-  return actionError("INTERNAL_ERROR", message);
+  return internalError("allergens/actions", error);
 }
 
 /**

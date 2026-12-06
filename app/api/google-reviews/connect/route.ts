@@ -1,3 +1,4 @@
+import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
 import { NextResponse, type NextRequest } from "next/server";
 import { authOrigin } from "@/lib/auth/origin";
 import { buildAuthUrl } from "@/lib/reviews/google";
@@ -9,20 +10,27 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Menadžer+ pokreće povezivanje Google Business Profile naloga. */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const origin = authOrigin(request.headers, request.nextUrl.origin);
   const back = (error: string) => NextResponse.redirect(new URL(`/recenzije?error=${error}`, origin), 303);
 
-  const member = await requireWorkspaceMember("manager");
+  const auth = await requireApiUser();
+  if ("error" in auth) {
+    return auth.error.code === "UNAUTHORIZED"
+      ? NextResponse.redirect(new URL("/login", origin), 303)
+      : Response.json(auth, { status: actionHttpStatus(auth.error) });
+  }
+  const member = await requireWorkspaceMember("manager", undefined, auth);
   if ("error" in member) {
     return member.error.code === "UNAUTHORIZED"
       ? NextResponse.redirect(new URL("/login", origin), 303)
       : back("forbidden");
   }
-  const { data: allowed } = await member.supabase.rpc("workspace_has_feature", {
+  const { data: allowed, error: featureError } = await member.supabase.rpc("workspace_has_feature", {
     p_workspace_id: member.workspaceId,
     p_feature: "reviewAlerts",
   });
+  if (featureError) throw new Error("Workspace entitlement lookup failed");
   if (allowed !== true) return back("plan");
 
   const config = googleOAuthConfig();
@@ -44,3 +52,5 @@ export async function GET(request: NextRequest) {
   response.headers.set("Cache-Control", "no-store");
   return response;
 }
+
+export const GET = withApiErrors(handleGET);

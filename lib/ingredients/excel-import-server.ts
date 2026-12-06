@@ -3,7 +3,7 @@ import { parseCsv } from "@/lib/pos-import/csv";
 import { parseXlsx } from "@/lib/pos-import/xlsx";
 import { getEntitlements, isUnlimited } from "@/lib/plan/entitlements";
 import type { createClient } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/supabase/plan-server";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { loadActiveVenueId } from "@/lib/trebovanje/load";
 import {
   EXCEL_IMPORT_MAX_BYTES,
@@ -52,9 +52,9 @@ export async function loadImportContext(supabase: ServerClient, workspaceId: str
   const [ingredientsRes, suppliersRes, plan] = await Promise.all([
     supabase.from("ingredients").select("id, name, unit, price").eq("workspace_id" as "id", workspaceId).limit(5000),
     supabase.from("suppliers").select("id, name").eq("workspace_id", workspaceId).limit(1000),
-    getPlan(),
+    readWorkspacePlan(supabase, workspaceId).catch(() => null),
   ]);
-  if (ingredientsRes.error || suppliersRes.error) return err("INTERNAL_ERROR", "Podaci nisu učitani.", 500);
+  if (ingredientsRes.error || suppliersRes.error || !plan) return err("INTERNAL_ERROR", "Podaci nisu učitani.", 500);
   const existing = (ingredientsRes.data ?? []).map((row) => ({
     id: String(row.id), name: String(row.name ?? ""), unit: String(row.unit ?? ""), price: Number(row.price) || 0,
   }));

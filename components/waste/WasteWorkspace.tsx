@@ -98,7 +98,7 @@ export function WasteWorkspace(props: WasteWorkspaceProps) {
       <WastePage lead="Evidencija bačenih količina">
         <LockPanel
           title="Vidi koliko novca baciš svakog meseca"
-          text="Upiši bačenu namirnicu za par sekundi, a TreuPlate je skida sa stanja, računa koliko je koštala i pokazuje zašto se baca."
+          text="Upiši bačenu namirnicu za par sekundi, a Fudcost je skida sa stanja, računa koliko je koštala i pokazuje zašto se baca."
           bullets={[
             "Otpad po razlozima i najskuplji sastojci",
             "Automatski skida sa stanja u skladištu",

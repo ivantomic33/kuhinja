@@ -14,7 +14,7 @@
     "package.json",
     "tsconfig.json"
   ],
-  "packageName": "treuplate",
+  "packageName": "fudcost",
   "suggestedRun": "npm run dev",
   "suggestedTest": "npm test",
   "createdAt": "2026-11-27T20:01:24.796Z",

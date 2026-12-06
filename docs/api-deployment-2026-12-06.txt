@@ -1,0 +1,59 @@
+API SQL DEPLOYMENT — 6 December 2026
+
+Target
+------
+Supabase project nwdmzrtbxnqkcykyxdmz, the project named by the local
+NEXT_PUBLIC_SUPABASE_URL. The CLI identified it as production. No application
+hosting deployment, Edge Function redeploy or provider write was performed.
+
+Applied
+-------
+The three SQL migration files were first run together inside a transaction
+that ended with ROLLBACK. All statements succeeded. A catalog query then
+confirmed the new functions were absent, verifying that the probe rolled back.
+
+Each migration was then executed against production in its own transaction,
+with a five-second lock timeout and a 60-second statement timeout:
+
+  supabase/migrations/20270120120000_api_mfa.sql
+  supabase/migrations/20270120121000_api_purchase_orders.sql
+  supabase/migrations/20270120122000_api_domain.sql
+
+All three commands succeeded. Only these three versions were marked applied
+using `supabase migration repair --remote --status applied`. The migration
+history query returned exactly these three versions.
+
+Verified
+--------
+Read-only catalog checks found workspace_plan, workspace_feature_access, both
+purchase-order RPCs, all three review RPCs, the HACCP paid policy, the Google
+sync_claim column, a four-decimal order quantity, and the MFA guard in is_member.
+PostgREST resolved workspace_plan after deployment; the call with a null
+workspace ID returned the expected owner-not-found error instead of PGRST202.
+
+A database transaction impersonated an existing authenticated workspace member
+at aal2 and asserted that workspace_plan returned a valid plan and
+workspace_feature_access confirmed membership. The transaction was read-only
+and rolled back. The local production build returned JSON 401 for six protected
+GET routes when called without a session. The full code suite passed 132 tests,
+typecheck, lint and build during the audit.
+
+Grant checks confirmed purchase-order and workspace-plan RPCs are available to
+authenticated users but not anon, review sync RPCs are service-role only, and
+all public RLS tables covered by the MFA migration have the restrictive policy
+(zero missing, excluding the intentional legal-consent exception).
+
+The local ignored .env.local service-role key was updated to match this linked
+project after the old value returned Invalid API key. No key value is included
+in this report or the task patch.
+
+Limits and next step
+--------------------
+The production database already contained application tables and data but had
+no Supabase migration-history table before this deployment. Older local
+migrations are still unrecorded. Do not run `supabase db push` against this
+production project until the older migration history is reconciled with the
+actual schema; it would try to replay those migrations. The three new versions
+are recorded accurately. Disposable-database SQL fixtures were not run against
+production. Authenticated Next.js browser routes and the legacy Edge Function
+were not exercised end to end because no test user session was supplied.

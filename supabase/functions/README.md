@@ -30,4 +30,9 @@ supabase secrets set --env-file <billing-env-file>
 
 Set `PADDLE_API_KEY` and `PADDLE_ENVIRONMENT` in the Edge environment. Use `sandbox` for testing and `live` for production. Supabase provides its URL, anon key, and service role key.
 
+The legacy deletion function also requires `RATE_LIMIT_HMAC_KEY` (at least 32 characters,
+the same value as the Next.js deployment) and the `auth_rate_limit_hit` migration.
+It accepts at most 1 KiB of JSON and five attempts per user in fifteen minutes.
+If rate-limit storage or its key is unavailable, deletion is refused.
+
 The function verifies the caller with Supabase Auth, checks for a session created within five minutes, cancels the caller's Paddle subscriptions, and invokes the deletion transaction. Refreshing a session token does not reset its age.

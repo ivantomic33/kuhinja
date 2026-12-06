@@ -3,7 +3,7 @@
 import { ArrowRight } from "lucide-react";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
@@ -14,6 +14,7 @@ import {
   PosImportMatchStep,
   rowMatchStatus,
   type MatchRowState,
+  type SavedPosMapping,
 } from "@/components/pos-import/PosImportMatchStep";
 import { PosImportReviewStep } from "@/components/pos-import/PosImportReviewStep";
 import {
@@ -26,6 +27,7 @@ import { isLegacyXlsFile } from "@/lib/pos-import/file-kind";
 import {
   applyPosImport,
   listPosImports,
+  listPosMappings,
   type PosImportListItem,
 } from "@/lib/pos-import/actions";
 import { previewImportDeductions } from "@/lib/pos-import/calc";
@@ -34,7 +36,8 @@ import {
   formatSaleDateDisplay,
   parseSaleDateInput,
 } from "@/lib/pos-import/date";
-import { suggestMatches } from "@/lib/pos-import/match";
+import { normalizeMatchName, suggestMatches } from "@/lib/pos-import/match";
+import { posImportParseResponseSchema } from "@/lib/pos-import/schemas";
 import type {
   PosFormatMode,
   PosImportRow,
@@ -117,20 +120,16 @@ export function PosImportWorkspace({
     if ("data" in result) setRecent(result.data);
   }, [locked, venueId, workspaceId]);
 
-  useEffect(() => {
-    void refreshRecent();
-  }, [refreshRecent]);
-
   const initMatches = useCallback(
-    (rows: PosImportRow[]) => {
+    (rows: PosImportRow[], savedMappings: SavedPosMapping[] = []) => {
       const suggestions = suggestMatches(rows, recipeOptions);
-      setMatchRows(buildMatchRows(rows, suggestions));
+      setMatchRows(buildMatchRows(rows, suggestions, savedMappings, normalizeMatchName));
     },
     [recipeOptions],
   );
 
   const onFile = useCallback(
-    async (next: File | null) => {
+    async (next: File | null, mode: PosFormatMode = formatMode) => {
       setFile(next);
       setParsed(null);
       setMatchRows([]);
@@ -152,13 +151,16 @@ export function PosImportWorkspace({
         const body = new FormData();
         body.set("file", next);
         body.set("workspaceId", workspaceId);
-        body.set("format", formatMode);
+        body.set("format", mode);
 
-        const response = await fetch("/api/pos-import/parse", {
-          method: "POST",
-          body,
-          credentials: "same-origin",
-        });
+        const [response, mappings] = await Promise.all([
+          fetch("/api/pos-import/parse", {
+            method: "POST",
+            body,
+            credentials: "same-origin",
+          }),
+          venueId ? listPosMappings({ workspaceId, venueId }) : Promise.resolve({ data: [] }),
+        ]);
 
         const data = (await response.json().catch(() => null)) as
           | ParsePayload
@@ -179,9 +181,15 @@ export function PosImportWorkspace({
           return;
         }
 
-        const payload = data as ParsePayload;
+        const validated = posImportParseResponseSchema.safeParse(data);
+        if (!validated.success || "error" in mappings) {
+          setError(t.errorGeneric);
+          setFile(null);
+          return;
+        }
+        const payload = validated.data;
         setParsed(payload);
-        initMatches(payload.rows);
+        initMatches(payload.rows, mappings.data);
         if (payload.detectedSaleDate) {
           setSaleDateInput(formatSaleDateDisplay(payload.detectedSaleDate));
         }
@@ -192,13 +200,13 @@ export function PosImportWorkspace({
         setBusy(false);
       }
     },
-    [formatMode, initMatches, workspaceId],
+    [formatMode, initMatches, workspaceId, venueId],
   );
 
   const onFormatChange = useCallback(
     (mode: PosFormatMode) => {
       setFormatMode(mode);
-      if (file) void onFile(file);
+      if (file) void onFile(file, mode);
     },
     [file, onFile],
   );

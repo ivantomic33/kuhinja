@@ -98,7 +98,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Tehnička pitanja",
     question: "Koliko brzo se računa food cost?",
     answer:
-      "Food cost je udeo troška namirnica u prodajnoj ceni jela. TreuPlate ga preračunava u pregledaču čim promeniš sastojak ili količinu u receptu.",
+      "Food cost je udeo troška namirnica u prodajnoj ceni jela. Fudcost ga preračunava u pregledaču čim promeniš sastojak ili količinu u receptu.",
   },
   {
     id: "portion-cost",
@@ -121,7 +121,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Opšte",
     question: "Mogu li da napravim narudžbenicu iz trebovanja?",
     answer:
-      "Da, uz Pro ili viši paket. TreuPlate od stavki iz trebovanja pravi nacrte narudžbenica po dobavljaču, koje možeš da pregledaš pre slanja.",
+      "Da, uz Pro ili viši paket. Fudcost od stavki iz trebovanja pravi nacrte narudžbenica po dobavljaču, koje možeš da pregledaš pre slanja.",
     featuredOnLanding: true,
   },
   {
@@ -135,7 +135,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: "list-prices",
     category: "Paketi i cene",
-    question: "Koliko košta TreuPlate?",
+    question: "Koliko košta Fudcost?",
     answer: `Free plan je besplatan zauvek (${formatDin(0)} din), sa ${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka. Pro je ${formatDin(LIST_PRICE_RSD.pro)} din/mes, a Business ${formatDin(LIST_PRICE_RSD.business)} din/mes. Ako plaćaš godišnje, plaćaš 10 meseci, a 2 su gratis. Konačan iznos sa porezom vidiš pri naplati. Plaćeni paket možeš da izabereš kada je za taj period podešena naplata.`,
     featuredOnLanding: true,
   },
@@ -181,7 +181,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: "allergens",
     category: "Opšte",
-    question: "Da li TreuPlate garantuje tačnost alergena?",
+    question: "Da li Fudcost garantuje tačnost alergena?",
     answer:
       "Ne. Alergeni, cene i podaci o zaposlenima koje uneseš tvoja su odgovornost. Aplikacija ne zamenjuje stručnu ili zakonsku proveru.",
   },
@@ -196,7 +196,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
 
 export const LANDING_FAQ_ITEMS = FAQ_ITEMS.filter(({ featuredOnLanding }) => featuredOnLanding);
 
-export function faqPageSchema(items: readonly FaqItem[]) {
+export function faqPageSchema(items: readonly Pick<FaqItem, "question" | "answer">[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",

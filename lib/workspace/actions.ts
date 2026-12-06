@@ -14,6 +14,7 @@ import {
   parseActionInput,
   requireActionUser,
   type ActionResult,
+  internalError,
 } from "@/lib/server/action";
 import {
   acceptInviteSchema,
@@ -40,6 +41,7 @@ import {
   clearActiveWorkspaceCookie,
   writeActiveWorkspaceCookie,
 } from "@/lib/workspace/cookie";
+import { readWorkspacePlan } from "@/lib/workspace/plan";
 
 export type CreateInviteResult = ActionResult<{ inviteId: string; email: string }>;
 
@@ -282,6 +284,27 @@ export async function setActiveWorkspaceAction(
 
   await writeActiveWorkspaceCookie(access.workspaceId);
   return actionData({ workspaceId: access.workspaceId });
+}
+
+/** Client creation sheets resolve their fallback on the server, where the active cookie lives. */
+export async function getActiveVenueIdAction(): Promise<ActionResult<{ venueId: string | null }>> {
+  const member = await requireWorkspaceMember("cook");
+  if ("error" in member) return member;
+  const { data, error } = await member.supabase.from("venues").select("id")
+    .eq("workspace_id", member.workspaceId).order("created_at", { ascending: true }).limit(1);
+  if (error) return actionError("INTERNAL_ERROR", "Lokal nije dostupan.");
+  return actionData({ venueId: data?.[0]?.id ?? null });
+}
+
+/** Kitchen client limits use the owner's plan; personal billing stays in get_entitlements. */
+export async function getActiveWorkspacePlanAction() {
+  const member = await requireWorkspaceMember("cook");
+  if ("error" in member) return member;
+  try {
+    return actionData({ plan: await readWorkspacePlan(member.supabase, member.workspaceId) });
+  } catch (error) {
+    return internalError("workspace:plan", error instanceof Error ? error : null);
+  }
 }
 
 export async function revokeInviteAction(
