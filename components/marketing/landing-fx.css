@@ -1136,3 +1136,138 @@
   from { opacity: 0; filter: brightness(1.8); }
   to { opacity: 1; filter: none; }
 }
+
+/* Onboarding prism (kako-poceti). Beam draws, prism flashes, then one ray and
+   card per step in order of --i; a spark keeps travelling each ray. StepPrism
+   sets [data-fx=pending] (paused at frame 0) then [data-fx=in] in view. */
+/* --i per step via nth-child: inline style attrs are blocked by our CSP.
+   shortcut: covers 6 steps, add a line if copy.steps grows. */
+.fx-prism g:nth-of-type(1), .fx-prism-row:nth-child(1) { --i: 0; }
+.fx-prism g:nth-of-type(2), .fx-prism-row:nth-child(2) { --i: 1; }
+.fx-prism g:nth-of-type(3), .fx-prism-row:nth-child(3) { --i: 2; }
+.fx-prism g:nth-of-type(4), .fx-prism-row:nth-child(4) { --i: 3; }
+.fx-prism g:nth-of-type(5), .fx-prism-row:nth-child(5) { --i: 4; }
+.fx-prism g:nth-of-type(6), .fx-prism-row:nth-child(6) { --i: 5; }
+.fx-prism g, .fx-prism-row {
+  --c: oklch(0.74 0.16 calc(40 + var(--i) * 62));
+  --t: calc(0.7s + var(--i) * 0.16s);
+}
+.fx-prism-beam {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--text) 60%, transparent));
+}
+.fx-prism-glass {
+  stroke: color-mix(in srgb, var(--text) 45%, transparent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.fx-prism-ray,
+.fx-prism-spark {
+  fill: none;
+  stroke: var(--c);
+  stroke-linecap: round;
+}
+.fx-prism-ray {
+  stroke-width: 3;
+  stroke-dasharray: 1 1;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 5px var(--c));
+}
+.fx-prism-spark { stroke-width: 4; stroke-dasharray: 0 1; }
+@media (min-width: 640px) {
+  .fx-prism-row { height: 5rem; } /* = ROW in StepPrism.tsx */
+}
+.fx-prism-card {
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 9%, var(--bg));
+  box-shadow: 0 0 24px -12px var(--c);
+}
+.fx-prism-num {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--c);
+  color: #111;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-prism[data-fx] .fx-prism-beam { animation: fx-prism-draw 0.5s ease-in both; }
+  .fx-prism[data-fx] .fx-prism-glass { animation: fx-prism-flash 0.6s ease-out 0.4s both; }
+  .fx-prism[data-fx] .fx-prism-ray { animation: fx-prism-draw 0.5s var(--ease-out) var(--t) both; }
+  .fx-prism[data-fx] .fx-prism-spark {
+    stroke-dasharray: 0.06 1;
+    animation: fx-prism-spark 2.6s linear calc(var(--t) + 0.5s) infinite both;
+  }
+  .fx-prism[data-fx] .fx-prism-card { animation: fx-prism-card 0.5s var(--ease-out) calc(var(--t) + 0.3s) both; }
+  .fx-prism[data-fx="pending"] * { animation-play-state: paused; }
+}
+@keyframes fx-prism-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fx-prism-flash { from { opacity: 0.2; filter: brightness(3); } }
+@keyframes fx-prism-spark { from { stroke-dashoffset: 0.06; } to { stroke-dashoffset: -1; } }
+@keyframes fx-prism-card { from { opacity: 0; transform: translateX(-0.75rem); } }
+
+/* Glossary chalkboard (kako-poceti). Fixed board colours in both themes: it
+   is a physical board. Terms "write in" with the scroll where supported. */
+.fx-chalk-frame {
+  --chalk: rgba(255, 255, 255, 0.92);
+  --chalk-dim: rgba(255, 255, 255, 0.68);
+  --chalk-yellow: #f6d97a;
+  background: linear-gradient(135deg, #8a5a34, #5e3a1f 45%, #7a4d2b 70%, #4e2f18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+}
+.fx-chalk-board {
+  background:
+    radial-gradient(ellipse at 25% 15%, rgba(255, 255, 255, 0.07), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgba(255, 255, 255, 0.04), transparent 50%),
+    linear-gradient(160deg, #2c463a, #1c3128 60%, #172820);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.55);
+}
+.fx-chalk-hand {
+  font-family: var(--font-chalk), "Segoe Print", cursive;
+  font-weight: 600;
+  line-height: 1.1;
+  text-shadow: 0 0 1px currentColor, 0 0 8px rgba(255, 255, 255, 0.12);
+}
+.fx-chalk-underline path {
+  fill: none;
+  stroke: var(--chalk-yellow);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  opacity: 0.85;
+}
+.fx-chalk-rule { border-top: 1.5px dashed rgba(255, 255, 255, 0.16); }
+.fx-chalk-piece {
+  position: absolute;
+  right: 2.5rem;
+  bottom: 0.6rem;
+  width: 2.75rem;
+  height: 0.55rem;
+  border-radius: 0.2rem;
+  background: linear-gradient(#fff, #d9d9d9);
+  rotate: -6deg;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fx-chalk-write,
+    .fx-chalk-underline path {
+      animation: linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+    .fx-chalk-write { animation-name: fx-chalk-write; }
+    .fx-chalk-underline path { animation-name: fx-prism-draw; }
+  }
+}
+@keyframes fx-chalk-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -0.5rem 0 0); } }

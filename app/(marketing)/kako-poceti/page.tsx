@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Caveat } from "next/font/google";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import {
   primaryCtaClass,
   secondaryCtaClass,
@@ -8,6 +9,8 @@ import {
   trialHref,
 } from "@/components/marketing/landing-links";
 import { StepGuide } from "@/components/marketing/StepGuide";
+import { StepPrism } from "@/components/marketing/StepPrism";
+import "@/components/marketing/landing-fx.css";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { publicPageMetadata } from "@/lib/seo/metadata";
@@ -17,6 +20,7 @@ import { sr } from "@/lib/i18n/sr";
 export const dynamic = "force-dynamic";
 
 const copy = sr.onboarding.guide;
+const chalk = Caveat({ subsets: ["latin", "latin-ext"], variable: "--font-chalk", display: "swap" });
 
 export const metadata: Metadata = publicPageMetadata(
   copy.title,
@@ -64,33 +68,32 @@ export default function KakoPocetiPage() {
           <h2 id="steps-title" className={`${sectionTitle} mb-8`}>
             {copy.stepsTitle}
           </h2>
+          <StepPrism />
           <StepGuide />
         </section>
 
-        {/* GLOSSARY — index layout */}
-        <section
-          aria-labelledby="glossary-title"
-          className="grid gap-8 rounded-2xl border border-border bg-surface p-6 sm:p-10 lg:grid-cols-[1fr_2fr] lg:gap-16"
-        >
-          <div>
-            <span className="inline-flex size-11 items-center justify-center rounded-xl bg-[var(--accent-soft-strong)] text-accent">
-              <BookOpen className="size-5" aria-hidden="true" />
-            </span>
-            <h2 id="glossary-title" className={`${sectionTitle} mt-5`}>
-              {copy.glossaryTitle}
-            </h2>
+        {/* GLOSSARY — chalkboard in a wooden frame */}
+        <section aria-labelledby="glossary-title" className={`${chalk.variable} fx-chalk-frame rounded-2xl p-2.5 sm:p-3`}>
+          <div className="fx-chalk-board relative grid gap-8 overflow-hidden rounded-xl px-6 pb-12 pt-8 sm:px-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
+            <div>
+              <p className="fx-chalk-hand -rotate-3 text-xl text-[var(--chalk-yellow)]">{copy.glossaryEyebrow}</p>
+              <h2 id="glossary-title" className="fx-chalk-hand fx-chalk-write mt-1 text-5xl text-[var(--chalk)]">
+                {copy.glossaryTitle}
+              </h2>
+              <svg className="fx-chalk-underline mt-1 h-3 w-48" viewBox="0 0 200 12" aria-hidden="true">
+                <path d="M2 8 C40 2 70 11 105 6 S170 3 198 7" pathLength={1} />
+              </svg>
+            </div>
+            <dl className="grid gap-x-10 sm:grid-cols-2">
+              {copy.glossary.map((entry) => (
+                <div key={entry.term} className="fx-chalk-rule py-4">
+                  <dt className="fx-chalk-hand fx-chalk-write text-2xl text-[var(--chalk-yellow)]">{entry.term}</dt>
+                  <dd className="mt-1 text-sm leading-relaxed text-[var(--chalk-dim)]">{entry.definition}</dd>
+                </div>
+              ))}
+            </dl>
+            <span className="fx-chalk-piece" aria-hidden="true" />
           </div>
-          <dl className="grid gap-x-10 sm:grid-cols-2">
-            {copy.glossary.map((entry) => (
-              <div key={entry.term} className="border-t border-border py-5">
-                <dt className="flex items-center gap-2 text-base font-semibold text-text">
-                  <span className="h-4 w-0.5 rounded-full bg-accent" aria-hidden="true" />
-                  {entry.term}
-                </dt>
-                <dd className="mt-2 text-sm leading-relaxed text-text-2">{entry.definition}</dd>
-              </div>
-            ))}
-          </dl>
         </section>
 
         {/* FAQ — sticky heading + accordion */}

@@ -761,6 +761,7 @@ export const sr = {
         },
       ],
       glossaryTitle: "Kratak rečnik",
+      glossaryEyebrow: "danas na tabli",
       glossary: [
         {
           term: "Sastojak",
