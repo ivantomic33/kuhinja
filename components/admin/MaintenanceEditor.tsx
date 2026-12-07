@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { AdminIcon, AdminLogo } from "@/components/admin/AdminIcon";
 import { saveMaintenanceMessageAction } from "@/lib/admin/actions";
 import { belgradeLocalToIso, formatNumericDate, formatTime, isoToBelgradeLocal } from "@/lib/admin/format";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { srAdmin } from "@/lib/i18n/sr-admin";
 
 const t = srAdmin.odrzavanje;

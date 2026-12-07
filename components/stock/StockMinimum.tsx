@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { parseDecimal } from "@/lib/domain/parse";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { stockSr as t } from "@/lib/i18n/stock";
 import { updateStockMin } from "@/lib/stock/actions";
 import { formatQty } from "@/lib/stock/math";

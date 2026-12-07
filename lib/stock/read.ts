@@ -1,8 +1,10 @@
-import { createClient } from "@/lib/supabase/client";
 import { mergeStockRows } from "./actions";
 import type { StockRow } from "./types";
 import { buildVariance, type VarianceRpcRow } from "./variance";
 import { TREBOVANJE_INGREDIENTS_CAP } from "@/lib/recipes/list-params";
+
+// Dynamic so the stock page's first-load JS does not include supabase-js.
+const browserClient = async () => (await import("@/lib/supabase/client")).createClient();
 
 export function keepStockSnapshot(current: StockRow[], incoming: StockRow[]) {
   if (current.length !== incoming.length) return incoming;
@@ -26,7 +28,7 @@ export function supplierNameOf(value: unknown): string | null {
 }
 
 export async function fetchStockRows(venueId: string) {
-  const supabase = createClient();
+  const supabase = await browserClient();
   const { data: venueData, error: venueError } = await supabase.from("venues")
     .select("workspace_id").eq("id", venueId).maybeSingle();
   if (venueError) throw venueError;
@@ -47,7 +49,7 @@ export async function fetchStockRows(venueId: string) {
 }
 
 export async function fetchVariance(venueId: string) {
-  const { data, error } = await createClient().rpc("consumption_variance" as never, { p_venue_id: venueId } as never);
+  const { data, error } = await (await browserClient()).rpc("consumption_variance" as never, { p_venue_id: venueId } as never);
   if (error) throw error;
   return buildVariance((data ?? []) as VarianceRpcRow[]);
 }

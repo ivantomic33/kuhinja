@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { registerLegalConsentSchema } from "@/lib/schemas/legal";
 
 const emailField = z

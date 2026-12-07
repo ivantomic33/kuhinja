@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
 import { HeroRotatingWord } from "./HeroRotatingWord";
 import { LivePortionTicket } from "./LivePortionTicket";

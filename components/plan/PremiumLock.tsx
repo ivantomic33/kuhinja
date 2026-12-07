@@ -7,7 +7,7 @@ import { LockChip } from "@/components/plan/LockChip";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { appShellSr } from "@/lib/i18n/app-shell";
 import { planDisplayName, type PlanId } from "@/lib/plan/entitlements";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 export type PremiumLockProps = {

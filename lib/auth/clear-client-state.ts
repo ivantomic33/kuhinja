@@ -13,7 +13,6 @@ import {
 } from "@/lib/offline/cache";
 import { clearDeadLetters, clearSyncQueue, SYNC_QUEUE_DB_NAME } from "@/lib/offline/idb";
 import { isAppCacheName } from "@/lib/pwa/cache-names";
-import { resetBrowserClient } from "@/lib/supabase/client";
 
 const USER_IDB_NAMES = [OFFLINE_CACHE_DB_NAME, SYNC_QUEUE_DB_NAME] as const;
 const RECIPE_FOOD_COST_ALERT_KEY = "treuplate.recipe-food-cost-alert";
@@ -89,7 +88,8 @@ export async function clearClientUserState(
   }
 
   try {
-    resetBrowserClient();
+    // Dynamic so this module (imported by sign-out buttons) does not pull supabase-js into first-load JS.
+    (await import("@/lib/supabase/client")).resetBrowserClient();
   } catch {
     // ignore
   }

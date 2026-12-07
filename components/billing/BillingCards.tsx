@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowUpRight, CalendarDays, ReceiptText, WalletCards } from "lucide-react";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { PortalButton } from "./PortalButton";
 
 const copy = sr.billing.management;

@@ -1,7 +1,7 @@
 "use client";
 
 import RouteError from "@/components/ui/RouteError";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { stockSr } from "@/lib/i18n/stock";
 
 export default function Error({ reset }: { reset: () => void }) {

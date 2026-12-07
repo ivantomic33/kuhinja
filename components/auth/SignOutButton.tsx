@@ -6,7 +6,7 @@ import { LogOut } from "lucide-react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { clearClientUserState } from "@/lib/auth/clear-client-state";
 import { signOutAction } from "@/lib/auth/actions";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export function SignOutButton({
   label = sr.auth.signOut,

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, CloudOff } from "lucide-react";
 import { useOnline } from "@/lib/hooks/useOnline";
 import { DEAD_LETTERS_CHANGED, listDeadLetters } from "@/lib/offline/idb";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { Tooltip } from "@/components/ui/Tooltip";
 

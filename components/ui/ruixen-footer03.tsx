@@ -4,7 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
+import { LazyDomMotion } from "./LazyDomMotion";
 
 interface Props {
   className?: string;
@@ -18,15 +19,17 @@ const Container = ({
   delay = 0.2,
 }: Props) => {
   return (
-    <motion.div
-      className={cn("w-full motion-reduce:transform-none!", className)}
-      initial={false}
-      whileInView={{ y: [12, 0] }}
-      viewport={{ once: true }}
-      transition={{ delay, duration: 0.4, ease: "easeOut" }}
-    >
-      {children}
-    </motion.div>
+    <LazyDomMotion>
+      <m.div
+        className={cn("w-full motion-reduce:transform-none!", className)}
+        initial={false}
+        whileInView={{ y: [12, 0] }}
+        viewport={{ once: true }}
+        transition={{ delay, duration: 0.4, ease: "easeOut" }}
+      >
+        {children}
+      </m.div>
+    </LazyDomMotion>
   );
 };
 

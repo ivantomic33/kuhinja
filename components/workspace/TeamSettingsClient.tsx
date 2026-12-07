@@ -13,7 +13,7 @@ import { StatusChip } from "@/components/ui/Chip";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 

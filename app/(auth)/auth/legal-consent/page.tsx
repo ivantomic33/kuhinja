@@ -5,7 +5,7 @@ import { LegalConsentForm } from "@/components/auth/LegalConsentForm";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { requireUser } from "@/lib/auth/require-user";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { requiredConsentStatus } from "@/lib/legal/consent";
 import { createClient } from "@/lib/supabase/server";
 import { AppQueryProvider } from "@/lib/query/provider";

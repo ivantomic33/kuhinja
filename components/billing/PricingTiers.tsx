@@ -12,7 +12,7 @@ import {
   PRICE_SLOT_UNAVAILABLE,
 } from "@/lib/billing/list-prices";
 import type { Tier, TierInterval } from "@/lib/billing/tiers";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { secondaryCtaClass } from "@/components/marketing/landing-links";
 import { PlanCard, planGridClass, PLANS, type Plan } from "@/components/marketing/PlanCard";

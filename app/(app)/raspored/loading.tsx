@@ -1,5 +1,5 @@
 ﻿import { WorkspaceSkeleton } from "@/components/ui/RouteStates";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 const copy = sr.listStates.schedule;
 

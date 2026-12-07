@@ -12,7 +12,7 @@ import { DeleteRecipeButton } from "@/components/recipes/DeleteRecipeButton";
 import { DashboardPreviewCard, dashboardRowClass } from "@/components/dashboard/DashboardLayout";
 import { useOnline } from "@/lib/hooks/useOnline";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { getRecentRecipes, type CachedRecipe } from "@/lib/offline/cache";
 import { FREE_MAX_RECIPES } from "@/lib/plan/limits";
 import { TableMoney } from "@/components/ui/TableMoney";

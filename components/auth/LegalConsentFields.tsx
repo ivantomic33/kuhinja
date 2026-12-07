@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useId } from "react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 
 type Props = {

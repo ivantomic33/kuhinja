@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { SaveBar } from "@/components/settings/SaveBar";
 import { useToast } from "@/components/ui/Toast";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { updateVenueFoodCostTargetAction } from "@/lib/venues/actions";
 import type { VenueFoodCostTarget } from "@/lib/venues/food-cost-target";
 

@@ -7,7 +7,7 @@ import { AuthField } from "@/components/auth/AuthField";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { forgotPasswordAction } from "@/lib/auth/actions";
 import { forgotPasswordSchema } from "@/lib/schemas/auth";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");

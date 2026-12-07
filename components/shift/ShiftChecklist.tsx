@@ -55,7 +55,7 @@ import {
   type RunSnapshot,
 } from "@/lib/offline/checklist-sync";
 import { cn } from "@/lib/utils/cn";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import type { ChecklistItemInput } from "@/lib/schemas/domain";
 import { signalTimerEnd } from "@/lib/shift/alerts";
 import { SHIFT_QUERY_KEYS } from "@/lib/shift/constants";

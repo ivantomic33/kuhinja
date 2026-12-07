@@ -144,6 +144,8 @@ export default async function config(phase: string): Promise<NextConfig> {
     ...nextConfig,
     webpack(config, options) {
       buildId = options.buildId;
+      // The sr dictionary is pure data: let webpack skip the barrel so each page bundles only its sections.
+      config.module.rules.push({ test: /[\\/]lib[\\/]i18n[\\/]sr(\.ts$|[\\/])/, sideEffects: false });
       return config;
     },
   });

@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { StateLink } from "@/components/ui/RouteStates";
 import { canSeeCosts } from "@/lib/auth/permissions";
 import { schedulePageSr as P } from "@/lib/i18n/people-pages";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
 import { addDays } from "@/lib/schedule/math";
 import { loadSchedule } from "@/lib/schedule/server";

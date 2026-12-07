@@ -25,7 +25,7 @@ import {
 } from "./nav-routes";
 import type { ShellContext } from "./shell-types";
 import { openCommandPalette } from "./CommandPalette";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { Tooltip } from "@/components/ui/Tooltip";
 
 export type SidebarNavProps = { shell: ShellContext; supportUnread?: number };

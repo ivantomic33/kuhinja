@@ -4,7 +4,7 @@ import { AcceptInviteButton } from "@/components/workspace/AcceptInviteButton";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { hashInviteToken, INVITE_GENERIC_ERROR } from "@/lib/workspace/invite-token";
 import { createClient, getServerUser } from "@/lib/supabase/server";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export const metadata: Metadata = {
   title: sr.workspace.inviteTitle,

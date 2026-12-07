@@ -99,6 +99,28 @@ test("API actions reject refreshed sessions beyond the existing seven-day policy
   assert.equal((await requireActionUser()).error?.code, "UNAUTHORIZED");
 });
 
+test("middleware asks Auth for factors only when signed claims allow a pending MFA step", async () => {
+  const { NextRequest } = await import("next/server.js");
+  const run = async (claims, factors) => {
+    let userCalls = 0;
+    const { updateSession } = loadTs("lib/supabase/middleware.ts", {
+      "@supabase/ssr": { createServerClient: () => ({ auth: {
+        getClaims: async () => ({ data: { claims: { sub: "u", role: "authenticated", ...claims } }, error: null }),
+        getUser: async () => { userCalls++; return { data: { user: { id: "u", factors } }, error: null }; },
+        getSession: async () => ({ data: { session: { access_token: `x.${btoa(JSON.stringify(claims))}.y` } } }),
+      } }) },
+    });
+    const result = await updateSession(new NextRequest("http://localhost/dashboard"));
+    return { userCalls, mfaPending: result.mfaPending, user: Boolean(result.user) };
+  };
+  const verified = [{ status: "verified" }];
+  assert.deepEqual(await run({ aal: "aal1", mfa_enrolled: false }, verified), { userCalls: 0, mfaPending: false, user: true });
+  assert.deepEqual(await run({ aal: "aal2", mfa_enrolled: true }, verified), { userCalls: 0, mfaPending: false, user: true });
+  assert.deepEqual(await run({ aal: "aal1", mfa_enrolled: true }, verified), { userCalls: 1, mfaPending: true, user: true });
+  // Tokens minted before the hook added the claim keep the old Auth round trip.
+  assert.deepEqual(await run({ aal: "aal1" }, verified), { userCalls: 1, mfaPending: true, user: true });
+});
+
 test("HACCP exports page through the server row cap instead of dropping records", async () => {
   let exported = 0;
   const record = { kind: "cleaning", point: "Kitchen", created_at: "2026-12-01T12:00:00Z" };

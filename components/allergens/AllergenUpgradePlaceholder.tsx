@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { LockChip } from "@/components/plan/LockChip";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { minPlanFor } from "@/lib/plan/entitlements";
 import { cn } from "@/lib/utils/cn";
 

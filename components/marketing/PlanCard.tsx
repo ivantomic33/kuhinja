@@ -7,7 +7,7 @@ import {
   monthlyEquivalentOfYearly,
   yearlyListPrice,
 } from "@/lib/billing/list-prices";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { primaryCtaClass, secondaryCtaClass } from "./landing-links";
 import "./landing-fx.css";

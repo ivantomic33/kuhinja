@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Lock, Timer } from "lucide-react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { shiftPageSr as S } from "@/lib/i18n/people-pages";
 import type { ChecklistItemInput } from "@/lib/schemas/domain";
 import { cn } from "@/lib/utils/cn";

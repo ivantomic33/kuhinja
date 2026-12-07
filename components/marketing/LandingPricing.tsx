@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Receipt } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { formatDin, LIST_PRICE_RSD, yearlyListPrice } from "@/lib/billing/list-prices";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 import { LandingPilot } from "./LandingPilot";
 import { textLinkClass } from "./landing-links";

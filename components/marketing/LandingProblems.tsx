@@ -1,5 +1,5 @@
 import { Check, PackageCheck, ReceiptText, TrendingUp, TriangleAlert } from "lucide-react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 const copy = sr.marketing.landing;

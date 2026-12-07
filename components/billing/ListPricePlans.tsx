@@ -6,7 +6,7 @@ import { PlanPeriodToggle, type BillingPeriod } from "@/components/billing/Prici
 import { primaryCtaClass, secondaryCtaClass } from "@/components/marketing/landing-links";
 import { PlanCard, planGridClass, PLANS, type Plan } from "@/components/marketing/PlanCard";
 import { LIST_PRICE_NOTICE } from "@/lib/billing/list-prices";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 function ctaHref(plan: Plan, guest: boolean, period: BillingPeriod): string {

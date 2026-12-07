@@ -10,7 +10,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { signOutAction } from "@/lib/auth/actions";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { createClient } from "@/lib/supabase/client";
 
 const t = sr.auth.mfa;

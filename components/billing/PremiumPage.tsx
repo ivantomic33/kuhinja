@@ -4,7 +4,7 @@ import { ListPricePlans } from "@/components/billing/ListPricePlans";
 import { PlanCompare } from "@/components/billing/PlanCompare";
 import { PricingTiers } from "@/components/billing/PricingTiers";
 import { tryLoadTiers, type Tier } from "@/lib/billing/tiers";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export function PremiumOffer({
   guest,

@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { PrimaryButton, type PrimaryButtonProps } from "@/components/ui/PrimaryButton";
 import { openCustomerPortal } from "@/lib/billing/invoke";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 type PortalButtonProps = {
   disabled?: boolean;

@@ -6,7 +6,7 @@ import type { CalcUnit } from "@/lib/calc/foodcost";
 import { getEntitlements, isUnlimited, type PlanId } from "@/lib/plan/entitlements";
 import { formatSaleDateDisplay } from "@/lib/pos-import/date";
 import { dayLong } from "@/lib/schedule/math";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { belgradeDateString } from "@/lib/waste/period";
 import {
   VENUE_TARGET_COLUMNS,

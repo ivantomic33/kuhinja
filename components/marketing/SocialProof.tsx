@@ -6,7 +6,7 @@ import {
   pilotRestaurantCount,
   type LandingTestimonial,
 } from "@/content/landing-social-proof";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 export function TrustBar() {

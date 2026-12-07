@@ -6,7 +6,7 @@ import { ArrowRight, Check, X } from "lucide-react";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { cn } from "@/lib/utils/cn";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export type FirstRunChecklistStep = {
   id: string;

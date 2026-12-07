@@ -1,6 +1,6 @@
 import { pluralSr } from "@/lib/i18n/plural";
 import { APP_NAME } from "@/lib/config/app";
-import { sr } from "./sr";
+import * as sr from "./sr";
 
 /** Serbian copy for Skladište (stock levels). */
 export const stockSr = {

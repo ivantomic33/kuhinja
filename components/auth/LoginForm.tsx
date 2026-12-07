@@ -13,7 +13,7 @@ import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { MFA_PATH, REMEMBER_COOKIE, SESSION_MAX_AGE_S } from "@/lib/auth/session-policy";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { loginSchema } from "@/lib/schemas/auth";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export function LoginForm({ googleEnabled, next, consent, callback, blocked }: {
   googleEnabled: boolean;

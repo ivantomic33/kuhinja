@@ -1,4 +1,4 @@
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import type { LegalVersionMeta } from "@/lib/legal/versions";
 
 export function LegalPageHeader({ page, headingId }: { page: LegalVersionMeta; headingId?: string }) {

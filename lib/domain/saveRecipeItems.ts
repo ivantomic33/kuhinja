@@ -8,7 +8,6 @@ import {
   type CachedRecipeItem,
 } from "@/lib/offline/cache";
 import { recipeItemQuantitySchema } from "@/lib/schemas/domain";
-import { createClient } from "@/lib/supabase/client";
 
 export type RecipeItemSaveInput = {
   ingredientId: string;
@@ -100,7 +99,7 @@ export async function saveRecipeItems(
   }
 
   try {
-    const supabase = createClient();
+    const supabase = (await import("@/lib/supabase/client")).createClient();
 
     // Delete + insert run in one DB transaction: a failed insert keeps the old items.
     const { data, error: replaceError } = await supabase.rpc("replace_recipe_items", {

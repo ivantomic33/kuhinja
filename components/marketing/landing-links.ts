@@ -1,4 +1,4 @@
-import { checkoutHref } from "@/lib/billing/checkout-intent";
+import { checkoutHref } from "@/lib/billing/checkout-href";
 
 export const ctaClass = "focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-input)] px-5 py-2.5 text-center text-sm font-semibold";
 export const primaryCtaClass = `${ctaClass} bg-accent text-accent-ink hover:bg-accent-hover active:bg-accent-pressed`;

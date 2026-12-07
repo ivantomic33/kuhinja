@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AuthError } from "@/components/auth/AuthError";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { getGoogleOAuthUrl } from "@/lib/auth/actions";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 function GoogleMark() {
   return (

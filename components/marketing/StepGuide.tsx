@@ -13,7 +13,7 @@ import {
   Wheat,
   type LucideIcon,
 } from "lucide-react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 const copy = sr.onboarding.guide;

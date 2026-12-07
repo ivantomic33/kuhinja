@@ -11,7 +11,7 @@ import { parseDecimal } from "@/lib/domain/parse";
 import { getPrimaryVenueId } from "@/lib/domain/venue";
 import { useOnline } from "@/lib/hooks/useOnline";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import {
   saveChecklistTemplate,
   type CachedTemplateSummary,
@@ -21,7 +21,6 @@ import {
   checklistTemplateInsertSchema,
   type ChecklistItemInput,
 } from "@/lib/schemas/domain";
-import { createClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils/cn";
 import "./ingredient-sheet.css";
@@ -208,7 +207,7 @@ export function CreateTemplateSheet({
 
     setLoading(true);
     try {
-      const supabase = createClient();
+      const supabase = (await import("@/lib/supabase/client")).createClient();
       const { data, error } = await supabase
         .from("checklist_templates")
         .insert({

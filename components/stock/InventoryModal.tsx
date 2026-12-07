@@ -5,7 +5,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
 import { parseDecimal } from "@/lib/domain/parse";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { stockSr as t } from "@/lib/i18n/stock";
 import { applyInventory } from "@/lib/stock/actions";
 import { formatQty } from "@/lib/stock/math";

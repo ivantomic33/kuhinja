@@ -1,0 +1,57 @@
+import { BUSINESS_MAX_MEMBERS, FREE_MAX_INGREDIENTS, FREE_MAX_MEMBERS, FREE_MAX_PARALLEL_TIMERS, FREE_MAX_RECIPES, FREE_MAX_STOCK_ITEMS, FREE_MAX_TEMPLATES, PRO_MAX_MEMBERS } from "@/lib/plan/entitlements";
+
+export const billingTiers = {
+  summary: "Pro i Business — cene u dinarima, mesečno ili godišnje.",
+  free: {
+    description: "Za probu i prve recepte.",
+    users: `${FREE_MAX_MEMBERS} korisnik`,
+    includes: "Uključeno:",
+    features: [
+      `${FREE_MAX_RECIPES} recepata i ${FREE_MAX_INGREDIENTS} sastojaka`,
+      "Jutarnji pregled: jučerašnja prodaja i upozorenja",
+      "Kalkulator troška porcije i skaliranje",
+      `Do ${FREE_MAX_STOCK_ITEMS} stavki na stanju u skladištu`,
+      `${FREE_MAX_TEMPLATES} šablon pripreme smene`,
+      `Do ${FREE_MAX_PARALLEL_TIMERS} tajmera odjednom`,
+      "Radi i bez interneta",
+      "Podrška kroz česta pitanja",
+    ],
+  },
+  pro: {
+    description: "Za svakodnevno vođenje kuhinje i troškova.",
+    users: `Do ${PRO_MAX_MEMBERS} korisnika`,
+    includes: "Sve iz Free, plus:",
+    features: [
+      "Neograničeni recepti i sastojci",
+      "Google recenzije i upozorenje na loše ocene",
+      "Stanje bez limita, otpis, dopuna i inventura",
+      "Upozorenja o zalihama i trošku namirnica",
+      "Istorija cena i odstupanje troškova",
+      "Trošak namirnica posle prodaje",
+      "Uvoz prodaje iz kase",
+      "Normativi za knjigovođu",
+      "Alergeni sa PDF-om",
+      "Narudžbine sa PDF-om",
+      "Otpad sa izvozom u PDF i Excel",
+      "Raspored smena sa linkom za radnike",
+      "Raspored: upozorenja i trošak rada",
+      "Neograničeni šabloni smene i tajmeri",
+      "Lista pripreme u PDF-u",
+      "Podrška e-poštom, brži odgovor",
+    ],
+  },
+  business: {
+    description: "Za ekipu, više lokala i knjigovodstvo.",
+    users: `Do ${BUSINESS_MAX_MEMBERS} korisnika i više lokala`,
+    includes: "Sve iz Pro, plus:",
+    features: [
+      "Uloge i dozvole po korisniku",
+      "Evidencija izmena zaliha",
+      "Zaposleni vide svoje smene i traže zamene",
+      "Više lokala i zbirni pregled",
+      "Mesečni izveštaji u PDF-u i Excelu",
+      "Izveštaj sati za knjigovođu",
+      "Lično uvođenje u rad",
+    ],
+  },
+} as const;

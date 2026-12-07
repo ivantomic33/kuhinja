@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { checkoutHref } from "@/lib/billing/checkout-href";
 import { normalizeBillingPlan } from "@/supabase/functions/_shared/entitlements";
 import { billingIntervals, paidPlans } from "@/supabase/functions/_shared/billing-prices";
 
@@ -7,9 +8,7 @@ export const checkoutIntent = z.object({
   interval: z.enum(billingIntervals),
 });
 
-export function checkoutHref(plan: (typeof paidPlans)[number], interval: (typeof billingIntervals)[number]) {
-  return `/checkout?plan_key=${plan}&interval=${interval}`;
-}
+export { checkoutHref };
 
 export function checkoutReturnPath(value: unknown) {
   const match = typeof value === "string" && /^\/checkout\?plan_key=([a-z]+)&interval=([a-z]+)$/.exec(value);

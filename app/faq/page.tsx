@@ -3,7 +3,7 @@ import { PublicLegalLayout } from "@/components/legal/PublicLegalLayout";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FAQ } from "@/components/ui/faq-tabs";
 import { faqPageSchema, FAQ_CATEGORIES, FAQ_ITEMS } from "@/content/faq";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { FAQ_VERSION } from "@/lib/legal/versions";
 import { publicPageMetadata } from "@/lib/seo/metadata";
 

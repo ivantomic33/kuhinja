@@ -6,7 +6,7 @@ import { getPublicSettings } from "@/lib/admin/settings";
 import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled";
 import { checkoutReturnPath } from "@/lib/billing/checkout-intent";
 import { isPilotRequestFlag } from "@/lib/billing/pilot";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export const metadata: Metadata = {
   title: sr.auth.signUp,

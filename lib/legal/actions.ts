@@ -5,7 +5,7 @@ import { LEGAL_VERSIONS } from "@/lib/legal/versions";
 import { registerLegalConsentSchema, type RegisterLegalConsentInput } from "@/lib/schemas/legal";
 import { actionData, actionError, internalError, parseActionInput, requireActionUser } from "@/lib/server/action";
 import { currentConsent, hasRequiredConsents, insertLegalConsent } from "@/lib/legal/consent";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export async function recordLegalConsent(input: RegisterLegalConsentInput) {
   const parsed = parseActionInput(registerLegalConsentSchema, input);

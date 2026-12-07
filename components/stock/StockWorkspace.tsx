@@ -37,7 +37,7 @@ import { StockPage } from "@/components/stock/StockHero";
 import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { usePlan } from "@/lib/hooks/usePlan";
 import { stockSr as t } from "@/lib/i18n/stock";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import {
   canAddStockItem,
   hasMinPlan,
@@ -56,7 +56,6 @@ import {
 } from "@/lib/stock/types";
 import { updateStockLocation } from "@/lib/stock/location-actions";
 import { subscribeWorkspaceChannel } from "@/lib/realtime/workspace-channel";
-import { createClient } from "@/lib/supabase/client";
 import { fetchStockRows, keepStockSnapshot } from "@/lib/stock/read";
 import { formatMoney } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
@@ -149,7 +148,6 @@ export function StockWorkspace({
     if (!venueId) return;
     const activeVenueId = venueId;
 
-    const supabase = createClient();
     let timeout: number | undefined;
     let active = true;
     let inFlight = false;
@@ -184,7 +182,12 @@ export function StockWorkspace({
       timeout = window.setTimeout(() => void settleStock(), 150);
     }
 
-    const unsubscribe = subscribeWorkspaceChannel(supabase, venueId, refreshStock);
+    // Loaded after hydration so supabase-js stays out of the page's first-load JS;
+    // the 15 s poll below still runs if the chunk cannot load (offline).
+    let unsubscribe: (() => void) | undefined;
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      if (active) unsubscribe = subscribeWorkspaceChannel(createClient(), activeVenueId, refreshStock);
+    }).catch(() => {});
 
     // Recover missed events and deletes without a realtime delete feed across locations.
     const interval = window.setInterval(refreshStock, 15000);
@@ -199,7 +202,7 @@ export function StockWorkspace({
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", refreshStock);
       window.removeEventListener("online", refreshStock);
-      unsubscribe();
+      unsubscribe?.();
     };
   }, [venueId]);
 

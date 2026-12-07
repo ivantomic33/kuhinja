@@ -1,4 +1,4 @@
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 /** Map Zod field errors into a simple record for form UI. */
 export function zodFieldErrors(

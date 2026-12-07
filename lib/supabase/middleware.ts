@@ -67,6 +67,20 @@ export async function updateSession(
     return { supabase, supabaseResponse, user, mfaPending: false };
   }
 
+  // Locally verified claims settle most HTML loads: aal2, or the signed `mfa_enrolled`
+  // claim from auth_hook_custom_access_token says no factor exists. Auth is only asked
+  // when MFA may be pending or the token predates that claim.
+  // shortcut: no per-request session-revocation check here (≤ JWT exp), same as RLS/PostgREST;
+  // server actions still call getUser().
+  const { data: claimData, error: claimError } = await supabase.auth.getClaims();
+  const verified = claimData?.claims;
+  if (!claimError && verified?.sub && verified.role === "authenticated") {
+    if (sessionExpired(verified)) return expire();
+    if (verified.aal === "aal2" || verified.mfa_enrolled === false) {
+      return { supabase, supabaseResponse, user: { id: verified.sub }, mfaPending: false };
+    }
+  }
+
   // Refresh session — important for Server Components
   const {
     data: { user },

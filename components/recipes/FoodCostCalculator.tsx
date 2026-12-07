@@ -32,7 +32,7 @@ import {
   type RecipeCacheMeta,
 } from "@/lib/domain/saveRecipeItems";
 import { useOnline } from "@/lib/hooks/useOnline";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import {
   touchRecentRecipe,
   type CachedRecipe,

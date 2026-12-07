@@ -23,7 +23,7 @@ import { shortDate } from "@/lib/schedule/math";
 import { suggestedPrice } from "@/lib/recipes/stats";
 import { isOverVenueTarget, venueTargetLabel, type VenueFoodCostTarget } from "@/lib/venues/food-cost-target";
 import { averagePortionCost, overTargetRecipes, type AttentionItem } from "@/lib/dashboard/tabla";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { getEntitlements, isUnlimited, minPlanFor } from "@/lib/plan/entitlements";
 import { queryKeys } from "@/lib/query/keys";
 import { useHydratedData } from "@/lib/query/use-hydrated-data";

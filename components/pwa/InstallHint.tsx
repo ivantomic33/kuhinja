@@ -7,7 +7,7 @@ import {
   dismissInstallHint,
   isInstallHintDismissed,
 } from "@/lib/pwa/visits";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 export type InstallHintProps = {

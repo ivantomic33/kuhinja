@@ -10,7 +10,7 @@ import { parseDecimal } from "@/lib/domain/parse";
 import { getPrimaryVenueId } from "@/lib/domain/venue";
 import { useOnline } from "@/lib/hooks/useOnline";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import {
   saveRecentRecipes,
   type CachedRecipe,

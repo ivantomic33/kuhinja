@@ -10,7 +10,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import RouteError from "@/components/ui/RouteError";
 import { useToast } from "@/components/ui/Toast";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { stockSr as t } from "@/lib/i18n/stock";
 import { planDisplayName } from "@/lib/plan/entitlements";
 import { applySale, mirrorSaleRecipes, undoSale, unmirrorSaleRecipes } from "@/lib/stock/actions";

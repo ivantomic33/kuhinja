@@ -14,7 +14,7 @@ import { OfflineCacheSeeder } from "@/components/offline/OfflineCacheSeeder";
 import { OfflineRecipeClient } from "@/components/offline/OfflineRecipeClient";
 import { BentoCard } from "@/components/ui/BentoCard";
 import type { CalcUnit } from "@/lib/calc/foodcost";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { createClient } from "@/lib/supabase/server";
 import { CookRecipeDetail } from "@/components/recipes/CookRecipeDetail";
 import { PrintRecipeButton } from "@/components/recipes/CookRecipes";

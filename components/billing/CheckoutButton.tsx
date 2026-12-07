@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import type { BillingInterval, PaidPlan } from "@/lib/billing/plans";
 import { startAuthorizedCheckout } from "@/lib/billing/start-checkout";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 type CheckoutButtonProps = {

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { AnalyticsConsentBanner } from "@/components/legal/AnalyticsConsentBanner";
 import { SiteFooter } from "@/components/legal/SiteFooter";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export function PublicLegalLayout({ children }: { children: ReactNode }) {
   return (

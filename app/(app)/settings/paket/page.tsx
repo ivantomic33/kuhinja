@@ -8,7 +8,7 @@ import { StateLink } from "@/components/ui/RouteStates";
 import { requireManageableSubscription } from "@/lib/billing/guard";
 import { formatDotDate, loadBillingSummary } from "@/lib/billing/summary-server";
 import { premiumPageSr as P, settingsPagesSr as S } from "@/lib/i18n/settings-pages";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { planDisplayName } from "@/lib/plan/entitlements";
 import { requirePageRole } from "@/lib/workspace/server";
 

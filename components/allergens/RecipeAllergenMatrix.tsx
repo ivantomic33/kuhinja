@@ -23,7 +23,7 @@ import {
   presenceAriaLabel,
   presenceSymbol,
 } from "@/lib/allergens/matrix";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 const CHIP =

@@ -25,7 +25,7 @@ import { LockChip } from "@/components/plan/LockChip";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { useWorkspacePagination, WorkspacePagination } from "@/components/ui/WorkspacePagination";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { ingredientsPageSr as P } from "@/lib/i18n/catalog-pages";
 import type { IngredientMeta, IngredientsPageMeta } from "@/lib/ingredients/meta";
 import { minPlanFor } from "@/lib/plan/entitlements";
