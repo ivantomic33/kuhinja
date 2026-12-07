@@ -9,15 +9,9 @@ export function MobileCta({ label }: { label: string }) {
 
   useEffect(() => {
     const hero = document.getElementById("landing-hero-cta");
-    const end = document.getElementById("landing-end");
     function update() {
       setVisible(
-        Boolean(
-          hero &&
-            end &&
-            hero.getBoundingClientRect().bottom <= 64 &&
-            end.getBoundingClientRect().top > window.innerHeight,
-        ),
+        Boolean(hero && hero.getBoundingClientRect().bottom <= 64),
       );
     }
     window.addEventListener("scroll", update, { passive: true });

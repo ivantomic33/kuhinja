@@ -276,11 +276,11 @@ export function RequisitionScene() {
   );
 }
 
-/* --------------------------------------------------------- Narudžbenice */
+/* --------------------------------------------------------- Narudžbine */
 
 export function DeliveryScene() {
   return (
-    <Stage label="Narudžbenice" pill={{ icon: Truck, text: "Isporuka stigla", tone: "success" }}>
+    <Stage label="Narudžbine" pill={{ icon: Truck, text: "Isporuka stigla", tone: "success" }}>
       <div className="relative h-[190px] w-[460px] overflow-hidden">
         {/* road */}
         <div className="absolute inset-x-0 bottom-0 h-10 rounded-[10px] bg-[#1b1d21]">

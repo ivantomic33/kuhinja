@@ -1,4 +1,4 @@
-import { foodCostPercentFromPrices, lineCost, netPriceFromMode, type IngredientLineInput } from "./foodcost";
+import { foodCostPercentFromPrices, lineCost, netPriceFromMode, perPortion, type IngredientLineInput } from "./foodcost";
 
 export const FOOD_COST_TARGET_MIN = 28;
 export const FOOD_COST_TARGET_MAX = 35;
@@ -13,8 +13,9 @@ export function getRecipeFoodCost(
   lines: readonly RecipeCostLine[],
   sellingPrice: number,
   includeInsight: boolean,
+  portions = 1,
 ) {
-  const costs = lines.map(lineCost);
+  const costs = lines.map((line) => perPortion(lineCost(line), portions));
   const total = costs.reduce((sum, cost) => sum + cost, 0);
   const amount = lines.length > 0 ? total : null;
   const percent = amount !== null && sellingPrice > 0

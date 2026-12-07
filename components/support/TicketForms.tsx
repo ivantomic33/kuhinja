@@ -92,7 +92,7 @@ export function TicketForm({
           <input name="subject" required disabled={pending} maxLength={SUBJECT_LIMIT} placeholder="Npr. Ne mogu da sačuvam recept" className="sp-field" />
         </label>
       ) : null}
-      <label className="sp-label">
+      <label className={isNew ? "sp-label" : "sp-label sp-chatbox"}>
         <span className={isNew ? undefined : "sr-only"}>{isNew ? "Opiši problem" : staff ? "Odgovori kao Support" : "Napiši poruku"}</span>
         <textarea
           ref={bodyRef}
@@ -100,11 +100,24 @@ export function TicketForm({
           required
           disabled={pending}
           maxLength={MESSAGE_LIMIT}
-          rows={isNew ? 6 : 3}
+          rows={isNew ? 6 : 2}
           placeholder={isNew ? "Opiši šta se desilo…" : staff ? "Odgovori korisniku…" : "Napiši poruku podršci…"}
           className="sp-field"
+          onKeyDown={isNew ? undefined : (e) => {
+            // Enter sends, Shift+Enter adds a new line (chat convention).
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
         />
+        {isNew ? null : (
+          <button type="submit" disabled={pending} aria-label={staff ? "Pošalji odgovor" : "Pošalji poruku"} className="sp-send focus-ring">
+            <SendHorizontal aria-hidden="true" />
+          </button>
+        )}
       </label>
+      {isNew ? null : <p className="sp-form-hint">Enter šalje · Shift+Enter novi red · najviše {MESSAGE_LIMIT} znakova</p>}
       {problem ? <p role="alert" className="text-sm text-danger-text">{problem}</p> : null}
       {staff && templates?.length ? (
         <label className="sp-label">
@@ -133,12 +146,14 @@ ${tpl.body}` : tpl.body).slice(0, MESSAGE_LIMIT);
           </select>
         </label>
       ) : null}
-      <div className="sp-form-foot">
-        <p className="sp-form-hint">{isNew ? "Odgovor stiže u ovaj razgovor." : `Najviše ${MESSAGE_LIMIT} znakova.`}</p>
-        <PrimaryButton type="submit" loading={pending} leftIcon={<SendHorizontal className="size-4" aria-hidden="true" />}>
-          {isNew ? "Pošalji tiket" : "Pošalji odgovor"}
-        </PrimaryButton>
-      </div>
+      {isNew ? (
+        <div className="sp-form-foot">
+          <p className="sp-form-hint">Odgovor stiže u ovaj razgovor. Najviše 5 novih tiketa u 2 sata.</p>
+          <PrimaryButton type="submit" loading={pending} leftIcon={<SendHorizontal className="size-4" aria-hidden="true" />}>
+            Pošalji tiket
+          </PrimaryButton>
+        </div>
+      ) : null}
     </form>
   );
 }

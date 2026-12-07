@@ -13,7 +13,8 @@ export function keepStockSnapshot(current: StockRow[], incoming: StockRow[]) {
       row.ingredientId === next.ingredientId && row.name === next.name && row.unit === next.unit &&
       row.qty === next.qty && row.min === next.min && row.price === next.price &&
       row.usedToday === next.usedToday && row.usedOn === next.usedOn && row.hasLevel === next.hasLevel &&
-      (row.location ?? null) === (next.location ?? null) && (row.supplierName ?? null) === (next.supplierName ?? null);
+      (row.location ?? null) === (next.location ?? null) &&
+      JSON.stringify(row.places ?? []) === JSON.stringify(next.places ?? []) && (row.supplierName ?? null) === (next.supplierName ?? null);
   });
   return unchanged ? current : incoming;
 }
@@ -32,7 +33,7 @@ export async function fetchStockRows(venueId: string) {
   const venue = venueData as unknown as { workspace_id: string } | null;
   if (!venue) throw new Error("Lokal nije dostupan.");
   const { data, error } = await supabase.from("ingredients")
-    .select("id, name, unit, price, supplier:suppliers(name), stock_levels(id, venue_id, ingredient_id, qty, min_qty, used_today, used_on, storage_location)")
+    .select("id, name, unit, price, supplier:suppliers(name), stock_levels(id, venue_id, ingredient_id, qty, min_qty, used_today, used_on, storage_location, stock_level_locations(location, qty))")
     .eq("workspace_id" as "id", venue.workspace_id)
     .eq("stock_levels.venue_id", venueId)
     .order("name")

@@ -1,22 +1,23 @@
 /* ── Receipt pricing card (PlanCard, PremiumPlans) ─────────────────────────────── */
 .receipt {
   /* Paper palette: remaps tokens so shared CTAs / badges print dark-on-white. */
-  --text: #18181b;
-  --text-2: #52525b;
-  --text-3: #71717a;
-  --surface-2: #f4f4f0;
-  --surface-3: #e7e7e2;
-  --border: #d4d4cf;
-  --border-strong: #27272a;
-  --success: #15803d;
-  --success-soft: rgba(21, 128, 61, 0.1);
+  /* Dark thermal paper with cream ink. */
+  --text: #ecebe4;
+  --text-2: #a8a79f;
+  --text-3: #6f6e68;
+  --surface-2: #2a2a2c;
+  --surface-3: #333336;
+  --border: #3a3a3d;
+  --border-strong: #ecebe4;
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.12);
   --tooth: 12px;
 
   color: var(--text);
   font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
   background:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.022) 0 1px, transparent 1px 3px),
-    #fbfbf8;
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    #1f1f21;
   /* Torn zigzag top and bottom edges. */
   mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
@@ -25,11 +26,53 @@
 
 .receipt-pro {
   /* Featured receipt: solid ink CTA like a printed button. */
-  --accent: #18181b;
-  --accent-hover: #3f3f46;
-  --accent-pressed: #000;
-  --accent-ink: #fbfbf8;
-  --text-on-accent: #fbfbf8;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    #242426;
+}
+
+/* Every CTA prints as a cream block, like the reference. Unlayered, so it beats Tailwind utilities. */
+.receipt :is(a, button) {
+  border: 1px solid #ecebe4;
+  border-radius: 2px;
+  background: #ecebe4;
+  color: #18181b;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.receipt :is(a, button):hover {
+  background: #fff;
+}
+
+.receipt :is(a, button):disabled {
+  background: transparent;
+  color: var(--text-2);
+  border-style: dashed;
+}
+
+/* The featured receipt sits slightly higher. */
+@media (min-width: 768px) {
+  article.receipt:nth-of-type(3n + 2) { translate: 0 -0.75rem; }
+}
+
+.receipt-stamp {
+  position: absolute;
+  top: 9.75rem;
+  right: 1rem;
+  padding: 0.125rem 0.5rem;
+  border: 2px solid #ef4444;
+  border-radius: 3px;
+  color: #ef4444;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  rotate: -12deg;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .receipt-line {
@@ -127,9 +170,9 @@
   margin: 1.25rem auto 0;
   background: repeating-linear-gradient(
     90deg,
-    #18181b 0 2px, transparent 2px 3px, #18181b 3px 4px, transparent 4px 7px,
-    #18181b 7px 10px, transparent 10px 11px, #18181b 11px 12px, transparent 12px 15px,
-    #18181b 15px 16px, transparent 16px 18px, #18181b 18px 21px, transparent 21px 23px
+    #ecebe4 0 2px, transparent 2px 3px, #ecebe4 3px 4px, transparent 4px 7px,
+    #ecebe4 7px 10px, transparent 10px 11px, #ecebe4 11px 12px, transparent 12px 15px,
+    #ecebe4 15px 16px, transparent 16px 18px, #ecebe4 18px 21px, transparent 21px 23px
   );
 }
 

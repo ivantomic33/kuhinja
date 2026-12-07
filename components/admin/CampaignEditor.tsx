@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { useStepUp } from "@/components/admin/StepUp";
 import { sendCampaignAction } from "@/lib/admin/actions";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.kampanje;
+const t = srAdmin.kampanje;
 const fmt = (n: number) => new Intl.NumberFormat("de-DE").format(n);
 
 /** Plain-text campaign form: test to self first, then send to all (second click confirms, server asks fresh 2FA). */
@@ -52,9 +52,9 @@ export function CampaignEditor({ recipients, adminEmail }: { recipients: number;
           </div>
           <div className="fld">
             <label htmlFor="c-reason">
-              {sr.admin.korisnici.reason} <span className="req">*</span>
+              {srAdmin.korisnici.reason} <span className="req">*</span>
             </label>
-            <input id="c-reason" className="input" value={reason} maxLength={500} placeholder={sr.admin.korisnici.reasonPlaceholder} onChange={(e) => setReason(e.target.value)} />
+            <input id="c-reason" className="input" value={reason} maxLength={500} placeholder={srAdmin.korisnici.reasonPlaceholder} onChange={(e) => setReason(e.target.value)} />
           </div>
           {msg ? (
             <p className={msg.ok ? "form-ok" : "form-error"} role={msg.ok ? "status" : "alert"}>

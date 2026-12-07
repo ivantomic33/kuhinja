@@ -1,5 +1,5 @@
 /**
- * Narudžbenice list view model (§9.8). Pure: amounts and KPI numbers.
+ * Narudžbine list view model (§9.8). Pure: amounts and KPI numbers.
  * No ordered unit price is stored, so a draft/sent amount is an estimate
  * from the current ingredient price; a received order uses received prices.
  */

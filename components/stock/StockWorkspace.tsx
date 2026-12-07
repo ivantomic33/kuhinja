@@ -49,6 +49,7 @@ import { removeStockLevel } from "@/lib/stock/actions";
 import { stockValue } from "@/lib/stock/math";
 import {
   STORAGE_LOCATIONS,
+  isAtLocation,
   type RecipeForSale,
   type StockRow,
   type StorageLocation,
@@ -207,11 +208,11 @@ export function StockWorkspace({
   async function saveLocation(row: StockRow, location: StorageLocation | null) {
     if (!venueId || !row.hasLevel) return;
     const previous = row.location ?? null;
-    setRows((current) => current.map((item) => item.id === row.id ? { ...item, location } : item));
+    setRows((current) => current.map((item) => item.id === row.id ? { ...item, location, places: item.qty ? [{ location, qty: item.qty }] : [] } : item));
     setLocationRow(null);
     const result = await updateStockLocation({ venueId, levelId: row.id, location }).catch(() => null);
     if (!result || "error" in result) {
-      setRows((current) => current.map((item) => item.id === row.id ? { ...item, location: previous } : item));
+      setRows((current) => current.map((item) => item.id === row.id ? { ...item, location: previous, places: row.places } : item));
       toast(t.locationError, "danger");
       return;
     }
@@ -458,7 +459,7 @@ export function StockWorkspace({
           <>
             <span className="sr-only">{t.locationLabel}</span>
             {([null, ...STORAGE_LOCATIONS] as const).map((loc) => {
-              const count = loc ? stock.filter(({ row }) => row.location === loc).length : stockItemCount;
+              const count = loc ? stock.filter(({ row }) => isAtLocation(row, loc)).length : stockItemCount;
               return (
                 <button
                   key={loc ?? "all"}
@@ -572,6 +573,11 @@ export function StockWorkspace({
         {locationRow ? (
           <fieldset className="grid gap-2">
             <legend className="sr-only">{t.locationLabel}</legend>
+            {(locationRow.places?.length ?? 0) > 1 ? (
+              <p className="text-ui-sm text-text-2">
+                {t.moveAllHint.replace("{places}", (locationRow.places ?? []).map((place) => `${place.location ? t.locations[place.location] : t.locationNone} ${place.qty} ${locationRow.unit}`).join(" · "))}
+              </p>
+            ) : null}
             {([...STORAGE_LOCATIONS, null] as const).map((loc) => (
               <label key={loc ?? "none"} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] border border-border px-3">
                 <input

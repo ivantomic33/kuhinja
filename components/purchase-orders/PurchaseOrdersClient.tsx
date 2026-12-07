@@ -3,21 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
-import { ClipboardList, Copy, FileText, PackageCheck, Plus, Search, Send, Truck } from "lucide-react";
+import { ClipboardList, FileText, PackageCheck, Plus, Search, Send, Truck } from "lucide-react";
 import { StatusChip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { useToast } from "@/components/ui/Toast";
 import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
 import { monthLocative } from "@/lib/ingredients/meta";
-import { getPurchaseOrderText, markPurchaseOrderCopied, createPurchaseOrderDraft } from "@/lib/purchase-orders/actions";
+import { createPurchaseOrderDraft } from "@/lib/purchase-orders/actions";
 import { matchesPoSearch, type PoStatus } from "@/lib/purchase-orders/list-view";
 import { formatDin } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import { PoPage } from "./PoHero";
+import { SendOrderSheet } from "./SendOrderSheet";
 
 export type PoListRow = {
   id: string;
@@ -51,7 +51,7 @@ function subLine(row: PoListRow): string {
   return P.created.replace("{date}", fmtDay(row.createdAt));
 }
 
-/** Narudžbenice list (§9.8): 3 KPIs, `?status=` chips, search, row actions. */
+/** Narudžbine list (§9.8): 3 KPIs, `?status=` chips, search, row actions. */
 export function PurchaseOrdersClient({
   workspaceId,
   rows,
@@ -70,13 +70,13 @@ export function PurchaseOrdersClient({
   loadError: boolean;
 }) {
   const router = useRouter();
-  const { toast } = useToast();
   const searchId = useId();
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<PoStatus | null>(initialStatus);
   const [query, setQuery] = useState(initialQuery);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [sending, setSending] = useState<PoListRow | null>(null);
 
   const visible = useMemo(
     () => rows.filter((row) => (!status || row.status === status) && matchesPoSearch(row, query)),
@@ -110,20 +110,7 @@ export function PurchaseOrdersClient({
 
   function send(row: PoListRow) {
     setError(null);
-    startTransition(async () => {
-      const text = await getPurchaseOrderText({ orderId: row.id });
-      if ("error" in text) { setError(text.error.message); return; }
-      try {
-        await navigator.clipboard.writeText(text.data.text);
-      } catch {
-        setError(P.copyFailed);
-        return;
-      }
-      const sent = await markPurchaseOrderCopied({ orderId: row.id, sentTo: "clipboard" });
-      if ("error" in sent) { setError(sent.error.message); return; }
-      toast(P.copied, "success");
-      router.refresh();
-    });
+    setSending(row);
   }
 
   const empty = rows.length === 0 && !loadError;
@@ -210,7 +197,7 @@ export function PurchaseOrdersClient({
                   </thead>
                   <tbody>
                     {visible.length === 0 ? (
-                      <tr><td colSpan={5} className="text-text-3">{loadError ? "Narudžbenice nisu učitane." : P.noResults}</td></tr>
+                      <tr><td colSpan={5} className="text-text-3">{loadError ? "Narudžbine nisu učitane." : P.noResults}</td></tr>
                     ) : visible.map((row) => (
                       <tr key={row.id} data-selected={selected?.id === row.id || undefined}>
                         <td>
@@ -234,7 +221,8 @@ export function PurchaseOrdersClient({
                           <div className="flex flex-wrap justify-end gap-2">
                             {row.status === "nacrt" ? (
                               <PrimaryButton size="sm" variant="outline" leftIcon={<Send aria-hidden="true" />} disabled={pending} onClick={() => send(row)}>{P.send}</PrimaryButton>
-                            ) : row.status === "poslato" ? (
+                            ) : null}
+                            {row.status !== "primljeno" ? (
                               <Link href={`/purchase-orders/${row.id}`} className="focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-[10px] border border-border-strong px-3 text-ui-sm font-semibold text-text no-underline hover:bg-surface-2">
                                 <PackageCheck className="size-4" aria-hidden="true" />{P.receive}
                               </Link>
@@ -295,17 +283,17 @@ export function PurchaseOrdersClient({
                       <FileText className="size-4" aria-hidden="true" />{P.pdf}
                     </a>
                     {selected.status === "nacrt" ? (
-                      <PrimaryButton size="sm" variant="outline" leftIcon={<Copy aria-hidden="true" />} disabled={pending} onClick={() => send(selected)}>{P.copyAndSend}</PrimaryButton>
-                    ) : (
-                      <Link href={`/purchase-orders/${selected.id}`} className="focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-[10px] border border-border-strong px-3 text-ui-sm font-semibold text-text no-underline hover:bg-surface-2">
-                        {selected.status === "poslato" ? <><PackageCheck className="size-4" aria-hidden="true" />{P.receive}</> : P.detailOpen}
-                      </Link>
-                    )}
+                      <PrimaryButton size="sm" variant="outline" leftIcon={<Send aria-hidden="true" />} disabled={pending} onClick={() => send(selected)}>{P.send}</PrimaryButton>
+                    ) : null}
+                    <Link href={`/purchase-orders/${selected.id}`} className="focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-[10px] border border-border-strong px-3 text-ui-sm font-semibold text-text no-underline hover:bg-surface-2">
+                      {selected.status !== "primljeno" ? <><PackageCheck className="size-4" aria-hidden="true" />{P.receive}</> : P.detailOpen}
+                    </Link>
                   </div>
                 </div>
               </section>
             ) : null}
           </div>}
+        <SendOrderSheet orderId={sending?.id ?? null} orderNumber={sending?.number} status={sending?.status} onClose={() => setSending(null)} />
       </>
     </PoPage>
   );

@@ -5,9 +5,9 @@ import { loadPaketi } from "@/lib/admin/loaders";
 import { normalizePlanKey, summarizeSubscriptions } from "@/lib/admin/mrr";
 import { yearlyListPrice } from "@/lib/billing/list-prices";
 import { adminPage } from "@/lib/admin/page";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.paketi;
+const t = srAdmin.paketi;
 
 export default async function AdminPlansPage() {
   const { session, allowed, title } = await adminPage("paketi");
@@ -42,7 +42,7 @@ export default async function AdminPlansPage() {
       <PageHead title={t.title} lead={t.lead} readOnly={readOnly} />
       <div className="grid mb16">
         <div className="card kpi mrr c3">
-          <p className="l">{sr.admin.pregled.kpiMrr}</p>
+          <p className="l">{srAdmin.pregled.kpiMrr}</p>
           <p className="v">
             {fmt(summary.mrr)} <small>din</small>
           </p>

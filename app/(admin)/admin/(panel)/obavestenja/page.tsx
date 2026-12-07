@@ -2,9 +2,9 @@ import { BannerEditor } from "@/components/admin/BannerEditor";
 import { DeniedCard, LoadError, PageHead } from "@/components/admin/ui";
 import { loadBanners } from "@/lib/admin/loaders";
 import { adminPage } from "@/lib/admin/page";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.obavestenja;
+const t = srAdmin.obavestenja;
 
 export default async function AdminBannersPage() {
   const { session, allowed, title } = await adminPage("obavestenja");

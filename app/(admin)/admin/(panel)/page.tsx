@@ -8,9 +8,9 @@ import { PAID_PLAN_KEYS, percentChange, summarizeSubscriptions } from "@/lib/adm
 import { OVERVIEW_PERIODS, overviewDays } from "@/lib/admin/overview-filters";
 import { adminPage } from "@/lib/admin/page";
 import { roleAtLeast } from "@/lib/admin/roles";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.pregled;
+const t = srAdmin.pregled;
 
 function Chart({ series }: { series: OverviewData["series"] }) {
   const W = 820;
@@ -251,7 +251,7 @@ export default async function AdminOverviewPage({
               {t.mrrVs(formatNumericDate(d.subscriptions_base.at))} · {t.mrrComparison}
             </p>
           ) : null}
-          <p className="h">{sr.admin.paketi.mrrNote}</p>
+          <p className="h">{srAdmin.paketi.mrrNote}</p>
         </div>
       </div>
       <div className="grid mb16">

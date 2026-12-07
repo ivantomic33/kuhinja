@@ -22,7 +22,7 @@ import {
   updatePurchaseOrderDraftItemsSchema,
 } from "./schemas";
 import { applyEditedQuantities, mergeOrderCandidates } from "./qty";
-import { formatPurchaseOrderText, waMeLink } from "./text";
+import { formatPurchaseOrderText, normalizePhoneForWa, waMeLink } from "./text";
 
 const orderIdOnlySchema = z.object({ orderId: z.string().uuid() }).strict();
 
@@ -38,10 +38,10 @@ function mapRpcError(error: {
     return actionError("VALIDATION_ERROR", "Zaliha ne sme biti negativna.");
   }
   if (message.includes("ORDER_ALREADY_RECEIVED") || message.includes("ITEM_ALREADY_RECEIVED")) {
-    return actionError("VALIDATION_ERROR", "Narudžbenica je već primljena.");
+    return actionError("VALIDATION_ERROR", "Narudžbina je već primljena.");
   }
   if (message.includes("ORDER_NOT_DRAFT")) {
-    return actionError("VALIDATION_ERROR", "Narudžbenica nije u statusu nacrt.");
+    return actionError("VALIDATION_ERROR", "Narudžbina nije u statusu nacrt.");
   }
   if (message.includes("UPGRADE_REQUIRED")) {
     return actionError("UPGRADE_REQUIRED", "Ova funkcija zahteva viši paket.");
@@ -76,7 +76,7 @@ async function loadDraftSource<T>(
     if (result.error) return internalError("purchase-orders/actions", result.error);
     rows.push(...(result.data ?? []));
     if (rows.length > DRAFT_SOURCE_MAX_ROWS) {
-      return actionError("VALIDATION_ERROR", "Previše stavki. Izaberi sastojke za narudžbenicu.");
+      return actionError("VALIDATION_ERROR", "Previše stavki. Izaberi sastojke za narudžbinu.");
     }
     if ((result.data?.length ?? 0) < DRAFT_SOURCE_PAGE_SIZE) return actionData(rows);
   }
@@ -106,7 +106,7 @@ async function requireChef(
   if (!ok) {
     return actionError(
       "FORBIDDEN",
-      "Samo šef i iznad mogu da upravljaju narudžbenicama.",
+      "Samo šef i iznad mogu da upravljaju narudžbinama.",
     );
   }
   return null;
@@ -301,7 +301,7 @@ export async function createPurchaseOrderDraft(
     if (!hasPo) {
       return actionError(
         "UPGRADE_REQUIRED",
-        "Narudžbenice iz trebovanja su dostupne od Pro paketa.",
+        "Narudžbine iz trebovanja su dostupne od Pro paketa.",
       );
     }
   }
@@ -366,7 +366,7 @@ export async function createPurchaseOrderDraft(
       levels.push(...batch.data);
     }
     if (levels.length > DRAFT_SOURCE_MAX_ROWS) {
-      return actionError("VALIDATION_ERROR", "Previše stavki. Izaberi sastojke za narudžbenicu.");
+      return actionError("VALIDATION_ERROR", "Previše stavki. Izaberi sastojke za narudžbinu.");
     }
 
     const byId = new Map(list.map((row) => [row.id as string, row]));
@@ -426,7 +426,7 @@ export async function createPurchaseOrderDraft(
   const edited = new Map((parsed.data.quantities ?? []).map((q) => [q.ingredientId, q.qty]));
   const merged = applyEditedQuantities(mergeOrderCandidates(candidates), edited);
   if (merged.length === 0) {
-    return actionError("VALIDATION_ERROR", "Nema stavki za narudžbenicu.");
+    return actionError("VALIDATION_ERROR", "Nema stavki za narudžbinu.");
   }
 
   const { data, error } = await auth.supabase.rpc("create_purchase_order_drafts", {
@@ -462,7 +462,7 @@ export async function replacePurchaseOrderDraftItems(
     .maybeSingle();
 
   if (orderError) return internalError("purchase-orders/actions", orderError);
-  if (!order) return actionError("NOT_FOUND", "Narudžbenica nije pronađena.");
+  if (!order) return actionError("NOT_FOUND", "Narudžbina nije pronađena.");
   if (order.status !== "nacrt") {
     return actionError("VALIDATION_ERROR", "Samo nacrt se može menjati.");
   }
@@ -486,7 +486,7 @@ export async function replacePurchaseOrderDraftItems(
 
 export async function getPurchaseOrderText(
   input: unknown,
-): Promise<ActionResult<{ text: string; waLink: string | null; orderId: string }>> {
+): Promise<ActionResult<{ text: string; waLink: string | null; phone: string | null; email: string | null; orderId: string }>> {
   const auth = await requireActionUser();
   if ("error" in auth) return auth;
 
@@ -496,13 +496,13 @@ export async function getPurchaseOrderText(
   const { data: order, error } = await auth.supabase
     .from("purchase_orders")
     .select(
-      "id, number, status, created_at, workspace_id, supplier_id, suppliers ( name, contact_phone ), purchase_order_items ( ingredient_name_snapshot, qty_ordered, unit ), workspaces ( name )",
+      "id, number, status, created_at, workspace_id, supplier_id, suppliers ( name, contact_phone, contact_email ), purchase_order_items ( ingredient_name_snapshot, qty_ordered, unit ), workspaces ( name )",
     )
     .eq("id", orderIdParse.data.orderId)
     .maybeSingle();
 
   if (error) return internalError("purchase-orders/actions", error);
-  if (!order) return actionError("NOT_FOUND", "Narudžbenica nije pronađena.");
+  if (!order) return actionError("NOT_FOUND", "Narudžbina nije pronađena.");
 
   const denied = await requireChef(auth.supabase, order.workspace_id as string);
   if (denied) return denied;
@@ -517,6 +517,15 @@ export async function getPurchaseOrderText(
     unit: string;
   }>;
 
+  // Template lives on the workspace's first venue (Podešavanja → Restoran).
+  const { data: venue } = await auth.supabase
+    .from("venues")
+    .select("po_message_template")
+    .eq("workspace_id" as "id", order.workspace_id as string)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
   const text = formatPurchaseOrderText({
     workspaceName: (workspace as { name?: string } | null)?.name ?? "Fudcost",
     orderNumber: Number(order.number) || 0,
@@ -528,12 +537,15 @@ export async function getPurchaseOrderText(
       qty: Number(item.qty_ordered) || 0,
       unit: item.unit,
     })),
-  });
+  }, (venue as { po_message_template?: string | null } | null)?.po_message_template);
 
-  const phone = (supplier as { contact_phone?: string | null } | null)?.contact_phone;
+  const contact = supplier as { contact_phone?: string | null; contact_email?: string | null } | null;
+  const phone = contact?.contact_phone;
   return actionData({
     text,
     waLink: waMeLink(phone),
+    phone: normalizePhoneForWa(phone),
+    email: contact?.contact_email?.trim() || null,
     orderId: order.id as string,
   });
 }

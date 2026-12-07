@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Plus, Trash2 } from "lucide-react";
+import { Lock, MapPin, Minus, Plus, Trash2 } from "lucide-react";
+import "@/components/create/ingredient-sheet.css";
+import "./restock-sheet.css";
 import { LockChip } from "@/components/plan/LockChip";
 import { Combobox } from "@/components/ui/Combobox";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -17,6 +19,9 @@ import { applyRestock } from "@/lib/stock/actions";
 import { formatQty } from "@/lib/stock/math";
 import { STORAGE_LOCATIONS, type StockRow, type StorageLocation } from "@/lib/stock/types";
 import { cn } from "@/lib/utils/cn";
+import { formatDin } from "@/lib/utils/format";
+
+const stepFor = (unit: string) => (/^(kom|pak|kut|fl)/i.test(unit) ? 1 : 0.5);
 
 type RowDraft = {
   key: string;
@@ -100,7 +105,7 @@ export function RestockModal({
         ingredientId: preferred,
         qty: "",
         price: "",
-        location: "",
+        location: pool.find((row) => row.ingredientId === preferred)?.location ?? "",
       },
     ]);
     setError(null);
@@ -116,6 +121,17 @@ export function RestockModal({
       }).length,
     [drafts]
   );
+
+  let totalValue = 0;
+  let totalUnits = 0;
+  for (const d of drafts) {
+    const qty = parseDecimal(d.qty);
+    if (!d.ingredientId || qty == null || qty <= 0) continue;
+    totalUnits += qty;
+    const price = parseDecimal(d.price) ?? rows.find((r) => r.ingredientId === d.ingredientId)?.price ?? 0;
+    totalValue += qty * price;
+  }
+  totalUnits = Math.round(totalUnits * 1000) / 1000;
 
   const usedIds = useMemo(
     () => new Set(drafts.map((d) => d.ingredientId).filter(Boolean)),
@@ -153,7 +169,7 @@ export function RestockModal({
         ingredientId: next.ingredientId,
         qty: "",
         price: "",
-        location: "",
+        location: next.location ?? "",
       },
     ]);
   }
@@ -259,7 +275,7 @@ export function RestockModal({
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <p id={`${formId}-count`} className="text-sm tabular-nums text-text-2">
             {validCount === 0
-              ? rows.length === 0 ? t.emptyHint : "Izaberi sastojak i unesi količinu veću od nule."
+              ? rows.length === 0 ? t.emptyHint : t.restockPickHint
               : `${t.restockCount}: ${validCount}`}
           </p>
           <div className="flex gap-2">
@@ -279,7 +295,19 @@ export function RestockModal({
       }
     >
       <div className="restock-list">
-        {drafts.map((draft) => {
+        <section className="ing-hero rs-hero" data-ready={validCount > 0 || undefined} aria-live="polite">
+          <div className="flex items-center gap-2">
+            <span className="ing-hero-dot" aria-hidden="true" />
+            <span className="text-ui-xs font-semibold uppercase tracking-wide text-text-3">{t.restockHeroLabel}</span>
+          </div>
+          <div className="ing-hero-stats">
+            <div><p className="ing-hint">{t.restockHeroItems}</p><p className="rs-stat">{validCount}</p></div>
+            <div><p className="ing-hint">{t.restockHeroValue}</p><p className="rs-stat">{formatDin(totalValue)} <small>din</small></p></div>
+            <div><p className="ing-hint">{t.restockHeroUnits}</p><p className="rs-stat">{totalUnits}</p></div>
+          </div>
+        </section>
+
+        {drafts.map((draft, index) => {
           const selected = rows.find(
             (r) => r.ingredientId === draft.ingredientId
           );
@@ -287,17 +315,40 @@ export function RestockModal({
           const pricePlaceholder =
             canSetPrice && selected && selected.price > 0
               ? String(selected.price)
-              : t.restockPricePh;
+              : "0";
           const options = optionsFor(draft);
           const rowId = `${formId}-${draft.key}`;
           const qty = parseDecimal(draft.qty);
           const invalidQty = Boolean(draft.qty.trim()) && (qty === null || qty <= 0);
           const invalidPrice = canSetPrice && showPriceErrors && hasInvalidPrice(draft);
+          const now = selected?.hasLevel ? selected.qty : 0;
+          const after = now + (qty != null && qty > 0 ? qty : 0);
+          const toMin = selected && selected.min > now ? Math.round((selected.min - now) * 1000) / 1000 : 0;
+          const step = stepFor(unit);
+          const lineLabel = t.restockLine.replace("{n}", String(index + 1));
+          const bump = (delta: number) => {
+            const base = qty != null && qty > 0 ? qty : 0;
+            const next = Math.max(0, Math.round((base + delta) * 1000) / 1000);
+            updateDraft(draft.key, { qty: next > 0 ? String(next).replace(".", ",") : "" });
+          };
 
           return (
-            <div key={draft.key} className="restock-row">
-              <div className="restock-field restock-ing">
-                <label htmlFor={`${rowId}-ingredient`} className="text-ui-xs text-text-2">{t.restockIngredient}</label>
+            <article key={draft.key} className="rs-card" aria-labelledby={`${rowId}-title`}>
+              <header className="rs-card-head">
+                <span id={`${rowId}-title`} className="rs-num">{lineLabel}</span>
+                <button
+                  type="button"
+                  aria-label={`${sr.common.delete}: ${selected?.name ?? lineLabel}`}
+                  className={cn("icon-btn", drafts.length <= 1 && "invisible pointer-events-none")}
+                  disabled={drafts.length <= 1}
+                  onClick={() => removeRow(draft.key)}
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
+              </header>
+
+              <div className="grid gap-1.5">
+                <label htmlFor={`${rowId}-ingredient`} className="ing-label">{t.restockIngredient}</label>
                 <Combobox
                   id={`${rowId}-ingredient`}
                   options={options.map((row) => ({ value: row.ingredientId, label: row.name }))}
@@ -306,107 +357,108 @@ export function RestockModal({
                     updateDraft(draft.key, {
                       ingredientId: next,
                       price: "",
+                      location: rows.find((row) => row.ingredientId === next)?.location ?? "",
                     })
                   }
                 />
                 {selected ? (
-                  <p className="restock-hint">
+                  <p className="ing-hint">
                     {t.restockNow}:{" "}
-                    {selected.hasLevel
-                      ? `${formatQty(selected.qty)} ${selected.unit}`
-                      : "—"}
-                    {selected.min > 0
-                      ? ` · ${t.buyMin} ${formatQty(selected.min)} ${selected.unit}`
-                      : null}
+                    {selected.hasLevel ? `${formatQty(selected.qty)} ${selected.unit}` : "—"}
+                    {selected.min > 0 ? ` · ${t.buyMin} ${formatQty(selected.min)} ${selected.unit}` : null}
                   </p>
                 ) : null}
               </div>
 
-              {selected && !selected.hasLevel ? (
-                <div className="restock-field">
-                  <label htmlFor={`${rowId}-location`} className="text-ui-xs text-text-2">{t.locationLabel}</label>
-                  <select
-                    id={`${rowId}-location`}
-                    className="field-control"
-                    value={draft.location}
-                    onChange={(e) =>
-                      updateDraft(draft.key, { location: e.target.value as StorageLocation | "" })
-                    }
-                  >
-                    <option value="">{t.locationNone}</option>
-                    {STORAGE_LOCATIONS.map((loc) => (
-                      <option key={loc} value={loc}>{t.locations[loc]}</option>
-                    ))}
-                  </select>
-                </div>
-              ) : null}
-
-              <div className="restock-field">
-                <label htmlFor={`${rowId}-qty`} className="text-ui-xs text-text-2">{t.restockQty}</label>
-                <input
-                  id={`${rowId}-qty`}
-                  aria-invalid={invalidQty || undefined}
-                  aria-describedby={invalidQty ? `${rowId}-qty-error` : undefined}
-                  className="field-control tabular-nums"
-                  inputMode="decimal"
-                  value={draft.qty}
-                  placeholder="0"
-                  onChange={(e) =>
-                    updateDraft(draft.key, { qty: e.target.value })
-                  }
-                />
-                {invalidQty ? <p id={`${rowId}-qty-error`} role="alert" className="text-xs text-danger">Unesi količinu veću od nule.</p> : null}
-              </div>
-
-              <div className="restock-field">
-                <label htmlFor={`${rowId}-unit`} className="text-ui-xs text-text-2">{t.restockUnit}</label>
-                <input id={`${rowId}-unit`} className="field-control" value={unit} readOnly />
-              </div>
-
-              <div className="restock-field restock-price">
-                <label htmlFor={`${rowId}-price`} className="text-ui-xs text-text-2">{t.restockPrice}</label>
-                {canSetPrice ? (
-                  <input
-                    id={`${rowId}-price`}
-                    aria-invalid={invalidPrice || undefined}
-                    aria-describedby={invalidPrice ? `${rowId}-price-error` : undefined}
-                    className="field-control tabular-nums"
-                    inputMode="decimal"
-                    placeholder={pricePlaceholder}
-                    value={draft.price}
-                    onChange={(e) =>
-                      updateDraft(draft.key, { price: e.target.value })
-                    }
-                  />
-                ) : (
-                  <div className="restock-price-lock">
+              <div className="rs-grid">
+                <div className="grid content-start gap-1.5">
+                  <label htmlFor={`${rowId}-qty`} className="ing-label">{t.restockQty}</label>
+                  <div className="ing-field" data-invalid={invalidQty || undefined}>
+                    <button type="button" className="ing-step" aria-label={t.restockDec} disabled={!qty || qty <= 0} onClick={() => bump(-step)}>
+                      <Minus className="size-4" aria-hidden="true" />
+                    </button>
                     <input
-                      id={`${rowId}-price`}
-                      className="field-control tabular-nums"
-                      value=""
-                      placeholder={t.restockPricePh}
-                      disabled
-                      aria-describedby={`${formId}-price-locked`}
+                      id={`${rowId}-qty`}
+                      aria-invalid={invalidQty || undefined}
+                      aria-describedby={invalidQty ? `${rowId}-qty-error` : undefined}
+                      className="min-w-0 flex-1 px-2 text-center font-semibold"
+                      inputMode="decimal"
+                      value={draft.qty}
+                      placeholder="0"
+                      onChange={(e) => updateDraft(draft.key, { qty: e.target.value })}
                     />
-                    <Lock aria-hidden="true" />
+                    {unit ? <span className="ing-addon">{unit}</span> : null}
+                    <button type="button" className="ing-step" aria-label={t.restockInc} onClick={() => bump(step)}>
+                      <Plus className="size-4" aria-hidden="true" />
+                    </button>
                   </div>
-                )}
-                {invalidPrice ? <p id={`${rowId}-price-error`} role="alert" className="text-xs text-danger">{t.restockPriceError}</p> : null}
+                  {toMin > 0 ? (
+                    <button type="button" className="ing-chip self-start" onClick={() => updateDraft(draft.key, { qty: String(toMin).replace(".", ",") })}>
+                      {t.restockToMin} · +{formatQty(toMin)} {unit}
+                    </button>
+                  ) : null}
+                  {invalidQty ? <p id={`${rowId}-qty-error`} role="alert" className="text-xs text-danger">{t.restockQtyError}</p> : null}
+                </div>
+
+                <div className="grid content-start gap-1.5">
+                  <label htmlFor={`${rowId}-price`} className="ing-label">{t.restockPrice}</label>
+                  {canSetPrice ? (
+                    <div className="ing-field" data-invalid={invalidPrice || undefined}>
+                      <input
+                        id={`${rowId}-price`}
+                        aria-invalid={invalidPrice || undefined}
+                        aria-describedby={invalidPrice ? `${rowId}-price-error` : undefined}
+                        className="min-w-0 flex-1 px-3 text-right font-semibold"
+                        inputMode="decimal"
+                        placeholder={pricePlaceholder}
+                        value={draft.price}
+                        onChange={(e) => updateDraft(draft.key, { price: e.target.value })}
+                      />
+                      <span className="ing-addon">din{unit ? ` / ${unit}` : ""}</span>
+                    </div>
+                  ) : (
+                    <div className="ing-field rs-locked">
+                      <input
+                        id={`${rowId}-price`}
+                        className="min-w-0 flex-1 px-3"
+                        value=""
+                        placeholder={t.restockPricePh}
+                        disabled
+                        aria-describedby={`${formId}-price-locked`}
+                      />
+                      <span className="ing-addon"><Lock className="size-4" aria-hidden="true" /></span>
+                    </div>
+                  )}
+                  {invalidPrice ? <p id={`${rowId}-price-error`} role="alert" className="text-xs text-danger">{t.restockPriceError}</p> : null}
+                </div>
               </div>
 
-              <button
-                type="button"
-                aria-label={sr.common.delete}
-                className={cn(
-                  "icon-btn restock-remove",
-                  drafts.length <= 1 && "invisible pointer-events-none"
-                )}
-                disabled={drafts.length <= 1}
-                onClick={() => removeRow(draft.key)}
-              >
-                <Trash2 className="size-4" />
-              </button>
-            </div>
+              <div className="grid gap-1.5">
+                <p id={`${rowId}-loc`} className="ing-label">{t.restockWhere}</p>
+                <div className="rs-loc" role="radiogroup" aria-labelledby={`${rowId}-loc`}>
+                  {(["", ...STORAGE_LOCATIONS] as const).map((loc) => (
+                    <button
+                      key={loc || "none"}
+                      type="button"
+                      role="radio"
+                      aria-checked={draft.location === loc}
+                      className="ing-chip"
+                      onClick={() => updateDraft(draft.key, { location: loc })}
+                    >
+                      {loc ? <MapPin className="size-3.5" aria-hidden="true" /> : null}
+                      {loc ? t.locations[loc] : t.locationNone}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {selected && qty != null && qty > 0 ? (
+                <p className="rs-after">
+                  <span>{t.restockAfter}</span>
+                  <b className="tabular-nums">{formatQty(now)} → {formatQty(after)} {unit}</b>
+                </p>
+              ) : null}
+            </article>
           );
         })}
 

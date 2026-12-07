@@ -16,7 +16,7 @@ import type {
 } from "@/lib/supabase/database.types";
 import { requirePageRole } from "@/lib/workspace/server";
 
-type VenueRow = { id: string; stock_levels: (Pick<StockLevel, "id" | "venue_id" | "ingredient_id" | "qty" | "min_qty" | "used_today" | "used_on"> & { storage_location?: string | null })[] };
+type VenueRow = { id: string; stock_levels: (Pick<StockLevel, "id" | "venue_id" | "ingredient_id" | "qty" | "min_qty" | "used_today" | "used_on"> & { storage_location?: string | null; stock_level_locations?: { location: string | null; qty: number }[] | null })[] };
 
 export type SkladisteLoadMeta = {
   recipesTruncated: boolean;
@@ -90,7 +90,7 @@ export default async function SkladistePage() {
     getServerUser(),
     supabase
       .from("venues")
-      .select("id, stock_levels(id, venue_id, ingredient_id, qty, min_qty, used_today, used_on, storage_location)")
+      .select("id, stock_levels(id, venue_id, ingredient_id, qty, min_qty, used_today, used_on, storage_location, stock_level_locations(location, qty))")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: true })
       .limit(1),

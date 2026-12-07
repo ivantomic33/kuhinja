@@ -1,5 +1,5 @@
 import { shiftScreenColors } from "@/lib/design/tokens";
-import { assignmentTime, dayShort, shiftCatalog, shortDate, todayBelgrade, weekDates, weekNumber } from "./math";
+import { assignmentTime, dayShort, shiftCatalog, shortDate, templateCodes, todayBelgrade, weekDates, weekNumber } from "./math";
 import type { PublicSchedule, ShiftCode } from "./types";
 
 export const shiftColors = shiftScreenColors;
@@ -39,5 +39,9 @@ export function getSchedulePreview(schedule: PublicSchedule, today = todayBelgra
         return { code, text: nonWorkingLabel[code] ?? time, label: `${catalog[code].name}${time ? ` ${time}` : ""}` };
       }),
     })),
+    // Templates that appear this week, with the location's own hours.
+    legend: templateCodes
+      .filter((code) => schedule.assignments.some((assignment) => assignment.code === code))
+      .map((code) => ({ code, name: catalog[code].name, time: catalog[code].time ?? "" })),
   };
 }

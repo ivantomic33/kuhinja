@@ -1,8 +1,9 @@
-import { Building2, Store, Target } from "lucide-react";
+import { Building2, MessageSquare, Store, Target } from "lucide-react";
 import { StatusChip } from "@/components/ui/Chip";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { VenueFoodCostTargetForm } from "@/components/settings/VenueFoodCostTargetForm";
 import { VenueNameForm } from "@/components/settings/VenueNameForm";
+import { PoMessageTemplateForm } from "@/components/settings/PoMessageTemplateForm";
 import { hasMinRole } from "@/lib/auth/permissions";
 import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
 import { getEntitlements, isUnlimited } from "@/lib/plan/entitlements";
@@ -64,6 +65,18 @@ export default async function SettingsRestoranPage() {
             readOnly={!manager}
             readOnlyHint={R.targetReadOnly}
           />
+        ) : (
+          <p className="text-ui-sm text-text-2">{R.noVenue}</p>
+        )}
+      </section>
+
+      <section className="tp-card st-card">
+        <div className="st-card-head is-lead">
+          <h2 className="st-card-title"><span className="tb-ic" aria-hidden="true"><MessageSquare /></span>{R.poTemplateTitle}</h2>
+          <p className="st-card-lead">{R.poTemplateText}</p>
+        </div>
+        {venue ? (
+          <PoMessageTemplateForm venueId={venue.id} venueName={venue.name} initialTemplate={venue.poTemplate} canEdit={manager} />
         ) : (
           <p className="text-ui-sm text-text-2">{R.noVenue}</p>
         )}

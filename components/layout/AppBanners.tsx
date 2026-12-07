@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Info, Sparkles, TriangleAlert, X } from "lucide-react";
 import { dismissBannerAction } from "@/lib/admin/banner-actions";
-import { sr } from "@/lib/i18n/sr";
+import { srBanner } from "@/lib/i18n/sr-maintenance";
 import { cn } from "@/lib/utils/cn";
 
 export type AppBannerItem = {
@@ -44,12 +44,12 @@ export function AppBanners({ banners }: { banners: AppBannerItem[] }) {
             <span className="min-w-0 flex-1">{banner.body}</span>
             {banner.link ? (
               <Link href={banner.link} className="focus-ring shrink-0 font-semibold text-accent hover:text-accent-hover">
-                {sr.admin.obavestenja.look}
+                {srBanner.look}
               </Link>
             ) : null}
             <button
               type="button"
-              aria-label={sr.admin.obavestenja.dismiss}
+              aria-label={srBanner.dismiss}
               className="focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-text-2 hover:bg-surface-3 hover:text-text"
               onClick={() => {
                 setHidden((ids) => [...ids, banner.id]);

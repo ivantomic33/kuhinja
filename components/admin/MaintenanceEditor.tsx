@@ -6,8 +6,9 @@ import { AdminIcon, AdminLogo } from "@/components/admin/AdminIcon";
 import { saveMaintenanceMessageAction } from "@/lib/admin/actions";
 import { belgradeLocalToIso, formatNumericDate, formatTime, isoToBelgradeLocal } from "@/lib/admin/format";
 import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.odrzavanje;
+const t = srAdmin.odrzavanje;
 
 /** Message + ETA + auto-off editor with the live user preview (shot 44). */
 export function MaintenanceEditor({
@@ -37,7 +38,7 @@ export function MaintenanceEditor({
       });
       if ("error" in result && result.error) setMsg({ ok: false, text: result.error.message });
       else {
-        setMsg({ ok: true, text: sr.admin.korisnici.done });
+        setMsg({ ok: true, text: srAdmin.korisnici.done });
         router.refresh();
       }
     });
@@ -72,10 +73,10 @@ export function MaintenanceEditor({
           </div>
           <div className="fld">
             <label htmlFor="m-reason">
-              {sr.admin.korisnici.reason} <span className="req">*</span>
+              {srAdmin.korisnici.reason} <span className="req">*</span>
             </label>
             <input id="m-reason" className="input" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
-            <span className="help">{sr.admin.korisnici.reasonHelp}</span>
+            <span className="help">{srAdmin.korisnici.reasonHelp}</span>
           </div>
           <div className="callout i">
             <AdminIcon name="info" />

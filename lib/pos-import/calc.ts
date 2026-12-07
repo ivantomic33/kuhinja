@@ -1,4 +1,4 @@
-import { foodCostPercentFromPrices, portionCost } from "@/lib/calc/foodcost";
+import { foodCostPercentFromPrices, perPortion, portionCost } from "@/lib/calc/foodcost";
 import type { SaleDeductionLine, RecipeForSale, StockRow } from "@/lib/stock/types";
 
 export type PosImportMatchedSale = {
@@ -84,7 +84,8 @@ export function previewImportDeductions(
     if (portions <= 0) continue;
 
     for (const item of recipe.items) {
-      const add = roundQty(item.quantity * portions);
+      // Item quantities are for the whole recipe (recipe.portions portions).
+      const add = roundQty(perPortion(item.quantity, recipe.portions) * portions);
       if (add <= 0) continue;
       const stock = stockByIngredient.get(item.ingredientId);
       const existing = acc.get(item.ingredientId);
@@ -100,7 +101,7 @@ export function previewImportDeductions(
       }
     }
 
-    const unitPortionCost = portionCost(
+    const unitPortionCost = perPortion(portionCost(
       recipe.items.map((item) => ({
         quantity: item.quantity,
         quantityUnit: item.unit,
@@ -108,7 +109,7 @@ export function previewImportDeductions(
         priceUnit: item.unit,
         lossPercent: item.wastePercent,
       })),
-    );
+    ), recipe.portions);
     const dishCost = unitPortionCost * portions;
     const dishRevenue = (recipe.sellingPrice || 0) * portions;
     foodCostTotal += dishCost;

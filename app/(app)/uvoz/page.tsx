@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Banknote, FileSpreadsheet } from "lucide-react";
 import { LockChip } from "@/components/plan/LockChip";
 import { LockPanel } from "@/components/plan/PremiumLock";
+import { PosImportGuide } from "@/components/pos-import/PosImportGuide";
 import { PosImportWorkspace } from "@/components/pos-import/PosImportWorkspace";
 import { ExcelIngredientImport } from "@/components/uvoz/ExcelIngredientImport";
 import { UvozPage } from "@/components/uvoz/UvozHero";
@@ -168,6 +169,8 @@ export default async function PosImportPage({ searchParams }: UvozProps) {
           unlockPlan={minPlanFor("posImport") ?? "pro"}
         />
       ) : (
+        <>
+        <PosImportGuide />
         <PosImportWorkspace
           workspaceId={workspaceId}
           venueId={venueId}
@@ -177,6 +180,7 @@ export default async function PosImportPage({ searchParams }: UvozProps) {
           stockRows={stockRows}
           initialRecent={initialRecent}
         />
+        </>
       )}
     </UvozPage>
   );

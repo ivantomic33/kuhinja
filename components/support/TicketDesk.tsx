@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Headset, Inbox, Lightbulb, MessageSquareText, Plus, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, Headset, Inbox, Lightbulb, Lock, MessageSquareText, Plus, User } from "lucide-react";
 import { formatDateTime } from "@/lib/admin/format";
 import { ADMIN_TICKETS_PATH, SUPPORT_PATH, TICKET_STATUS_LABEL, type StaffSupportTicket, type SupportMessage, type SupportTicket, type TicketStatus } from "@/lib/support/tickets";
 import type { ReactNode } from "react";
@@ -176,10 +176,12 @@ export function TicketDesk({
         {selected ? (
           <>
             <div className="sp-panel-head sp-thread-head">
-              <div>
+              <span className="sp-thread-ic" aria-hidden="true">{staff ? <User /> : <Headset />}</span>
+              <div className="sp-thread-info">
                 <h2 id="support-thread" tabIndex={-1} className="sp-thread-title">{selected.subject}</h2>
-                {selected.status || selectedSender ? (
+                {!staff || selected.status || selectedSender ? (
                   <div className="sp-thread-meta">
+                    {!staff ? <span>Fudcost podrška</span> : null}
                     {selected.status ? <StatusPill status={selected.status} /> : null}
                     {selectedSender ? (
                       staff && "sender_name" in selected
@@ -247,7 +249,21 @@ export function TicketDesk({
                 </div>
                 {!staff ? <MarkRepliesRead ticketId={selected.id} messageIds={messages.rows.filter((message) => message.sender === "support" && !message.read_at).map((message) => message.id)} /> : null}
                 <div className="sp-composer">
-                  <TicketForm key={selected.id} ticketId={selected.id} staff={staff} templates={staff ? templates : undefined} latestHref={messagesPage > 1 ? `${href(selected.id)}#support-thread` : undefined} />
+                  {!staff && selected.status === "resolved" ? (
+                    <div role="status" className="sp-locked">
+                      <span className="sp-locked-ic" aria-hidden="true"><Lock /></span>
+                      <div className="min-w-0">
+                        <b>Razgovor je zatvoren</b>
+                        <p>Podrška je označila problem kao rešen, pa ovde više ne možeš da pišeš.</p>
+                      </div>
+                      <Link href={href(null)} className="sp-btn is-accent focus-ring">
+                        <Plus aria-hidden="true" />
+                        Novi tiket
+                      </Link>
+                    </div>
+                  ) : (
+                    <TicketForm key={selected.id} ticketId={selected.id} staff={staff} templates={staff ? templates : undefined} latestHref={messagesPage > 1 ? `${href(selected.id)}#support-thread` : undefined} />
+                  )}
                   {staff ? staffPanel : null}
                 </div>
               </>

@@ -29,7 +29,7 @@ const INTROS: Record<string, IntroKind> = {
   "/ingredients": "scale",
   "/normativi": "printer",
   "/shift": "shift",
-  "/raspored": "schedule",
+  // "/raspored" has no intro: the schedule opens immediately.
   "/recenzije": "reviews",
   "/trebovanje": "requisition",
   "/purchase-orders": "delivery",

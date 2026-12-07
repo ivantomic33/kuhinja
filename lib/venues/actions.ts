@@ -95,3 +95,36 @@ export async function updateVenueFoodCostTargetAction(
     max: Number(row.target_food_cost_max_pct),
   });
 }
+
+const updatePoTemplateSchema = z.object({
+  venueId: z.string().uuid(),
+  template: z.string().max(2000, settingsPagesSr.restoran.poTemplateTooLong),
+});
+
+/** Save the supplier message template (manager+). Empty or default text clears it to null. */
+export async function updatePoMessageTemplateAction(
+  input: unknown,
+): Promise<ActionResult<{ template: string | null }>> {
+  const parsed = parseActionInput(updatePoTemplateSchema, input);
+  if ("error" in parsed) return parsed;
+
+  const member = await requireWorkspaceMember("manager");
+  if ("error" in member) {
+    return member.error.code === "FORBIDDEN" ? actionError("FORBIDDEN", renameCopy.forbidden) : member;
+  }
+
+  const template = parsed.data.template.trim() ? parsed.data.template : null;
+  const { data, error } = await member.supabase
+    .from("venues")
+    .update({ po_message_template: template })
+    .eq("id", parsed.data.venueId)
+    .eq("workspace_id" as "id", member.workspaceId)
+    .select("id");
+
+  if (error) {
+    if (error.code === "42501") return actionError("FORBIDDEN", renameCopy.forbidden);
+    return actionError("INTERNAL_ERROR", renameCopy.failed);
+  }
+  if (!data?.[0]) return actionError("NOT_FOUND", renameCopy.notFound);
+  return actionData({ template });
+}

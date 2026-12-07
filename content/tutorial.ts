@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { NavKey } from "@/components/layout/nav-routes";
+import { tutorialPromoCopy } from "@/content/tutorial-promo";
 
 /**
  * In-app tutorial (/tutorijal): how every module works, in the order a new
@@ -71,10 +72,7 @@ export const tutorialCopy = {
   helpText: "Pogledaj česta pitanja ili pošalji tiket podršci — odgovaramo na srpskom.",
   helpFaq: "Česta pitanja",
   helpSupport: "Piši podršci",
-  promoTitle: "Nov si ovde?",
-  promoText: "Za 10 minuta saznaj kako rade sastojci, recepti, trebovanje i raspored.",
-  promoCta: "Otvori tutorijal",
-  promoDismiss: "Sakrij predlog za tutorijal",
+  ...tutorialPromoCopy,
 } as const;
 
 /** "Kako se sve povezuje" — šef. */

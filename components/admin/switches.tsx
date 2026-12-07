@@ -7,9 +7,9 @@ import { useStepUp } from "@/components/admin/StepUp";
 import { setAccessAction, setMaintenanceAction } from "@/lib/admin/actions";
 import { CONFIRM_WORDS } from "@/lib/admin/confirm-words";
 import { formatTime } from "@/lib/admin/format";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const m = sr.admin.modal;
+const m = srAdmin.modal;
 type SwitchKey = "login" | "signup" | "confirmation" | "maintenance";
 
 function Bullet({ parts }: { parts: readonly (string | ((...args: string[]) => string))[] }) {
@@ -37,14 +37,14 @@ export function TurnOnConfirmationButton({ className = "btn btn-sm" }: { classNa
         onClick={() =>
           start(async () => {
             const result = await run(() =>
-              setAccessAction({ key: "confirmation", enabled: true, reason: sr.admin.pristup.turnOnReason }),
+              setAccessAction({ key: "confirmation", enabled: true, reason: srAdmin.pristup.turnOnReason }),
             );
             if ("error" in result && result.error) setError(result.error.message);
             else router.refresh();
           })
         }
       >
-        {sr.admin.ybar.turnOn}
+        {srAdmin.ybar.turnOn}
       </button>
       {error ? (
         <span className="form-error" role="alert">
@@ -90,27 +90,27 @@ export function DangerSwitchRow({
   const state = isMaint ? (
     <span className={`state ${on ? "off" : "ok"}`}>
       <i />
-      {on ? sr.admin.pregled.mOn : sr.admin.pregled.mOff}
+      {on ? srAdmin.pregled.mOn : srAdmin.pregled.mOff}
     </span>
   ) : switchKey === "confirmation" && !on ? (
     <span className="state tmp">
       <i />
-      {sr.admin.pregled.tmpOff}
+      {srAdmin.pregled.tmpOff}
     </span>
   ) : (
     <span className={`state ${on ? "ok" : "off"}`}>
       <i />
-      {on ? sr.admin.pregled.on : sr.admin.pregled.off}
+      {on ? srAdmin.pregled.on : srAdmin.pregled.off}
     </span>
   );
 
   function modalProps() {
     if (!goingDangerous) {
       return {
-        title: sr.admin.pristup.turnOnTitle(name),
-        bullets: [isMaint ? sr.admin.odrzavanje.turnOff : sr.admin.pristup.turnOn + ": " + name],
+        title: srAdmin.pristup.turnOnTitle(name),
+        bullets: [isMaint ? srAdmin.odrzavanje.turnOff : srAdmin.pristup.turnOn + ": " + name],
         word: "",
-        confirmLabel: isMaint ? sr.admin.odrzavanje.turnOff : sr.admin.pristup.turnOn,
+        confirmLabel: isMaint ? srAdmin.odrzavanje.turnOff : srAdmin.pristup.turnOn,
         tone: "safe" as const,
         adminsSafe: false,
       };
@@ -136,7 +136,7 @@ export function DangerSwitchRow({
       bullets: [
         <Bullet key="u" parts={users} />,
         m.maintenance.unsaved,
-        autoOffAt ? m.maintenance.autoOff(formatTime(autoOffAt)) : sr.admin.odrzavanje.autoOffMissing,
+        autoOffAt ? m.maintenance.autoOff(formatTime(autoOffAt)) : srAdmin.odrzavanje.autoOffMissing,
       ],
       word: CONFIRM_WORDS.maintenance,
       confirmLabel: m.maintenance.confirm,
@@ -184,7 +184,7 @@ export function DangerSwitchRow({
           onClose={(done) => {
             setOpen(false);
             if (done) {
-              setNotice(sr.admin.korisnici.done);
+              setNotice(srAdmin.korisnici.done);
               router.refresh();
             }
           }}

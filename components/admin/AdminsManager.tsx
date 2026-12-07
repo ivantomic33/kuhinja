@@ -6,9 +6,9 @@ import { AdminIcon } from "@/components/admin/AdminIcon";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { useStepUp } from "@/components/admin/StepUp";
 import { createInviteAction, removeAdminAction, revokeInviteAction, setAdminRoleAction } from "@/lib/admin/actions";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.admini;
+const t = srAdmin.admini;
 const ROLE_LABEL: Record<string, string> = { owner: "Vlasnik", support: "Podrška", reader: "Čitalac" };
 
 /** “Pozovi admina” (owner; invites support/reader only — §18 Q20 default). */
@@ -49,7 +49,7 @@ export function InviteAdmin() {
                 setOpen(false);
               }}
             >
-              {sr.admin.korisnici.close}
+              {srAdmin.korisnici.close}
             </button>
           </div>
         </>
@@ -68,7 +68,7 @@ export function InviteAdmin() {
           </div>
           <div className="fld">
             <label htmlFor="inv-reason">
-              {sr.admin.korisnici.reason} <span className="req">*</span>
+              {srAdmin.korisnici.reason} <span className="req">*</span>
             </label>
             <input id="inv-reason" className="input" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
           </div>
@@ -79,7 +79,7 @@ export function InviteAdmin() {
           ) : null}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <button type="button" className="btn btn-o btn-sm" onClick={() => setOpen(false)}>
-              {sr.admin.modal.cancel}
+              {srAdmin.modal.cancel}
             </button>
             <button
               type="button"

@@ -1,4 +1,4 @@
-import { foodCostPercentFromPrices, portionCost } from "@/lib/calc/foodcost";
+import { foodCostPercentFromPrices, perPortion, portionCost } from "@/lib/calc/foodcost";
 import type { RecipeForSale } from "./types";
 import type { Ingredient, Recipe } from "@/lib/supabase/database.types";
 
@@ -46,13 +46,13 @@ export function summarizeSaleFoodCost(
     const portions = Math.floor(portionsByRecipe[recipe.id] ?? 0);
     if (portions <= 0) continue;
 
-    const dishCost = portions * portionCost(recipe.items.map((item) => ({
+    const dishCost = portions * perPortion(portionCost(recipe.items.map((item) => ({
       quantity: item.quantity,
       quantityUnit: item.unit,
       price: item.price,
       priceUnit: item.unit,
       lossPercent: item.wastePercent,
-    })));
+    }))), recipe.portions);
     const dishRevenue = recipe.sellingPrice * portions;
     cost += dishCost;
     revenue += dishRevenue;

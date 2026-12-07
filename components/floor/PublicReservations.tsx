@@ -153,9 +153,9 @@ export function PublicReservations({ venues, venue, at, guests }: { venues: Venu
           <VenueLocationCard
             name={venue.name}
             location={venue.location}
-            className="aspect-[4/5] w-full sm:aspect-[21/9]"
+            className="aspect-[4/3] w-full sm:aspect-[21/9]"
             action={
-              <a href="#sala" className="focus-ring inline-flex h-10 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-[var(--warm-cream)] transition hover:bg-white/10">
+              <a href="#sala" className="focus-ring inline-flex h-10 items-center gap-2 rounded-full border border-black/15 px-4 text-sm font-semibold text-[#121417] transition hover:bg-black/5">
                 Rezerviši sto <ArrowDown className="size-4" aria-hidden="true" />
               </a>
             }
@@ -259,23 +259,37 @@ export function PublicReservations({ venues, venue, at, guests }: { venues: Venu
               </ul>
             </section>
 
-            <section aria-labelledby="menu-title" className={cn("grid gap-4 rounded-3xl p-6", fx.card)}>
-              <h3 id="menu-title" className={cn(fx.serif, "flex items-center gap-2.5 text-xl font-medium text-text")}>
-                <Utensils className="size-5 text-[var(--warm-amber)]" aria-hidden="true" /> Meni
-              </h3>
+            <section aria-labelledby="menu-title" className={fx.menuTable}>
+              <header className="grid justify-items-center gap-1 text-center">
+                <span className="text-xs font-medium uppercase tracking-[0.3em] text-[#f3e9d6]/70">{venue.name}</span>
+                <h3 id="menu-title" className={cn(fx.serif, "text-3xl italic text-[#f3e9d6]")}>
+                  Meni
+                </h3>
+              </header>
               {venue.menu.length === 0 ? (
-                <p className="text-sm text-text-2">Lokal još nije dodao meni.</p>
+                <p className="text-center text-sm text-[#f3e9d6]/70">Lokal još nije dodao meni.</p>
               ) : (
-                <ul className="grid gap-x-10 gap-y-3 text-sm sm:grid-cols-2">
-                  {venue.menu.map((m, i) => (
-                    <li key={i} className="flex items-baseline gap-2">
-                      <span className="text-text">{m.name}</span>
-                      <span className={cn("min-w-4 flex-1", fx.menuLeader)} aria-hidden="true" />
-                      <span className="whitespace-nowrap font-medium tabular-nums text-[var(--warm-amber)]">{price(m.price)}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className={fx.menuFold}>
+                  {/* Trifold: items split evenly over three panels; the outer ones unfold on scroll. */}
+                  {[0, 1, 2].map((c) => {
+                    const from = Math.floor((c * venue.menu.length) / 3);
+                    return (
+                      <ul key={c} className={fx.menuPanel}>
+                        {venue.menu.slice(from, Math.floor(((c + 1) * venue.menu.length) / 3)).map((m, i) => (
+                          <li key={from + i} className="flex items-baseline gap-2">
+                            <span className="min-w-0 break-words font-medium">{m.name}</span>
+                            <span className={cn("min-w-4 flex-1", fx.menuLeader)} aria-hidden="true" />
+                            <span className="whitespace-nowrap tabular-nums">{price(m.price)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  })}
+                </div>
               )}
+              <p className={cn(fx.serif, "flex items-center justify-center gap-2 text-sm italic text-[#f3e9d6]/70")}>
+                <Utensils className="size-4" aria-hidden="true" /> Prijatno!
+              </p>
             </section>
           </section>
 

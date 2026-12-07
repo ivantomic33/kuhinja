@@ -1,10 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AuthField } from "@/components/auth/AuthField";
+import { Minus, Plus } from "lucide-react";
 import { usePlanUi } from "@/components/plan/PlanProvider";
-import { BigNumber } from "@/components/ui/BigNumber";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { FieldHelp } from "@/components/ui/FieldHelp";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -36,9 +35,11 @@ import {
 import { effectivePrice, roundDisplay } from "@/lib/calc/foodcost";
 import { unitPrice } from "@/lib/calc/prices";
 import { cn } from "@/lib/utils/cn";
+import "./ingredient-sheet.css";
 
 const UNITS = ingredientUnitSchema.options;
 const MAX_WASTE = 99.99;
+const WASTE_PRESETS = [0, 5, 10, 15, 20] as const;
 const copy = sr.create.ingredient;
 
 const UNIT_LABELS: Record<IngredientUnitInput, string> = {
@@ -263,14 +264,22 @@ export function CreateIngredientSheet({
 
   const priceError = visibleError("ingredientPrice");
   const wasteError = visibleError("ingredientWasteInput");
-  const preview = { unit, unitPricePreview, effectivePricePreview };
+  const amountError = visibleError("ingredientUnitAmount");
+  const canDecrease = amountValue !== null && amountValue - 1 > 0;
+
+  function stepAmount(delta: number) {
+    const next = Math.round(((amountValue ?? 0) + delta) * 1000) / 1000;
+    if (next <= 0) return;
+    setUnitAmount(String(next).replace(".", ","));
+    touch("ingredientUnitAmount");
+  }
 
   return (
     <BottomSheet
       open={open}
       onClose={handleClose}
       title={ingredient ? copy.editTitle : copy.title}
-      size="lg"
+      size="md"
       description={ingredient ? undefined :
         <span>
           {copy.limitFreeRemaining} {remainingFree} {copy.limitFreeOf} {FREE_MAX_INGREDIENTS}
@@ -280,7 +289,6 @@ export function CreateIngredientSheet({
       }
       footer={
         <div className="grid gap-3">
-          <IngredientPricePreview {...preview} compact />
           {formError ? <p id={`${formId}-error`} role="alert" className="text-sm text-danger">{formError}</p> : null}
           <div className="flex flex-wrap justify-end gap-2">
             {conflict ? (
@@ -304,15 +312,20 @@ export function CreateIngredientSheet({
         </div>
       }
     >
-      <form
-        id={formId}
-        className="grid items-start gap-4 md:grid-cols-2"
-        onSubmit={onSubmit}
-        noValidate
-      >
-        <div className="grid min-w-0 gap-2 md:gap-3">
-          <AuthField
-            label={`${copy.name} *`}
+      <form id={formId} className="ing-form grid gap-6" onSubmit={onSubmit} noValidate>
+        <IngredientPriceHero
+          unit={unit}
+          unitAmount={amountValue}
+          packagePrice={productPrice}
+          unitPricePreview={unitPricePreview}
+          effectivePricePreview={effectivePricePreview}
+          wasteText={errors.ingredientWasteInput ? null : wasteText}
+        />
+
+        <div className="grid gap-1.5">
+          <label htmlFor={`${formId}-name`} className="ing-label">{copy.name} *</label>
+          <input
+            id={`${formId}-name`}
             name="ingredientName"
             value={name}
             onChange={event => {
@@ -320,52 +333,85 @@ export function CreateIngredientSheet({
               setDuplicateName(false);
             }}
             onBlur={() => touch("ingredientName")}
-            error={visibleError("ingredientName")}
             autoComplete="off"
-            className="max-md:min-h-12"
             required
+            aria-invalid={visibleError("ingredientName") ? true : undefined}
+            aria-describedby={visibleError("ingredientName") ? `${formId}-name-error` : undefined}
+            className="ing-title focus-ring"
           />
+          {visibleError("ingredientName")
+            ? <p id={`${formId}-name-error`} role="alert" className="text-sm text-danger">{visibleError("ingredientName")}</p>
+            : null}
+        </div>
 
-          <div className="grid min-w-0 gap-1">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-medium text-text">{copy.unit} *</p>
-              <FieldHelp label={copy.unit}>{sr.onboarding.fieldHelp.unit}</FieldHelp>
+        <div className="grid gap-2">
+          <div className="flex items-center gap-2">
+            <p className="ing-label">{copy.unit} *</p>
+            <FieldHelp label={copy.unit}>{sr.onboarding.fieldHelp.unit}</FieldHelp>
+          </div>
+          <SegmentedControl<IngredientUnitInput>
+            ariaLabel={copy.unit}
+            value={unit}
+            onChange={setUnit}
+            size="sm"
+            className="ing-pills"
+            options={UNITS.map(value => ({ value, label: UNIT_LABELS[value] }))}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid content-start gap-2">
+            <label htmlFor={`${formId}-amount`} className="ing-label">{copy.unitAmount} *</label>
+            <div className="ing-field" data-invalid={amountError ? true : undefined}>
+              <button
+                type="button"
+                className="ing-step focus-ring"
+                aria-label={copy.amountDecrease}
+                aria-controls={`${formId}-amount`}
+                disabled={!canDecrease}
+                onClick={() => stepAmount(-1)}
+              >
+                <Minus className="size-4" aria-hidden="true" />
+              </button>
+              <input
+                id={`${formId}-amount`}
+                name="ingredientUnitAmount"
+                inputMode="decimal"
+                value={unitAmount}
+                onChange={event => setUnitAmount(event.currentTarget.value)}
+                onBlur={() => touch("ingredientUnitAmount")}
+                placeholder="1"
+                required
+                aria-invalid={amountError ? true : undefined}
+                aria-describedby={amountError ? `${formId}-amount-error` : `${formId}-amount-hint`}
+                className="min-w-0 flex-1 text-center"
+              />
+              <span aria-hidden="true" className="ing-addon">{UNIT_LABELS[unit]}</span>
+              <button
+                type="button"
+                className="ing-step focus-ring"
+                aria-label={copy.amountIncrease}
+                aria-controls={`${formId}-amount`}
+                onClick={() => stepAmount(1)}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
             </div>
-            <SegmentedControl<IngredientUnitInput>
-              ariaLabel={copy.unit}
-              value={unit}
-              onChange={setUnit}
-              size="sm"
-              className="grid! grid-cols-6 [&>button]:min-h-11! [&>button]:px-1!"
-              options={UNITS.map(value => ({ value, label: UNIT_LABELS[value] }))}
-            />
+            {amountError
+              ? <p id={`${formId}-amount-error`} role="alert" className="text-sm text-danger">{amountError}</p>
+              : <p id={`${formId}-amount-hint`} className="ing-hint">{copy.amountHint}</p>}
           </div>
 
-          <AuthField
-            label={`${copy.unitAmount} *`}
-            name="ingredientUnitAmount"
-            inputMode="decimal"
-            value={unitAmount}
-            onChange={event => setUnitAmount(event.currentTarget.value)}
-            onBlur={() => touch("ingredientUnitAmount")}
-            error={visibleError("ingredientUnitAmount")}
-            placeholder="1"
-            className="max-md:min-h-12"
-            required
-          />
-
-          <div className="grid gap-1">
+          <div className="grid content-start gap-2">
             <div className="flex items-center gap-2">
-              <label htmlFor={`${formId}-price`} className="text-sm font-medium text-text">
+              <label htmlFor={`${formId}-price`} className="ing-label">
                 {copy.price} *
                 <span className="sr-only"> ({copy.pricePrefix})</span>
               </label>
               <FieldHelp label={copy.price}>{sr.onboarding.fieldHelp.price}</FieldHelp>
             </div>
-            <div className="relative">
-              <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">
-                {copy.pricePrefix}
-              </span>
+            <div className="ing-field" data-invalid={priceError ? true : undefined}>
+              <span aria-hidden="true" className="ing-addon ing-addon-start">{copy.pricePrefix}</span>
               <input
                 id={`${formId}-price`}
                 name="ingredientPrice"
@@ -376,122 +422,142 @@ export function CreateIngredientSheet({
                 placeholder="1990,00"
                 required
                 aria-invalid={priceError ? true : undefined}
-                aria-describedby={priceError ? `${formId}-price-error` : undefined}
-                className={cn(
-                  "focus-ring h-12 w-full rounded-[var(--radius-input)] border bg-surface-2 py-2 pl-11 pr-3 md:h-13",
-                  "text-base tabular-nums text-text outline-none placeholder:text-muted",
-                  priceError ? "border-danger" : "border-border"
-                )}
+                aria-describedby={priceError ? `${formId}-price-error` : `${formId}-price-hint`}
+                className="min-w-0 flex-1 px-3"
               />
             </div>
-            {priceError ? <p id={`${formId}-price-error`} role="alert" className="text-sm text-danger">{priceError}</p> : null}
+            {priceError
+              ? <p id={`${formId}-price-error`} role="alert" className="text-sm text-danger">{priceError}</p>
+              : <p id={`${formId}-price-hint`} className="ing-hint">{copy.packageHint}</p>}
           </div>
-
-          <div className="grid grid-cols-[minmax(0,1fr)_5rem] items-end gap-x-3 gap-y-1">
-            <div className="grid min-w-0 gap-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2">
-                  <label htmlFor={`${formId}-waste`} className="text-sm font-medium text-text">{copy.waste}</label>
-                  <FieldHelp label={copy.waste}>{sr.onboarding.fieldHelp.waste}</FieldHelp>
-                </span>
-                <span aria-hidden="true" className="text-sm font-semibold tabular-nums text-text">
-                  {errors.ingredientWasteInput ? "—" : wasteText}
-                </span>
-              </div>
-              <input
-                id={`${formId}-waste`}
-                name="ingredientWaste"
-                type="range"
-                min={0}
-                max={MAX_WASTE}
-                step="any"
-                value={wasteNum}
-                aria-valuetext={wasteText}
-                onChange={event => setWaste(String(Number(event.currentTarget.valueAsNumber.toFixed(2))))}
-                className="focus-ring h-11 w-full cursor-pointer rounded-md accent-accent"
-              />
-            </div>
-            <AuthField
-              label={copy.wasteInput}
-              name="ingredientWasteInput"
-              inputMode="decimal"
-              value={waste}
-              onChange={event => setWaste(event.currentTarget.value)}
-              onBlur={() => touch("ingredientWasteInput")}
-              aria-label={`${copy.waste} · ${copy.wasteInput}`}
-              aria-invalid={wasteError ? true : undefined}
-              aria-describedby={wasteError ? `${formId}-waste-error` : undefined}
-              className="h-11 min-h-11 tabular-nums"
-            />
-            {wasteError ? <p id={`${formId}-waste-error`} role="alert" className="col-span-full text-sm text-danger">{wasteError}</p> : null}
-          </div>
-
-          <AuthField
-            label={`${copy.notes} (${copy.notesOptional})`}
-            name="ingredientNotes"
-            value={notes}
-            onChange={event => setNotes(event.currentTarget.value)}
-            onBlur={() => touch("ingredientNotes")}
-            error={visibleError("ingredientNotes")}
-            className="max-md:min-h-12"
-          />
         </div>
-        <IngredientPricePreview {...preview} />
+
+        <div className="grid gap-3">
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${formId}-waste`} className="ing-label">{copy.waste}</label>
+            <FieldHelp label={copy.waste}>{sr.onboarding.fieldHelp.waste}</FieldHelp>
+          </div>
+          <input
+            id={`${formId}-waste`}
+            name="ingredientWaste"
+            type="range"
+            min={0}
+            max={MAX_WASTE}
+            step="any"
+            value={wasteNum}
+            aria-valuetext={wasteText}
+            onChange={event => setWaste(String(Number(event.currentTarget.valueAsNumber.toFixed(2))))}
+            style={{ "--fill": `${(wasteNum / MAX_WASTE) * 100}%` } as CSSProperties}
+            className="ing-range focus-ring rounded-md"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div role="group" aria-label={copy.wastePresets} className="flex flex-wrap gap-1.5">
+              {WASTE_PRESETS.map(preset => (
+                <button
+                  key={preset}
+                  type="button"
+                  aria-pressed={wasteValue === preset}
+                  onClick={() => setWaste(String(preset))}
+                  className="ing-chip focus-ring"
+                >
+                  {preset}%
+                </button>
+              ))}
+            </div>
+            <div className="ing-field w-28" data-invalid={wasteError ? true : undefined}>
+              <input
+                name="ingredientWasteInput"
+                inputMode="decimal"
+                value={waste}
+                onChange={event => setWaste(event.currentTarget.value)}
+                onBlur={() => touch("ingredientWasteInput")}
+                aria-label={`${copy.waste} · ${copy.wasteInput}`}
+                aria-invalid={wasteError ? true : undefined}
+                aria-describedby={wasteError ? `${formId}-waste-error` : undefined}
+                className="min-w-0 flex-1 pl-3 text-right"
+              />
+              <span aria-hidden="true" className="ing-addon">%</span>
+            </div>
+          </div>
+          {wasteError ? <p id={`${formId}-waste-error`} role="alert" className="text-sm text-danger">{wasteError}</p> : null}
+        </div>
+
+        <div className="grid gap-1.5">
+          <label htmlFor={`${formId}-notes`} className="ing-label">
+            {copy.notes} <span className="font-normal text-text-3">({copy.notesOptional})</span>
+          </label>
+          <div className="ing-field" data-invalid={visibleError("ingredientNotes") ? true : undefined}>
+            <input
+              id={`${formId}-notes`}
+              name="ingredientNotes"
+              value={notes}
+              onChange={event => setNotes(event.currentTarget.value)}
+              onBlur={() => touch("ingredientNotes")}
+              aria-invalid={visibleError("ingredientNotes") ? true : undefined}
+              aria-describedby={visibleError("ingredientNotes") ? `${formId}-notes-error` : undefined}
+              className="min-w-0 flex-1 px-3.5"
+            />
+          </div>
+          {visibleError("ingredientNotes")
+            ? <p id={`${formId}-notes-error`} role="alert" className="text-sm text-danger">{visibleError("ingredientNotes")}</p>
+            : null}
+        </div>
       </form>
     </BottomSheet>
   );
 }
 
-function IngredientPricePreview({
+function IngredientPriceHero({
   unit,
+  unitAmount,
+  packagePrice,
   unitPricePreview,
   effectivePricePreview,
-  compact = false,
+  wasteText,
 }: {
   unit: IngredientUnitInput;
+  unitAmount: number | null;
+  packagePrice: number | null;
   unitPricePreview: number | null;
   effectivePricePreview: number | null;
-  compact?: boolean;
+  wasteText: string | null;
 }) {
-  const suffix = ` ${copy.pricePrefix}/${UNIT_LABELS[unit]}`;
-  const prices = [
-    { label: copy.unitPriceHint, value: unitPricePreview },
-    { label: sr.ingredients.effectivePrice, value: effectivePricePreview, adjusted: true },
+  const suffix = `${copy.pricePrefix}/${UNIT_LABELS[unit]}`;
+  const money = (value: number) => roundDisplay(value).toLocaleString("sr-Latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const packageText = unitAmount !== null && packagePrice !== null && unitAmount > 0
+    ? `${unitAmount.toLocaleString("sr-Latn")} ${UNIT_LABELS[unit]} · ${money(packagePrice)} ${copy.pricePrefix}`
+    : "—";
+  const stats = [
+    { label: copy.unitPriceHint, value: unitPricePreview === null ? "—" : `${money(unitPricePreview)} ${suffix}` },
+    { label: copy.waste, value: wasteText ?? "—" },
+    { label: copy.packageLabel, value: packageText, wide: true },
   ];
 
   return (
-    <section
-      aria-label={copy.livePreview}
-      className={cn(
-        "min-w-0 rounded-lg border border-border bg-surface-2",
-        compact ? "p-2 md:hidden" : "hidden p-4 md:block"
-      )}
-    >
-      <p className="text-sm font-semibold text-text">{copy.livePreview}</p>
-      <dl className={cn("grid", compact ? "mt-1 grid-cols-2 gap-2" : "mt-3 gap-4")}>
-        {prices.map(({ label, value, adjusted }) => (
-          <div key={label} className="min-w-0">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 min-w-0">
-              {value === null ? (
-                <span className="text-ui-lg font-semibold text-muted">—</span>
-              ) : (
-                <span className="flex min-w-0 flex-wrap items-baseline gap-x-1">
-                  <BigNumber
-                    value={roundDisplay(value)}
-                    fractionDigits={2}
-                    size="sm"
-                    durationMs={0}
-                    label={label}
-                    className={cn(compact && "text-ui-lg", adjusted && "text-accent")}
-                  />
-                  <span className="text-ui-xs text-muted">{suffix.trim()}</span>
-                </span>
-              )}
-              {adjusted && !compact ? (
-                <p className="mt-1 text-xs text-muted">{sr.ingredients.effectivePriceHint}</p>
-              ) : null}
-            </dd>
+    <section aria-label={copy.livePreview} data-ready={effectivePricePreview !== null} className="ing-hero">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className="ing-hero-dot" />
+        <p className="text-ui-xs font-semibold uppercase tracking-[0.14em] text-text-2">{copy.livePreview}</p>
+      </div>
+      <div className="mt-2">
+        <p className="text-sm text-text-2">{sr.ingredients.effectivePrice}</p>
+        <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2">
+          {effectivePricePreview === null ? (
+            <span className="text-4xl font-semibold tracking-tight text-text-3 sm:text-5xl">—</span>
+          ) : (
+            <span className="min-w-0 text-4xl font-semibold tracking-tight tabular-nums text-accent [overflow-wrap:anywhere] sm:text-5xl">
+                {roundDisplay(effectivePricePreview).toLocaleString("sr-Latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+          )}
+          <span className="text-sm font-medium text-text-2">{suffix}</span>
+        </div>
+        <p className="mt-1 text-xs text-text-3">{sr.ingredients.effectivePriceHint}</p>
+      </div>
+      <dl className="ing-hero-stats">
+        {stats.map(stat => (
+          <div key={stat.label} className={cn("min-w-0", stat.wide && "max-sm:hidden")}>
+            <dt className="truncate text-ui-xs text-text-3">{stat.label}</dt>
+            <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-text">{stat.value}</dd>
           </div>
         ))}
       </dl>

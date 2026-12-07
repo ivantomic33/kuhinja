@@ -4,7 +4,7 @@ import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { WorkspaceHero, workspaceFx } from "@/components/ui/WorkspaceHero";
 import { cn } from "@/lib/utils/cn";
 
-/** Narudžbenice page wrapper + hero, shared by the list, the lock panel and the detail page. */
+/** Narudžbine page wrapper + hero, shared by the list, the lock panel and the detail page. */
 export function PoPage({ id = "po-title", title, pill, lead, actions, before, children }: {
   id?: string;
   title: string;

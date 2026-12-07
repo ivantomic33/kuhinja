@@ -1,25 +1,93 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { AllergenNotice } from "@/components/allergens/AllergenNotice";
 import { AllergenUpgradePlaceholder } from "@/components/allergens/AllergenUpgradePlaceholder";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
-import { getRecipeAllergenMatrix } from "@/lib/allergens/actions";
+import {
+  getRecipeAllergenMatrix,
+  setIngredientAllergens,
+  type RecipeAllergenMatrixData,
+} from "@/lib/allergens/actions";
 import {
   ALLERGEN_CATALOG,
   type AllergenCode,
   type AllergenPresence,
 } from "@/lib/allergens/catalog";
 import {
+  buildRecipeAllergenMatrix,
   presenceAriaLabel,
   presenceSymbol,
 } from "@/lib/allergens/matrix";
 import { sr } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
+
+const CHIP =
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border text-ui-sm font-bold";
+
+function chipClass(presence: AllergenPresence | null) {
+  if (presence === "contains") return "border-danger/50 bg-danger/15 text-danger";
+  if (presence === "trace") return "border-warning/50 bg-warning/10 text-warning";
+  return "border-dashed border-border-strong text-muted";
+}
+
+function AllergenLegend() {
+  const A = sr.allergens;
+  const rows: { presence: AllergenPresence | null; text: string }[] = [
+    { presence: "contains", text: A.legendContains },
+    { presence: "trace", text: A.legendTrace },
+    { presence: null, text: A.legendNone },
+  ];
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2 px-4 py-3">
+      <ul aria-label={A.legendTitle} className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        {rows.map((row) => (
+          <li key={row.text} className="flex items-center gap-2.5 text-ui-sm text-text">
+            <span aria-hidden="true" className={cn(CHIP, "size-7", chipClass(row.presence))}>
+              {presenceSymbol(row.presence)}
+            </span>
+            {row.text}
+          </li>
+        ))}
+      </ul>
+      <p className="text-ui-xs text-text-2">{A.matrixHint}</p>
+    </div>
+  );
+}
+
+function AllergenPills({
+  title,
+  items,
+  presence,
+}: {
+  title: string;
+  items: string[];
+  presence: AllergenPresence;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-border px-4 py-3">
+      <p className="text-ui-xs font-semibold uppercase tracking-wider text-muted">{title}</p>
+      {items.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5">
+          {items.map((item) => (
+            <li
+              key={item}
+              className={cn("rounded-full border px-2.5 py-0.5 text-ui-xs font-semibold", chipClass(presence))}
+            >
+              {item}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-ui-sm text-text-2">{sr.allergens.none}</p>
+      )}
+    </div>
+  );
+}
 
 async function fetchMatrix(recipeId: string) {
   const result = await getRecipeAllergenMatrix({ recipeId });
@@ -49,6 +117,9 @@ export function RecipeAllergenMatrix({
   });
 
   const [exporting, setExporting] = useState(false);
+  const queryClient = useQueryClient();
+  // Saves run one after another so fast clicks can't land out of order.
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   const cellMap = useMemo(() => {
     const map = new Map<string, AllergenPresence | null>();
@@ -79,6 +150,50 @@ export function RecipeAllergenMatrix({
         (entry) => entry.label,
       ),
     [totalsMap],
+  );
+
+  // Cycle one ingredient's allergen (none → contains → trace → none). The cell flips
+  // instantly (optimistic); the save runs in the background and rolls back on error.
+  const onCycle = useCallback(
+    (ingredientId: string, code: AllergenCode) => {
+      const key = ["recipe-allergens", recipeId];
+      const before = queryClient.getQueryData<RecipeAllergenMatrixData>(key);
+      if (!before) return;
+
+      const cells = before.cells.map((cell) => {
+        if (cell.ingredientId !== ingredientId || cell.code !== code) return cell;
+        const next: AllergenPresence | null =
+          cell.presence === null ? "contains" : cell.presence === "contains" ? "trace" : null;
+        return { ...cell, presence: next };
+      });
+      const { totals } = buildRecipeAllergenMatrix(
+        before.ingredients.map((ingredient) => ingredient.id),
+        cells.flatMap((cell) => (cell.presence ? [{ ...cell, presence: cell.presence }] : [])),
+      );
+      queryClient.setQueryData<RecipeAllergenMatrixData>(key, { ...before, cells, totals });
+
+      const items = cells.flatMap((cell) =>
+        cell.ingredientId === ingredientId && cell.presence
+          ? [{ code: cell.code, presence: cell.presence }]
+          : [],
+      );
+
+      saveQueue.current = saveQueue.current.then(async () => {
+        try {
+          const result = await setIngredientAllergens({ ingredientId, items });
+          if ("error" in result) throw new Error(result.error.message);
+          // Ingredient allergens are shared: other recipes' matrices are now stale.
+          void queryClient.invalidateQueries({
+            queryKey: ["recipe-allergens"],
+            predicate: (q) => q.queryKey[1] !== recipeId,
+          });
+        } catch (error) {
+          toast(error instanceof Error ? error.message : sr.allergens.saveFailed, "danger");
+          void queryClient.invalidateQueries({ queryKey: key });
+        }
+      });
+    },
+    [queryClient, recipeId, toast],
   );
 
   const onExport = useCallback(async () => {
@@ -170,14 +285,21 @@ export function RecipeAllergenMatrix({
         </div>
       }
     >
-      <div className="flex flex-col gap-3">
-        <div className="overflow-x-auto">
-          <table className="min-w-max border-collapse text-left text-ui-sm">
+      <div className="flex flex-col gap-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AllergenPills title={sr.allergens.containsList} items={containsList} presence="contains" />
+          <AllergenPills title={sr.allergens.traceList} items={traceList} presence="trace" />
+        </div>
+
+        <AllergenLegend />
+
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full min-w-max border-collapse text-left text-ui-sm">
             <thead>
               <tr>
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 bg-surface px-2 py-2 font-semibold text-text shadow-[1px_0_0_var(--border)]"
+                  className="sticky left-0 z-10 bg-surface-2 px-3 py-2 align-bottom text-ui-xs font-semibold uppercase tracking-wider text-muted shadow-[1px_0_0_var(--border)]"
                 >
                   {sr.allergens.ingredientCol}
                 </th>
@@ -185,12 +307,13 @@ export function RecipeAllergenMatrix({
                   <th
                     key={entry.code}
                     scope="col"
-                    className="px-2 py-2 font-semibold text-text"
+                    className="min-w-14 bg-surface-2 px-1 py-2 text-center align-bottom font-normal"
                     title={entry.label}
                   >
                     <span className="sr-only">{entry.label}</span>
-                    <span aria-hidden="true" className="tabular-nums">
-                      {entry.uredba}
+                    <span aria-hidden="true" className="flex flex-col items-center gap-0.5">
+                      <span className="whitespace-nowrap text-ui-xs font-semibold text-text">{entry.short}</span>
+                      <span className="text-[0.6875rem] tabular-nums text-muted">{entry.uredba}</span>
                     </span>
                   </th>
                 ))}
@@ -201,7 +324,7 @@ export function RecipeAllergenMatrix({
                 <tr key={ingredient.id} className="border-t border-border">
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 max-w-40 truncate bg-surface px-2 py-2 font-medium text-text shadow-[1px_0_0_var(--border)]"
+                    className="sticky left-0 z-10 max-w-44 truncate bg-surface px-3 py-1.5 font-medium text-text shadow-[1px_0_0_var(--border)]"
                   >
                     {ingredient.name}
                   </th>
@@ -210,24 +333,21 @@ export function RecipeAllergenMatrix({
                       cellMap.get(`${ingredient.id}:${entry.code}`) ?? null;
                     const symbol = presenceSymbol(presence);
                     return (
-                      <td key={entry.code} className="px-2 py-2 text-center tabular-nums">
-                        {symbol ? (
-                          <span
-                            className={cn(
-                              "inline-flex min-w-6 justify-center rounded px-1 font-semibold",
-                              presence === "contains"
-                                ? "bg-danger/15 text-danger"
-                                : "bg-surface-3 text-text",
-                            )}
-                            aria-label={`${ingredient.name}: ${entry.label} — ${presenceAriaLabel(presence)}`}
-                          >
-                            <span aria-hidden="true">{symbol}</span>
-                          </span>
-                        ) : (
-                          <span className="sr-only">
-                            {ingredient.name}: {entry.label} — {presenceAriaLabel(null)}
-                          </span>
-                        )}
+                      <td key={entry.code} className="px-1 py-1.5 text-center tabular-nums">
+                        <button
+                          type="button"
+                          onClick={() => onCycle(ingredient.id, entry.code)}
+                          aria-label={`${ingredient.name}: ${entry.label} — ${presenceAriaLabel(presence)}`}
+                          title={`${entry.label} — ${presenceAriaLabel(presence)}`}
+                          className={cn(
+                            CHIP,
+                            chipClass(presence),
+                            "focus-ring cursor-pointer transition-[transform,background-color,border-color] duration-150 hover:scale-105 hover:border-accent active:scale-95",
+                            presence === null && "hover:bg-accent/10",
+                          )}
+                        >
+                          <span aria-hidden="true">{symbol}</span>
+                        </button>
                       </td>
                     );
                   })}
@@ -236,7 +356,7 @@ export function RecipeAllergenMatrix({
               <tr className="border-t-2 border-border-strong">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 bg-surface-2 px-2 py-2 font-semibold text-text shadow-[1px_0_0_var(--border)]"
+                  className="sticky left-0 z-10 bg-surface-2 px-3 py-2 font-semibold text-text shadow-[1px_0_0_var(--border)]"
                 >
                   {sr.allergens.recipeTotal}
                 </th>
@@ -244,10 +364,10 @@ export function RecipeAllergenMatrix({
                   const presence = totalsMap.get(entry.code) ?? null;
                   const symbol = presenceSymbol(presence);
                   return (
-                    <td key={entry.code} className="bg-surface-2 px-2 py-2 text-center">
+                    <td key={entry.code} className="bg-surface-2 px-1 py-2 text-center">
                       {symbol ? (
                         <span
-                          className="font-semibold tabular-nums"
+                          className={cn(CHIP, chipClass(presence), "size-7")}
                           aria-label={`${sr.allergens.recipeTotal}: ${entry.label} — ${presenceAriaLabel(presence)}`}
                         >
                           <span aria-hidden="true">{symbol}</span>
@@ -264,21 +384,6 @@ export function RecipeAllergenMatrix({
               </tr>
             </tbody>
           </table>
-        </div>
-
-        <div className="grid gap-2 text-ui-sm sm:grid-cols-2">
-          <div>
-            <p className="font-semibold text-text">{sr.allergens.containsList}</p>
-            <p className="text-text-2">
-              {containsList.length > 0 ? containsList.join(", ") : sr.allergens.none}
-            </p>
-          </div>
-          <div>
-            <p className="font-semibold text-text">{sr.allergens.traceList}</p>
-            <p className="text-text-2">
-              {traceList.length > 0 ? traceList.join(", ") : sr.allergens.none}
-            </p>
-          </div>
         </div>
 
         <AllergenNotice />

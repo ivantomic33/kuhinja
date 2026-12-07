@@ -481,6 +481,12 @@ p {
   }
 }
 
+/* No cursor-following orange glow on cards inside the app (landing keeps it). */
+.app-content [data-spotlight]::before,
+.app-content .fx-spot-border::after {
+  display: none !important;
+}
+
 
 .stock-usage {
   border-radius: var(--r-md);

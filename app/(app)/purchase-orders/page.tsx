@@ -11,7 +11,7 @@ import { requirePageRole } from "@/lib/workspace/server";
 
 type Props = { searchParams: Promise<{ status?: string; q?: string }> };
 
-/** Narudžbenice (§9.8): Pro+ list with 3 KPIs (D15), status chips and search. */
+/** Narudžbine (§9.8): Pro+ list with 3 KPIs (D15), status chips and search. */
 export default async function PurchaseOrdersPage({ searchParams }: Props) {
   const [active, supabase, sp] = await Promise.all([requirePageRole("chef"), createClient(), searchParams]);
   const workspaceId = active?.workspaceId ?? null;

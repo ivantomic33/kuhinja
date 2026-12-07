@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { acceptInviteAction } from "@/lib/admin/actions";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.invite;
+const t = srAdmin.invite;
 
 export function AcceptInvite({ token }: { token: string }) {
   const router = useRouter();

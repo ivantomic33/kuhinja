@@ -34,8 +34,26 @@ export type StockRow = {
   hasLevel: boolean;
   /** Null = not assigned (shown under "Sve" only). */
   location?: StorageLocation | null;
+  /** Split of qty by place (stock_level_locations); sums to qty. */
+  places?: StockPlace[];
   supplierName?: string | null;
 };
+
+export type StockPlace = { location: StorageLocation | null; qty: number };
+
+const PLACE_ORDER: Array<StorageLocation | null> = ["frizider", null, "magacin", "zamrzivac"];
+
+export function toStockPlaces(rows: Array<{ location: string | null; qty: number | string }> | null | undefined): StockPlace[] {
+  return (rows ?? [])
+    .map((row) => ({ location: toStorageLocation(row.location), qty: Number(row.qty) || 0 }))
+    .filter((place) => place.qty !== 0)
+    .sort((a, b) => PLACE_ORDER.indexOf(a.location) - PLACE_ORDER.indexOf(b.location));
+}
+
+/** Row is (at least partly) stored at `loc`. */
+export function isAtLocation(row: StockRow, loc: StorageLocation): boolean {
+  return row.location === loc || (row.places ?? []).some((place) => place.location === loc);
+}
 
 export type StockMove = {
   id: string;

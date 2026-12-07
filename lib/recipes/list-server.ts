@@ -252,6 +252,7 @@ export async function attachRecipeFoodCosts(
         linesByRecipe.get(row.id) ?? [],
         row.selling_price,
         canSeeInsights,
+        row.portions,
       ),
     };
   });

@@ -11,7 +11,7 @@ import { ADMIN_INVITE_PATH, isAdminInviteToken } from "@/lib/admin/invite";
 import { MANUAL_DURATIONS, manualEndsAt } from "@/lib/admin/manual-plan";
 import { authOrigin } from "@/lib/auth/origin";
 import { sendMarketingCampaign, sendMarketingEmail } from "@/lib/email/marketing";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 import {
   actionData,
   actionError,
@@ -208,7 +208,7 @@ export async function sendCampaignAction(input: unknown): Promise<ActionResult<{
   const { subject, text, reason: why, test } = parsed.data;
   const session = await requireAdminAction("owner", { stepUp: !test });
   if (isActionError(session)) return session;
-  if (test && !session.email) return actionError("VALIDATION_ERROR", sr.admin.kampanje.noEmail);
+  if (test && !session.email) return actionError("VALIDATION_ERROR", srAdmin.kampanje.noEmail);
   let result: { sent: number; failed: number };
   try {
     result = test
@@ -218,7 +218,7 @@ export async function sendCampaignAction(input: unknown): Promise<ActionResult<{
       : await sendMarketingCampaign({ subject, text });
   } catch (error) {
     console.error("[admin:campaign]", error instanceof Error ? error.message : "UNKNOWN_ERROR");
-    return actionError("INTERNAL_ERROR", sr.admin.kampanje.sendFailed);
+    return actionError("INTERNAL_ERROR", srAdmin.kampanje.sendFailed);
   }
   const logged = await rpc<number>(session, "admin_log_campaign", {
     p_subject: subject,

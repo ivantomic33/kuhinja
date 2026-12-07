@@ -27,6 +27,8 @@
   display: grid;
   gap: 24px;
   overflow: hidden;
+  /* Blurred, animated glow layers can escape overflow + border-radius clipping in Chrome. */
+  contain: paint;
   padding: 24px;
   border: 1px solid var(--border);
   border-radius: 24px;
@@ -979,19 +981,6 @@
   isolation: isolate;
 }
 
-/* Warm light spilling over the top of the Tabla. */
-.dashboard::before {
-  content: "";
-  position: absolute;
-  inset: -40px 0 auto;
-  z-index: -1;
-  height: 560px;
-  pointer-events: none;
-  background:
-    radial-gradient(40% 60% at 18% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
-    radial-gradient(34% 50% at 86% 8%, color-mix(in srgb, var(--warning) 7%, transparent), transparent 70%);
-}
-
 /* Hero clips its overflow, so the rotating beam sits on the inside edge. */
 .hero:global(.fx-beam)::after {
   inset: 0;
@@ -1001,6 +990,11 @@
 .hero .heroLamp {
   inset-inline: 0;
   opacity: 0.75;
+}
+
+/* The lamp bar sits on the card's top border and its glow read as colour spilling out of the card. */
+.hero .heroLamp :global(.fx-lamp-bar) {
+  display: none;
 }
 
 .kpiMark {

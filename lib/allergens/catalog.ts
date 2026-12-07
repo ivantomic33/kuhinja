@@ -30,25 +30,27 @@ export type AllergenPresence = "contains" | "trace";
 export type AllergenCatalogEntry = {
   code: AllergenCode;
   label: string;
+  /** Short column header for the matrix. */
+  short: string;
   /** Annex II ordinal (1–14). */
   uredba: number;
 };
 
 export const ALLERGEN_CATALOG: readonly AllergenCatalogEntry[] = [
-  { code: "gluten", label: "Žitarice koje sadrže gluten", uredba: 1 },
-  { code: "rakovi", label: "Rakovi", uredba: 2 },
-  { code: "jaja", label: "Jaja", uredba: 3 },
-  { code: "riba", label: "Riba", uredba: 4 },
-  { code: "kikiriki", label: "Kikiriki", uredba: 5 },
-  { code: "soja", label: "Soja", uredba: 6 },
-  { code: "mleko", label: "Mleko", uredba: 7 },
-  { code: "orasasti_plodovi", label: "Orašasti plodovi", uredba: 8 },
-  { code: "celer", label: "Celer", uredba: 9 },
-  { code: "senf", label: "Senf", uredba: 10 },
-  { code: "susam", label: "Susam", uredba: 11 },
-  { code: "sumpor_dioksid", label: "Sumpor-dioksid i sulfiti", uredba: 12 },
-  { code: "lupina", label: "Lupina", uredba: 13 },
-  { code: "mekusci", label: "Mekušci", uredba: 14 },
+  { code: "gluten", label: "Žitarice koje sadrže gluten", short: "Gluten", uredba: 1 },
+  { code: "rakovi", label: "Rakovi", short: "Rakovi", uredba: 2 },
+  { code: "jaja", label: "Jaja", short: "Jaja", uredba: 3 },
+  { code: "riba", label: "Riba", short: "Riba", uredba: 4 },
+  { code: "kikiriki", label: "Kikiriki", short: "Kikiriki", uredba: 5 },
+  { code: "soja", label: "Soja", short: "Soja", uredba: 6 },
+  { code: "mleko", label: "Mleko", short: "Mleko", uredba: 7 },
+  { code: "orasasti_plodovi", label: "Orašasti plodovi", short: "Orašasti", uredba: 8 },
+  { code: "celer", label: "Celer", short: "Celer", uredba: 9 },
+  { code: "senf", label: "Senf", short: "Senf", uredba: 10 },
+  { code: "susam", label: "Susam", short: "Susam", uredba: 11 },
+  { code: "sumpor_dioksid", label: "Sumpor-dioksid i sulfiti", short: "Sulfiti", uredba: 12 },
+  { code: "lupina", label: "Lupina", short: "Lupina", uredba: 13 },
+  { code: "mekusci", label: "Mekušci", short: "Mekušci", uredba: 14 },
 ] as const;
 
 export const ALLERGEN_PRESENCE = ["contains", "trace"] as const;

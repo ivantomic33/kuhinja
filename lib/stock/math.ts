@@ -1,4 +1,5 @@
 import { APP_NAME } from "@/lib/config/app";
+import { perPortion } from "@/lib/calc/foodcost";
 import type {
   BuyListItem,
   SaleDeductionLine,
@@ -155,7 +156,8 @@ export function previewSaleDeductions(
     const portions = Math.max(0, Math.floor(portionsByRecipe[recipe.id] ?? 0));
     if (portions <= 0) continue;
     for (const item of recipe.items) {
-      const add = item.quantity * portions;
+      // Item quantities are for the whole recipe (recipe.portions portions).
+      const add = perPortion(item.quantity, recipe.portions) * portions;
       if (add <= 0) continue;
       const existing = acc.get(item.ingredientId);
       const stock = stockByIngredient.get(item.ingredientId);

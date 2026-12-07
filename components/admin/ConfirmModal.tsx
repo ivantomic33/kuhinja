@@ -4,10 +4,10 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { AdminIcon } from "@/components/admin/AdminIcon";
 import { useStepUp } from "@/components/admin/StepUp";
 import { formatDateTime } from "@/lib/admin/format";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 import type { ActionResult } from "@/lib/server/action";
 
-const t = sr.admin.modal;
+const t = srAdmin.modal;
 
 export type ConfirmPayload = { reason: string; confirmWord: string; hours: 1 | 6 | 24 };
 
@@ -135,18 +135,18 @@ export function ConfirmModal({
           ) : null}
           <div className="fld">
             <label htmlFor={reasonId}>
-              {sr.admin.korisnici.reason} <span className="req">*</span>
+              {srAdmin.korisnici.reason} <span className="req">*</span>
             </label>
             <textarea
               id={reasonId}
               className="input"
               style={{ minHeight: 64 }}
-              placeholder={sr.admin.korisnici.reasonPlaceholder}
+              placeholder={srAdmin.korisnici.reasonPlaceholder}
               value={reason}
               maxLength={500}
               onChange={(e) => setReason(e.target.value)}
             />
-            <span className="help">{sr.admin.korisnici.reasonHelp}</span>
+            <span className="help">{srAdmin.korisnici.reasonHelp}</span>
           </div>
           {needsWord ? (
           <div className="fld">

@@ -5,9 +5,9 @@ import { DeniedCard, LoadError, PageHead } from "@/components/admin/ui";
 import { formatNumericDate, formatRelativeDay, formatTime } from "@/lib/admin/format";
 import { loadOverview } from "@/lib/admin/loaders";
 import { adminPage } from "@/lib/admin/page";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.pristup;
+const t = srAdmin.pristup;
 
 export default async function AdminAccessPage() {
   const { session, allowed, title } = await adminPage("pristup");

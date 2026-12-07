@@ -897,3 +897,25 @@ button.r-cell:not(:disabled):hover,
   .r-week-card .r-schedule-grid .r-mobile { padding: 12px; }
   .r-week-card .r-mobile > .r-days { margin: -12px -12px 0; }
 }
+
+/* Calendar-style day header: weekday over a large date, today in an accent circle. */
+.r-grid thead .r-dh b { color: var(--text-3); font-size: 11px; }
+.r-grid thead th.today .r-dh b { color: var(--accent); }
+.r-dnum {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text);
+  font-size: var(--fs-md, 1rem);
+  font-weight: 700;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+.r-grid thead th.today .r-dnum {
+  color: var(--text-on-accent);
+  background: var(--accent);
+  box-shadow: 0 6px 16px -6px var(--accent);
+}
+.r-grid :is(th, td).weekend:not(.today) { background-image: linear-gradient(rgb(255 255 255 / .018), rgb(255 255 255 / .018)); }

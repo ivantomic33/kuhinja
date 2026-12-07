@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AdminIcon } from "@/components/admin/AdminIcon";
 import { ADMIN_ROLE_LABEL, deniedAudience, type AdminPageKey, type AdminRole } from "@/lib/admin/roles";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 import { normalizeBillingPlan } from "@/supabase/functions/_shared/entitlements";
 
 /** Plan display metadata (labels, list prices, mockup colors). Display only. */
@@ -44,7 +44,7 @@ export function PageHead({ title, lead, readOnly = false, actions }: { title: st
               {" "}
               <span className="ro">
                 <AdminIcon name="lock" />
-                {sr.admin.chrome.readOnly}
+                {srAdmin.chrome.readOnly}
               </span>
             </>
           ) : null}
@@ -63,7 +63,7 @@ export function PlanBadge({ plan, manual }: { plan: string; manual?: boolean }) 
       {manual ? (
         <>
           {" "}
-          <span className="badge manual">{sr.admin.korisnici.manualBadge}</span>
+          <span className="badge manual">{srAdmin.korisnici.manualBadge}</span>
         </>
       ) : null}
     </>
@@ -72,20 +72,20 @@ export function PlanBadge({ plan, manual }: { plan: string; manual?: boolean }) 
 
 /** Role-denied card (shot 51). The data is never sent: the page renders only this. */
 export function DeniedCard({ role, page, pageTitle }: { role: AdminRole; page: AdminPageKey; pageTitle: string }) {
-  const body = sr.admin.denied.body(ADMIN_ROLE_LABEL[role], pageTitle, deniedAudience(page));
+  const body = srAdmin.denied.body(ADMIN_ROLE_LABEL[role], pageTitle, deniedAudience(page));
   return (
     <div className="card noacc">
       <div className="ic">
         <AdminIcon name="lock" className="ico-6" />
       </div>
-      <h1 style={{ fontSize: "var(--fs-xl)", fontWeight: 600 }}>{sr.admin.denied.title}</h1>
+      <h1 style={{ fontSize: "var(--fs-xl)", fontWeight: 600 }}>{srAdmin.denied.title}</h1>
       <p className="muted" style={{ marginTop: 8 }}>
         {body[0]}
         <b>{body[1]}</b>
         {body[2]}
       </p>
       <Link className="btn btn-o" style={{ marginTop: 20 }} href="/admin">
-        {sr.admin.denied.back}
+        {srAdmin.denied.back}
       </Link>
     </div>
   );
@@ -95,7 +95,7 @@ export function LoadError() {
   return (
     <div className="callout w" role="alert">
       <AdminIcon name="alert" />
-      <div>{sr.admin.pregled.loadError}</div>
+      <div>{srAdmin.pregled.loadError}</div>
     </div>
   );
 }

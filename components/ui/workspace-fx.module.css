@@ -417,7 +417,9 @@
 }
 
 .page .panel :global(.app-table tbody tr:hover) {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
+  /* Opaque so the sticky first cell (background: var(--table-row-bg)) lights up too. */
+  --table-row-bg: color-mix(in srgb, var(--accent) 7%, var(--card));
+  background: var(--table-row-bg);
 }
 
 /* Accent bar on the left edge of the hovered row. */

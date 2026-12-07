@@ -422,3 +422,17 @@
 .st-band-fill { fill: var(--accent); filter: drop-shadow(0 0 6px var(--accent-soft-strong)); }
 .st-band-mid { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
 .st-band-tick { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+/* Poruka dobavljaču — live preview (chat bubble look). */
+.po-msg-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 14rem;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-2));
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}

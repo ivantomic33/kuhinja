@@ -17,7 +17,8 @@ import {
 import "./globals.css";
 
 const inter = Inter({
-  subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"],
+  // Preload list only: next/font still self-hosts Cyrillic and loads it on demand via unicode-range.
+  subsets: ["latin", "latin-ext"],
   display: "swap",
   variable: "--font-inter",
   weight: ["400", "500", "600", "700"],

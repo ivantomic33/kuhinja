@@ -3,9 +3,9 @@ import { AdminLogo } from "@/components/admin/AdminIcon";
 import { AcceptInvite } from "@/components/admin/AcceptInvite";
 import { ADMIN_INVITE_PATH, isAdminInviteToken } from "@/lib/admin/invite";
 import { createClient } from "@/lib/supabase/server";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.invite;
+const t = srAdmin.invite;
 
 /**
  * Admin invite landing. Needs a signed-in user (middleware sends anonymous

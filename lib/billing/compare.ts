@@ -98,7 +98,7 @@ export const COMPARE_GROUPS: CompareGroup[] = [
       },
       { label: "Inventura", values: cells((flags) => flags.stockInventory) },
       {
-        label: "Narudžbenice sa PDF-om",
+        label: "Narudžbine sa PDF-om",
         values: cells((flags) => flags.purchaseOrders),
       },
       { label: "Izvoz otpada", values: cells(wasteExportLabel) },
@@ -231,7 +231,7 @@ export const PREMIUM_COMPARE_ROWS: CompareRow[] = [
   { label: "Upozorenja: zalihe i food cost", values: cells((flags) => flags.stockAlerts && flags.foodCostAlarm) },
   { label: "Otpis i dopuna sa cenom", values: cells((flags) => flags.stockWriteOff && flags.stockRestock) },
   { label: "Raspored: upozorenja i trošak rada", values: cells((flags) => flags.scheduleInsights) },
-  { label: "Narudžbenice i inventura", values: cells((flags) => flags.purchaseOrders && flags.stockInventory) },
+  { label: "Narudžbine i inventura", values: cells((flags) => flags.purchaseOrders && flags.stockInventory) },
   { label: "Uvoz iz kase i normativi", values: cells((flags) => flags.posImport && flags.accountingNorms) },
   { label: "Zaposleni vide svoje smene i traže zamene", values: cells((flags) => flags.scheduleRequests) },
   { label: "Više lokala i izveštaji za knjigovođu", values: cells((flags) => isUnlimited(flags.maxLocations) && flags.pdfExcelReports) },

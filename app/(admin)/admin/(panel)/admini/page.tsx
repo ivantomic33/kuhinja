@@ -5,9 +5,9 @@ import { formatNumericDate, formatRelativeDay } from "@/lib/admin/format";
 import { loadAdmins } from "@/lib/admin/loaders";
 import { adminPage } from "@/lib/admin/page";
 import { ADMIN_ROLE_LABEL, isAdminRole } from "@/lib/admin/roles";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.admini;
+const t = srAdmin.admini;
 
 export default async function AdminAdminsPage() {
   const { session, allowed, title } = await adminPage("admini");

@@ -146,3 +146,21 @@ article:is(.stock-crit, .stock-warn) {
   .stock-table-scroll .stock-table tbody td.stk-act .stock-restock { min-height: 44px; }
   .stock-table-scroll .stock-table tbody td.stk-act .icon-btn { width: 44px; height: 44px; }
 }
+
+/* Mesto (frižider / magacin / zamrzivač) uz količinu — klik otvara izbor mesta. */
+.stock-table .stk-loc {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+  margin-left: 8px; min-height: 26px; padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.stock-table .stk-loc svg { width: 12px; height: 12px; color: var(--accent); }
+.stock-table .stk-loc:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.stock-table .stk-loc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stock-table .stk-loc.is-empty { border-style: dashed; border-color: var(--border-strong); background: transparent; color: var(--text-3); }
+.stock-table .stk-loc.is-empty svg { color: var(--text-3); }
+.stock-table .stk-loc + .stk-loc { margin-left: 4px; }
+.stock-table .stk-loc-qty { margin-left: 2px; font-variant-numeric: tabular-nums; color: var(--accent); }

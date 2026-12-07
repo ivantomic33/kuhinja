@@ -27,10 +27,12 @@ export type FoodCostInput = {
   percent: number;
   /** VAT percent (e.g. 20) */
   vatPercent: number;
+  /** recipe.portions: line quantities are for the whole recipe (default 1). */
+  portions?: number;
 };
 
 export type FoodCostResult = {
-  /** Sum of line costs (unrounded) */
+  /** Sum of line costs ÷ portions (unrounded) */
   portionCost: number;
   /** Suggested net selling price (unrounded) */
   netPrice: number;
@@ -116,7 +118,16 @@ export function lineCost(input: IngredientLineInput): number {
 }
 
 /**
- * portionCost = sum of all lineCosts
+ * Recipe quantities are for the whole recipe (recipe.portions portions),
+ * so a per-portion amount is batch ÷ portions. Invalid portions count as 1.
+ */
+export function perPortion(batch: number, portions: number): number {
+  return Number.isFinite(portions) && portions > 0 ? batch / portions : batch;
+}
+
+/**
+ * Sum of all lineCosts for the given lines (the whole recipe when the lines
+ * are recipe items; divide with perPortion for one portion).
  */
 export function portionCost(lines: readonly IngredientLineInput[]): number {
   return lines.reduce((sum, line) => sum + lineCost(line), 0);
@@ -173,7 +184,7 @@ export function roundDisplay(value: number): number {
 /** Full live calculation pipeline (unrounded intermediates). */
 export function calculateFoodCost(input: FoodCostInput): FoodCostResult {
   const lineCosts = input.lines.map((line) => lineCost(line));
-  const portion = lineCosts.reduce((sum, cost) => sum + cost, 0);
+  const portion = perPortion(lineCosts.reduce((sum, cost) => sum + cost, 0), input.portions ?? 1);
   const net = netPriceFromMode(portion, input.mode, input.percent);
   const gross = grossPriceFromNet(net, input.vatPercent);
   const foodCostPct = foodCostPercentFromPrices(portion, net);

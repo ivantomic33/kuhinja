@@ -10,6 +10,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import { analyzeWeek, assignmentTime, dayLong, dayShort, formatHours, shortDate, weekDates, type ScheduleWarning } from "@/lib/schedule/math";
 import type { Assignment, Employee, ShiftCode } from "@/lib/schedule/types";
+import { cn } from "@/lib/utils/cn";
 import { useShiftCatalog } from "./shift-catalog";
 import { assignmentDescription, employeeInitials, ScheduleEditor, type CellWarning } from "./ScheduleEditor";
 import "./schedule-grid.css";
@@ -226,10 +227,10 @@ function WeekGrid({
               <tr>
                 <th scope="col" className="r-sticky">Zaposleni</th>
                 {dates.map((date, index) => (
-                  <th scope="col" key={date} className={date === today ? "today" : undefined}>
+                  <th scope="col" key={date} className={cn(date === today && "today", index > 4 && "weekend")} aria-current={date === today ? "date" : undefined}>
                     <span className="r-dh">
-                      <b>{dayShort[index]}{date === today && <em> · Danas</em>}</b>
-                      <span>{shortDate(date)}</span>
+                      <b>{dayShort[index]}{date === today && <em className="sr-only"> · Danas</em>}</b>
+                      <span className="r-dnum" title={shortDate(date)}>{Number(date.slice(8, 10))}</span>
                     </span>
                     <span className="r-dbars" aria-hidden="true">
                       {slots.map(({ key, code }) => {

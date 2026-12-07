@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { PlanId } from "@/lib/plan/entitlements";
 import { classifyStockAlert } from "@/lib/stock/alerts";
-import { toStorageLocation, type StockRow, type StorageLocation } from "@/lib/stock/types";
+import { isAtLocation, toStorageLocation, type StockRow, type StorageLocation } from "@/lib/stock/types";
 
 const stockPageSize = 25;
 const alertRank = { crit: 0, warn: 1, bez: 2, ok: 3 };
@@ -74,7 +74,7 @@ export function useStockFilters(rows: StockRow[], plan: PlanId) {
     const q = query.trim().toLowerCase();
     return stock.filter(
       ({ row }) =>
-        (!locationFilter || row.location === locationFilter) &&
+        (!locationFilter || isAtLocation(row, locationFilter)) &&
         (!statusFilter || stockFilterStatus(row) === statusFilter) &&
         (row.name.toLowerCase().includes(q) || row.unit.toLowerCase().includes(q))
     );

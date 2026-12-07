@@ -1,0 +1,55 @@
+/* Dopuni stanje: one card per line, location pills, live "after" preview. */
+
+.rs-hero { margin-bottom: 2px; }
+.rs-stat { margin-top: 2px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.rs-stat small { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
+
+.rs-card {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+  transition: border-color 0.15s;
+}
+
+.rs-card:focus-within { border-color: var(--accent-line); }
+
+.rs-card-head { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px -6px 0; }
+
+.rs-num {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.rs-grid { display: grid; gap: 12px; }
+@media (min-width: 640px) { .rs-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+
+.rs-loc { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs-loc .ing-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; }
+.rs-loc .ing-chip svg { color: var(--accent); }
+
+.rs-locked { opacity: 0.6; }
+
+.rs-after {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--accent-line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.rs-after b { color: var(--text); }
+
+@media (prefers-reduced-motion: reduce) { .rs-card { transition: none; } }
+.rs-loc .ing-chip[aria-checked="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text); }

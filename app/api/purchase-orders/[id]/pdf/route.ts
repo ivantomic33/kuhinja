@@ -41,7 +41,7 @@ async function handleGET(
   }
   if (!order) {
     return Response.json(
-      { error: { code: "NOT_FOUND", message: "Narudžbenica nije pronađena." } },
+      { error: { code: "NOT_FOUND", message: "Narudžbina nije pronađena." } },
       { status: 404 },
     );
   }
@@ -84,7 +84,7 @@ async function handleGET(
     })),
   });
 
-  const filename = `narudzbenica-${order.number}.pdf`;
+  const filename = `narudzbina-${order.number}.pdf`;
   return new Response(Buffer.from(pdfBytes), {
     status: 200,
     headers: {

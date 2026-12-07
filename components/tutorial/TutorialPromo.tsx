@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, GraduationCap, X } from "lucide-react";
-import { tutorialCopy as copy } from "@/content/tutorial";
+import { tutorialPromoCopy as copy } from "@/content/tutorial-promo";
 import { TUTORIAL_PATH } from "@/lib/tutorial/paths";
 
 export const TUTORIAL_PROMO_DISMISS_KEY = "treuplate:tutorial-promo-dismissed";

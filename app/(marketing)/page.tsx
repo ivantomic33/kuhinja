@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { LandingCompare } from "@/components/marketing/LandingCompare";
 import { LandingFlow } from "@/components/marketing/LandingFlow";
 import { LandingFaq } from "@/components/marketing/LandingFaq";
-import { LandingFinalCta } from "@/components/marketing/LandingFinalCta";
 import { LandingHero } from "@/components/marketing/LandingHero";
 import { LandingModules } from "@/components/marketing/LandingModules";
 import { LandingPricing } from "@/components/marketing/LandingPricing";
@@ -47,7 +46,6 @@ export default function MarketingPage() {
         <Reveal><LandingPricing /></Reveal>
         <Reveal stagger><SocialProof /></Reveal>
         <Reveal><LandingFaq items={LANDING_FAQ_ITEMS} /></Reveal>
-        <Reveal><LandingFinalCta /></Reveal>
         </SpotlightGroup>
       </main>
       <MobileCta label={copy.primaryCta} />

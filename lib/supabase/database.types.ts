@@ -115,6 +115,7 @@ export type Database = {
           id: string;
           owner_id: string;
           name: string;
+          po_message_template: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -129,6 +130,7 @@ export type Database = {
           id?: string;
           owner_id?: string;
           name?: string;
+          po_message_template?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -439,6 +441,38 @@ export type Database = {
             columns: ["checked_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stock_level_locations: {
+        Row: {
+          id: string;
+          stock_level_id: string;
+          location: string | null;
+          qty: number;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          stock_level_id: string;
+          location?: string | null;
+          qty?: number;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          stock_level_id?: string;
+          location?: string | null;
+          qty?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_level_locations_stock_level_id_fkey";
+            columns: ["stock_level_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_levels";
             referencedColumns: ["id"];
           },
         ];

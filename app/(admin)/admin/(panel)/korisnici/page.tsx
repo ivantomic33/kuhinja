@@ -19,10 +19,10 @@ import {
 import { deviceLabel } from "@/lib/admin/ops-filters";
 import { roleAtLeast, type AdminRole } from "@/lib/admin/roles";
 import { adminPage } from "@/lib/admin/page";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 import { TICKET_STATUS_LABEL } from "@/lib/support/tickets";
 
-const k = sr.admin.korisnici;
+const k = srAdmin.korisnici;
 const PAGE_SIZE = 25;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLAN_FILTERS = ["free", "pro", "business"] as const;

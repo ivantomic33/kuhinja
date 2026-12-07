@@ -1,16 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
+import { AlertTriangle, Check, CheckCheck, FileText, Minus, PackageCheck, Plus, Send } from "lucide-react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { useToast } from "@/components/ui/Toast";
 import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { cn } from "@/lib/utils/cn";
+import { formatDin } from "@/lib/utils/format";
 import { poPageSr as P } from "@/lib/i18n/purchase-orders-page";
-import {
-  getPurchaseOrderText,
-  markPurchaseOrderCopied,
-  receivePurchaseOrder,
-} from "@/lib/purchase-orders/actions";
+import { receivePurchaseOrder } from "@/lib/purchase-orders/actions";
+import { SendOrderSheet } from "./SendOrderSheet";
 
 export type DetailItem = {
   id: string;
@@ -19,16 +19,47 @@ export type DetailItem = {
   qty_ordered: number;
   qty_received: number | null;
   unit_price_received: number | null;
+  catalog_price?: number;
 };
+
+type Line = {
+  itemId: string;
+  name: string;
+  unit: string;
+  qtyOrdered: number;
+  qtyReceived: number;
+  unitPrice: number | null;
+  catalogPrice: number;
+  already: boolean;
+};
+
+const fmtQty = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
+const stepFor = (unit: string) => (/^(kom|pak|kut|fl)/i.test(unit) ? 1 : 0.5);
+
+function lineState(line: Line): { tone: "ok" | "warn" | "over" | "miss"; label: string } {
+  const diff = Math.round((line.qtyReceived - line.qtyOrdered) * 1000) / 1000;
+  if (line.qtyReceived <= 0 && line.qtyOrdered > 0) return { tone: "miss", label: P.rcvMissing };
+  if (diff === 0) return { tone: "ok", label: P.rcvOk };
+  if (diff < 0) return { tone: "warn", label: P.rcvShort.replace("{n}", `${fmtQty(-diff)} ${line.unit}`) };
+  return { tone: "over", label: P.rcvOver.replace("{n}", `${fmtQty(diff)} ${line.unit}`) };
+}
+
+const toneClass = {
+  ok: "border-[color-mix(in_srgb,var(--success)_40%,transparent)] bg-[color-mix(in_srgb,var(--success)_12%,transparent)] text-success-text",
+  warn: "border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] text-warning-text",
+  over: "border-[color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] text-accent",
+  miss: "border-[color-mix(in_srgb,var(--danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-danger-text",
+} as const;
+
+const stepBtn =
+  "focus-ring inline-flex size-11 shrink-0 items-center justify-center text-text-2 hover:bg-surface-3 hover:text-text disabled:opacity-40 [&_svg]:size-4";
 
 export function PurchaseOrderDetailClient({
   orderId,
   status,
   number,
   supplierName,
-  supplierEmail,
   items,
-  emailEnabled,
 }: {
   orderId: string;
   status: string;
@@ -39,226 +70,250 @@ export function PurchaseOrderDetailClient({
   emailEnabled: boolean;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const formId = useId();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [receiveError, setReceiveError] = useState<{ message: string; validation: boolean } | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [lines, setLines] = useState(
-    () =>
-      items.map((item) => ({
-        itemId: item.id,
-        qtyReceived: item.qty_received ?? item.qty_ordered,
-        unitPrice: item.unit_price_received,
-        qtyOrdered: item.qty_ordered,
-        name: item.ingredient_name_snapshot,
-        unit: item.unit,
-        already: item.qty_received != null,
-      })),
+  const [receiveError, setReceiveError] = useState<string | null>(null);
+  const [confirmOver, setConfirmOver] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
+  const [lines, setLines] = useState<Line[]>(() =>
+    items.map((item) => ({
+      itemId: item.id,
+      name: item.ingredient_name_snapshot,
+      unit: item.unit,
+      qtyOrdered: item.qty_ordered,
+      qtyReceived: item.qty_received ?? item.qty_ordered,
+      unitPrice: item.unit_price_received,
+      catalogPrice: item.catalog_price ?? 0,
+      already: item.qty_received != null,
+    })),
   );
 
-  const immutable = status === "poslato" || status === "primljeno";
   const canReceive = status !== "primljeno";
+  const editable = lines.filter((line) => !line.already);
+  const overReceive = editable.some((line) => line.qtyReceived > line.qtyOrdered);
+  const complete = lines.filter((line) => lineState(line).tone === "ok").length;
+  const total = lines.reduce((sum, line) => sum + (line.unitPrice ?? line.catalogPrice) * line.qtyReceived, 0);
 
-  const overReceive = useMemo(
-    () => lines.some((line) => line.qtyReceived > line.qtyOrdered),
-    [lines],
-  );
-
-  function copyText(markSent: boolean) {
-    setError(null);
+  function patch(index: number, next: Partial<Line>) {
+    setConfirmOver(false);
     setReceiveError(null);
-    setMessage(null);
-    startTransition(async () => {
-      const textResult = await getPurchaseOrderText({ orderId });
-      if ("error" in textResult) {
-        setError(textResult.error.message);
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(textResult.data.text);
-      } catch {
-        setError("Kopiranje nije uspelo.");
-        return;
-      }
-      if (markSent && status === "nacrt") {
-        const sent = await markPurchaseOrderCopied({
-          orderId,
-          sentTo: "clipboard",
-        });
-        if ("error" in sent) {
-          setError(sent.error.message);
-          return;
-        }
-      }
-      setMessage(
-        textResult.data.waLink
-          ? `Kopirano. WhatsApp: ${textResult.data.waLink}`
-          : "Tekst narudžbenice je kopiran.",
-      );
-      router.refresh();
-    });
+    setLines((prev) => prev.map((row, i) => (i === index ? { ...row, ...next } : row)));
   }
 
-  function receive() {
-    setError(null);
+  function allAsOrdered() {
+    setConfirmOver(false);
+    setLines((prev) => prev.map((row) => (row.already ? row : { ...row, qtyReceived: row.qtyOrdered })));
+  }
+
+  function receive(force = false) {
     setReceiveError(null);
-    setMessage(null);
-    if (overReceive) {
-      const ok = window.confirm(
-        "Neke količine su veće od naručenih. Potvrdi višak.",
-      );
-      if (!ok) return;
+    if (overReceive && !force) {
+      setConfirmOver(true);
+      return;
     }
+    setConfirmOver(false);
     startTransition(async () => {
       const result = await receivePurchaseOrder({
         orderId,
-        lines: lines
-          .filter((line) => !line.already)
-          .map((line) => ({
-            itemId: line.itemId,
-            qtyReceived: line.qtyReceived,
-            unitPrice:
-              line.unitPrice != null && line.unitPrice > 0
-                ? Number(line.unitPrice.toFixed(2))
-                : null,
-          })),
+        lines: editable.map((line) => ({
+          itemId: line.itemId,
+          qtyReceived: line.qtyReceived,
+          unitPrice: line.unitPrice != null && line.unitPrice > 0 ? Number(line.unitPrice.toFixed(2)) : null,
+        })),
       });
       if ("error" in result) {
-        setReceiveError({ message: result.error.message, validation: result.error.code === "VALIDATION_ERROR" });
+        setReceiveError(result.error.message);
         return;
       }
-      setMessage(`Prijem sačuvan · status ${result.data.status}`);
+      toast(P.rcvSaved, "success");
+      router.push("/purchase-orders");
       router.refresh();
     });
   }
 
+  const busy = pending || !canReceive;
+
   return (
     <div className="space-y-4">
-      {error ? (
-        <p role="alert" className="text-sm text-danger-text">
-          {error}
-        </p>
-      ) : null}
-      {message ? <p role="status" className="text-sm text-text">{message}</p> : null}
+      <section data-spotlight className="tb-cd fx-spot-border overflow-hidden" aria-labelledby={`${formId}-title`}>
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="tb-ic" aria-hidden="true"><PackageCheck /></span>
+            <div className="min-w-0">
+              <h2 id={`${formId}-title`} className="text-base font-semibold tracking-tight text-text">
+                {canReceive ? P.rcvTitle : P.rcvDoneTitle}
+              </h2>
+              <p className="mt-0.5 text-ui-xs text-text-3">{canReceive ? P.rcvLead : `#${number} · ${supplierName ?? P.noSupplier}`}</p>
+            </div>
+          </div>
+          {canReceive && editable.length > 0 ? (
+            <PrimaryButton size="sm" variant="outline" leftIcon={<CheckCheck aria-hidden="true" />} disabled={pending} onClick={allAsOrdered}>
+              {P.rcvAllAsOrdered}
+            </PrimaryButton>
+          ) : null}
+        </header>
 
-      <div data-spotlight className="tb-cd fx-spot-border overflow-x-auto">
-        <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-border bg-[color-mix(in_srgb,var(--card-2)_60%,transparent)] text-text-muted">
-            <tr>
-              <th className="px-3 py-2">Sastojak</th>
-              <th className="px-3 py-2">Naručeno</th>
-              <th className="px-3 py-2">Primljeno</th>
-              <th className="px-3 py-2">Cena / jed.</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line, index) => (
-              <tr key={line.itemId} className="border-t border-border/70 hover:bg-surface-2 motion-safe:transition-colors motion-safe:duration-150">
-                <td className="px-3 py-2">
-                  {line.name}{" "}
-                  <span className="text-text-muted">({line.unit})</span>
-                </td>
-                <td className="px-3 py-2 tabular-nums">{line.qtyOrdered}</td>
-                <td className="px-3 py-2">
-                  <label htmlFor={`${formId}-qty-${line.itemId}`} className="field-label">Primljeno</label>
-                  <input
-                    id={`${formId}-qty-${line.itemId}`}
-                    aria-label={`Primljeno: ${line.name}`}
-                    aria-describedby={receiveError?.validation ? `${formId}-receive-error` : undefined}
-                    type="number"
-                    min={0}
-                    step="0.0001"
-                    className="w-28 rounded-md border border-border bg-surface-2 px-2 py-1 tabular-nums"
-                    disabled={!canReceive || line.already || pending}
-                    value={line.qtyReceived}
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
-                      setLines((prev) =>
-                        prev.map((row, i) =>
-                          i === index
-                            ? {
-                                ...row,
-                                qtyReceived: Number.isFinite(value)
-                                  ? value
-                                  : 0,
-                              }
-                            : row,
-                        ),
-                      );
-                    }}
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <label htmlFor={`${formId}-price-${line.itemId}`} className="field-label">Cena / jed. (opciono)</label>
-                  <input
-                    id={`${formId}-price-${line.itemId}`}
-                    aria-label={`Cena / jed. (opciono): ${line.name}`}
-                    aria-describedby={receiveError?.validation ? `${formId}-receive-error` : undefined}
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    className="w-28 rounded-md border border-border bg-surface-2 px-2 py-1 tabular-nums"
-                    disabled={!canReceive || line.already || pending}
-                    value={line.unitPrice ?? ""}
-                    onChange={(event) => {
-                      const raw = event.target.value;
-                      setLines((prev) =>
-                        prev.map((row, i) =>
-                          i === index
-                            ? {
-                                ...row,
-                                unitPrice:
-                                  raw === ""
-                                    ? null
-                                    : Number.isFinite(Number(raw))
-                                      ? Number(raw)
-                                      : null,
-                              }
-                            : row,
-                        ),
-                      );
-                    }}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        <div className="px-4 pt-3 sm:px-5" aria-live="polite">
+          <div className="flex items-center justify-between gap-2 text-ui-xs text-text-3">
+            <span>{P.rcvProgress.replace("{done}", String(complete)).replace("{total}", String(lines.length))}</span>
+            <span className="tabular-nums">{lines.length ? Math.round((complete / lines.length) * 100) : 0}%</span>
+          </div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-300"
+              style={{ width: `${lines.length ? (complete / lines.length) * 100 : 0}%` }}
+            />
+          </div>
+        </div>
 
-      {receiveError ? (
-        <p id={`${formId}-receive-error`} role="alert" className="text-sm text-danger-text">{receiveError.message}</p>
-      ) : null}
-      {canReceive ? (
-        <PrimaryButton
-          className={cn("fx-shine", fx.cta)}
-          loading={pending}
-          onClick={receive}
-          aria-describedby={receiveError ? `${formId}-receive-error` : undefined}
-        >
-          Potvrdi prijem
-        </PrimaryButton>
-      ) : null}
+        <ul className="grid gap-2 p-3 sm:p-4">
+          {lines.map((line, index) => {
+            const state = lineState(line);
+            const disabled = busy || line.already;
+            const step = stepFor(line.unit);
+            return (
+              <li
+                key={line.itemId}
+                className={cn(
+                  "grid gap-3 rounded-[14px] border border-border bg-surface-2/60 p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-4",
+                  state.tone === "over" && "border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]",
+                )}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b className="truncate text-ui-md font-semibold text-text">{line.name}</b>
+                    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold", toneClass[state.tone])}>
+                      {state.tone === "ok" ? <Check className="size-3" aria-hidden="true" /> : null}
+                      {line.already ? P.rcvLocked : state.label}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-ui-xs text-text-3">
+                    {P.rcvOrdered}: <span className="tabular-nums text-text-2">{fmtQty(line.qtyOrdered)} {line.unit}</span>
+                  </p>
+                </div>
+
+                <div className="grid gap-1">
+                  <label htmlFor={`${formId}-qty-${line.itemId}`} className="text-[11px] font-semibold uppercase tracking-wide text-text-3">
+                    {P.rcvReceived} ({line.unit})
+                  </label>
+                  <div className="flex h-11 items-stretch overflow-hidden rounded-[10px] border border-border-strong bg-surface">
+                    <button
+                      type="button"
+                      className={stepBtn}
+                      aria-label={`${P.rcvDec}: ${line.name}`}
+                      disabled={disabled || line.qtyReceived <= 0}
+                      onClick={() => patch(index, { qtyReceived: Math.max(0, Math.round((line.qtyReceived - step) * 1000) / 1000) })}
+                    >
+                      <Minus aria-hidden="true" />
+                    </button>
+                    <input
+                      id={`${formId}-qty-${line.itemId}`}
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="any"
+                      className="w-20 min-w-0 border-x border-border bg-transparent text-center font-semibold tabular-nums text-text outline-none focus-visible:bg-surface-2"
+                      disabled={disabled}
+                      value={line.qtyReceived}
+                      onChange={(event) => {
+                        const value = Number(event.target.value);
+                        patch(index, { qtyReceived: Number.isFinite(value) && value >= 0 ? value : 0 });
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className={stepBtn}
+                      aria-label={`${P.rcvInc}: ${line.name}`}
+                      disabled={disabled}
+                      onClick={() => patch(index, { qtyReceived: Math.round((line.qtyReceived + step) * 1000) / 1000 })}
+                    >
+                      <Plus aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid gap-1">
+                  <label htmlFor={`${formId}-price-${line.itemId}`} className="text-[11px] font-semibold uppercase tracking-wide text-text-3">
+                    {P.rcvPrice} <span className="normal-case tracking-normal text-text-3/80">({P.rcvPriceHint})</span>
+                  </label>
+                  <div className="flex h-11 items-center overflow-hidden rounded-[10px] border border-border-strong bg-surface focus-within:border-accent">
+                    <input
+                      id={`${formId}-price-${line.itemId}`}
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="0.01"
+                      placeholder={line.catalogPrice ? String(line.catalogPrice) : "0"}
+                      className="w-24 min-w-0 flex-1 bg-transparent px-3 text-right font-semibold tabular-nums text-text outline-none sm:w-28"
+                      disabled={disabled}
+                      value={line.unitPrice ?? ""}
+                      onChange={(event) => {
+                        const raw = event.target.value;
+                        const value = Number(raw);
+                        patch(index, { unitPrice: raw === "" || !Number.isFinite(value) ? null : value });
+                      }}
+                    />
+                    <span className="pr-3 text-ui-xs font-semibold text-text-3">din</span>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        {confirmOver ? (
+          <div role="alertdialog" aria-labelledby={`${formId}-over`} className="mx-3 mb-3 flex flex-wrap items-start gap-3 rounded-[14px] border border-[color-mix(in_srgb,var(--warning)_45%,transparent)] bg-[color-mix(in_srgb,var(--warning)_10%,transparent)] p-3 sm:mx-4">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning-text" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p id={`${formId}-over`} className="text-ui-sm font-semibold text-text">{P.rcvOverTitle}</p>
+              <p className="text-ui-xs text-text-2">{P.rcvOverText}</p>
+            </div>
+            <div className="flex gap-2">
+              <PrimaryButton size="sm" variant="ghost" onClick={() => setConfirmOver(false)}>{P.rcvOverNo}</PrimaryButton>
+              <PrimaryButton size="sm" loading={pending} onClick={() => receive(true)}>{P.rcvOverYes}</PrimaryButton>
+            </div>
+          </div>
+        ) : null}
+
+        {receiveError ? (
+          <p role="alert" className="mx-4 mb-3 text-ui-sm text-danger-text sm:mx-5">{receiveError}</p>
+        ) : null}
+
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-[color-mix(in_srgb,var(--card-2)_55%,transparent)] px-4 py-3 sm:px-5">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-text-3">{P.rcvTotal}</p>
+            <p className="text-xl font-bold tabular-nums text-text">{formatDin(total)} <span className="text-ui-sm font-semibold text-text-3">din</span></p>
+          </div>
+          {canReceive && editable.length > 0 ? (
+            <PrimaryButton className={cn("fx-shine w-full sm:w-auto", fx.cta)} leftIcon={<PackageCheck aria-hidden="true" />} loading={pending && !confirmOver} onClick={() => receive()}>
+              {P.rcvConfirm}
+            </PrimaryButton>
+          ) : null}
+        </footer>
+      </section>
 
       <section data-spotlight className="tb-cd fx-spot-border flex flex-wrap items-center justify-between gap-3 p-4">
-        <small className="text-text-muted">{immutable ? `#${number} · ${supplierName ?? P.noSupplier}` : P.detailFooter}</small>
+        <small className="text-text-muted">{status === "nacrt" ? P.detailFooter : `#${number} · ${supplierName ?? P.noSupplier}`}</small>
         <div className="flex flex-wrap gap-2">
           <a
-            className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border-strong px-4 font-semibold text-text no-underline hover:bg-surface-2"
+            className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border-strong px-4 font-semibold text-text no-underline hover:bg-surface-2 [&_svg]:size-4"
             href={`/api/purchase-orders/${orderId}/pdf`}
           >
-            {P.pdf}
+            <FileText aria-hidden="true" />{P.pdf}
           </a>
-          <PrimaryButton variant="secondary" disabled={pending} onClick={() => copyText(false)}>{P.copyText}</PrimaryButton>
-          {status === "nacrt" ? (
-            <PrimaryButton className={cn("fx-shine", fx.cta)} disabled={pending} loading={pending} onClick={() => copyText(true)}>{P.copyAndSend}</PrimaryButton>
-          ) : null}
-          {emailEnabled && supplierEmail ? null : (
-            <span className="sr-only">{emailEnabled ? "Dobavljač nema e-poštu" : "Servis za e-poštu nije podešen"}</span>
-          )}
+          <PrimaryButton
+            variant={status === "nacrt" ? "primary" : "secondary"}
+            className={status === "nacrt" ? cn("fx-shine", fx.cta) : undefined}
+            leftIcon={<Send aria-hidden="true" />}
+            onClick={() => setSendOpen(true)}
+          >
+            {P.send}
+          </PrimaryButton>
         </div>
       </section>
+
+      <SendOrderSheet orderId={sendOpen ? orderId : null} orderNumber={number} status={status} onClose={() => setSendOpen(false)} />
     </div>
   );
 }

@@ -174,6 +174,9 @@ async function loadOrders(supabase: Supabase, workspaceId: string | null): Promi
   return { ...openPurchaseOrders((openRes.data ?? []) as { status: PoStatus }[]), recent };
 }
 
+/** ~37 chars per encoded UUID → ~5.5 KB of ids per request. */
+const PRICE_ID_CHUNK = 150;
+
 async function loadPriceChanges(supabase: Supabase, venueId: string, now: Date): Promise<TablaPriceChange[] | null> {
   const ingredientsRes = await supabase
     .from("ingredients")
@@ -187,10 +190,13 @@ async function loadPriceChanges(supabase: Supabase, venueId: string, now: Date):
   }
   if (meta.size === 0) return [];
   const from = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+  // Venue filter via join: an `.in()` with every ingredient id overflows undici's
+  // header limit (PostgREST echoes the URL in Content-Location) and postgrest-js
+  // retries it 3× with backoff, ~12 s per dashboard render.
   const windowRes = await supabase
     .from("ingredient_price_history")
-    .select("ingredient_id, price, recorded_at")
-    .in("ingredient_id", [...meta.keys()])
+    .select("ingredient_id, price, recorded_at, ingredients!inner(venue_id)")
+    .eq("ingredients.venue_id", venueId)
     .gte("recorded_at", from)
     .order("recorded_at", { ascending: false })
     .limit(1000);
@@ -202,15 +208,18 @@ async function loadPriceChanges(supabase: Supabase, venueId: string, now: Date):
   const changed = [...new Set(inWindow.map((point) => point.ingredientId))];
   let before: PricePoint[] = [];
   if (changed.length > 0) {
-    // One bounded query for the last point before the window ("Bilo").
-    const priorRes = await supabase
+    // Bounded queries for the last point before the window ("Bilo"), in id
+    // chunks so the URL stays under the header limit (see above).
+    const chunks: string[][] = [];
+    for (let i = 0; i < changed.length; i += PRICE_ID_CHUNK) chunks.push(changed.slice(i, i + PRICE_ID_CHUNK));
+    const priorResults = await Promise.all(chunks.map((ids) => supabase
       .from("ingredient_price_history")
       .select("ingredient_id, price, recorded_at")
-      .in("ingredient_id", changed)
+      .in("ingredient_id", ids)
       .lt("recorded_at", from)
       .order("recorded_at", { ascending: false })
-      .limit(Math.min(1000, changed.length * 5));
-    before = ((priorRes.data ?? []) as Parameters<typeof toPoint>[0][]).map(toPoint);
+      .limit(Math.min(1000, ids.length * 5))));
+    before = priorResults.flatMap((res) => ((res.data ?? []) as Parameters<typeof toPoint>[0][]).map(toPoint));
   }
   return priceChanges(inWindow, before, meta);
 }

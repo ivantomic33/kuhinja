@@ -24,7 +24,7 @@ function ModuleList({ duplicate = false }: { duplicate?: boolean }) {
   );
 }
 
-/** Infinite strip with the app's modules; pauses on hover, wraps under reduced motion. */
+/** Infinite strip with the app's modules; never pauses, wraps under reduced motion. */
 export function ModuleMarquee() {
   return (
     <section aria-label="Moduli u aplikaciji" className="flex flex-col items-center gap-4">

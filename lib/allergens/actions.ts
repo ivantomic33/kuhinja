@@ -119,10 +119,20 @@ export async function getRecipeAllergenMatrix(
 
   const workspaceId = recipe.workspace_id as string;
 
-  const { data: hasFeature, error: featureError } = await auth.supabase.rpc(
-    "workspace_has_feature",
-    { p_workspace_id: workspaceId, p_feature: "allergens" },
-  );
+  // Independent reads: run together (items are dropped if the feature is locked).
+  const [
+    { data: hasFeature, error: featureError },
+    { data: itemRows, error: itemsError },
+  ] = await Promise.all([
+    auth.supabase.rpc("workspace_has_feature", {
+      p_workspace_id: workspaceId,
+      p_feature: "allergens",
+    }),
+    auth.supabase
+      .from("recipe_items")
+      .select("ingredient_id, ingredients ( id, name )")
+      .eq("recipe_id", recipe.id),
+  ]);
 
   if (featureError) {
     return internalError("allergens/actions", featureError);
@@ -133,11 +143,6 @@ export async function getRecipeAllergenMatrix(
       "Za matricu alergena potreban je Pro paket vlasnika radnog prostora.",
     );
   }
-
-  const { data: itemRows, error: itemsError } = await auth.supabase
-    .from("recipe_items")
-    .select("ingredient_id, ingredients ( id, name )")
-    .eq("recipe_id", recipe.id);
 
   if (itemsError) {
     return internalError("allergens/actions", itemsError);

@@ -4,6 +4,16 @@ import { APP_NAME } from "@/lib/config/app";
 import { shiftColors, type getSchedulePreview } from "@/lib/schedule/exports-preview";
 import "./schedule-export.css";
 
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return `${parts[0]?.[0] ?? ""}${parts.length > 1 ? parts.at(-1)?.[0] ?? "" : ""}`.toUpperCase();
+}
+
+function shiftStyle(code: keyof typeof shiftColors): CSSProperties {
+  const [background, border, text] = shiftColors[code];
+  return { "--sp-bg": background, "--sp-border": border, "--sp-text": text } as CSSProperties;
+}
+
 export function SchedulePreview({ preview, titleId, titleAs: Title = "h3" }: {
   preview: ReturnType<typeof getSchedulePreview>;
   titleId: string;
@@ -34,21 +44,27 @@ export function SchedulePreview({ preview, titleId, titleAs: Title = "h3" }: {
           <tbody>
             {preview.rows.map((row, index) => (
               <tr key={`${row.name}-${index}`}>
-                <th scope="row" title={row.name}>{row.name}</th>
-                {row.cells.map((cell, day) => {
-                  const [background, border, text] = cell ? shiftColors[cell.code] : [];
-                  const style = cell ? { "--sp-bg": background, "--sp-border": border, "--sp-text": text } as CSSProperties : undefined;
-                  return (
-                    <td key={preview.days[day].date} data-code={cell?.code} style={style}>
-                      {cell ? <><span className="sr-only">{cell.label}</span><span aria-hidden="true">{cell.text}</span></> : null}
-                    </td>
-                  );
-                })}
+                <th scope="row" title={row.name}>
+                  <span className="sp-person"><span className="sp-avatar" aria-hidden="true">{initials(row.name)}</span><span className="sp-name">{row.name}</span></span>
+                </th>
+                {row.cells.map((cell, day) => (
+                  <td key={preview.days[day].date} data-code={cell?.code} data-today={preview.days[day].today || undefined}
+                    style={cell ? shiftStyle(cell.code) : undefined}>
+                    {cell ? <><span className="sr-only">{cell.label}</span><span aria-hidden="true">{cell.text}</span></> : null}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {preview.legend.length ? (
+        <ul className="sp-legend" aria-label="Smene">
+          {preview.legend.map((item) => (
+            <li key={item.code} style={shiftStyle(item.code)}><i aria-hidden="true" />{item.name}<span>{item.time}</span></li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

@@ -71,7 +71,7 @@ export function PremiumPlans({
             : "/premium/upravljanje";
           const disabled = plan.relation === "current" || !canManage || (!paid && plan.monthly === null);
           return (
-            <article key={plan.id} className={cn("receipt flex flex-col px-5 pt-7 pb-8", plan.recommended && "receipt-pro")}>
+            <article key={plan.id} className={cn("receipt relative flex flex-col px-5 pt-7 pb-8", plan.recommended && "receipt-pro")}>
               <header className="text-center">
                 <p className="receipt-merchant">Fudcost</p>
                 <hr className="receipt-rule" />
@@ -81,9 +81,7 @@ export function PremiumPlans({
                   {plan.users}
                 </p>
                 {plan.relation === "current" || plan.recommended ? (
-                  <p className="receipt-label receipt-popular mt-1.5">
-                    *** {plan.relation === "current" ? P.yourPlan : P.recommended} ***
-                  </p>
+                  <p className="receipt-stamp" style={{ top: "4.5rem" }}>{plan.relation === "current" ? P.yourPlan : P.recommended}</p>
                 ) : null}
               </header>
               <hr className="receipt-rule" />
@@ -99,7 +97,7 @@ export function PremiumPlans({
               <ul className="mb-5 flex flex-1 flex-col gap-2 text-xs" aria-label={plan.description}>
                 {plan.features.map((feature) => (
                   <li key={feature}>
-                    <ReceiptLine label={feature} value={<span aria-hidden="true">✓</span>} />
+                    <ReceiptLine label={feature} value="UKLJ." />
                   </li>
                 ))}
               </ul>
@@ -111,6 +109,7 @@ export function PremiumPlans({
                 </Link>
               )}
               <div className="receipt-barcode" aria-hidden="true" />
+              <p className="receipt-label mt-1.5 text-center" aria-hidden="true">BR. {plan.id.toUpperCase()} · Hvala</p>
             </article>
           );
         })}

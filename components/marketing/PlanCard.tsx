@@ -180,9 +180,7 @@ export function PlanCard({
           <Users className="size-3.5 shrink-0" aria-hidden="true" />
           {plan.users}
         </p>
-        {plan.popular ? (
-          <p className="receipt-label receipt-popular mt-1.5">*** {popularLabel} ***</p>
-        ) : null}
+        {plan.popular ? <p className="receipt-stamp">{popularLabel}</p> : null}
         <p className="mt-2 text-xs text-text-2">{plan.description}</p>
       </header>
 
@@ -197,7 +195,7 @@ export function PlanCard({
         <ul className="flex flex-col gap-2 text-xs text-text">
           {plan.features.map((feature) => (
             <li key={feature}>
-              <ReceiptLine label={feature} value={<span aria-hidden="true">✓</span>} />
+              <ReceiptLine label={feature} value="UKLJ." />
             </li>
           ))}
         </ul>
@@ -215,7 +213,7 @@ export function PlanCard({
         )}
         <div className="receipt-barcode" aria-hidden="true" />
         <p className="receipt-label mt-1.5 text-center" aria-hidden="true">
-          {order}-{yearly ? "GOD" : "MES"}
+          BR. {order} · Hvala
         </p>
       </div>
     </article>

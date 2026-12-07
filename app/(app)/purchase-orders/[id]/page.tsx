@@ -113,6 +113,7 @@ export default async function PurchaseOrderDetailPage({
             item.unit_price_received == null
               ? null
               : Number(item.unit_price_received),
+          catalog_price: item.ingredient_id ? prices.get(String(item.ingredient_id)) : undefined,
         }))}
         emailEnabled={resendConfigured()}
       />

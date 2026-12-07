@@ -39,20 +39,22 @@ function LockedPreview() {
 /** Raspored (§9.6): šef grid; kuvar "Moje smene" (schedule_load employee mode). */
 export default async function SchedulePage({ searchParams }: SchedulePageProps) {
   const { lokal, nedelja } = await searchParams;
-  const active = await resolveActiveWorkspace();
+  // Independent reads run together; a schedule error only matters for chefs.
+  const [active, loaded, plan] = await Promise.all([
+    resolveActiveWorkspace(),
+    loadSchedule(lokal, nedelja).then((data) => ({ data }), (error: unknown) => ({ error })),
+    getPlan(),
+  ]);
   const isChef = active ? canSeeCosts(active.role) : true;
-  const data = await loadSchedule(lokal, nedelja).catch((error: unknown) => {
-    if (!isChef) return null; // cook not linked / plan without employee view
-    throw error;
-  });
+  if ("error" in loaded && isChef) throw loaded.error;
+  const data = "data" in loaded ? loaded.data : null; // cook not linked / plan without employee view
 
   if (!isChef) {
     if (data?.mode === "employee") return <ScheduleWorkspace key={data.venue.id} data={data} />;
     return <MyShiftsEmpty />;
   }
 
-  // Billing plan, same source as the sidebar lock chips; schedule_load's plan reads the legacy profiles.plan.
-  const plan = await getPlan();
+  // Billing plan (getPlan above), same source as the sidebar lock chips; schedule_load's plan reads the legacy profiles.plan.
   if (!getEntitlements(plan).scheduling) {
     return (
       <ScheduleShell>

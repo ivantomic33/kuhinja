@@ -24,20 +24,13 @@ const FONT_PATH = path.join(
 export async function buildPurchaseOrderPdf(
   input: PurchaseOrderPdfInput,
 ): Promise<Uint8Array> {
-  const { PDFDocument, rgb, StandardFonts } = await import("pdf-lib");
+  const { PDFDocument, rgb } = await import("pdf-lib");
+  const fontkit = (await import("@pdf-lib/fontkit")).default;
 
   const doc = await PDFDocument.create();
-  const fontBytes = await readFile(FONT_PATH);
-  let font;
-  try {
-    font = await doc.embedFont(fontBytes, { subset: true });
-  } catch {
-    try {
-      font = await doc.embedFont(fontBytes);
-    } catch {
-      font = await doc.embedFont(StandardFonts.Helvetica);
-    }
-  }
+  // Without fontkit pdf-lib can only use WinAnsi fonts, which cannot encode č/ć/š/ž/đ.
+  doc.registerFontkit(fontkit);
+  const font = await doc.embedFont(await readFile(FONT_PATH), { subset: true });
 
   const margin = 48;
   const pageWidth = 595;
@@ -62,7 +55,7 @@ export async function buildPurchaseOrderPdf(
     color: black,
   });
   y -= 22;
-  page.drawText(`Narudžbenica br. ${input.orderNumber}`, {
+  page.drawText(`Narudžbina br. ${input.orderNumber}`, {
     x: margin,
     y,
     size: 13,

@@ -2,14 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-
-export const STOLOVI_TABS = [
-  { value: "raspored", label: "Raspored" },
-  { value: "meni", label: "Meni" },
-  { value: "lokacija", label: "Lokacija" },
-  { value: "rezervacije", label: "Rezervacije" },
-] as const;
-export type StoloviTab = (typeof STOLOVI_TABS)[number]["value"];
+import { STOLOVI_TABS, type StoloviTab } from "@/lib/floor/tabs";
 
 export function StoloviTabs({ value }: { value: StoloviTab }) {
   const router = useRouter();

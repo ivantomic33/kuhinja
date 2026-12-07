@@ -10,8 +10,10 @@ const body = z.string().trim().min(1, "Unesi poruku.").max(MESSAGE_LIMIT, "Poruk
 const ticketId = z.string().uuid();
 const reply = z.object({ ticketId, body }).strict();
 
-/** The RPCs enforce per-user limits (5 tickets/h, 20/day, 30 replies/10 min). */
+/** The RPCs enforce per-user limits (5 tickets/2 h, 20/day, 30 replies/10 min). */
 const RATE_LIMITED_MESSAGE = "Poslao si previše poruka podršci. Pokušaj ponovo malo kasnije.";
+const TICKET_LIMIT_MESSAGE = "Možeš da otvoriš najviše 5 novih razgovora u 2 sata. Pokušaj ponovo kasnije.";
+const CLOSED_MESSAGE = "Ovaj razgovor je zatvoren jer je problem rešen. Otvori novi tiket ako ti treba pomoć.";
 function isRateLimited(error: { message?: string } | null): boolean {
   return !!error?.message?.includes("SUPPORT_RATE_LIMITED");
 }
@@ -28,7 +30,7 @@ export async function createSupportTicket(input: unknown) {
     p_subject: parsed.data.subject,
     p_body: parsed.data.body,
   });
-  if (isRateLimited(error)) return actionError("RATE_LIMITED", RATE_LIMITED_MESSAGE);
+  if (isRateLimited(error)) return actionError("RATE_LIMITED", TICKET_LIMIT_MESSAGE);
   if (error || typeof data !== "string") return actionError("INTERNAL_ERROR", "Tiket nije poslat. Pokušaj ponovo.");
   return actionData({ id: data });
 }
@@ -44,6 +46,7 @@ async function sendReply(input: unknown, asSupport: boolean) {
     p_as_support: asSupport,
   });
   if (isRateLimited(error)) return actionError("RATE_LIMITED", RATE_LIMITED_MESSAGE);
+  if (error?.message?.includes("SUPPORT_TICKET_CLOSED")) return actionError("FORBIDDEN", CLOSED_MESSAGE);
   return error ? actionError("INTERNAL_ERROR", "Poruka nije poslata. Pokušaj ponovo.") : actionData({ ok: true });
 }
 

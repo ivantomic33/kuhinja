@@ -3,7 +3,7 @@ import { WorkspaceSkeleton } from "@/components/ui/RouteStates";
 export default function PurchaseOrdersLoading() {
   return (
     <WorkspaceSkeleton
-      title="Narudžbenice"
+      title="Narudžbine"
       description="Nabavka i prijem robe"
     />
   );

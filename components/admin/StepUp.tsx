@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 import type { ActionResult } from "@/lib/server/action";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/InputOTP";
 
@@ -53,12 +53,12 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
       const { data: factors } = await supabase.auth.mfa.listFactors();
       const factor = factors?.totp?.find((f) => f.status === "verified");
       if (!factor) {
-        setError(sr.admin.mfa.error);
+        setError(srAdmin.mfa.error);
         return;
       }
       const { error: verifyError } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.trim() });
       if (verifyError) {
-        setError(sr.admin.stepUp.wrong);
+        setError(srAdmin.stepUp.wrong);
         return;
       }
       close(true);
@@ -85,7 +85,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
         <div className="mwrap" onKeyDown={(e) => { if (e.key === "Escape") close(false); }}>
           <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="stepup-title" style={{ borderColor: "var(--adm-line)" }}>
             <div className="mh">
-              <h2 id="stepup-title">{sr.admin.stepUp.title}</h2>
+              <h2 id="stepup-title">{srAdmin.stepUp.title}</h2>
             </div>
             <form
               className="mb"
@@ -94,9 +94,9 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
                 void verify();
               }}
             >
-              <p className="sm muted">{sr.admin.stepUp.body}</p>
+              <p className="sm muted">{srAdmin.stepUp.body}</p>
               <div className="fld">
-                <label htmlFor="stepup-code">{sr.admin.stepUp.code}</label>
+                <label htmlFor="stepup-code">{srAdmin.stepUp.code}</label>
                 <InputOTP
                   id="stepup-code"
                   ref={inputRef}
@@ -121,10 +121,10 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
               {error ? <p className="form-error" role="alert">{error}</p> : null}
               <div className="mf" style={{ padding: 0, border: 0 }}>
                 <button type="button" className="btn btn-o" onClick={() => close(false)}>
-                  {sr.admin.modal.cancel}
+                  {srAdmin.modal.cancel}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={busy || code.length !== 6}>
-                  {sr.admin.stepUp.confirm}
+                  {srAdmin.stepUp.confirm}
                 </button>
               </div>
             </form>

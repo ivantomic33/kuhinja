@@ -1,6 +1,6 @@
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/config/app";
 import { pluralSr } from "@/lib/i18n/plural";
-import { srAdmin, srMaintenance } from "@/lib/i18n/sr-admin";
+import { srMaintenance } from "@/lib/i18n/sr-maintenance";
 import {
   BUSINESS_MAX_MEMBERS,
   FREE_MAX_INGREDIENTS,
@@ -49,7 +49,7 @@ export const sr = {
         "Uvoz prodaje iz kase",
         "Normativi za knjigovođu",
         "Alergeni sa PDF-om",
-        "Narudžbenice sa PDF-om",
+        "Narudžbine sa PDF-om",
         "Otpad sa izvozom u PDF i Excel",
         "Raspored smena sa linkom za radnike",
         "Raspored: upozorenja i trošak rada",
@@ -491,7 +491,7 @@ export const sr = {
         startPrep: "Pokreni pripremu smene",
         newRecipe: "Novi recept",
         writeOff: "Upiši otpis",
-        newPurchaseOrder: "Nova narudžbenica",
+        newPurchaseOrder: "Nova narudžbina",
         weekSchedule: "Raspored nedelje",
         posImport: "Uvoz iz kase",
         reviews: "Google recenzije",
@@ -520,8 +520,8 @@ export const sr = {
         trackedUnlimited: (used: number) => `od ${used} praćenih`,
         freeTracked: (used: number, max: number) => `Praćeno ${used}/${max} stavki`,
         earlyWarning: "Rano upozorenje od Pro",
-        openOrders: "Otvorene narudžbenice",
-        orders: "Narudžbenice",
+        openOrders: "Otvorene narudžbine",
+        orders: "Narudžbine",
         drafts: (n: number) => pluralSr(n, "nacrt", "nacrta", "nacrta"),
         awaiting: (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "čeka prijem" : "čekaju prijem"),
         ordersLocked: "Iz trebovanja jednim klikom",
@@ -529,8 +529,8 @@ export const sr = {
         shiftsLocked: "Raspored od Pro",
         employees: (n: number) => pluralSr(n, "zaposleni", "zaposlena", "zaposlenih"),
         nobodyToday: "Danas niko nije u rasporedu",
-        ordersLockedBody: "Napravi narudžbenicu iz stavki ispod minimuma i pošalji je dobavljaču.",
-        ordersUnlock: "Otključaj narudžbenice",
+        ordersLockedBody: "Napravi narudžbinu iz stavki ispod minimuma i pošalji je dobavljaču.",
+        ordersUnlock: "Otključaj narudžbine",
       },
       attention: {
         title: "Zahteva pažnju",
@@ -547,7 +547,7 @@ export const sr = {
         foodCost: (name: string, pct: string) => `${name}: trošak namirnica ${pct}`,
         foodCostHint: (target: string, price: string | null) =>
           price ? `Cilj ${target} · predlog cene ${price} din` : `Cilj ${target}`,
-        poAwaiting: (n: number) => `Narudžbenica #${n} čeka prijem`,
+        poAwaiting: (n: number) => `Narudžbina #${n} čeka prijem`,
         empty: "Nema stavki koje traže pažnju.",
         all: "Sva obaveštenja",
         badge: {
@@ -617,7 +617,7 @@ export const sr = {
         min: (min: string) => `min ${min}`,
         lockedFooter: "Upozorenje pre nestanka i minimum",
         poSuggestion: (n: number) =>
-          `Predlog narudžbenice iz ${n} ${pluralSr(n, "stavke", "stavke", "stavki")}`,
+          `Predlog narudžbine iz ${n} ${pluralSr(n, "stavke", "stavke", "stavki")}`,
         poCreate: "Napravi",
         emptyLow: "Nema stavki ispod minimuma.",
         emptyGone: "Nema nestalih stavki.",
@@ -632,7 +632,7 @@ export const sr = {
         empty: "Nema promena nabavnih cena u poslednjih 30 dana.",
       },
       orders: {
-        title: "Narudžbenice",
+        title: "Narudžbine",
         all: "Sve",
         noSupplier: "Bez dobavljača",
         items: (n: number) => `${n} ${pluralSr(n, "stavka", "stavke", "stavki")}`,
@@ -640,13 +640,13 @@ export const sr = {
         sent: (date: string) => `poslato ${date}`,
         received: (date: string) => `primljeno ${date}`,
         status: { nacrt: "Nacrt", poslato: "Čeka prijem", primljeno: "Primljeno" },
-        empty: "Nema narudžbenica.",
+        empty: "Nema narudžbina.",
       },
       proLock: {
         title: "Još više na tabli sa Pro planom",
         prices: "Promene nabavnih cena",
         pricesBody: "Vidi čim dobavljač podigne cenu i koje jelo zbog toga poskupljuje.",
-        orders: "Narudžbenice",
+        orders: "Narudžbine",
         ordersBody: "Nacrt iz stavki ispod minimuma, PDF za dobavljača i prijem robe.",
         variance: "Trošak namirnica za 30 dana",
         varianceBody: "Trend i odstupanje troškova, plus trošak rada po smeni.",
@@ -678,6 +678,7 @@ export const sr = {
       dismissAria: "Sakrij prve korake",
       doneSr: "(završeno)",
       todoSr: "(nije završeno)",
+      nextLabel: "Sledeće",
       steps: {
         ingredient: {
           title: "Dodaj sastojak",
@@ -864,6 +865,10 @@ export const sr = {
       withWaste: "sa škartom",
       packageHint: "Cena celog pakovanja",
       amountHint: "Koliko jedinica u pakovanju",
+      amountDecrease: "Smanji količinu",
+      amountIncrease: "Povećaj količinu",
+      wastePresets: "Brzi izbor škarta",
+      packageLabel: "Pakovanje",
     },
     recipe: {
       title: "Novi recept",
@@ -878,6 +883,12 @@ export const sr = {
       editTitle: "Izmeni recept",
       editSubmit: "Sačuvaj izmene",
       editSuccess: "Recept je ažuriran.",
+      preview: "Pregled recepta",
+      previewHint: "Trošak porcije vidiš kad dodaš sastojke u recept.",
+      targetLabel: "Cilj food cost-a",
+      namePlaceholder: "npr. Pasta karbonara",
+      portionsDecrease: "Smanji broj porcija",
+      portionsIncrease: "Povećaj broj porcija",
       delete: "Obriši recept",
       deleteConfirm: "Obrisati ovaj recept?",
       deleteError: "Brisanje recepta nije uspelo.",
@@ -1170,7 +1181,7 @@ export const sr = {
         { title: "Recepti i cena porcije", screenshot: "recepti-cena-porcije", body: "Vodi recepte i prilagodi količine broju porcija. Kad se promeni nabavna cena, odmah vidiš novi trošak porcije." },
         { title: "Magacin", screenshot: "magacin", body: "Vidi stanje zaliha, prati minimum i evidentiraj otpis." },
         { title: "Trebovanje", screenshot: "trebovanje", body: "Sastavi listu namirnica potrebnih kuhinji i evidentiraj dopunu zaliha." },
-        { title: "Nabavka", screenshot: "nabavka", body: "Pripremi narudžbenice za dobavljače i pregledaj količine i troškove pre naručivanja." },
+        { title: "Nabavka", screenshot: "nabavka", body: "Pripremi narudžbine za dobavljače i pregledaj količine i troškove pre naručivanja." },
         { title: "Smene i ček-liste", screenshot: "smene-cek-liste", body: "Podeli raspored sa timom i prati pripremu smene. Izmene ček-liste sačuvane bez interneta šalju se kad se veza vrati." },
         { title: "Normativi", screenshot: "normativi", body: "Normativ utroška po jelu pravi se sam iz recepata. Izvezi ga i pošalji knjigovođi." },
         { title: "Otpad", screenshot: "otpad", body: "Upiši šta je bačeno i zašto. Trošak se računa po nabavnoj ceni, pa vidiš gde gubiš novac." },
@@ -1203,7 +1214,7 @@ export const sr = {
         title: "Od dobavljača do tanjira, u jednom toku",
         walker: "Porcija",
         nodes: [
-          { title: "Dobavljač", body: "Nabavne cene i narudžbenice" },
+          { title: "Dobavljač", body: "Nabavne cene i narudžbine" },
           { title: "Magacin", body: "Stanje, minimum i otpis" },
           { title: "Recept", body: "Količine, porcije i škart" },
           { title: "Tanjir", body: "Porcija spremna za servis" },
@@ -1218,8 +1229,6 @@ export const sr = {
         thanks: "Hvala na poverenju",
       },
       faqLink: "Sva česta pitanja",
-      closingTitle: "Izračunaj trošak svog prvog recepta",
-      closingBody: "Otvori nalog i unesi prvi recept. Free plan ne traži karticu.",
       footerHow: "Kako početi",
       footerKitchenGuide: "Vodič za kuhinju",
       footerPremium: "Paketi",
@@ -1323,6 +1332,12 @@ export const sr = {
     contains: "Sadrži",
     trace: "Tragovi",
     recipeTitle: "Matrica alergena",
+    matrixHint: "Klik na polje menja: prazno → S → T → prazno. Važi za taj sastojak u svim receptima.",
+    legendTitle: "Legenda",
+    legendContains: "Sadrži — alergen je u sastojku",
+    legendTrace: "Tragovi — moguća unakrsna kontaminacija",
+    legendNone: "Nema — klikni polje da označiš",
+    saveFailed: "Čuvanje alergena nije uspelo",
     exportPdf: "Izvezi PDF",
     exportFailed: "Izvoz alergena nije uspeo",
     ingredientCol: "Sastojak",
@@ -1339,8 +1354,6 @@ export const sr = {
     ready: "{format} fajl je preuzet",
     recipeCard: "PDF kartica recepta",
   },
-  /** Internal admin panel (/admin). */
-  admin: srAdmin,
   /** User-facing maintenance page (/odrzavanje). */
   maintenance: srMaintenance,
   notFound: {

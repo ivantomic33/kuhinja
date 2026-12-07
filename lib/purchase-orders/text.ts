@@ -43,25 +43,37 @@ export function waMeLink(phone: string | null | undefined): string | null {
   return `https://wa.me/${digits}`;
 }
 
-export function formatPurchaseOrderText(input: PurchaseOrderTextInput): string {
-  const supplier = input.supplierName?.trim() || "Bez dobavljača";
-  const header = [
-    `Narudžbenica br. ${input.orderNumber}`,
-    `Radni prostor: ${input.workspaceName || "Fudcost"}`,
-    `Dobavljač: ${supplier}`,
-    `Datum: ${formatDate(input.createdAt)}`,
-    `Status: ${input.status}`,
-    "",
-    "Stavke:",
-  ];
+export const PO_TEMPLATE_PLACEHOLDERS = ["{dobavljac}", "{broj}", "{lokal}", "{datum}", "{stavke}"] as const;
 
-  const lines =
-    input.lines.length === 0
-      ? ["(nema stavki)"]
-      : input.lines.map(
-          (line, index) =>
-            `${index + 1}. ${line.name} — ${formatQty(line.qty)} ${line.unit}`,
-        );
+export const DEFAULT_PO_TEMPLATE = [
+  "Pozdrav {dobavljac},",
+  "",
+  "molimo isporuku za narudžbinu br. {broj}:",
+  "{stavke}",
+  "",
+  "Hvala!",
+  "{lokal}",
+].join("\n");
 
-  return [...header, ...lines, "", "— Fudcost"].join("\n");
+function formatLines(lines: PurchaseOrderTextInput["lines"]): string {
+  if (lines.length === 0) return "(nema stavki)";
+  return lines
+    .map((line, index) => `${index + 1}. ${line.name} — ${formatQty(line.qty)} ${line.unit}`)
+    .join("\n");
+}
+
+/** Fill a supplier message template; empty/null template falls back to DEFAULT_PO_TEMPLATE. */
+export function formatPurchaseOrderText(
+  input: PurchaseOrderTextInput,
+  template?: string | null,
+): string {
+  const values: Record<string, string> = {
+    "{dobavljac}": input.supplierName?.trim() || "Bez dobavljača",
+    "{broj}": String(input.orderNumber),
+    "{lokal}": input.workspaceName || "Fudcost",
+    "{datum}": formatDate(input.createdAt),
+    "{stavke}": formatLines(input.lines),
+  };
+  const source = template?.trim() ? template : DEFAULT_PO_TEMPLATE;
+  return source.replace(/\{(dobavljac|broj|lokal|datum|stavke)\}/g, (token) => values[token] ?? token);
 }

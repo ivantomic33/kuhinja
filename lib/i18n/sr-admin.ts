@@ -1,8 +1,10 @@
 /**
  * Admin panel copy (Serbian Latin, “ti”). Exact strings from the approved
- * mockup (admin.js) and prompt §10. Exposed as `sr.admin` / `sr.maintenance`.
+ * mockup (admin.js) and prompt §10. Import `srAdmin` directly (kept out of `sr` so app pages do not ship it).
  * The ≤ 60 character helper rule does not apply to approved mockup copy here.
  */
+import { srBanner } from "@/lib/i18n/sr-maintenance";
+
 export const srAdmin = {
   chrome: {
     tag: "ADMIN",
@@ -381,7 +383,7 @@ export const srAdmin = {
     schedule: (date: string) => `Zakaži za ${date}`,
     preview: "Pregled",
     previewSub: "vrh aplikacije",
-    look: "Pogledaj",
+    look: srBanner.look,
     list: "Aktivni i zakazani",
     active: "Aktivan",
     scheduled: "Zakazan",
@@ -390,7 +392,7 @@ export const srAdmin = {
     endReason: "Baner završen ručno",
     empty: "Nema aktivnih ni zakazanih banera.",
     allPlans: "svi paketi",
-    dismiss: "Sakrij obaveštenje",
+    dismiss: srBanner.dismiss,
   },
   dnevnik: {
     title: "Dnevnik akcija",
@@ -521,14 +523,4 @@ export const srAdmin = {
   errors: {
     generic: "Nije uspelo. Pokušaj ponovo.",
   },
-} as const;
-
-export const srMaintenance = {
-  defaultTitle: "Kratko održavanje",
-  defaultMessage: "Sređujemo aplikaciju. Podaci su sačuvani. Vraćamo se uskoro, hvala na strpljenju!",
-  eta: (time: string, date: string) => ["Očekujemo povratak oko ", time, `, ${date}`] as const,
-  retry: "Pokušaj ponovo",
-  signOut: "Odjavi se",
-  suspendedTitle: "Nalog je suspendovan",
-  suspendedBody: "Pristup ovom nalogu je privremeno blokiran. Za pomoć piši podršci.",
 } as const;

@@ -107,6 +107,8 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
   const analysis = useMemo(() => mine ? null : analyzeWeek(data.employees, data.assignments, data.monday, pro, catalog),
     [mine, data.employees, data.assignments, data.monday, pro, catalog]);
   const warningCount = analysis?.warnings.length ?? 0;
+  // First run: the owner sets their own shift hours before building a schedule (no fixed 07–15).
+  const needsShiftTimes = data.mode === "owner" && !data.shiftTimes && !data.assignments.length && !data.publication;
 
   async function mutate(action: ScheduleAction) {
     const result = await updateSchedule(data.venue.id, data.monday, action);
@@ -288,12 +290,23 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
 
         <div data-spotlight className="r-week-card tb-cd fx-spot-border">
           {weekNav}
-          {!data.employees.length ? <EmptyState icon={<Users />} title={P.emptyTitle} description={P.emptyText}
+          {needsShiftTimes ? <div className="r-setup" role="region" aria-labelledby="r-setup-title">
+            <span className="r-setup-ic" aria-hidden="true"><Clock3 /></span>
+            <h2 id="r-setup-title">Prvo podesi radno vreme smena</h2>
+            <p>Pre prvog rasporeda upiši kako kod tebe izgledaju smene: kada počinje i završava se jutarnja, popodnevna, noćna i dupla. Sati i trošak se računaju po tim vremenima.</p>
+            <ol className="r-setup-steps">
+              <li className="is-current"><b>1</b> Radno vreme smena</li>
+              <li><b>2</b> Zaposleni</li>
+              <li><b>3</b> Raspored nedelje</li>
+            </ol>
+            <PrimaryButton className={cn("fx-shine", fx.cta)} leftIcon={<Clock3 aria-hidden="true" />} onClick={() => setDialog({ type: "templates" })}>Podesi smene</PrimaryButton>
+          </div>
+          : !data.employees.length ? <EmptyState icon={<Users />} title={P.emptyTitle} description={P.emptyText}
             actionLabel={P.addEmployee} onAction={() => setDialog({ type: "employee" })} />
             : !data.assignments.length ? <EmptyState icon={<CalendarDays />} title={copy.emptyWeek}
                 action={<PrimaryButton variant="outline" disabled={busy} onClick={copyWeek}>{copy.copyWeek}</PrimaryButton>} />
             : null}
-          {data.employees.length > 0 ? <ScheduleGrid monday={data.monday} today={data.today} employees={data.employees} assignments={data.assignments} analysis={analysis} showPro={pro}
+          {data.employees.length > 0 && !needsShiftTimes ? <ScheduleGrid monday={data.monday} today={data.today} employees={data.employees} assignments={data.assignments} analysis={analysis} showPro={pro}
             onAddEmployee={() => setDialog({ type: "employee" })} onEditEmployee={(employee) => setDialog({ type: "employee", employee })}
             onSave={saveAssignment} focus={focus} /> : null}
         </div>
@@ -316,7 +329,7 @@ export function ScheduleWorkspace({ data, weekSales = null }: { data: ScheduleWe
         </div>
       </>}
       <AnimatePresence>
-        {dialog?.type === "templates" ? <ShiftTemplatesSheet key="templates" times={data.shiftTimes} editable={data.mode === "owner"}
+        {dialog?.type === "templates" ? <ShiftTemplatesSheet key="templates" times={data.shiftTimes} editable={data.mode === "owner"} setup={needsShiftTimes}
           onSave={saveShiftTimes} onClose={() => setDialog(null)} /> : dialog ? <ScheduleSetupSheet key="setup" dialog={dialog} pro={pro} team={team} onClose={() => setDialog(null)}
           onSave={async (action) => { const { id } = await mutate(action); if (action.type === "location" && id) move(data.monday, id); }} /> : null}
       </AnimatePresence>

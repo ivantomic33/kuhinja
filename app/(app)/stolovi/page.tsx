@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { FloorHero, FloorPlanEditor, FloorShell } from "@/components/floor/FloorPlanEditor";
 import { ReservationsPanel, type OwnerReservation, type OwnerTable } from "@/components/floor/ReservationsPanel";
-import { STOLOVI_TABS, StoloviTabs, type StoloviTab } from "@/components/floor/StoloviTabs";
+import { StoloviTabs } from "@/components/floor/StoloviTabs";
 import { VenueLocationEditor } from "@/components/floor/VenueLocationEditor";
 import { VenueMenuEditor } from "@/components/floor/VenueMenuEditor";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { ROLE_RANK } from "@/lib/auth/permissions";
+import { STOLOVI_TABS, type StoloviTab } from "@/lib/floor/tabs";
 import { toFloorRoom, toFloorTable, toLocation, toMenu, type FloorTableRow } from "@/lib/floor/layout";
 import { minPlanFor } from "@/lib/plan/entitlements";
 import { createClient } from "@/lib/supabase/server";

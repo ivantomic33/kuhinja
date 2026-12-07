@@ -20,9 +20,11 @@ function sameTimes(a: TemplateTimes, b: TemplateTimes) {
 }
 
 /** Owner edits the location's Jutro / Popodne / Noć / Dupla times. */
-export function ShiftTemplatesSheet({ times, editable, onSave, onClose }: {
+export function ShiftTemplatesSheet({ times, editable, setup = false, onSave, onClose }: {
   times?: ShiftTimes | null;
   editable: boolean;
+  /** First run: nothing saved yet, so the suggested times can be confirmed as they are. */
+  setup?: boolean;
   onSave: (times: TemplateTimes) => Promise<void>;
   onClose: () => void;
 }) {
@@ -33,7 +35,7 @@ export function ShiftTemplatesSheet({ times, editable, onSave, onClose }: {
   const [error, setError] = useState("");
   const fieldId = useId();
   const invalid = templateCodes.filter((code) => draft[code].start === draft[code].end);
-  const changed = !sameTimes(draft, saved);
+  const changed = setup || !sameTimes(draft, saved);
   const isDefault = sameTimes(draft, defaultShiftTimes);
 
   function update(code: TemplateCode, field: keyof ShiftTime, value: string) {
@@ -55,8 +57,8 @@ export function ShiftTemplatesSheet({ times, editable, onSave, onClose }: {
     }
   }
 
-  return <BottomSheet open title="Šabloni smena"
-    description={editable ? "Podesi kada počinje i završava se svaka smena. Sati, trošak i upozorenja se odmah preračunavaju." : "Vremena smena za ovaj lokal."}
+  return <BottomSheet open title={setup ? "Radno vreme smena" : "Šabloni smena"}
+    description={setup ? "Pre prvog rasporeda upiši kada kod tebe počinje i završava se svaka smena. Ponuđena vremena su samo predlog." : editable ? "Podesi kada počinje i završava se svaka smena. Sati, trošak i upozorenja se odmah preračunavaju." : "Vremena smena za ovaj lokal."}
     onClose={() => { if (!saving) onClose(); }}>
     <form className="r-form" aria-describedby={error ? `${fieldId}-error` : undefined} onSubmit={(event) => void submit(event)}>
       <div className="rp-tpl-list">
@@ -95,7 +97,7 @@ export function ShiftTemplatesSheet({ times, editable, onSave, onClose }: {
         <PrimaryButton variant="ghost" className="rp-tpl-reset" leftIcon={<RotateCcw aria-hidden="true" />} disabled={saving || isDefault}
           onClick={() => { setError(""); setDraft(defaultShiftTimes); }}>Podrazumevano</PrimaryButton>
         <PrimaryButton variant="ghost" disabled={saving} onClick={onClose}>Otkaži</PrimaryButton>
-        <PrimaryButton type="submit" loading={saving} disabled={!changed || invalid.length > 0}>Sačuvaj</PrimaryButton>
+        <PrimaryButton type="submit" loading={saving} disabled={!changed || invalid.length > 0}>{setup ? "Sačuvaj i nastavi" : "Sačuvaj"}</PrimaryButton>
       </div> : <div className="r-form-actions"><PrimaryButton variant="ghost" onClick={onClose}>Zatvori</PrimaryButton></div>}
     </form>
   </BottomSheet>;

@@ -1,0 +1,233 @@
+/* New-ingredient sheet: calculator layout with a sticky live price hero. */
+
+.ing-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ing-hint {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* Live price hero: scrolls with the form. */
+.ing-hero {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background:
+    radial-gradient(90% 120% at 100% 0%, var(--accent-wash), transparent 55%),
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.05) 1px, transparent 0) 0 0 / 14px 14px,
+    var(--card-2);
+  transition: border-color 0.2s;
+}
+
+.ing-hero[data-ready="true"] {
+  border-color: var(--accent-line);
+}
+
+.ing-hero-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--text-3);
+}
+
+.ing-hero[data-ready="true"] .ing-hero-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ing-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+@media (max-width: 639px) {
+  .ing-hero { padding: 12px 14px; }
+  .ing-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Name: large "title" input. */
+.ing-title {
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  transition: border-color 0.15s;
+}
+
+.ing-title:hover { border-color: var(--text-3); }
+.ing-title:focus { border-color: var(--accent); }
+.ing-title[aria-invalid="true"] { border-color: var(--danger); }
+
+/* Shared field shell: input group with addons and stepper buttons. */
+.ing-field {
+  display: flex;
+  align-items: stretch;
+  height: 48px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ing-field:hover { border-color: var(--text-3); }
+
+.ing-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ing-field[data-invalid="true"] { border-color: var(--danger); }
+
+.ing-field input {
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ing-field input::placeholder { color: var(--muted); }
+
+.ing-addon {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.ing-addon-start {
+  padding: 0 14px;
+  border-right: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.ing-step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  color: var(--text-2);
+  background: var(--surface-2);
+  transition: background 0.15s, color 0.15s;
+}
+
+.ing-step:first-child { border-right: 1px solid var(--line); }
+.ing-step:last-child { border-left: 1px solid var(--line); }
+.ing-step:enabled:hover { background: var(--surface-3); color: var(--text); }
+.ing-step:disabled { color: var(--text-3); opacity: 0.5; cursor: not-allowed; }
+
+/* Unit picker as separate pills; active is a soft tint, never solid orange. */
+.ing-pills.seg {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.ing-pills.seg button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.ing-pills.seg button.on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Waste presets. */
+.ing-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.ing-chip:hover { color: var(--text); border-color: var(--text-3); }
+
+.ing-chip[aria-pressed="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Range: filled track up to --fill, round thumb with accent ring. */
+.ing-range {
+  --fill: 0%;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 32px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ing-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-3) var(--fill));
+}
+
+.ing-range::-moz-range-track { height: 8px; border-radius: 999px; background: var(--surface-3); }
+.ing-range::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--accent); }
+
+.ing-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border-radius: 999px;
+  background: var(--text);
+  border: 5px solid var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+  transition: box-shadow 0.15s;
+}
+
+.ing-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--text);
+  border: 5px solid var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.ing-range:hover::-webkit-slider-thumb,
+.ing-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 8px var(--accent-soft-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ing-hero, .ing-field, .ing-title, .ing-step, .ing-chip, .ing-range::-webkit-slider-thumb { transition: none; }
+}

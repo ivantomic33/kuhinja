@@ -12,6 +12,8 @@ import {
   type ImportPlan,
 } from "./excel-import";
 
+const IMPORT_CHUNK = 100;
+
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 export type ImportError = { code: string; message: string; status: number };
@@ -100,14 +102,28 @@ export async function applyImportPlan(supabase: ServerClient, ctx: ImportContext
     .filter((row) => row.status === "azurira" && row.existingId && row.price != null)
     .map((row) => ({ id: row.existingId, price: row.price }));
 
-  const { data, error } = await supabase.rpc("import_ingredients" as never, {
-    p_workspace_id: ctx.workspaceId,
-    p_venue_id: ctx.venueId,
-    p_new_suppliers: plan.newSuppliers,
-    p_inserts: inserts,
-    p_updates: updates,
-  } as never);
-  if (error) return err(error.code === "23505" ? "CONFLICT" : "INTERNAL_ERROR", "Uvoz nije sačuvan. Ništa nije promenjeno.", 500);
-  const result = (data ?? {}) as { created?: number; updated?: number };
-  return { created: result.created ?? 0, updated: result.updated ?? 0, skipped: plan.counts.limit + plan.counts.greska };
+  // Per-row triggers make one 500-row call exceed the 8s `authenticated` statement_timeout,
+  // so write in chunks; a re-run of the same file skips what was already saved.
+  let created = 0;
+  let updated = 0;
+  const total = Math.max(inserts.length, updates.length);
+  for (let start = 0; start === 0 || start < total; start += IMPORT_CHUNK) {
+    const { data, error } = await supabase.rpc("import_ingredients" as never, {
+      p_workspace_id: ctx.workspaceId,
+      p_venue_id: ctx.venueId,
+      p_new_suppliers: start === 0 ? plan.newSuppliers : [],
+      p_inserts: inserts.slice(start, start + IMPORT_CHUNK),
+      p_updates: updates.slice(start, start + IMPORT_CHUNK),
+    } as never);
+    if (error) {
+      const code = error.code === "23505" ? "CONFLICT" : "INTERNAL_ERROR";
+      return start === 0
+        ? err(code, "Uvoz nije sačuvan. Ništa nije promenjeno.", 500)
+        : err(code, `Uvoz je prekinut posle ${created + updated} sačuvanih redova. Ponovo uvezi isti fajl za ostatak.`, 500);
+    }
+    const result = (data ?? {}) as { created?: number; updated?: number };
+    created += result.created ?? 0;
+    updated += result.updated ?? 0;
+  }
+  return { created, updated, skipped: plan.counts.limit + plan.counts.greska };
 }

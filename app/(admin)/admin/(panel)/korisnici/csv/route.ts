@@ -8,7 +8,7 @@ import { getAdminIdentity, requestMeta } from "@/lib/admin/guard";
 import { loadAccounts, type AccountRow } from "@/lib/admin/loaders";
 import { roleAtLeast } from "@/lib/admin/roles";
 import { ACCOUNTS_CSV_MAX_ROWS } from "@/lib/admin/stats-filters";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +70,7 @@ async function handleGET(request: NextRequest) {
     return new NextResponse("Error", { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 
-  const k = sr.admin.korisnici;
+  const k = srAdmin.korisnici;
   const csv = toCsv(
     [...k.csvHeaders],
     rows.map((r) => [

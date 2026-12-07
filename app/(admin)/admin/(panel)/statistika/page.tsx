@@ -6,9 +6,9 @@ import { loadLoginActivity, loadStats, type LoginActivity, type StatsData } from
 import { adminPage } from "@/lib/admin/page";
 import { ADMIN_ROLE_LABEL, isAdminRole, roleAtLeast } from "@/lib/admin/roles";
 import { STATS_PERIODS, churnRate, formatShare, ratio, statsDays } from "@/lib/admin/stats-filters";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.statistika;
+const t = srAdmin.statistika;
 const COLORS = { reg: "#3f3f46", paid: "#ff6b35", canceled: "#f87171" };
 const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"];
 
@@ -156,7 +156,7 @@ export default async function AdminStatsPage({ searchParams }: { searchParams: P
   const funnelSteps = ["registered", "confirmed", "with_venue", "with_recipe", "paying"] as const;
   const usageKeys = ["venues", "recipes", "ingredients", "purchase_orders", "waste_entries", "pos_imports", "members"] as const;
   const auditGroups = Object.entries(d.audit_groups ?? {}).sort((a, z) => z[1] - a[1]);
-  const groupLabels = sr.admin.dnevnik.actionGroups as Record<string, string>;
+  const groupLabels = srAdmin.dnevnik.actionGroups as Record<string, string>;
 
   return (
     <>

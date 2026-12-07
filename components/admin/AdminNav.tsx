@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminIcon, AdminLogo } from "@/components/admin/AdminIcon";
 import type { ADMIN_NAV, AdminPageKey } from "@/lib/admin/roles";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
 type NavItem = (typeof ADMIN_NAV)[number];
 
@@ -37,22 +37,22 @@ export function AdminSideNav({
 }) {
   const pathname = usePathname() ?? "/admin";
   return (
-    <aside className="side" aria-label={sr.admin.chrome.nav}>
+    <aside className="side" aria-label={srAdmin.chrome.nav}>
       <Link className="logo" href="/admin">
         <AdminLogo />
       </Link>
-      <p className="adm-sub">{sr.admin.chrome.panelLabel}</p>
+      <p className="adm-sub">{srAdmin.chrome.panelLabel}</p>
       {items.map((item) => (
         <Link key={item.key} className="it" href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
           <AdminIcon name={item.icon} className="ico-5" />
           <span>{item.label}</span>
           {item.key === "tiketi" ? <TicketCount count={waitingTickets} /> : null}
-          {flags[item.key] ? <span className="dot-r" title={sr.admin.chrome.abnormalDot} /> : null}
+          {flags[item.key] ? <span className="dot-r" title={srAdmin.chrome.abnormalDot} /> : null}
         </Link>
       ))}
       <div className="foot">
         <div className="plan-box">
-          {sr.admin.chrome.role}
+          {srAdmin.chrome.role}
           <span style={{ color: "var(--adm-ink)", fontWeight: 700 }}>{roleLabel}</span>
         </div>
         <div className="acct">
@@ -88,7 +88,7 @@ export function AdminBottomNav({
   const moreFlag = more.some((item) => flags[item.key]);
   return (
     <>
-      <nav className="bnav" aria-label={sr.admin.chrome.nav}>
+      <nav className="bnav" aria-label={srAdmin.chrome.nav}>
         {tabs.map((item) => (
           <Link key={item.key} href={item.href} aria-current={isCurrent(pathname, item.href) && !open ? "page" : undefined}>
             <AdminIcon name={item.icon} />
@@ -110,7 +110,7 @@ export function AdminBottomNav({
           >
             <AdminIcon name="menu" />
             {moreFlag ? <span className="rd" /> : null}
-            {sr.admin.chrome.more}
+            {srAdmin.chrome.more}
             {more.some((item) => item.key === "tiketi") ? <TicketCount count={waitingTickets} /> : null}
           </a>
         ) : null}

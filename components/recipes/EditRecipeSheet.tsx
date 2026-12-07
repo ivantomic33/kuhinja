@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AuthField } from "@/components/auth/AuthField";
+import { RecipeFormFields } from "@/components/create/RecipeFormFields";
 import { usePlanUiOptional } from "@/components/plan/PlanProvider";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -54,6 +54,7 @@ export function EditRecipeSheet({
 }: EditRecipeSheetProps) {
   const router = useRouter();
   const formErrorId = useId();
+  const formId = useId();
   const online = useOnline(true);
   const { handleError } = usePlanUiOptional();
 
@@ -189,64 +190,43 @@ export function EditRecipeSheet({
       open={open}
       onClose={handleClose}
       title={sr.create.recipe.editTitle}
-    >
-      <form className="flex flex-col gap-2 pb-1" onSubmit={onSubmit} noValidate>
-        <AuthField
-          label={sr.create.recipe.name}
-          name="editRecipeName"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          error={fieldErrors.name}
-          autoComplete="off"
-          required
-        />
-
-        <AuthField
-          label={`${sr.create.recipe.description} (${sr.create.recipe.descriptionOptional})`}
-          name="editRecipeDescription"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          error={fieldErrors.description}
-        />
-
-        <AuthField
-          label={sr.create.recipe.portions}
-          name="editRecipePortions"
-          inputMode="decimal"
-          value={portions}
-          onChange={(e) => setPortions(e.target.value)}
-          error={fieldErrors.portions}
-          required
-        />
-
-        <AuthField
-          label={`${sr.create.recipe.sellingPrice} (${sr.recipes.foodCost.currency})`}
-          name="editRecipeSellingPrice"
-          inputMode="decimal"
-          value={sellingPrice}
-          onChange={(e) => setSellingPrice(e.target.value)}
-          error={fieldErrors.selling_price}
-        />
-
-        {formError ? (
-          <div role="alert" className="grid gap-2 text-sm text-danger">
-            <p id={formErrorId}>{formError}</p>
-            {conflict ? (
-              <PrimaryButton
-                type="button"
-                variant="secondary"
-                fullWidth
-                onClick={() => window.location.reload()}
-              >
-                {sr.pwa.versionConflictRefresh}
-              </PrimaryButton>
-            ) : null}
+      size="md"
+      footer={
+        <div className="grid gap-3">
+          {formError ? (
+            <p id={formErrorId} role="alert" className="text-ui-sm text-danger">
+              {formError}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+          {conflict ? (
+            <PrimaryButton type="button" variant="secondary" onClick={() => window.location.reload()}>
+              {sr.pwa.versionConflictRefresh}
+            </PrimaryButton>
+          ) : null}
+            <PrimaryButton type="button" variant="secondary" onClick={handleClose} disabled={loading}>
+              {sr.common.cancel}
+            </PrimaryButton>
+            <PrimaryButton type="submit" form={formId} loading={loading} disabled={conflict} aria-describedby={conflict ? formErrorId : undefined}>
+              {sr.create.recipe.editSubmit}
+            </PrimaryButton>
           </div>
-        ) : null}
-
-        <PrimaryButton type="submit" fullWidth loading={loading} disabled={conflict} aria-describedby={conflict ? formErrorId : undefined}>
-          {sr.create.recipe.editSubmit}
-        </PrimaryButton>
+        </div>
+      }
+    >
+      <form id={formId} className="grid gap-6" onSubmit={onSubmit} noValidate>
+        <RecipeFormFields
+          namePrefix="editRecipe"
+          name={name}
+          description={description}
+          portions={portions}
+          sellingPrice={sellingPrice}
+          onName={setName}
+          onDescription={setDescription}
+          onPortions={setPortions}
+          onSellingPrice={setSellingPrice}
+          errors={fieldErrors}
+        />
       </form>
     </BottomSheet>
   );

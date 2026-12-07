@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { ImageDown, Link2, Link2Off } from "lucide-react";
+import { Check, Copy, ImageDown, Link2, Link2Off, MessageCircle, Phone } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
@@ -32,12 +32,15 @@ export function ScheduleShare({
   const [saving, setSaving] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [revoked, setRevoked] = useState(false);
+  const [copied, setCopied] = useState(false);
   const preview = useMemo(() => getSchedulePreview(schedule), [schedule]);
   const activeUrl = revoked ? "" : url;
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(activeUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
       toast("Link kopiran", "success");
     } catch {
       inputRef.current?.focus();
@@ -107,37 +110,13 @@ export function ScheduleShare({
         </div>
       }
     >
-      <p className="rp-label">Slika rasporeda · pregled</p>
-      <SchedulePreview preview={preview} titleId={`${inputId}-preview`} />
-      <div className="r-share-btns">
-        <PrimaryButton
-          variant="secondary"
-          disabled={!activeUrl}
-          onClick={() => shareWith("whatsapp")}
-          leftIcon={<span className="r-share-dot whatsapp" aria-hidden="true" />}
-        >
-          WhatsApp
-        </PrimaryButton>
-        <PrimaryButton
-          variant="secondary"
-          disabled={!activeUrl}
-          onClick={() => shareWith("viber")}
-          leftIcon={<span className="r-share-dot viber" aria-hidden="true" />}
-        >
-          Viber
-        </PrimaryButton>
-        <PrimaryButton
-          variant="secondary"
-          loading={saving}
-          onClick={saveImage}
-          leftIcon={<ImageDown aria-hidden="true" />}
-        >
-          Sačuvaj sliku
-        </PrimaryButton>
+      <div className="r-share-hero">
+        <span className="r-share-hero-ic" aria-hidden="true"><Link2 /></span>
+        <div>
+          <label className="r-share-hero-title" htmlFor={inputId}>Link za zaposlene</label>
+          <p>Samo pregled, bez naloga. Pošalji ga ekipi i svako vidi svoje smene.</p>
+        </div>
       </div>
-      <label className="rp-label" htmlFor={inputId}>
-        Link za zaposlene · samo pregled, bez naloga
-      </label>
       <div className="r-share-link">
         <div className="field-input">
           <Link2 size={17} aria-hidden="true" />
@@ -146,12 +125,31 @@ export function ScheduleShare({
             id={inputId}
             value={revoked ? "Link opozvan" : activeUrl}
             readOnly
+            onFocus={(event) => event.currentTarget.select()}
           />
         </div>
-        <PrimaryButton variant="secondary" disabled={!activeUrl} onClick={copy}>
-          Kopiraj link
+        <PrimaryButton disabled={!activeUrl} onClick={copy}
+          leftIcon={copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}>
+          {copied ? "Kopirano" : "Kopiraj link"}
         </PrimaryButton>
       </div>
+      <p className="rp-label r-share-or">Pošalji direktno</p>
+      <div className="r-share-btns">
+        <button type="button" className="r-share-tile focus-ring" disabled={!activeUrl} onClick={() => shareWith("whatsapp")}>
+          <span className="r-share-tile-ic whatsapp" aria-hidden="true"><MessageCircle /></span>
+          <b>WhatsApp</b><small>Grupa ekipe</small>
+        </button>
+        <button type="button" className="r-share-tile focus-ring" disabled={!activeUrl} onClick={() => shareWith("viber")}>
+          <span className="r-share-tile-ic viber" aria-hidden="true"><Phone /></span>
+          <b>Viber</b><small>Prosledi link</small>
+        </button>
+        <button type="button" className="r-share-tile focus-ring" disabled={saving} aria-busy={saving || undefined} onClick={() => void saveImage()}>
+          <span className="r-share-tile-ic image" aria-hidden="true"><ImageDown /></span>
+          <b>{saving ? "Pravim sliku…" : "Sačuvaj sliku"}</b><small>PNG za oglasnu tablu</small>
+        </button>
+      </div>
+      <p className="rp-label">Ovako ga vide zaposleni</p>
+      <SchedulePreview preview={preview} titleId={`${inputId}-preview`} />
       {onRevoke ? (
         <div className="r-share-link mt-3">
           <PrimaryButton

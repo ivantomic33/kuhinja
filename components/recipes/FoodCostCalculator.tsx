@@ -223,8 +223,9 @@ export function FoodCostCalculator({
         mode,
         percent: activePercent,
         vatPercent,
+        portions: header.portions,
       }),
-    [calcLines, mode, activePercent, vatPercent]
+    [calcLines, mode, activePercent, vatPercent, header.portions]
   );
 
   const menuFoodCostPct = useMemo(

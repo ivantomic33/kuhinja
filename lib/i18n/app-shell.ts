@@ -19,7 +19,7 @@ export const appShellSr = {
     recenzije: "Recenzije",
     stolovi: "Rezervacije",
     trebovanje: "Trebovanje",
-    narudzbenice: "Narudžbenice",
+    narudzbenice: "Narudžbine",
     skladiste: "Skladište",
     otpad: "Otpad",
     uvoz: "Uvoz prodaje",

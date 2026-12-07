@@ -6,9 +6,9 @@ import { formatRelativeDay } from "@/lib/admin/format";
 import { loadAudit } from "@/lib/admin/loaders";
 import { adminPage } from "@/lib/admin/page";
 import { ADMIN_ROLE_LABEL, isAdminRole } from "@/lib/admin/roles";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.dnevnik;
+const t = srAdmin.dnevnik;
 const PAGE_SIZE = 25;
 
 export default async function AdminAuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -88,7 +88,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
             ))}
           </select>
           <button type="submit" className="btn btn-o">
-            {sr.admin.korisnici.filter}
+            {srAdmin.korisnici.filter}
           </button>
         </form>
         <div style={{ overflowX: "auto" }}>
@@ -137,12 +137,12 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
           </table>
         </div>
         <div className="pager">
-          <span>{sr.admin.korisnici.pager(from, to, fmt(total))}</span>
+          <span>{srAdmin.korisnici.pager(from, to, fmt(total))}</span>
           <span className="pg">
             {query.page > 1 ? (
               <Link
                 href={`/admin/dnevnik${auditQueryString(query, { page: query.page - 1 })}`}
-                aria-label={sr.admin.korisnici.prev}
+                aria-label={srAdmin.korisnici.prev}
                 style={{ transform: "rotate(180deg)" }}
               >
                 <AdminIcon name="chevronR" />
@@ -152,7 +152,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
               {query.page}
             </Link>
             {query.page < pages ? (
-              <Link href={`/admin/dnevnik${auditQueryString(query, { page: query.page + 1 })}`} aria-label={sr.admin.korisnici.next}>
+              <Link href={`/admin/dnevnik${auditQueryString(query, { page: query.page + 1 })}`} aria-label={srAdmin.korisnici.next}>
                 <AdminIcon name="chevronR" />
               </Link>
             ) : null}

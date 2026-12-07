@@ -73,6 +73,21 @@ export function StockTable({
                     <>
                       <span className="stock-qty">{formatQty(row.qty)}</span>
                       <span className="stock-qty-unit">{row.unit}</span>
+                      {(row.places && row.places.length > 1 ? row.places : [{ location: row.location ?? null, qty: undefined }]).map((place) => {
+                        const label = place.location ? t.locations[place.location] : t.locationNone;
+                        return (
+                          <button
+                            key={place.location ?? "none"}
+                            type="button"
+                            className={cn("stk-loc", !place.location && "is-empty")}
+                            aria-label={`${t.setLocation}: ${row.name} (${label}${place.qty != null ? ` ${formatQty(place.qty)} ${row.unit}` : ""})`}
+                            onClick={(event) => { menuReturnRef.current = event.currentTarget; onSetLocation(row); }}
+                          >
+                            <MapPin aria-hidden="true" />{label}
+                            {place.qty != null ? <b className="stk-loc-qty">{formatQty(place.qty)}</b> : null}
+                          </button>
+                        );
+                      })}
                     </>
                   ) : (
                     <span className="text-text-3">—</span>
@@ -209,8 +224,7 @@ function stockRail(canWarn: boolean, status: StockAlertStatus) {
 }
 
 function stockSubline(row: StockRow): string | null {
-  const parts = [row.location ? t.locations[row.location] : null, row.supplierName ?? null].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : null;
+  return row.supplierName ?? null;
 }
 
 /** Mockup chips: Nestalo (0 on hand) / Nisko (under the minimum) / OK. */

@@ -17,10 +17,10 @@ import {
 import { CONFIRM_WORDS } from "@/lib/admin/confirm-words";
 import { belgradeLocalToIso, formatNumericDate } from "@/lib/admin/format";
 import { isDowngradeFromPaddle, manualEndsAt, type ManualDuration } from "@/lib/admin/manual-plan";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 import type { ActionResult } from "@/lib/server/action";
 
-const k = sr.admin.korisnici;
+const k = srAdmin.korisnici;
 const PLANS = [
   ["free", "Free", 0],
   ["pro", "Pro", 1990],
@@ -259,7 +259,7 @@ export function AccountActions({
 }) {
   const router = useRouter();
   const [modal, setModal] = useState<"suspend" | "lift" | null>(null);
-  const m = sr.admin.modal.suspend;
+  const m = srAdmin.modal.suspend;
   const membersLine = m.members(venue);
   return (
     <div className="blk acts-l">

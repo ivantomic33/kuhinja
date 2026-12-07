@@ -184,10 +184,6 @@
   .fx-marquee-track {
     animation: fx-marquee 40s linear infinite;
   }
-
-  .fx-marquee:hover .fx-marquee-track {
-    animation-play-state: paused;
-  }
 }
 
 /* Reduced motion: the strip wraps instead of scrolling; duplicates hidden. */

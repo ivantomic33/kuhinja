@@ -259,3 +259,15 @@
 /* Redesign 2: WorkspaceHero + glass cards (workspace-fx.module.css). */
 .r-week-card.tb-cd > .r-toolbar { background: color-mix(in srgb, var(--card-2) 60%, transparent); }
 .r-root .r-tool-right .r-legend { background: color-mix(in srgb, var(--background) 70%, transparent); }
+
+/* First run: shift hours before the first schedule */
+.r-setup { display: grid; justify-items: center; gap: 12px; padding: 40px 20px 44px; text-align: center; }
+.r-setup-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); }
+.r-setup-ic svg { width: 26px; height: 26px; }
+.r-setup h2 { margin: 4px 0 0; font-size: 1.2rem; font-weight: 700; }
+.r-setup p { max-width: 52ch; margin: 0; color: var(--text-muted, var(--muted)); line-height: 1.55; }
+.r-setup-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 10px; padding: 0; list-style: none; }
+.r-setup-steps li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 999px; font-size: .875rem; color: var(--text-muted, var(--muted)); }
+.r-setup-steps b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--card-2); font-size: .8rem; }
+.r-setup-steps .is-current { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text, inherit); background: var(--accent-soft); }
+.r-setup-steps .is-current b { background: var(--accent); color: var(--text-on-accent); }

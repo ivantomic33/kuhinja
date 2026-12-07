@@ -4,19 +4,20 @@ import { VENUE_TARGET_COLUMNS, venueFoodCostTarget, type VenueFoodCostTarget } f
 import { getEntitlements, isUnlimited, PLAN_IDS, type PlanId } from "@/lib/plan/entitlements";
 import { resolveActiveWorkspace } from "@/lib/workspace/server";
 
-export type SettingsVenue = { id: string; name: string; target: VenueFoodCostTarget };
+export type SettingsVenue = { id: string; name: string; target: VenueFoodCostTarget; poTemplate: string | null };
 
 /** Venues of the active workspace, oldest first (first = active venue, same rule as Tabla). */
 export const getSettingsVenues = cache(async (): Promise<SettingsVenue[]> => {
   const [supabase, active] = await Promise.all([createClient(), resolveActiveWorkspace()]);
-  let query = supabase.from("venues").select(`id, name, ${VENUE_TARGET_COLUMNS}`).order("created_at", { ascending: true }).limit(50);
+  let query = supabase.from("venues").select(`id, name, po_message_template, ${VENUE_TARGET_COLUMNS}`).order("created_at", { ascending: true }).limit(50);
   if (active) query = query.eq("workspace_id", active.workspaceId);
   const { data, error } = await query;
   if (error || !data) return [];
-  return (data as Array<{ id: string; name: string | null; target_food_cost_min_pct?: unknown; target_food_cost_max_pct?: unknown }>).map((row) => ({
+  return (data as Array<{ id: string; name: string | null; po_message_template?: string | null; target_food_cost_min_pct?: unknown; target_food_cost_max_pct?: unknown }>).map((row) => ({
     id: row.id,
     name: row.name ?? "",
     target: venueFoodCostTarget(row),
+    poTemplate: row.po_message_template ?? null,
   }));
 });
 

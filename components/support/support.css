@@ -187,8 +187,21 @@
 
 /* Thread */
 .sp-thread-title { margin: 0; overflow-wrap: anywhere; font-size: 1.125rem; font-weight: 600; scroll-margin-top: 80px; }
-.sp-thread-head { flex-wrap: wrap; align-items: flex-start; }
-.sp-thread-head > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.sp-thread-head { flex-wrap: nowrap; align-items: center; gap: 12px; }
+.sp-thread-info { display: grid; flex: 1 1 auto; gap: 4px; min-width: 0; }
+.sp-thread-ic {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-pressed));
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+  color: var(--text-on-accent);
+}
+.sp-thread-ic > svg { width: 20px; height: 20px; }
+@media (max-width: 719px) { .sp-thread-head { flex-wrap: wrap; } }
 .sp-thread-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-2); font-size: 0.8125rem; }
 
 /* Messages: components/ui/MessageScroller + Message + Avatar + Bubble (one Message per sender turn). */
@@ -203,6 +216,87 @@
 .sp-msg.is-support .ui-message-header strong { color: var(--accent); }
 .sp-msg .ui-message-header time { color: var(--text-3); }
 .sp-bubble-text { white-space: pre-wrap; }
+
+/* Chat look: muted bubble on the left, accent gradient with a soft glow on the right, tail corner toward the avatar. */
+.sp-panel-body:has(.sp-scroller) { background: radial-gradient(120% 80% at 100% 0%, var(--accent-soft-faint), transparent 60%); }
+.sp-msg .ui-bubble-content { padding: 10px 14px; border-radius: 18px; }
+.sp-msg .ui-bubble[data-variant="muted"] > .ui-bubble-content {
+  border-color: var(--line);
+  background: var(--card-2);
+  border-end-start-radius: 6px;
+}
+.sp-msg .ui-bubble[data-variant="default"] > .ui-bubble-content {
+  background: linear-gradient(135deg, var(--accent-hover), var(--accent-pressed));
+  box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--accent) 75%, transparent);
+  border-end-end-radius: 6px;
+}
+.sp-msg .ui-bubble + .ui-bubble > .ui-bubble-content { border-start-start-radius: 6px; }
+.sp-msg.is-mine .ui-bubble + .ui-bubble > .ui-bubble-content { border-start-start-radius: 18px; border-start-end-radius: 6px; }
+.sp-msg .ui-message-header { font-size: 0.75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .sp-msg { animation: sp-msg-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes sp-msg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+/* Reply composer: rounded box with the send button inside. */
+.sp-chatbox {
+  position: relative;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--background);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.sp-chatbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.sp-chatbox .sp-field { min-height: 40px; max-height: 200px; padding: 9px 10px; border: 0; background: transparent; resize: none; }
+.sp-chatbox .sp-field:focus-visible { box-shadow: none; }
+.sp-send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.15s;
+}
+.sp-send:hover { background: var(--accent-hover); }
+.sp-send:active { transform: scale(0.95); }
+.sp-send:disabled { opacity: 0.55; cursor: progress; }
+.sp-send > svg { width: 18px; height: 18px; }
+.sp-chatbox + .sp-form-hint { margin-top: -6px; }
+
+/* Resolved ticket: composer replaced by a lock notice. */
+.sp-locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px;
+  border: 1px solid var(--success-line);
+  border-radius: 14px;
+  background: var(--success-soft);
+}
+.sp-locked > .min-w-0 { flex: 1 1 220px; }
+.sp-locked b { display: block; color: var(--text); font-size: 0.875rem; }
+.sp-locked p { margin: 2px 0 0; color: var(--text-2); font-size: 0.8125rem; }
+.sp-locked-ic {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--card);
+  color: #86efac;
+}
+.sp-locked-ic > svg { width: 18px; height: 18px; }
 
 .sp-composer { padding: 16px; border-top: 1px solid var(--line); background: var(--card-2); }
 @media (min-width: 720px) { .sp-composer { padding: 16px 20px; } }

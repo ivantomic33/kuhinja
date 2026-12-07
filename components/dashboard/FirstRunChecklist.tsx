@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Circle, X } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { cn } from "@/lib/utils/cn";
@@ -65,17 +65,48 @@ export function FirstRunChecklist({ steps, onDismiss }: FirstRunChecklistProps) 
     onDismiss?.();
   }
 
+  const nextIndex = steps.findIndex((step) => !step.done);
+  const ringRadius = 18;
+  const ringLength = 2 * Math.PI * ringRadius;
+
   return (
     <MotionCard as="div" className="rounded-[var(--radius-card)]">
       <BentoCard
         dense
         header={
-          <div className="flex w-full items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold text-text">{copy.title}</h2>
-              <p className="mt-1 text-sm text-text-2">
-                {copy.progress(doneCount, total)}
-              </p>
+          <div className="flex w-full items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+                aria-label={copy.progress(doneCount, total)}
+                className="relative grid size-12 shrink-0 place-items-center"
+              >
+                <svg viewBox="0 0 44 44" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+                  <circle cx="22" cy="22" r={ringRadius} fill="none" strokeWidth="4" className="stroke-surface-3" />
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r={ringRadius}
+                    fill="none"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeDasharray={ringLength}
+                    opacity={progress === 0 ? 0 : 1}
+                    strokeDashoffset={ringLength * (1 - progress / 100)}
+                    className="stroke-accent motion-safe:transition-[stroke-dashoffset] motion-safe:duration-500"
+                  />
+                </svg>
+                <span className="text-xs font-semibold tabular-nums text-text" aria-hidden="true">
+                  {doneCount}/{total}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-text">{copy.title}</h2>
+                <p className="mt-0.5 text-sm text-text-2">{copy.progress(doneCount, total)}</p>
+              </div>
             </div>
             <button
               type="button"
@@ -91,55 +122,71 @@ export function FirstRunChecklist({ steps, onDismiss }: FirstRunChecklistProps) 
           </div>
         }
       >
-        <div className="flex flex-col gap-4">
-          <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-            aria-label={copy.progress(doneCount, total)}
-            className="progress"
-          >
-            <span style={{ width: `${progress}%` }} />
-          </div>
-
-          <ol className="grid gap-2">
-            {steps.map((step) => {
-              const status = step.done ? copy.doneSr : copy.todoSr;
-              const Icon = step.done ? Check : Circle;
-              return (
-                <li key={step.id}>
-                  <Link
-                    href={step.href}
+        <ol className="grid gap-1">
+          {steps.map((step, index) => {
+            const status = step.done ? copy.doneSr : copy.todoSr;
+            const isNext = index === nextIndex;
+            const isLast = index === steps.length - 1;
+            return (
+              <li key={step.id} className="relative">
+                {isLast ? null : (
+                  // Connector runs from this bubble's bottom to the next bubble's top.
+                  <span
+                    aria-hidden="true"
                     className={cn(
-                      "focus-ring flex min-h-11 items-start gap-3 rounded-lg border border-border bg-surface-2 px-3 py-3",
-                      "hover:bg-surface-3",
+                      "pointer-events-none absolute left-[26px] top-[44px] -bottom-[14px] w-0.5 rounded-full",
+                      step.done ? "bg-[var(--success-line)]" : "bg-surface-3",
+                    )}
+                  />
+                )}
+                <Link
+                  href={step.href}
+                  aria-current={isNext ? "step" : undefined}
+                  className={cn(
+                    "focus-ring group relative flex min-h-11 items-start gap-3 rounded-lg border px-3 py-3",
+                    "motion-safe:transition-colors",
+                    isNext
+                      ? "border-[var(--accent-line)] bg-[var(--accent-soft-faint)] hover:bg-[var(--accent-wash)]"
+                      : "border-transparent hover:border-[var(--line)] hover:bg-surface-2",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                      step.done && "bg-[var(--success-soft)] text-success ring-1 ring-[var(--success-line)]",
+                      isNext && "bg-accent text-accent-ink shadow-[0_0_0_4px_var(--accent-soft)]",
+                      !step.done && !isNext && "bg-surface-2 text-text-2 ring-1 ring-surface-3",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full",
-                        step.done
-                          ? "bg-success/15 text-success"
-                          : "bg-surface text-text-3",
-                      )}
-                      aria-hidden="true"
-                    >
-                      <Icon className="size-3.5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="font-semibold text-text">{step.title}</span>
-                        <span className="sr-only">{status}</span>
+                    {step.done ? <Check className="size-3.5" strokeWidth={3} /> : index + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 pt-0.5">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className={cn("font-semibold", step.done ? "text-text-2" : "text-text")}>
+                        {step.title}
                       </span>
-                      <span className="mt-0.5 block text-sm text-text-2">{step.hint}</span>
+                      <span className="sr-only">{status}</span>
+                      {isNext ? (
+                        <span className="rounded-full bg-[var(--accent-soft-strong)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">
+                          {copy.nextLabel}
+                        </span>
+                      ) : null}
                     </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+                    <span className="mt-0.5 block text-sm text-text-2">{step.hint}</span>
+                  </span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className={cn(
+                      "mt-1.5 size-4 shrink-0 motion-safe:transition-transform group-hover:translate-x-0.5",
+                      isNext ? "text-accent" : "text-text-3 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+                    )}
+                  />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
       </BentoCard>
     </MotionCard>
   );

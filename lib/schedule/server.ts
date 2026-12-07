@@ -28,14 +28,19 @@ export async function loadSchedule(
     });
   }
 
-  const { data, error } = await supabase.rpc("schedule_load", {
-    p_location: uuid.safeParse(location).data ?? null,
-    p_week: date.safeParse(week).data ?? null,
-  });
+  const requested = uuid.safeParse(location).data ?? null;
+  // With a known location both reads go out together; otherwise times wait for the resolved venue.
+  const [{ data, error }, early] = await Promise.all([
+    supabase.rpc("schedule_load", { p_location: requested, p_week: date.safeParse(week).data ?? null }),
+    requested ? loadShiftTimes(supabase, requested) : Promise.resolve(undefined),
+  ]);
   if (error) throw error;
   const schedule = data as ScheduleWeek | null;
   if (!schedule) return null;
-  return { ...schedule, shiftTimes: await loadShiftTimes(supabase, schedule.venue.id) };
+  const shiftTimes = requested === schedule.venue.id && early !== undefined
+    ? early
+    : await loadShiftTimes(supabase, schedule.venue.id);
+  return { ...schedule, shiftTimes };
 }
 
 /**

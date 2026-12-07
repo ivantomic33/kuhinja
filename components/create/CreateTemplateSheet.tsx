@@ -24,6 +24,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils/cn";
+import "./ingredient-sheet.css";
 
 type DraftItem = {
   key: string;
@@ -277,13 +278,7 @@ export function CreateTemplateSheet({
       description="Lista zadataka koju tim prolazi pre servisa."
       size="lg"
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-ui-sm text-text-2">
-            Ukupno:{" "}
-            <span className="font-semibold tabular-nums text-text">
-              {Math.round(totalMinutes)} min
-            </span>
-          </p>
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <div className="flex items-center gap-2">
             <PrimaryButton
               type="button"
@@ -305,15 +300,39 @@ export function CreateTemplateSheet({
         </div>
       }
     >
-      <form id={formId} className="flex flex-col gap-6" onSubmit={onSubmit} noValidate>
-        <div>
-          <label className="field-label" htmlFor={nameId}>
+      <form id={formId} className="grid gap-6" onSubmit={onSubmit} noValidate>
+        <section aria-label="Pregled šablona" data-ready={totalMinutes > 0} className="ing-hero">
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="ing-hero-dot" />
+            <p className="text-ui-xs font-semibold uppercase tracking-[0.14em] text-text-2">Pregled šablona</p>
+          </div>
+          <div className="mt-2">
+            <p className="text-sm text-text-2">Ukupno vreme</p>
+            <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <span className={cn("text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl", totalMinutes > 0 ? "text-accent" : "text-text-3")}>
+                {Math.round(totalMinutes)}
+              </span>
+              <span className="text-sm font-medium text-text-2">min</span>
+            </div>
+          </div>
+          <dl className="ing-hero-stats">
+            <div className="min-w-0">
+              <dt className="truncate text-ui-xs text-text-3">Stavke</dt>
+              <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-text">{items.filter((item) => item.label.trim()).length} / {items.length}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="truncate text-ui-xs text-text-3">Grupe</dt>
+              <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-text">{new Set(items.map((item) => item.group.trim()).filter(Boolean)).size}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div className="grid gap-2">
+          <label className="ing-label" htmlFor={nameId}>
             Naziv šablona
           </label>
-          <div
-            className={cn("field-input", nameError && "invalid")}
-          >
             <input
+              className="ing-title focus-ring"
               ref={nameRef}
               id={nameId}
               aria-invalid={nameError ? true : undefined}
@@ -328,9 +347,8 @@ export function CreateTemplateSheet({
               autoComplete="off"
               required
             />
-          </div>
           {nameError ? (
-            <p id={nameId + "-error"} role="alert" className="mt-2 text-ui-sm text-danger">
+            <p id={nameId + "-error"} role="alert" className="text-ui-sm text-danger">
               {nameError}
             </p>
           ) : null}
@@ -338,7 +356,7 @@ export function CreateTemplateSheet({
 
         <div>
           <div className="mb-3 flex items-center gap-2">
-            <h3 className="text-ui-md font-semibold text-text">
+            <h3 className="ing-label">
               Stavke pripreme
             </h3>
             <span className="count-pill">{items.length}</span>
@@ -356,7 +374,7 @@ export function CreateTemplateSheet({
                   "grid items-center gap-3",
                   "grid-cols-[32px_minmax(0,1fr)_44px]",
                   "min-[720px]:grid-cols-[32px_minmax(0,1fr)_110px_minmax(0,.8fr)_44px]",
-                  "max-[720px]:rounded-xl max-[720px]:bg-surface-2 max-[720px]:p-3"
+                  "max-[720px]:rounded-2xl max-[720px]:border max-[720px]:border-[var(--line)] max-[720px]:bg-[var(--card-2)] max-[720px]:p-3"
                 )}
               >
                 <span className="inline-flex size-8 items-center justify-center rounded-full bg-surface-3 text-ui-xs font-semibold text-text-2">
@@ -365,10 +383,11 @@ export function CreateTemplateSheet({
                 <div className="contents min-[720px]:contents max-[720px]:col-span-1 max-[720px]:flex max-[720px]:flex-col max-[720px]:gap-2">
                   <div className="grid gap-1">
                     <label className="text-ui-xs text-text-2" htmlFor={`${rowId}-label`}>Naziv stavke</label>
-                    <div className={cn("field-input", labelError && "invalid")}>
+                    <div className="ing-field" data-invalid={labelError ? true : undefined}>
                     <input
                       id={`${rowId}-label`}
                       name={`item-label-${item.key}`}
+                      className="min-w-0 flex-1 px-3"
                       aria-invalid={labelError ? true : undefined}
                       aria-describedby={labelError ? `${rowId}-label-error` : undefined}
                       value={item.label}
@@ -382,10 +401,11 @@ export function CreateTemplateSheet({
                   </div>
                   <div className="grid gap-1">
                     <label className="text-ui-xs text-text-2" htmlFor={`${rowId}-minutes`}>Minuti</label>
-                    <div className={cn("field-input", minutesError && "invalid")}>
+                    <div className="ing-field" data-invalid={minutesError ? true : undefined}>
                     <input
                       id={`${rowId}-minutes`}
                       name={`item-minutes-${item.key}`}
+                      className="min-w-0 flex-1 px-3"
                       aria-invalid={minutesError ? true : undefined}
                       aria-describedby={minutesError ? `${rowId}-minutes-error` : undefined}
                       type="number"
@@ -402,10 +422,11 @@ export function CreateTemplateSheet({
                   </div>
                   <div className="grid gap-1">
                     <label className="text-ui-xs text-text-2" htmlFor={`${rowId}-group`}>Grupa (opciono)</label>
-                    <div className="field-input">
+                    <div className="ing-field">
                     <input
                       id={`${rowId}-group`}
                       name={`item-group-${item.key}`}
+                      className="min-w-0 flex-1 px-3"
                       value={item.group}
                       onChange={(e) =>
                         updateItem(item.key, { group: e.target.value })
@@ -435,7 +456,7 @@ export function CreateTemplateSheet({
             type="button"
             onClick={addItem}
             className={cn(
-              "mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong",
+              "mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong",
               "bg-transparent text-ui-base font-semibold text-text-2",
               "transition-colors hover:border-accent hover:bg-[var(--accent-soft)] hover:text-accent"
             )}

@@ -5,9 +5,9 @@ import { DeniedCard, LoadError, PageHead } from "@/components/admin/ui";
 import { formatNumericDate, formatTime } from "@/lib/admin/format";
 import { loadOverview } from "@/lib/admin/loaders";
 import { adminPage } from "@/lib/admin/page";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.odrzavanje;
+const t = srAdmin.odrzavanje;
 
 export default async function AdminMaintenancePage() {
   const { session, allowed, title } = await adminPage("odrzavanje");
@@ -35,7 +35,7 @@ export default async function AdminMaintenancePage() {
       <section className="dz mb16">
         <div className="dzh">
           <AdminIcon name="alert" className="ico-5" />
-          <h2>{sr.admin.pristup.danger}</h2>
+          <h2>{srAdmin.pristup.danger}</h2>
           <p>{t.dangerSub}</p>
         </div>
         <DangerSwitchRow

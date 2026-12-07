@@ -9,7 +9,7 @@ import type {
   StockRow,
   WriteOffReason,
 } from "./types";
-import { toStorageLocation } from "./types";
+import { toStockPlaces, toStorageLocation } from "./types";
 
 function num(value: number | string | null | undefined): number {
   const n = typeof value === "number" ? value : Number(value);
@@ -82,7 +82,7 @@ export type RestockLineInput = {
   qty: number;
   min?: number;
   unitCost?: number | null;
-  /** Storage location for a NEW stock item (ignored for existing rows). */
+  /** Place the restocked qty goes to (null = Bez mesta). */
   location?: string | null;
 };
 
@@ -153,7 +153,8 @@ export async function applyRestock(options: {
         qty: line.qty,
         min_qty: line.min != null && Number.isFinite(line.min) ? line.min : null,
         unit_cost: line.unitCost ?? null,
-        location: toStorageLocation(line.location) ?? null,
+        // "none" = explicitly Bez mesta, so the qty lands in that bucket.
+        location: toStorageLocation(line.location) ?? "none",
         new_price: price?.newPrice ?? null,
         price_note: price?.note ?? null,
       };
@@ -361,6 +362,7 @@ export function mergeStockRows(options: {
     used_today: number | string;
     used_on: string;
     storage_location?: string | null;
+    stock_level_locations?: Array<{ location: string | null; qty: number | string }> | null;
   }>;
 }): StockRow[] {
   const byIngredient = new Map(
@@ -400,6 +402,7 @@ export function mergeStockRows(options: {
       usedOn: level.used_on,
       hasLevel: true,
       location: toStorageLocation(level.storage_location),
+      places: toStockPlaces(level.stock_level_locations),
       supplierName: ing.supplierName ?? null,
     };
   });

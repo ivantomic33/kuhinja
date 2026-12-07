@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AuthField } from "@/components/auth/AuthField";
+import { RecipeFormFields } from "@/components/create/RecipeFormFields";
 import { usePlanUi } from "@/components/plan/PlanProvider";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -45,6 +45,7 @@ export function CreateRecipeSheet({
   onCreated,
 }: CreateRecipeSheetProps) {
   const router = useRouter();
+  const formId = useId();
   const online = useOnline(true);
   const { plan } = usePlan();
   const { showFreeLimit, handleError } = usePlanUi();
@@ -190,54 +191,38 @@ export function CreateRecipeSheet({
       open={open}
       onClose={handleClose}
       title={sr.create.recipe.title}
+      size="md"
+      footer={
+        <div className="grid gap-3">
+          {formError ? (
+            <p role="alert" className="text-ui-sm text-danger">
+              {formError}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <PrimaryButton type="button" variant="secondary" onClick={handleClose} disabled={loading}>
+              {sr.common.cancel}
+            </PrimaryButton>
+            <PrimaryButton type="submit" form={formId} loading={loading}>
+              {sr.create.recipe.submit}
+            </PrimaryButton>
+          </div>
+        </div>
+      }
     >
-      <form className="flex flex-col gap-2 pb-1" onSubmit={onSubmit} noValidate>
-        <AuthField
-          label={sr.create.recipe.name}
-          name="recipeName"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          error={fieldErrors.name}
-          autoComplete="off"
-          required
+      <form id={formId} className="grid gap-6" onSubmit={onSubmit} noValidate>
+        <RecipeFormFields
+          namePrefix="recipe"
+          name={name}
+          description={description}
+          portions={portions}
+          sellingPrice={sellingPrice}
+          onName={setName}
+          onDescription={setDescription}
+          onPortions={setPortions}
+          onSellingPrice={setSellingPrice}
+          errors={fieldErrors}
         />
-
-        <AuthField
-          label={`${sr.create.recipe.description} (${sr.create.recipe.descriptionOptional})`}
-          name="recipeDescription"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          error={fieldErrors.description}
-        />
-
-        <AuthField
-          label={sr.create.recipe.portions}
-          name="recipePortions"
-          inputMode="decimal"
-          value={portions}
-          onChange={(e) => setPortions(e.target.value)}
-          error={fieldErrors.portions}
-          required
-        />
-
-        <AuthField
-          label={`${sr.create.recipe.sellingPrice} (${sr.recipes.foodCost.currency})`}
-          name="recipeSellingPrice"
-          inputMode="decimal"
-          value={sellingPrice}
-          onChange={(e) => setSellingPrice(e.target.value)}
-          error={fieldErrors.selling_price}
-        />
-
-        {formError ? (
-          <p role="alert" className="text-sm text-danger">
-            {formError}
-          </p>
-        ) : null}
-
-        <PrimaryButton type="submit" fullWidth loading={loading}>
-          {sr.create.recipe.submit}
-        </PrimaryButton>
       </form>
     </BottomSheet>
   );

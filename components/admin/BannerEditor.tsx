@@ -5,9 +5,9 @@ import { useState, useTransition } from "react";
 import { AdminIcon } from "@/components/admin/AdminIcon";
 import { endBannerAction, saveBannerAction } from "@/lib/admin/actions";
 import { belgradeLocalToIso, formatDayMonth, formatNumericDate, formatTime, isoToBelgradeLocal } from "@/lib/admin/format";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
-const t = sr.admin.obavestenja;
+const t = srAdmin.obavestenja;
 const PLANS = [
   ["free", "Free"],
   ["pro", "Pro"],
@@ -58,7 +58,7 @@ export function BannerEditor({ banners, audience, nowIso }: { banners: BannerRow
       });
       if ("error" in result && result.error) setMsg({ ok: false, text: result.error.message });
       else {
-        setMsg({ ok: true, text: sr.admin.korisnici.done });
+        setMsg({ ok: true, text: srAdmin.korisnici.done });
         setBody("");
         setReason("");
         router.refresh();
@@ -125,9 +125,9 @@ export function BannerEditor({ banners, audience, nowIso }: { banners: BannerRow
           </div>
           <div className="fld">
             <label htmlFor="b-reason">
-              {sr.admin.korisnici.reason} <span className="req">*</span>
+              {srAdmin.korisnici.reason} <span className="req">*</span>
             </label>
-            <input id="b-reason" className="input" value={reason} maxLength={500} placeholder={sr.admin.korisnici.reasonPlaceholder} onChange={(e) => setReason(e.target.value)} />
+            <input id="b-reason" className="input" value={reason} maxLength={500} placeholder={srAdmin.korisnici.reasonPlaceholder} onChange={(e) => setReason(e.target.value)} />
           </div>
           {msg ? (
             <p className={msg.ok ? "form-ok" : "form-error"} role={msg.ok ? "status" : "alert"}>

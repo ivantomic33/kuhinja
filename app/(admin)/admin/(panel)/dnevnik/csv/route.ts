@@ -7,7 +7,7 @@ import { formatDateTime } from "@/lib/admin/format";
 import { getAdminIdentity } from "@/lib/admin/guard";
 import { loadAudit } from "@/lib/admin/loaders";
 import { ADMIN_ROLE_LABEL, isAdminRole, roleAtLeast } from "@/lib/admin/roles";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -37,9 +37,9 @@ async function handleGET(request: NextRequest) {
     return new NextResponse("Error", { status: 500, headers: { "Cache-Control": "no-store" } });
   }
   const csv = toCsv(
-    [...sr.admin.dnevnik.csvHeaders],
+    [...srAdmin.dnevnik.csvHeaders],
     result.data.rows.map((r) => [
-      r.actor_id ? r.actor : sr.admin.dnevnik.system,
+      r.actor_id ? r.actor : srAdmin.dnevnik.system,
       isAdminRole(r.actor_role) ? ADMIN_ROLE_LABEL[r.actor_role] : "",
       r.summary,
       formatDateTime(r.at),

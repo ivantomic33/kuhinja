@@ -12,10 +12,10 @@ import { formatNumericDate, formatTime } from "@/lib/admin/format";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { ADMIN_ROLE_LABEL, adminNavFor, mobileNavFor, roleAtLeast, type AdminPageKey } from "@/lib/admin/roles";
 import { getPublicSettings } from "@/lib/admin/settings";
-import { sr } from "@/lib/i18n/sr";
+import { srAdmin } from "@/lib/i18n/sr-admin";
 import { countAdminSupportTickets } from "@/lib/support/loaders";
 
-const t = sr.admin;
+const t = srAdmin;
 
 /**
  * Admin chrome (abar, yellow confirmation bar, sidebar, mobile nav). The
