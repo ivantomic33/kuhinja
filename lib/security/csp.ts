@@ -75,8 +75,8 @@ export function buildCsp(
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src ${connectSrc}`,
-    // OpenStreetMap: venue location map on /rezervacije.
-    `frame-src 'self' ${paddleFrames.join(" ")} https://www.openstreetmap.org`,
+    // OpenStreetMap: venue location map on /rezervacije. Cloudflare: Turnstile on the reservation form.
+    `frame-src 'self' ${paddleFrames.join(" ")} https://www.openstreetmap.org https://challenges.cloudflare.com`,
     // Service worker + any same-origin workers (Serwist).
     "worker-src 'self' blob:",
     "manifest-src 'self'",

@@ -74,6 +74,7 @@ export const auth = {
     callbackRetryLogin: "Link nije otvorio sesiju. Prijavi se ili zatraži novi link.",
     emailInvalid: "Unesi ispravan email",
     passwordMin: "Minimum 12 karaktera",
+    passwordPwned: "Ova lozinka se pojavila u poznatim curenjima podataka. Izaberi drugu.",
     passwordMax: "Lozinka je predugačka (najviše 72 bajta).",
     passwordMismatch: "Lozinke se ne poklapaju",
     invalidCredentials: "Pogrešan email ili lozinka",

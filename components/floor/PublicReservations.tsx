@@ -9,6 +9,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { StatusChip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/security/Turnstile";
 import {
   RESERVATION_DAYS_AHEAD,
   RESERVATION_GUESTS_MAX,
@@ -369,10 +370,17 @@ function ReserveSheet({ table, at, guests, onClose, onDone }: {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [botToken, setBotToken] = useState<string | null>(null);
+  // Turnstile tokens are single-use: bump to remount the widget after each attempt.
+  const [botCheck, setBotCheck] = useState(0);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!table) return;
+    if (TURNSTILE_SITE_KEY && !botToken) {
+      setError("Provera da nisi bot još traje. Pokušaj za trenutak.");
+      return;
+    }
     const form = new FormData(event.currentTarget);
     start(async () => {
       const result = await createTableReservation({
@@ -382,7 +390,9 @@ function ReserveSheet({ table, at, guests, onClose, onDone }: {
         note: String(form.get("note") ?? ""),
         startsAt: at,
         guests,
-      });
+      }, botToken);
+      setBotToken(null);
+      setBotCheck((n) => n + 1);
       if ("error" in result) {
         setError(result.error.message);
         if (result.error.code === "VERSION_CONFLICT" || result.error.code === "NOT_FOUND") router.refresh();
@@ -423,6 +433,7 @@ function ReserveSheet({ table, at, guests, onClose, onDone }: {
           <label htmlFor={`${id}-note`} className="text-sm font-medium text-text-2">Napomena (opciono)</label>
           <textarea id={`${id}-note`} name="note" maxLength={500} rows={3} className="field-control" />
         </div>
+        {table ? <Turnstile key={botCheck} action="reservation" onToken={setBotToken} /> : null}
         {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
         <PrimaryButton type="submit" loading={pending} fullWidth>Rezerviši</PrimaryButton>
       </form>
