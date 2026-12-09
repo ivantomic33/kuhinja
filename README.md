@@ -192,6 +192,7 @@ flowchart LR
 - **Sentry** događaji se čiste od ličnih podataka u [`lib/security/sentry-scrub.ts`](lib/security/sentry-scrub.ts).
 - **Paddle webhook** je idempotentan; plaćanje se potvrđuje tek kad server dobije status od Paddle-a.
 - **Migracije** idu u nove, vremenski prefiksirane fajlove u `supabase/migrations/` (trenutno 86).
+  - Svaka nova tabela sa RLS-om: na kraju migracije pozovi `select tenant_private.ensure_mfa_required_policies();` (restriktivna `mfa_required` polisa). `supabase/tests/mfa_policy_coverage.sql` pada ako je neka tabela preskočena.
 - **Tajne u git-u:** `secretlint` i git hook (`scripts/install-git-hooks.mjs`) proveravaju fajlove pre commit-a.
 
 ---

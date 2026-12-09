@@ -21,7 +21,13 @@ function pageNumber(value: Search[string]) {
 
 export function readSupportSearch(search: Search) {
   const id = z.string().uuid().safeParse(search.tiket);
-  return { id: id.success ? id.data : null, page: pageNumber(search.strana), messagesPage: pageNumber(search.poruke) };
+  return {
+    id: id.success ? id.data : null,
+    page: pageNumber(search.strana),
+    messagesPage: pageNumber(search.poruke),
+    /** User side: `?novi=1` opens the new-ticket view. */
+    compose: search.novi === "1",
+  };
 }
 
 function findTicket<T extends SupportTicket>(query: T[], id: string | null) {
@@ -31,7 +37,7 @@ function findTicket<T extends SupportTicket>(query: T[], id: string | null) {
 export async function loadSupportTickets(supabase: Supabase, userId: string, search: ReturnType<typeof readSupportSearch>) {
   const offset = (search.page - 1) * TICKETS_PER_PAGE;
   const result = await supabase.from("support_tickets")
-    .select("id, subject, updated_at, status")
+    .select("id, subject, created_at, updated_at, status")
     .eq("user_id", userId)
     .order("updated_at", { ascending: false }).order("id", { ascending: false })
     .range(offset, offset + TICKETS_PER_PAGE);
@@ -40,7 +46,7 @@ export async function loadSupportTickets(supabase: Supabase, userId: string, sea
   let selected = findTicket(rows, search.id);
   if (search.id && !selected) {
     const { data, error } = await supabase.from("support_tickets")
-      .select("id, subject, updated_at, status")
+      .select("id, subject, created_at, updated_at, status")
       .eq("user_id", userId).eq("id", search.id).maybeSingle();
     if (error) return null;
     selected = data as SupportTicket | null;

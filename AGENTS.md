@@ -57,6 +57,7 @@
 2. Write **complete files** when editing.
 3. Match existing style, layout, and naming.
 4. Stay inside the workspace; no secrets in code or commits.
+   New tables/functions need explicit GRANTs (default privileges for anon/authenticated are revoked since `20270129120400_grants_hygiene.sql`).
 5. Tools already **save to disk** — do not ask the user to open dirty tabs.
 6. After tools, summarize paths changed and how to verify.
 

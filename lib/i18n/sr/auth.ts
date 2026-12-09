@@ -92,6 +92,7 @@ export const auth = {
     deleteFailed: "Brisanje naloga nije uspelo.",
     deleteBusy: "Brisanje je zauzeto. Pokušaj ponovo za trenutak.",
     deleteBillingFailed: "Naplata nije mogla da se zaustavi. Pokušaj ponovo za trenutak.",
+    deleteMfaRequired: "Za brisanje naloga potvrdi identitet drugim faktorom, pa pokušaj ponovo.",
     /** Admin panel: sign-in switch off (non-admins only). */
     loginDisabled: "Prijava je trenutno isključena.",
     /** Admin panel: suspended account (owner or workspace member). */

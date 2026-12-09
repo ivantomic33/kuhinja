@@ -359,7 +359,7 @@
 .adm-root .modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--border)}
 .adm-root .cword{font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.06em;color:#fff;background:var(--surface-3);padding:1px 6px;border-radius:6px}
 .adm-root .input.okw{border-color:var(--success-line);font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em}
-.adm-root .focus-ring{outline:2px solid var(--adm-ink);outline-offset:2px}
+.adm-root .focus-ring:focus{outline:2px solid var(--adm-ink);outline-offset:2px}
 .adm-root .pv{border:1px solid var(--border-strong);border-radius:var(--radius-lg);overflow:hidden;background:#09090b}
 .adm-root .pv .chrome{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-3)}
 .adm-root .pv .chrome i{width:8px;height:8px;border-radius:50%;background:var(--surface-3)}

@@ -8,32 +8,23 @@ import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { persistPendingLegalConsent } from "@/lib/legal/consent";
 import { createClient } from "@/lib/supabase/server";
 
+type Rpc = { rpc: (fn: string, args: object) => Promise<{ error: { message?: string } | null }> };
+
 /**
- * Ensure a venue exists using the signed-in user's JWT + RLS
- * (owner_id must equal auth.uid()). No service_role key.
+ * Fallback for the first venue (handle_new_user normally creates it). Clients can
+ * no longer insert venues; ensure_default_venue returns the existing one or creates
+ * it inside the plan's venue limit. No service_role key.
  */
 async function ensureVenueForUser(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
   venueName?: string | null,
 ) {
   try {
-    const { data: existing } = await supabase
-      .from("venues")
-      .select("id")
-      .eq("owner_id", userId)
-      .limit(1)
-      .maybeSingle();
-
-    if (existing) return;
-
-    const name =
-      (typeof venueName === "string" && venueName.trim()) || "Moj lokal";
-
-    await supabase.from("venues").insert({
-      owner_id: userId,
-      name,
+    // ensure_default_venue is not in the generated types.
+    const { error } = await (supabase as unknown as Rpc).rpc("ensure_default_venue", {
+      p_name: (typeof venueName === "string" && venueName.trim()) || "Moj lokal",
     });
+    if (error) console.error("Failed to ensure venue after auth callback:", error.message);
   } catch (err) {
     console.error("Failed to ensure venue after auth callback:", err);
   }
@@ -85,9 +76,8 @@ export async function GET(request: NextRequest) {
         user.email?.split("@")[0];
 
       // Email/password signup already inserts a venue; OAuth users may not have one.
-      // owner_id always comes from verified user id — never from query/body.
-      // Uses the user JWT + RLS (no service_role).
-      await ensureVenueForUser(supabase, user.id, venueName);
+      // The RPC takes the owner from auth.uid() (user JWT, no service_role).
+      await ensureVenueForUser(supabase, venueName);
       await recordLoginEvent(supabase, request.headers);
 
       // Email confirmation links land on /login — send confirmed users home instead.

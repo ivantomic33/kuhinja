@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, type HTMLAttributes, type ImgHTMLAttributes } from "react";
+import { createContext, useContext, useState, type CSSProperties, type HTMLAttributes, type ImgHTMLAttributes } from "react";
+import { BadgeCheck } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import "./ui-kit.css";
 
@@ -39,4 +40,34 @@ export function AvatarFallback({ className, ...rest }: HTMLAttributes<HTMLSpanEl
   const { status } = useContext(Ctx);
   if (status === "loaded") return null;
   return <span data-slot="avatar-fallback" className={cn("ui-avatar-fallback", className)} {...rest} />;
+}
+
+export type UserAvatarProps = {
+  /** Photo URL; null shows the initials. */
+  src?: string | null;
+  initials: string;
+  /** Edge in px (default 32). */
+  size?: number;
+  /** Small check badge in the corner (originui "avatar/verified"). */
+  verified?: boolean;
+  verifiedLabel?: string;
+  className?: string;
+};
+
+/** The signed-in person: photo with initials fallback and an optional verified badge. */
+export function UserAvatar({ src, initials, size = 32, verified = false, verifiedLabel = "Verifikovan nalog", className }: UserAvatarProps) {
+  return (
+    <span className={cn("ui-user-avatar", className)} style={{ "--av": `${size}px` } as CSSProperties}>
+      {/* key: a new photo resets the loaded/error state */}
+      <Avatar key={src ?? "none"}>
+        {src ? <AvatarImage src={src} width={size} height={size} decoding="async" /> : null}
+        <AvatarFallback>{initials}</AvatarFallback>
+      </Avatar>
+      {verified ? (
+        <span className="ui-user-avatar-badge" role="img" aria-label={verifiedLabel}>
+          <BadgeCheck aria-hidden="true" />
+        </span>
+      ) : null}
+    </span>
+  );
 }

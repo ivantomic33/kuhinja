@@ -25,16 +25,16 @@ function typeLabel(type: StockMoveType): string {
 
 function typeVariant(
   type: StockMoveType
-): "success" | "danger" | "warning" | "neutral" {
+): "success" | "destructive" | "warning" | "secondary" {
   switch (type) {
     case "dopuna":
       return "success";
     case "prodaja":
-      return "danger";
+      return "destructive";
     case "otpis":
       return "warning";
     default:
-      return "neutral";
+      return "secondary";
   }
 }
 
@@ -112,11 +112,11 @@ export function HistorySheet({
                 >
                   <div className="min-w-0 flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={typeVariant(move.type)}>
+                      <Badge appearance="outline" variant={typeVariant(move.type)}>
                         {typeLabel(move.type)}
                       </Badge>
                       {move.undone ? (
-                        <Badge variant="neutral">{t.moveUndone}</Badge>
+                        <Badge appearance="outline" variant="secondary">{t.moveUndone}</Badge>
                       ) : null}
                     </div>
                     <p className="truncate text-sm font-medium text-text">

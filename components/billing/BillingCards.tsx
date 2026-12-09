@@ -29,7 +29,7 @@ export function BillingPlanCard({
             <h2 className="text-ui-2xl font-semibold tracking-tight text-text">{name}</h2>
           </div>
         </div>
-        <Badge variant={tone}>{status}</Badge>
+        <Badge variant={tone} appearance={tone === "primary" ? "solid" : "outline"}>{status}</Badge>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-4 border-t border-border pt-4">
         <div className="flex items-center gap-3">

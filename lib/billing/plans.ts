@@ -68,6 +68,10 @@ function planDetails(plan: PlanKey) {
       waste_export_pdf_xlsx: flags.wasteExportPdfXlsx,
       /** Invite additional seats beyond the owner (Pro+). */
       teamMembers: plan !== "free",
+      /** Pro+: public table reservations. */
+      tableReservations: flags.tableReservations,
+      /** Pro+: HACCP log and inspection PDF (workspace_has_feature 'haccp'). */
+      haccp: flags.haccp,
     },
     limits: {
       recipes: flags.maxRecipes,

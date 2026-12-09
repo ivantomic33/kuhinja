@@ -8,6 +8,7 @@ import { canSeeCosts } from "@/lib/auth/permissions";
 import { sharedTrebovanjeCount } from "@/lib/trebovanje/load";
 import { resolveActiveWorkspace } from "@/lib/workspace/server";
 import { readWorkspacePlan } from "@/lib/workspace/plan";
+import { avatarUrl } from "@/lib/profile/avatar";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -26,7 +27,7 @@ export async function loadShellContext(
   const [active, profile] = await Promise.all([
     resolveActiveWorkspace(),
     Promise.resolve(
-      supabase.from("profiles").select("full_name").eq("id", input.userId).maybeSingle(),
+      supabase.from("profiles").select("full_name, avatar_version").eq("id", input.userId).maybeSingle(),
     ).catch(() => null),
   ]);
   const role = active?.role ?? SHELL_FALLBACK_ROLE;
@@ -70,6 +71,8 @@ export async function loadShellContext(
     displayName,
     roleLabel: ROLE_LABEL[role],
     initials: initialsFrom(profileName || input.metadataName || input.email),
+    avatarUrl: profile && !profile.error ? avatarUrl(input.userId, profile.data?.avatar_version) : null,
+    email: input.email,
     isAdmin,
   };
 }

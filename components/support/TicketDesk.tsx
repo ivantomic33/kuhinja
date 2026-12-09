@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Headset, Inbox, Lightbulb, Lock, MessageSqua
 import { formatDateTime } from "@/lib/admin/format";
 import { ADMIN_TICKETS_PATH, SUPPORT_PATH, TICKET_STATUS_LABEL, type StaffSupportTicket, type SupportMessage, type SupportTicket, type TicketStatus } from "@/lib/support/tickets";
 import type { ReactNode } from "react";
-import { Avatar, AvatarFallback } from "@/components/ui/Avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { Bubble, BubbleContent, BubbleGroup } from "@/components/ui/Bubble";
 import { HoverCard } from "@/components/ui/HoverCard";
 import { Message, MessageAvatar, MessageContent, MessageHeader } from "@/components/ui/Message";
@@ -32,6 +32,8 @@ type Props = {
   templates?: ReplyTemplate[];
   /** Staff only: internal tools rendered under the composer. */
   staffPanel?: ReactNode;
+  /** User side: the signed-in user's profile photo for their own messages. */
+  userPhoto?: string | null;
 };
 
 const TAG_LABEL: Record<string, string> = { naplata: "Naplata", greska: "Greška", pitanje: "Pitanje" };
@@ -98,7 +100,7 @@ function StatusPill({ status }: { status: TicketStatus }) {
 }
 
 export function TicketDesk({
-  staff = false, rows, selected, requestedId, page, hasMore, messages, messagesPage, unreadIds = [], staffMeta, templates, staffPanel,
+  staff = false, rows, selected, requestedId, page, hasMore, messages, messagesPage, unreadIds = [], staffMeta, templates, staffPanel, userPhoto,
 }: Props) {
   const base = staff ? ADMIN_TICKETS_PATH : SUPPORT_PATH;
   function href(id: string | null, listPage = page, threadPage = 1) {
@@ -215,6 +217,7 @@ export function TicketDesk({
                         <Message align={align} className={`sp-msg${mine ? " is-mine" : ""}${fromSupport ? " is-support" : ""}`}>
                           <MessageAvatar>
                             <Avatar className="sp-avatar" aria-hidden="true">
+                              {!staff && !fromSupport && userPhoto ? <AvatarImage src={userPhoto} width={32} height={32} decoding="async" /> : null}
                               <AvatarFallback>{fromSupport ? <Headset /> : <User />}</AvatarFallback>
                             </Avatar>
                           </MessageAvatar>

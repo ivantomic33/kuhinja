@@ -264,7 +264,7 @@ export function RequisitionScene() {
           <span className="h-1.5 w-20 rounded-full bg-black/40" />
         </div>
         <motion.span
-          className="absolute -top-1 -right-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent text-[15px] font-bold text-white shadow-[0_0_20px_rgba(255,107,53,0.6)]"
+          className="absolute -top-1 -right-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent text-[15px] font-bold text-white"
           initial={{ scale: 0 }}
           animate={{ scale: [0, 1.25, 1] }}
           transition={{ delay: 0.75, duration: 0.3 }}
@@ -340,7 +340,7 @@ export function DeliveryScene() {
             />
           ))}
           <motion.span
-            className="absolute -top-9 left-[60px] flex h-9 w-9 items-center justify-center rounded-full bg-success text-white shadow-[0_0_18px_rgba(46,204,113,0.5)]"
+            className="absolute -top-9 left-[60px] flex h-9 w-9 items-center justify-center rounded-full bg-success text-white"
             initial={{ scale: 0, y: 10 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ delay: 0.9, type: "spring", stiffness: 500, damping: 18 }}
@@ -401,7 +401,7 @@ export function StorageScene() {
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/40">
           <motion.span
-            className="block h-full rounded-full bg-stock-blue shadow-[0_0_10px_var(--stock-blue)]"
+            className="block h-full rounded-full bg-stock-blue"
             initial={{ width: "0%" }}
             animate={{ width: "82%" }}
             transition={{ delay: 0.7, duration: 0.5, ease }}

@@ -1,7 +1,7 @@
 import { allergenExportQuerySchema } from "@/lib/allergens/schemas";
 import type { AllergenCode, AllergenPresence } from "@/lib/allergens/catalog";
 import { ALLERGEN_CODES } from "@/lib/allergens/catalog";
-import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { actionHttpStatus, requireExportUser, withApiErrors } from "@/lib/server/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ function parseRecipesParam(raw: string | null): string[] {
 }
 
 async function handleGET(request: Request) {
-  const auth = await requireApiUser();
+  const auth = await requireExportUser();
   if ("error" in auth) {
     return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }

@@ -11,13 +11,14 @@ function ModuleList({ duplicate = false }: { duplicate?: boolean }) {
       data-dup={duplicate ? "" : undefined}
       className="flex shrink-0 gap-3 pr-3"
     >
-      {modules.map(({ key, label, icon: Icon }) => (
+      {modules.map(({ key, label, icon: Icon, soon }) => (
         <li
           key={key}
           className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface/80 px-4 py-2 text-sm font-medium text-text-2"
         >
           <Icon aria-hidden="true" className="size-4 text-accent" />
           {label}
+          {soon ? <span className="tp-lock">Uskoro</span> : null}
         </li>
       ))}
     </ul>

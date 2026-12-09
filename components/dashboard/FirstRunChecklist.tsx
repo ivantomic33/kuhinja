@@ -178,7 +178,7 @@ export function FirstRunChecklist({ steps, onDismiss }: FirstRunChecklistProps) 
                   <ArrowRight
                     aria-hidden="true"
                     className={cn(
-                      "mt-1.5 size-4 shrink-0 motion-safe:transition-transform group-hover:translate-x-0.5",
+                      "mt-1.5 size-4 shrink-0 motion-safe:transition-transform",
                       isNext ? "text-accent" : "text-text-3 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
                     )}
                   />

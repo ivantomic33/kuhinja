@@ -1,9 +1,7 @@
 import { belgradeLocalToIso } from "@/lib/admin/format";
 import { buildHaccpPdf, type HaccpPdfEntry } from "@/lib/haccp/export-pdf";
 import { wasteReportPeriodSchema } from "@/lib/waste/schemas";
-import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
-import { getEntitlements } from "@/lib/plan/entitlements";
-import { readWorkspacePlan } from "@/lib/workspace/plan";
+import { actionHttpStatus, requireExportUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
@@ -13,7 +11,7 @@ export const dynamic = "force-dynamic";
 const MAX_ROWS = 5000;
 
 async function handleGET(request: Request) {
-  const auth = await requireApiUser();
+  const auth = await requireExportUser();
   if ("error" in auth) return Response.json(auth, { status: actionHttpStatus(auth.error) });
 
   const url = new URL(request.url);
@@ -33,8 +31,12 @@ async function handleGET(request: Request) {
   if ("error" in member) {
     return Response.json(member, { status: actionHttpStatus(member.error) });
   }
-  const plan = await readWorkspacePlan(member.supabase, member.workspaceId);
-  if (!getEntitlements(plan).haccp) {
+  const { data: hasHaccp, error: featureError } = await member.supabase.rpc("workspace_has_feature", {
+    p_workspace_id: member.workspaceId,
+    p_feature: "haccp",
+  });
+  if (featureError) throw new Error("Workspace entitlement lookup failed", { cause: featureError });
+  if (!hasHaccp) {
     return Response.json(
       { error: { code: "UPGRADE_REQUIRED", message: "PDF za inspekciju je dostupan od Pro paketa." } },
       { status: 402 },

@@ -39,3 +39,12 @@ test("reserve schema rejects past, too far ahead, bad time and bad party size", 
   ];
   for (const patch of bad) assert.equal(reserveSchema.safeParse({ ...base, ...patch }).success, false, JSON.stringify(patch));
 });
+
+test("per-email reservation limit is serialized with an advisory lock (QA-004)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const sql = readFileSync(new URL("../supabase/migrations/20270131120100_reservation_email_limit_lock.sql", import.meta.url), "utf8");
+  const lock = sql.indexOf("pg_advisory_xact_lock(hashtextextended('reservation:' || v_table.workspace_id::text || ':' || v_email, 0))");
+  const count = sql.indexOf("select count(*) from public.table_reservations tr");
+  assert.ok(lock > 0 && lock < count, "lock must come before the count");
+  assert.match(sql, /grant execute on function public\.create_table_reservation\(uuid, text, text, text, timestamptz, integer, text\) to service_role/);
+});

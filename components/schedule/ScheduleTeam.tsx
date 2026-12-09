@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils/cn";
 const requestLabels = { slobodan: "Slobodan dan", zamena: "Zamena", promena: "Promena smene" };
 const requestActions = { slobodan: "Zatraži slobodan dan", zamena: "Zatraži zamenu" };
 const statusLabels = { novo: "Čeka odobrenje", odobreno: "Odobreno", odbijeno: "Odbijeno" };
-const statusVariants = { novo: "warning", odobreno: "success", odbijeno: "neutral" } as const;
+const statusVariants = { novo: "warning", odobreno: "success", odbijeno: "secondary" } as const;
 
 function showShift(assignment: Assignment | null | undefined, shifts: ShiftCatalog = defaultShifts) {
   if (!assignment) return "—";
@@ -62,7 +62,7 @@ export function ScheduleRequests({ requests, dates, pending, onDecide }: {
                 {request.status === "novo" ? <div className="r-req-actions">
                   <PrimaryButton variant="ghost" size="sm" disabled={pending} onClick={() => onDecide(request, "odbijeno")}>Odbij</PrimaryButton>
                   <PrimaryButton variant="secondary" size="sm" leftIcon={<Check />} disabled={pending} onClick={() => onDecide(request, "odobreno")}>Odobri</PrimaryButton>
-                </div> : <Badge variant={statusVariants[request.status]}>{statusLabels[request.status]}</Badge>}
+                </div> : <Badge appearance="outline" variant={statusVariants[request.status]}>{statusLabels[request.status]}</Badge>}
               </li>
             );
           })}
@@ -156,7 +156,7 @@ export function MySchedule({ data, employee, nav, onRequest }: {
       ) : null}
       {mine && data.notifications.length ? <ul className="r-notifications" aria-live="polite">
         {data.notifications.map((item) => <li key={item.id}>
-          <Badge variant={item.kind === "odbijeno" ? "neutral" : "success"}>{item.kind === "published" ? "Raspored objavljen" : myStatusLabels[item.kind]}</Badge>
+          <Badge appearance="outline" variant={item.kind === "odbijeno" ? "secondary" : "success"}>{item.kind === "published" ? "Raspored objavljen" : myStatusLabels[item.kind]}</Badge>
           {item.monday !== data.monday ? <Link className="text-accent" href={`/raspored?${new URLSearchParams({ lokal: data.venue.id, nedelja: item.monday })}`}>Nedelja {weekNumber(item.monday)}</Link> : null}
           <span>{new Intl.DateTimeFormat("sr-Latn-RS", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Belgrade" }).format(new Date(item.created_at))}</span>
         </li>)}

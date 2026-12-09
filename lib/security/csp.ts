@@ -72,7 +72,8 @@ export function buildCsp(
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${production ? "" : " 'unsafe-eval'"}`,
     `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    // Supabase origin: profile photos from the public avatars bucket.
+    `img-src 'self' data: blob: ${supabaseConnectSources()[0] ?? ""}`.trimEnd(),
     "font-src 'self'",
     `connect-src ${connectSrc}`,
     // OpenStreetMap: venue location map on /rezervacije. Cloudflare: Turnstile on the reservation form.

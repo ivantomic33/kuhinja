@@ -46,6 +46,12 @@ export type Database = {
         Update: { id?: string; user_id?: string; document?: string; version?: string; accepted_at?: string; withdrawn_at?: string | null };
         Relationships: [];
       };
+      team_messages: {
+        Row: { id: string; workspace_id: string; user_id: string; body: string; created_at: string };
+        Insert: { workspace_id: string; body: string };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -54,6 +60,7 @@ export type Database = {
           paddle_customer_id: string | null;
           plan_expires_at: string | null;
           pilot_requested_at: string | null;
+          avatar_version: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -72,6 +79,7 @@ export type Database = {
           plan?: Plan;
           paddle_customer_id?: string | null;
           plan_expires_at?: string | null;
+          avatar_version?: number | null;
           created_at?: string;
           updated_at?: string;
         };

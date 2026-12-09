@@ -4,7 +4,7 @@ import {
 } from "@/lib/waste/schemas";
 import { buildWasteCsv, type WasteExportRow } from "@/lib/waste/export-csv";
 import { reasonShares, roundRsd } from "@/lib/waste/math";
-import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { actionHttpStatus, requireExportUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ function featureForFormat(format: WasteExportFormat): string {
 }
 
 async function handleGET(request: Request) {
-  const auth = await requireApiUser();
+  const auth = await requireExportUser();
   if ("error" in auth) {
     return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }

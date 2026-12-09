@@ -32,7 +32,6 @@ import {
 import {
   generateInviteToken,
   hashInviteToken,
-  inviteExpiresAt,
   INVITE_GENERIC_ERROR,
 } from "@/lib/workspace/invite-token";
 import { escapeHtml, resendConfigured, sendResendEmail } from "@/lib/email/resend";
@@ -94,7 +93,6 @@ export async function createInviteAction(input: unknown): Promise<CreateInviteRe
 
   const token = generateInviteToken();
   const tokenHash = hashInviteToken(token);
-  const expiresAt = inviteExpiresAt().toISOString();
 
   const { data, error } = await access.supabase
     .from("workspace_invites")
@@ -103,7 +101,7 @@ export async function createInviteAction(input: unknown): Promise<CreateInviteRe
       email: parsed.data.email,
       role: parsed.data.role,
       token_hash: tokenHash,
-      expires_at: expiresAt,
+      // expires_at, accepted_*, invited_by are set by the insert trigger (7 days).
     })
     .select("id")
     .single();

@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
-import { Armchair, CalendarCheck, Clock, Hourglass, Mail, MessageSquare, Phone, Users } from "lucide-react";
+import { Armchair, CalendarCheck, Clock, Globe, Hourglass, Mail, MessageSquare, Phone, Users } from "lucide-react";
 import { StatusChip, type StatusTone } from "@/components/ui/Chip";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
-import { setReservationMinutes, setReservationStatus, setTableAvailable } from "@/lib/floor/actions";
+import { setReservationMinutes, setReservationsPublic, setReservationStatus, setTableAvailable } from "@/lib/floor/actions";
 import {
   RESERVATION_MINUTES_MAX,
   RESERVATION_MINUTES_MIN,
@@ -66,11 +66,13 @@ const dayLabel = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString("sr-Latn", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Owner: what needs attention first (pending requests), then every reservation, tables right now and reservation length. */
-export function ReservationsPanel({ tables, reservations, minutes, canEdit }: {
+export function ReservationsPanel({ tables, reservations, minutes, canEdit, isPublic, publicUrl }: {
   tables: OwnerTable[];
   reservations: OwnerReservation[];
   minutes: number;
   canEdit: boolean;
+  isPublic: boolean;
+  publicUrl: string;
 }) {
   const id = useId();
   const router = useRouter();
@@ -186,6 +188,35 @@ export function ReservationsPanel({ tables, reservations, minutes, canEdit }: {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="tb-cd grid gap-3 p-4" aria-labelledby="res-public">
+        <div className="flex items-start justify-between gap-4">
+          <div className="grid gap-1">
+            <h2 id="res-public" className="flex items-center gap-2 text-base font-semibold text-text">
+              <Globe className="size-4 text-text-3" aria-hidden="true" /> Objavi lokal za rezervacije
+            </h2>
+            <p id="res-public-hint" className="text-sm text-text-2">
+              Gosti mogu da vide tvoj lokal i da rezervišu sto na javnoj stranici. Isključi kad ne želiš da budeš na listi.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            className="tp-sw focus-ring shrink-0"
+            aria-checked={isPublic}
+            aria-labelledby="res-public"
+            aria-describedby="res-public-hint"
+            aria-busy={pending}
+            disabled={!canEdit || pending}
+            onClick={() => run(() => setReservationsPublic({ public: !isPublic }), isPublic ? "Lokal je sklonjen sa liste." : "Lokal je objavljen.")}
+          />
+        </div>
+        {isPublic ? (
+          <p className="text-sm text-text-2">
+            Tvoj link za goste: <a href={publicUrl} className="break-all text-accent underline underline-offset-4">{publicUrl}</a>
+          </p>
+        ) : null}
       </section>
 
       <section className="tb-cd grid gap-3 p-4" aria-labelledby="res-length">

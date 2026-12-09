@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { actionHttpStatus, requireExportUser, withApiErrors } from "@/lib/server/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ async function handleGET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireApiUser();
+  const auth = await requireExportUser();
   if ("error" in auth) {
     return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }

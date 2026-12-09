@@ -14,6 +14,9 @@ export type ShellContext = {
   displayName: string;
   roleLabel: string;
   initials: string;
+  /** Profile photo (public avatars bucket); null shows the initials. */
+  avatarUrl?: string | null;
+  email?: string | null;
   isAdmin: boolean;
 };
 

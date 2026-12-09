@@ -23,6 +23,7 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/premium": "public",
   "/kako-poceti": "public",
   "/rezervacije": "public",
+  "/rezervacije/potvrda": "public", // Guest email link; the action checks the hashed token.
   "/blog/kuhinja-trebovanje-namernice-recenzije": "public",
   "/welcome": "public",
   "/faq": "public",
@@ -69,14 +70,28 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/podrska": "auth",
   "/tutorijal": "auth",
   "/skladiste": "auth",
+  "/popis": "auth",
   "/trebovanje": "auth",
   "/uvoz": "auth",
   "/normativi": "auth",
+  "/allergens": "auth",
+  "/notifications": "auth",
   // Middleware verifies admin membership. Pages and actions also enforce role and aal2.
   "/admin": "auth",
   // Also serves signed-out visitors during maintenance.
   "/odrzavanje": "public",
 };
+
+/**
+ * Signed-in page sections, without the leading slash, for the noindex and
+ * no-store headers in next.config.ts. Derived from EXACT_ROUTES so a new
+ * private section cannot be missed. Never yields "premium" itself: only its
+ * children are auth, and /premium/:path* would also match the pricing page.
+ */
+export const PRIVATE_PAGE_PREFIXES: readonly string[] = Object.entries(EXACT_ROUTES)
+  .filter(([, access]) => access === "auth")
+  .map(([path]) => path.slice(1))
+  .filter((path, _, all) => !all.some((other) => path.startsWith(`${other}/`)));
 
 const PREFIX_ROUTES: Array<{ prefix: string; access: RouteAccess }> = [
   { prefix: "/r/", access: "public" },
@@ -180,6 +195,7 @@ export const ROBOTS_DISALLOW = [
   "/shift",
   "/trebovanje",
   "/skladiste",
+  "/popis",
   "/raspored",
   "/otpad",
   "/haccp",

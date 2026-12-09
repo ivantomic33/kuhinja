@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FloorHero, FloorPlanEditor, FloorShell } from "@/components/floor/FloorPlanEditor";
 import { ReservationsPanel, type OwnerReservation, type OwnerTable } from "@/components/floor/ReservationsPanel";
+import { navRoute } from "@/components/layout/nav-routes";
 import { StoloviTabs } from "@/components/floor/StoloviTabs";
 import { VenueLocationEditor } from "@/components/floor/VenueLocationEditor";
 import { VenueMenuEditor } from "@/components/floor/VenueMenuEditor";
@@ -9,12 +10,22 @@ import { ROLE_RANK } from "@/lib/auth/permissions";
 import { STOLOVI_TABS, type StoloviTab } from "@/lib/floor/tabs";
 import { toFloorRoom, toFloorTable, toLocation, toMenu, type FloorTableRow } from "@/lib/floor/layout";
 import { minPlanFor } from "@/lib/plan/entitlements";
+import { getSeoSiteUrl } from "@/lib/seo/site";
 import { createClient } from "@/lib/supabase/server";
 import { requirePageRole } from "@/lib/workspace/server";
 
 export const metadata: Metadata = { title: "Rezervacije" };
 
 export default async function StoloviPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  // shortcut: reservations are not launched yet; delete this block (and `soon` in nav-routes) to open them.
+  if (navRoute("stolovi").soon) {
+    return (
+      <FloorShell>
+        <FloorHero />
+        <p role="status" className="tb-cd p-6 text-text-2">Rezervacije stižu uskoro.</p>
+      </FloorShell>
+    );
+  }
   const requested = (await searchParams).tab;
   const tab: StoloviTab = STOLOVI_TABS.find((t) => t.value === requested)?.value ?? "raspored";
   const workspace = await requirePageRole("chef");
@@ -64,19 +75,23 @@ export default async function StoloviPage({ searchParams }: { searchParams: Prom
     if (error) throw fail("floor-location", error);
     body = <VenueLocationEditor venueName={workspace.name} initial={toLocation(data)} canEdit={canEdit} />;
   } else if (tab === "rezervacije") {
-    const [tables, reservations, plan] = await Promise.all([
+    const [tables, reservations, plan, venue] = await Promise.all([
       db.from("floor_tables").select("id, name, seats, available").eq("workspace_id", workspace.workspaceId).order("created_at", { ascending: true }),
       db
         .from("table_reservations")
         .select("id, table_id, table_name, email, phone, note, status, starts_at, ends_at, guests, created_at")
         .eq("workspace_id", workspace.workspaceId)
+        // Unconfirmed guest emails never reach the owner (Update 2.1, S3).
+        .in("status", ["pending", "confirmed", "rejected", "done", "cancelled"])
         .order("starts_at", { ascending: false })
         .limit(200),
       db.from("floor_plans").select("reservation_minutes").eq("workspace_id", workspace.workspaceId).maybeSingle(),
+      db.from("workspaces").select("reservations_public").eq("id", workspace.workspaceId).maybeSingle(),
     ]);
     if (tables.error) throw fail("floor-tables", tables.error);
     if (reservations.error) throw fail("floor-reservations", reservations.error);
     if (plan.error) throw fail("floor-plan", plan.error);
+    if (venue.error) throw fail("floor-public", venue.error);
     const rows = (reservations.data ?? []) as (OwnerReservation & { table_id: string | null })[];
     // Table status right now: a confirmed or pending reservation whose slot covers this moment.
     const now = Date.now();
@@ -91,7 +106,14 @@ export default async function StoloviPage({ searchParams }: { searchParams: Prom
       seats: t.seats,
       status: !t.available ? "unavailable" : current.get(t.id) === "confirmed" ? "reserved" : current.get(t.id) === "pending" ? "pending" : "free",
     }));
-    body = <ReservationsPanel tables={ownerTables} reservations={rows} minutes={plan.data?.reservation_minutes ?? 120} canEdit={canEdit} />;
+    body = <ReservationsPanel
+        tables={ownerTables}
+        reservations={rows}
+        minutes={plan.data?.reservation_minutes ?? 120}
+        canEdit={canEdit}
+        isPublic={venue.data?.reservations_public === true}
+        publicUrl={`${getSeoSiteUrl()}/rezervacije?lokal=${workspace.workspaceId}`}
+      />;
   } else {
     const [{ data, error }, plan] = await Promise.all([
       db

@@ -1,8 +1,11 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
 const query = "(prefers-reduced-motion: reduce)";
+
+/** True inside the signed-in app: the app UI has no motion, whatever the OS setting. */
+export const CalmMotionContext = createContext(false);
 
 function subscribe(notify: () => void) {
   const media = window.matchMedia?.(query);
@@ -16,5 +19,7 @@ function getSnapshot() {
 }
 
 export function usePrefersReducedMotion() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => true);
+  const calm = useContext(CalmMotionContext);
+  const reduced = useSyncExternalStore(subscribe, getSnapshot, () => true);
+  return calm || reduced;
 }

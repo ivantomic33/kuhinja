@@ -132,7 +132,7 @@ export function ManageSubscription({ plan, periodEnd, trialing, cancelAtPeriodEn
           <BillingPlanCard
             name={PLANS[displayedPlan].name}
             status={canceling ? copy.cancellationScheduled : trialing ? copy.trial : copy.active}
-            tone={canceling ? "warning" : trialing ? "accent" : "success"}
+            tone={canceling ? "warning" : trialing ? "primary" : "success"}
             dateLabel={canceling ? copy.accessUntil : copy.periodEnd}
             dateValue={date ?? copy.dateUnavailable}
           />

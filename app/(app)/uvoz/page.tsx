@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { Banknote, FileSpreadsheet } from "lucide-react";
+import { Banknote, FileSpreadsheet, ReceiptText } from "lucide-react";
 import { LockChip } from "@/components/plan/LockChip";
 import { LockPanel } from "@/components/plan/PremiumLock";
 import { PosImportGuide } from "@/components/pos-import/PosImportGuide";
 import { PosImportWorkspace } from "@/components/pos-import/PosImportWorkspace";
-import { ExcelIngredientImport } from "@/components/uvoz/ExcelIngredientImport";
+import { ExcelImport } from "@/components/uvoz/ExcelImport";
 import { UvozPage } from "@/components/uvoz/UvozHero";
 import { uvozPageSr as U } from "@/lib/i18n/uvoz-page";
 import { minPlanFor } from "@/lib/plan/entitlements";
@@ -89,7 +89,7 @@ async function loadStock(
   };
 }
 
-type UvozProps = { searchParams: Promise<{ izvor?: string }> };
+type UvozProps = { searchParams: Promise<{ izvor?: string; vrsta?: string }> };
 
 function UvozTabs({ source, kasaLocked }: { source: "kasa" | "excel"; kasaLocked: boolean }) {
   return (
@@ -100,14 +100,17 @@ function UvozTabs({ source, kasaLocked }: { source: "kasa" | "excel"; kasaLocked
       <Link href="/uvoz?izvor=excel" className="tp-fc focus-ring no-underline" aria-current={source === "excel" ? "page" : undefined} aria-pressed={source === "excel"}>
         <FileSpreadsheet className="size-4" aria-hidden="true" />{U.tabExcel}
       </Link>
+      <Link href="/skladiste?prodaja=1" className="tp-fc focus-ring no-underline">
+        <ReceiptText className="size-4" aria-hidden="true" />{U.tabManual}
+      </Link>
     </nav>
   );
 }
 
-/** Uvoz (§9.10): tabs `?izvor=kasa|excel`; kasa locked below Pro opens Excel by default. */
+/** Uvoz (§9.10): tabs `?izvor=kasa|excel` (`&vrsta=recepti`); kasa locked below Pro opens Excel by default. */
 export default async function PosImportPage({ searchParams }: UvozProps) {
   await requirePageRole("chef");
-  const { izvor } = await searchParams;
+  const { izvor, vrsta } = await searchParams;
   const supabase = await createClient();
   const workspace = await resolveActiveWorkspace();
   const workspaceId = workspace?.workspaceId ?? null;
@@ -153,7 +156,7 @@ export default async function PosImportPage({ searchParams }: UvozProps) {
     return (
       <UvozPage lead={U.excelLead}>
         {tabs}
-        <ExcelIngredientImport />
+        <ExcelImport initial={vrsta === "recepti" ? "recepti" : "sastojci"} />
       </UvozPage>
     );
   }

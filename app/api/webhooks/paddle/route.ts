@@ -7,9 +7,12 @@ import {
 import { getPaddleConfig, paddleId } from "@/lib/paddle/config";
 import { paddleSdk } from "@/lib/paddle/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { readBodyText, RequestBodyTooLarge } from "@/lib/security/body-size";
+import { readBodyText, RequestBodyTooLarge, uploadTooLarge } from "@/lib/security/body-size";
 
 export const runtime = "nodejs";
+
+// Paddle notifications are a few kB; refuse anything larger before verifying.
+const MAX_WEBHOOK_BYTES = 256 * 1024;
 
 const lifecycleEvents = new Set([
   "subscription.created", "subscription.updated", "subscription.activated",
@@ -89,6 +92,10 @@ async function clearFailure(eventId: string) {
 export async function POST(request: Request) {
   const signature = request.headers.get("paddle-signature");
   if (!signature) return new Response(null, { status: 400 });
+  if (uploadTooLarge(request, MAX_WEBHOOK_BYTES)) {
+    void request.body?.cancel().catch(() => undefined);
+    return new Response(null, { status: 413 });
+  }
 
   let config: ReturnType<typeof getPaddleConfig>;
   try {
@@ -99,7 +106,7 @@ export async function POST(request: Request) {
 
   let parsed: ReturnType<typeof envelope.safeParse>;
   try {
-    const raw = await readBodyText(request, 1024 * 1024);
+    const raw = await readBodyText(request, MAX_WEBHOOK_BYTES);
     const verified = await paddleSdk().webhooks.isSignatureValid(raw, config.PADDLE_WEBHOOK_SECRET, signature);
     if (!verified) return new Response(null, { status: 400 });
     parsed = envelope.safeParse(JSON.parse(raw));

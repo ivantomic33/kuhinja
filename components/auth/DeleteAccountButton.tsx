@@ -114,6 +114,11 @@ export function DeleteAccountButton({ showHint = true }: { showHint?: boolean } 
         return;
       }
 
+      if (code === "MFA_REQUIRED") {
+        setError(sr.auth.errors.deleteMfaRequired);
+        return;
+      }
+
       if (code === "BILLING_CANCEL_FAILED") {
         setError(sr.auth.errors.deleteBillingFailed);
         return;

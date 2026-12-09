@@ -123,6 +123,18 @@ export const settingsPagesSr = {
   },
   nalog: {
     profileTitle: "Profil",
+    avatar: {
+      label: "Profilna slika",
+      hint: "JPG, PNG ili WebP do 1 MB. Slika se sama iseče na kvadrat i kompresuje.",
+      choose: "Postavi sliku",
+      change: "Promeni sliku",
+      remove: "Ukloni",
+      saving: "Čuvam…",
+      saved: "Profilna slika je sačuvana",
+      removed: "Profilna slika je uklonjena",
+      error: "Slika nije sačuvana. Pokušaj ponovo.",
+      verified: "Plaćeni paket",
+    },
     name: "Ime i prezime",
     namePlaceholder: "Tvoje ime",
     email: "Email",

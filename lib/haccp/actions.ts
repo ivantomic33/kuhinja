@@ -2,8 +2,6 @@
 
 import { z } from "zod";
 import { actionData, actionError, parseActionInput, type ActionResult } from "@/lib/server/action";
-import { getEntitlements } from "@/lib/plan/entitlements";
-import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 import { HACCP_POINT_TYPES, isOutOfRange } from "./limits";
 
@@ -43,13 +41,13 @@ export async function addHaccpEntry(input: unknown): Promise<ActionResult<{ id: 
 
   const member = await requireWorkspaceMember("cook", parsed.data.workspaceId);
   if ("error" in member) return member;
-  let plan;
-  try {
-    plan = await readWorkspacePlan(member.supabase, member.workspaceId);
-  } catch {
-    return actionError("INTERNAL_ERROR", "Prava radnog prostora nisu dostupna.");
-  }
-  if (!getEntitlements(plan).haccp) {
+  // The workspace owner's plan decides (same rule as the export route and RLS).
+  const { data: hasHaccp, error: featureError } = await member.supabase.rpc("workspace_has_feature", {
+    p_workspace_id: member.workspaceId,
+    p_feature: "haccp",
+  });
+  if (featureError) return actionError("INTERNAL_ERROR", "Prava radnog prostora nisu dostupna.");
+  if (!hasHaccp) {
     return actionError("UPGRADE_REQUIRED", "Evidencija bezbednosti hrane je dostupna od Pro paketa.");
   }
 

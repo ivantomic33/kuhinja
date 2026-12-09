@@ -107,7 +107,7 @@ function TopBlock({ brief }: { brief: Brief }) {
             <li key={dish.recipeId}>
               <span className="tb-brief-n" aria-hidden="true">{index + 1}</span>
               <span className="tb-nm">
-                <b>{dish.name || c.top.unknown}</b>
+                <b title={dish.name || undefined}>{dish.name || c.top.unknown}</b>
                 <small className="tabular-nums">
                   {c.top.line(formatMoney(dish.portions, { fractionDigits: 0 }), formatMoney(dish.revenue))}
                 </small>

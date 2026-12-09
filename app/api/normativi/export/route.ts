@@ -4,7 +4,7 @@ import {
   loadNormativiRecipes,
   loadNormativiSales,
 } from "@/lib/normativi/read";
-import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { actionHttpStatus, requireExportUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
@@ -26,7 +26,7 @@ function parseIncludeSales(raw: string | null): unknown {
 }
 
 async function handleGET(request: Request) {
-  const auth = await requireApiUser();
+  const auth = await requireExportUser();
   if ("error" in auth) {
     return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }

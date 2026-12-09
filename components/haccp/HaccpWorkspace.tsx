@@ -311,7 +311,7 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
                       <p className="text-text-2">Predlog: {ccp.corrective}.</p>
                     </div>
                   ) : (
-                    <Badge variant="success">
+                    <Badge appearance="outline" variant="success">
                       <CircleCheck className="size-3.5" aria-hidden="true" />
                       U granici · {ccp.limitText}
                     </Badge>
@@ -426,7 +426,7 @@ export function HaccpWorkspace({ workspaceId, workspaceName, from, to, entries }
         <section data-spotlight className="tb-cd fx-spot-border grid gap-4 p-4 sm:p-5" aria-labelledby={`${id}-log`}>
           <div className="flex items-center justify-between gap-2">
             <h2 id={`${id}-log`} className="text-ui-lg font-semibold text-text">Dnevnik ovog meseca</h2>
-            <Badge>{entries.length}</Badge>
+            <Badge appearance="outline">{entries.length}</Badge>
           </div>
           {entries.length === 0 ? (
             <EmptyState

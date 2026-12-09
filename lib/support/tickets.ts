@@ -16,8 +16,22 @@ export type SupportTicket = {
   id: string;
   subject: string;
   updated_at: string;
+  /** Loaded on the user side only; the staff list RPC does not return it. */
+  created_at?: string;
   status?: TicketStatus;
 };
+
+/** User-side support URL; keeps the list page so "back" returns to the same inbox page. */
+export function supportHref({ id = null, page = 1, messages = 1, compose = false }: {
+  id?: string | null; page?: number; messages?: number; compose?: boolean;
+} = {}) {
+  const query = new URLSearchParams();
+  if (id) query.set("tiket", id);
+  else if (compose) query.set("novi", "1");
+  if (page > 1) query.set("strana", String(page));
+  if (id && messages > 1) query.set("poruke", String(messages));
+  return query.size ? `${SUPPORT_PATH}?${query}` : SUPPORT_PATH;
+}
 
 export type StaffSupportTicket = SupportTicket & {
   sender_name: string | null;

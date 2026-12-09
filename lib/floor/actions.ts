@@ -225,3 +225,21 @@ export async function setReservationMinutes(input: unknown): Promise<ActionResul
   revalidatePath("/rezervacije");
   return actionData({ ok: true });
 }
+
+const publicSchema = z.object({ public: z.boolean() }).strict();
+
+/** S4: the venue appears on /rezervacije only after the owner switches this on (manager+, Pro+). */
+export async function setReservationsPublic(input: unknown): Promise<ActionResult<{ public: boolean }>> {
+  const member = await requireWorkspaceMember("manager");
+  if ("error" in member) return member;
+  const parsed = parseActionInput(publicSchema, input);
+  if ("error" in parsed) return parsed;
+  const { error } = await (member.supabase as unknown as Rpc).rpc("set_reservations_public", {
+    p_workspace_id: member.workspaceId,
+    p_public: parsed.data.public,
+  });
+  if (error) return floorRpcError("floor:reservations-public", error);
+  revalidatePath("/stolovi");
+  revalidatePath("/rezervacije");
+  return actionData({ public: parsed.data.public });
+}

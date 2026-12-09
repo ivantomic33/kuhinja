@@ -58,14 +58,18 @@ test("reservation action refuses before rate limits or the RPC when the bot chec
   const { createTableReservation } = loadTs("lib/floor/reservation-actions.ts", {
     "next/headers": { headers: async () => new Headers() },
     "next/cache": { revalidatePath: () => {} },
-    "@/lib/floor/reservation-email": { emailReservation: async () => {} },
+    "@/lib/floor/reservation-email": { emailReservationVerify: async () => {}, emailReservationOwner: async () => {} },
+    "@/lib/seo/site": { getSeoSiteUrl: () => "https://example.test" },
     "@/lib/security/turnstile": { verifyTurnstile: async (token) => token === "ok" },
     "@/lib/security/rate-limit": {
       emailKey: (e) => e,
       hitRateLimit: async (rule) => { hits.push(rule); return true; },
     },
     "@/lib/supabase/admin": {
-      createAdminClient: () => ({ rpc: async () => ({ data: { id: "r", workspace_id: "w", workspace_name: "V", table_name: "5", seats: 4 }, error: null }) }),
+      createAdminClient: () => ({
+        from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { workspace_id: "w" }, error: null }) }) }) }),
+        rpc: async () => ({ data: { id: "r", workspace_id: "w", workspace_name: "V", table_name: "5", seats: 4 }, error: null }),
+      }),
     },
   });
   const input = {
@@ -82,5 +86,5 @@ test("reservation action refuses before rate limits or the RPC when the bot chec
 
   const ok = await createTableReservation(input, "ok");
   assert.deepEqual(ok.data, { tableName: "5" });
-  assert.ok(hits.length === 2 && hits.every((rule) => rule.failClosed === true));
+  assert.ok(hits.length === 3 && hits.every((rule) => rule.failClosed === true));
 });

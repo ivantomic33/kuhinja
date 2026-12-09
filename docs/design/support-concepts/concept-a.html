@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Podrška · Koncept A · Radni prostor</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Concept A — Professional Communication Workspace. Every token is scoped to .sa. */
+.sa {
+  --bg: #111214; --panel: #141518; --raised: #1b1c20; --hover: #1d1e22; --sel: #23252a;
+  --line: #25262b; --line-soft: #1e1f23;
+  --text: #ecedef; --text-2: #a7aab1; --text-3: #868a92;
+  --accent: #9aa5e6; --me: #262a37; --me-line: #30354a;
+  --wait: #93a8c8; --you: #d6ad5f; --done: #79c093; --danger: #ec8a80;
+  --btn: #e9eaec; --btn-ink: #121316;
+  --r: 8px; --ease: cubic-bezier(.2, .7, .2, 1);
+  color: var(--text); background: var(--bg); font-size: 14px; line-height: 1.45;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; min-width: 0; position: relative;
+}
+.sa :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.sa :where(button, input, textarea, select) { font: inherit; color: inherit; }
+.sa * { scrollbar-width: thin; scrollbar-color: #2c2e34 transparent; }
+.sa button { cursor: pointer; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid transparent; font-weight: 550; font-size: 13px; white-space: nowrap; text-decoration: none; transition: background-color .15s var(--ease), opacity .15s; }
+.btn-primary { background: var(--btn); color: var(--btn-ink); }
+.btn-primary:hover { background: #fff; }
+.btn-primary[disabled] { opacity: .55; cursor: default; }
+.btn-quiet { background: transparent; color: var(--text-2); border-color: var(--line); }
+.btn-quiet:hover { background: var(--hover); color: var(--text); }
+.btn-ghost { background: transparent; color: var(--text-2); }
+.btn-ghost:hover { background: var(--hover); color: var(--text); }
+.icon-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 7px; border: 0; background: transparent; color: var(--text-2); }
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+.icon-btn[aria-expanded="true"] { background: var(--sel); color: var(--text); }
+
+/* Workspace header: one 52px row instead of the old hero banner. */
+.sa-top { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.sa-top h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
+.sa-top p { margin: 0; color: var(--text-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sa-top .sep { width: 1px; height: 16px; background: var(--line); }
+.sa-top .btn { margin-left: auto; }
+
+.sa-banner { display: flex; align-items: center; gap: 8px; padding: 8px 20px; font-size: 13px; color: var(--you); background: #1d1a13; border-bottom: 1px solid #3a3020; }
+.sa-banner[hidden] { display: none; }
+
+.sa-body { display: grid; grid-template-columns: 304px minmax(0, 1fr) 288px; min-height: 0; }
+.sa.ready .sa-body { transition: grid-template-columns .18s var(--ease); }
+.sa[data-details="off"] .sa-body { grid-template-columns: 304px minmax(0, 1fr) 0; }
+
+/* Inbox */
+.inbox { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+.inbox-head { display: flex; align-items: center; gap: 8px; padding: 14px 12px 10px 16px; }
+.inbox-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.inbox-head .count { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.inbox-head .btn { margin-left: auto; height: 28px; padding: 0 10px; font-size: 12.5px; }
+.inbox-tools { display: grid; gap: 8px; padding: 0 12px 10px; border-bottom: 1px solid var(--line-soft); }
+.search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line); color: var(--text-3); }
+.search:focus-within { border-color: #3a3d48; }
+.search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; font-size: 13px; color: var(--text); }
+.search input::placeholder { color: var(--text-3); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line-soft); }
+.seg button { height: 26px; border: 0; border-radius: 5px; background: transparent; color: var(--text-3); font-size: 12.5px; font-weight: 500; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--sel); color: var(--text); }
+.list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.item { position: relative; display: grid; gap: 5px; padding: 10px 10px 10px 14px; border-radius: 7px; color: inherit; text-decoration: none; transition: background-color .12s var(--ease); }
+.item:hover { background: var(--hover); }
+.item[aria-current="true"] { background: var(--sel); }
+.item[aria-current="true"]::before { content: ""; position: absolute; left: 4px; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: var(--accent); }
+.item-row1 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.item-subject { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 500; color: var(--text); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.item.is-unread .item-subject { font-weight: 650; }
+.item time { flex: none; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.item.is-unread time { color: var(--text); }
+.item-row2 { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; color: var(--text-3); }
+.unread { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-weight: 550; }
+.unread::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.list-empty { display: grid; gap: 6px; padding: 28px 16px; text-align: left; color: var(--text-2); font-size: 13px; }
+.list-empty b { color: var(--text); font-weight: 600; font-size: 13.5px; }
+.pager { display: flex; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--line-soft); font-size: 12.5px; }
+.pager button { border: 0; background: none; color: var(--text-2); padding: 4px 6px; border-radius: 5px; }
+.pager button:hover { color: var(--text); background: var(--hover); }
+
+/* Status: glyph + text, never color alone. */
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box; }
+.st--wait { color: var(--wait); } .st--wait::before { border: 1.5px solid currentColor; }
+.st--you { color: var(--you); } .st--you::before { background: currentColor; }
+.st--done { color: var(--done); } .st--done::before { width: 9px; height: 5px; border-radius: 0; border: solid currentColor; border-width: 0 0 1.75px 1.75px; transform: translateY(-2px) rotate(-45deg); }
+.mono { font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace; font-size: 11.5px; letter-spacing: .02em; }
+
+/* Conversation */
+.thread { grid-template-columns: minmax(0, 1fr); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; background: var(--bg); }
+.th-head { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 12px 10px 24px; border-bottom: 1px solid var(--line-soft); }
+.th-head .back { display: none; margin-left: -8px; }
+.th-title { flex: 1; min-width: 0; }
+.th-title h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: 0; }
+.th-meta { margin: 3px 0 0; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-3); min-width: 0; }
+.th-meta .dot { width: 2px; height: 2px; border-radius: 50%; background: var(--text-3); }
+.th-scroll { position: relative; overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 24px; }
+.th-inner { max-width: 760px; margin: 0 auto; padding: 20px 24px 28px; }
+.older { display: flex; justify-content: center; margin-bottom: 12px; }
+.day { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; color: var(--text-3); font-size: 11.5px; font-weight: 550; letter-spacing: .02em; }
+.day::before, .day::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
+.day:first-of-type { margin-top: 4px; }
+.grp { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+.grp--me { grid-template-columns: minmax(0, 1fr); justify-items: end; }
+.av { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: #2a2c33; color: var(--text); font-size: 12px; font-weight: 650; }
+.grp-body { display: grid; gap: 3px; min-width: 0; max-width: min(620px, 88%); }
+.grp--me .grp-body { justify-items: end; }
+.grp-meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; font-size: 12px; }
+.grp-meta b { font-weight: 600; color: var(--text); }
+.grp-meta time { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.bub { padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+.grp--support .bub { background: var(--raised); border: 1px solid var(--line); border-top-left-radius: 4px; }
+.grp--support .bub + .bub { border-top-left-radius: 4px; }
+.grp--me .bub { background: var(--me); border: 1px solid var(--me-line); border-top-right-radius: 4px; }
+.bub.is-new { animation: rise .18s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+.jump { position: sticky; bottom: 14px; left: 0; margin: 0 auto; display: flex; align-items: center; gap: 6px; width: max-content; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line); background: var(--raised); color: var(--text); font-size: 12.5px; box-shadow: 0 4px 14px rgb(0 0 0 / .35); }
+.jump[hidden] { display: none; }
+
+/* Composer */
+.th-foot { padding: 0 24px 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); background: var(--bg); }
+.cmp { max-width: 760px; margin: 0 auto; }
+.cmp-box { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); transition: border-color .15s var(--ease); }
+.cmp-box:focus-within { border-color: #3c4050; }
+.cmp textarea { display: block; width: 100%; resize: none; border: 0; outline: 0; background: transparent; padding: 12px 14px 4px; font-size: 14px; line-height: 1.5; color: var(--text); }
+.cmp textarea::placeholder { color: var(--text-3); }
+.cmp-bar { display: flex; align-items: center; gap: 10px; padding: 6px 8px 8px 14px; }
+.cmp-hint { color: var(--text-3); font-size: 12px; }
+.cmp-count { margin-left: auto; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cmp-count.over { color: var(--you); }
+.cmp .btn { height: 30px; }
+.cmp-bar .btn:only-of-type { margin-left: auto; }
+kbd { font: inherit; font-size: 11px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--line); color: var(--text-2); }
+.err { display: flex; align-items: flex-start; gap: 6px; margin: 8px 2px 0; color: var(--danger); font-size: 12.5px; }
+.err:empty { display: none; }
+.err .i { margin-top: 1px; }
+
+.closed { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 0 auto; padding: 10px 10px 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.closed .i { color: var(--done); }
+.closed div { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.closed b { font-size: 13px; font-weight: 600; }
+.closed span { color: var(--text-3); font-size: 12.5px; }
+
+/* Empty / loading / unavailable */
+.state { display: grid; align-content: center; justify-items: start; gap: 10px; max-width: 380px; margin: 0 auto; padding: 32px 24px; height: 100%; }
+.state .i { color: var(--text-3); }
+.state h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.state p { margin: 0; color: var(--text-2); font-size: 13.5px; }
+.state .row { display: flex; gap: 8px; margin-top: 6px; }
+.sk { border-radius: 6px; background: linear-gradient(90deg, #1a1b1f, #212226, #1a1b1f); background-size: 200% 100%; animation: sk 1.4s linear infinite; }
+@keyframes sk { to { background-position: -200% 0; } }
+
+/* New ticket */
+.nt { max-width: 640px; margin: 0 auto; padding: 32px 24px 24px; display: grid; gap: 20px; }
+.nt-intro h3 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.nt-intro p { margin: 0; color: var(--text-2); font-size: 13.5px; }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 12.5px; font-weight: 550; color: var(--text-2); }
+.field input, .field textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 10px 12px; font-size: 14px; line-height: 1.5; color: var(--text); outline: 0; transition: border-color .15s var(--ease); }
+.field textarea { resize: vertical; min-height: 180px; }
+.field input:focus, .field textarea:focus { border-color: #3c4050; }
+.field input::placeholder, .field textarea::placeholder { color: var(--text-3); }
+.field [aria-invalid="true"] { border-color: #6b3a36; }
+.field-foot { display: flex; gap: 8px; min-height: 16px; font-size: 12px; }
+.field-foot .count { margin-left: auto; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.field-err { color: var(--danger); }
+.nt-guide { display: none; border-top: 1px solid var(--line-soft); padding-top: 14px; }
+.nt-guide summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+.nt-foot { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
+.nt-limit { display: flex; align-items: center; gap: 6px; margin: 0 auto 0 0; color: var(--text-3); font-size: 12px; }
+.tips { margin: 0; padding: 0; list-style: none; counter-reset: tip; display: grid; gap: 14px; }
+.tips li { counter-increment: tip; display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 13px; color: var(--text-2); }
+.tips li::before { content: counter(tip); width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raised); color: var(--text); font-size: 11px; font-weight: 600; }
+.tips b { display: block; color: var(--text); font-weight: 550; margin-bottom: 1px; }
+
+/* Details */
+.details { min-width: 0; overflow: hidden; background: var(--panel); border-left: 1px solid var(--line); }
+.sa[data-details="off"] .details { border-left-color: transparent; }
+.dt { width: 288px; height: 100%; overflow-y: auto; padding: 0 0 20px; }
+.dt-head { display: flex; align-items: center; height: 60px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line-soft); }
+.dt-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.dt-head .icon-btn { margin-left: auto; }
+.dt-sec { padding: 16px 20px; border-bottom: 1px solid var(--line-soft); }
+.dt-sec:last-child { border-bottom: 0; }
+.dt-sec h3 { margin: 0 0 10px; font-size: 11.5px; font-weight: 600; color: var(--text-3); letter-spacing: .03em; }
+.dt-sec dl { margin: 0; display: grid; gap: 12px; }
+.dt-sec dt { font-size: 12px; color: var(--text-3); margin-bottom: 2px; }
+.dt-sec dd { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.dt-hint { margin: 6px 0 0; color: var(--text-2); font-size: 12.5px; }
+.dt-link { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin: 0 -10px; border-radius: 7px; color: var(--text); text-decoration: none; font-size: 13px; }
+.dt-link:hover { background: var(--hover); }
+.dt-link .i:last-child { margin-left: auto; color: var(--text-3); }
+.copied { color: var(--done); font-size: 12px; }
+
+.scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .45); z-index: 4; }
+.scrim[hidden] { display: none; }
+
+/* Tablet: two panes, details as a drawer. */
+@media (max-width: 1279px) {
+  .sa-body, .sa[data-details="off"] .sa-body { grid-template-columns: 280px minmax(0, 1fr); }
+  .details { position: absolute; z-index: 5; top: 0; right: 0; bottom: 0; width: 320px; border-left: 1px solid var(--line); transform: translateX(100%); visibility: hidden; transition: transform .18s var(--ease), visibility 0s .18s; box-shadow: -12px 0 32px rgb(0 0 0 / .35); }
+  .sa[data-details="on"] .details { transform: none; visibility: visible; transition: transform .18s var(--ease); }
+  .dt { width: 100%; }
+}
+/* Phone: one screen at a time. */
+@media (max-width: 767px) {
+  .sa { font-size: 15px; }
+  .sa-body, .sa[data-details="off"] .sa-body { grid-template-columns: minmax(0, 1fr); }
+  .sa[data-view="thread"] .inbox, .sa[data-view="inbox"] .thread { display: none; }
+  .sa[data-view="thread"] .sa-top { display: none; }
+  .th-head { padding-left: 12px; min-height: 56px; }
+  .th-head .back { display: inline-grid; width: 40px; height: 40px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .th-inner { padding: 16px 14px 20px; }
+  .grp-body { max-width: 92%; }
+  .th-foot { padding: 8px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line-soft); }
+  .cmp textarea, .search input, .field input, .field textarea { font-size: 16px; }
+  .cmp-hint { display: none; }
+  .item { padding: 12px 12px 12px 14px; }
+  .details { width: 100%; }
+  .nt { padding: 20px 16px; }
+  .nt-guide { display: block; }
+  .nt-foot { flex-wrap: wrap; }
+  .nt-limit { flex-basis: 100%; }
+  .sa-top { padding: 0 8px 0 16px; }
+  .sa-top p, .sa-top .sep { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1279px) { .nt-guide { display: block; } }
+@media (prefers-reduced-motion: reduce) { .sa *, .sa *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<div class="frame">
+  <div class="app-rail" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span class="on"></span><span></span></div>
+  <main class="sa" id="sa" data-view="inbox" data-details="on">
+    <header class="sa-top">
+      <h1>Podrška</h1><span class="sep" aria-hidden="true"></span><p>Razgovori sa Fudcost timom</p>
+      <a class="btn btn-ghost" href="#faq">Česta pitanja</a>
+    </header>
+    <div class="sa-banner" id="offline" role="status" hidden></div>
+    <div class="sa-body">
+      <section class="inbox" aria-labelledby="inbox-h">
+        <div class="inbox-head">
+          <h2 id="inbox-h">Razgovori</h2><span class="count" id="count"></span>
+          <button class="btn btn-primary" type="button" data-act="new"></button>
+        </div>
+        <div class="inbox-tools">
+          <label class="search"><span class="sr-only">Pretraži razgovore</span><span data-icon="search"></span>
+            <input id="q" type="search" placeholder="Pretraži po naslovu" autocomplete="off"></label>
+          <div class="seg" role="group" aria-label="Filtriraj po statusu">
+            <button type="button" data-f="all" aria-pressed="true">Svi</button>
+            <button type="button" data-f="open" aria-pressed="false">Otvoreni</button>
+            <button type="button" data-f="resolved" aria-pressed="false">Rešeni</button>
+          </div>
+        </div>
+        <ul class="list" id="list" aria-labelledby="inbox-h"></ul>
+        <nav class="pager" aria-label="Strane tiketa" hidden></nav>
+      </section>
+      <section class="thread" id="thread" aria-label="Razgovor"></section>
+      <aside class="details" id="details" aria-label="Detalji tiketa"></aside>
+    </div>
+    <div class="scrim" id="scrim" hidden></div>
+  </main>
+</div>
+<div class="app-bottom" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+<script>
+(() => {
+  const { esc, icon, STATUS, ERRORS } = SC;
+  SC.protoBar("A");
+  const root = document.getElementById("sa");
+  const $ = (sel) => root.querySelector(sel);
+  const scenario = SC.scenario();
+  const mqPhone = matchMedia("(max-width: 767px)");
+  const mqWide = matchMedia("(min-width: 1280px)");
+
+  const state = {
+    tickets: SC.tickets(), sel: null, compose: false, q: "", filter: "all",
+    drafts: {}, pages: {}, pending: false, error: "", details: mqWide.matches, loading: scenario === "loading",
+  };
+  if (!state.tickets.length) state.compose = true;
+  else if (scenario === "missing") state.sel = "missing";
+  else if (scenario !== "none" && !mqPhone.matches) state.sel = state.tickets[0].id;
+
+  root.querySelector('.sa-top .btn').innerHTML = icon("help") + "Česta pitanja";
+  root.querySelector('[data-act="new"]').innerHTML = icon("plus", 14) + "Novi tiket";
+  root.querySelector('[data-icon="search"]').outerHTML = icon("search", 15);
+  if (scenario === "offline") {
+    const b = $("#offline"); b.hidden = false;
+    b.innerHTML = icon("wifiOff", 15) + "Veza je prekinuta. Poruke ne mogu da se pošalju dok se veza ne vrati.";
+  }
+
+  const current = () => state.tickets.find((t) => t.id === state.sel) || null;
+  const status = (t) => `<span class="st st--${STATUS[t.status].tone}">${STATUS[t.status].label}</span>`;
+  const time = (iso, text) => `<time datetime="${iso}" title="${esc(SC.fullTime(iso))}">${text}</time>`;
+
+  /* ---------- Inbox ---------- */
+  function filtered() {
+    const q = state.q.trim().toLocaleLowerCase("sr");
+    return state.tickets.filter((t) =>
+      (state.filter === "all" || (state.filter === "resolved") === (t.status === "resolved"))
+      && (!q || t.subject.toLocaleLowerCase("sr").includes(q)));
+  }
+  function renderList() {
+    const list = $("#list");
+    $("#count").textContent = state.loading ? "" : state.tickets.length || "";
+    if (state.loading) {
+      list.setAttribute("aria-busy", "true");
+      list.innerHTML = Array.from({ length: 6 }, () =>
+        `<li class="item" aria-hidden="true"><span class="sk" style="height:12px;width:82%"></span><span class="sk" style="height:10px;width:46%"></span></li>`).join("");
+      return;
+    }
+    list.removeAttribute("aria-busy");
+    const rows = filtered();
+    if (!state.tickets.length) {
+      list.innerHTML = `<li class="list-empty"><b>Još nema razgovora</b>Kada pošalješ tiket, ovde pratiš status i odgovore podrške.</li>`;
+      return;
+    }
+    if (!rows.length) {
+      list.innerHTML = `<li class="list-empty"><b>Nema rezultata</b>Nijedan razgovor ne odgovara pretrazi „${esc(state.q)}“.<button class="btn btn-quiet" type="button" data-act="clear" style="justify-self:start;margin-top:6px">Poništi pretragu</button></li>`;
+      return;
+    }
+    list.innerHTML = rows.map((t) => `
+      <li><a href="#${t.id}" class="item${t.unread ? " is-unread" : ""}" data-id="${t.id}"${t.id === state.sel && !state.compose ? ' aria-current="true"' : ""}>
+        <span class="item-row1"><span class="item-subject" title="${esc(t.subject)}">${esc(t.subject)}</span>${time(t.updated_at, SC.compactTime(t.updated_at))}</span>
+        <span class="item-row2">${status(t)}<span class="mono">${SC.shortId(t.id)}</span>${t.unread ? '<span class="unread">Novo<span class="sr-only"> — nepročitan odgovor podrške</span></span>' : ""}</span>
+      </a></li>`).join("");
+  }
+
+  /* ---------- Conversation ---------- */
+  function renderThread() {
+    const el = $("#thread");
+    document.body.dataset.chrome = mqPhone.matches && root.dataset.view === "thread" ? "focus" : "";
+    if (state.compose) return renderNewTicket(el);
+    const t = current();
+    const back = `<button class="icon-btn back" type="button" data-act="back" aria-label="Nazad na razgovore">${icon("back", 18)}</button>`;
+    if (state.loading) {
+      el.innerHTML = `<div class="th-head"><div class="th-title"><span class="sk" style="display:block;height:14px;width:50%"></span><span class="sk" style="display:block;height:10px;width:24%;margin-top:8px"></span></div></div>
+        <div class="th-scroll" aria-busy="true"><div class="th-inner">${[62, 40, 70, 34].map((w, i) =>
+          `<div class="grp${i % 2 ? " grp--me" : ""}">${i % 2 ? "" : '<span class="sk" style="width:28px;height:28px"></span>'}<div class="grp-body" style="width:${w}%"><span class="sk" style="height:${i === 2 ? 64 : 36}px"></span></div></div>`).join("")}</div></div><div></div>`;
+      return;
+    }
+    if (state.sel === "missing") {
+      el.innerHTML = `<div class="th-head">${back}</div><div class="state">${icon("alert", 20)}<h2>Tiket nije dostupan</h2><p>Ovaj razgovor ne postoji ili nemaš pristup njemu. Izaberi drugi razgovor ili otvori novi.</p><div class="row"><button class="btn btn-primary" type="button" data-act="new">${icon("plus", 14)}Novi razgovor</button></div></div><div></div>`;
+      return;
+    }
+    if (!t) {
+      el.innerHTML = `<div class="state">${icon("inbox", 20)}<h2>Izaberi razgovor</h2><p>Otvori tiket sa leve strane da vidiš odgovore podrške, ili započni novi razgovor.</p><div class="row"><button class="btn btn-primary" type="button" data-act="new">${icon("plus", 14)}Novi razgovor</button><a class="btn btn-quiet" href="#faq">Česta pitanja</a></div></div>`;
+      return;
+    }
+    const page = state.pages[t.id] || 1;
+    const { rows, hasMore } = SC.visibleMessages(t, page);
+    const closed = t.status === "resolved";
+    el.innerHTML = `
+      <header class="th-head">
+        ${back}
+        <div class="th-title">
+          <h2 id="th-h" tabindex="-1" title="${esc(t.subject)}">${esc(t.subject)}</h2>
+          <p class="th-meta">${status(t)}<span class="dot" aria-hidden="true"></span><span>Fudcost podrška</span></p>
+        </div>
+        <button class="icon-btn" type="button" data-act="details" aria-controls="details" aria-expanded="${state.details}" aria-label="Detalji tiketa">${icon("panel", 17)}</button>
+      </header>
+      <div class="th-scroll" id="scroll" tabindex="0" aria-label="Istorija razgovora">
+        <div class="th-inner" role="log" aria-live="polite" aria-relevant="additions">
+          ${hasMore ? `<div class="older"><button class="btn btn-quiet" type="button" data-act="older">Učitaj starije poruke</button></div>` : ""}
+          ${SC.byDay(rows).map((day) => `
+            <div class="day" role="separator"><span>${SC.dayLabel(day.date)}</span></div>
+            ${day.groups.map((g) => {
+              const sup = g[0].sender === "support";
+              return `<div class="grp ${sup ? "grp--support" : "grp--me"}">
+                ${sup ? '<span class="av" aria-hidden="true">F</span>' : ""}
+                <div class="grp-body">
+                  <div class="grp-meta"><b>${sup ? "Fudcost podrška" : "Ti"}</b>${time(g[0].created_at, SC.clock(g[0].created_at))}</div>
+                  ${g.map((m) => `<div class="bub${m.fresh ? " is-new" : ""}" title="${esc(SC.fullTime(m.created_at))}">${esc(m.body)}</div>`).join("")}
+                </div></div>`;
+            }).join("")}`).join("")}
+        </div>
+        <button class="jump" type="button" data-act="jump" hidden>${icon("down", 14)}Najnovije poruke</button>
+      </div>
+      <footer class="th-foot">${closed ? `
+        <div class="closed" role="status">${icon("check", 18)}<div><b>Razgovor je završen</b><span>Ovaj tiket je označen kao rešen.</span></div>
+          <button class="btn btn-quiet" type="button" data-act="new">${icon("plus", 14)}Novi razgovor</button></div>` : `
+        <form class="cmp" id="cmp" novalidate>
+          <label class="sr-only" for="cmp-ta">Napiši poruku</label>
+          <div class="cmp-box">
+            <textarea id="cmp-ta" rows="1" maxlength="${SC.MESSAGE_LIMIT}" data-max="200" placeholder="Napiši poruku podršci…" aria-describedby="cmp-hint cmp-err"></textarea>
+            <div class="cmp-bar">
+              <span class="cmp-hint" id="cmp-hint"><kbd>Enter</kbd> šalje · <kbd>Shift</kbd> + <kbd>Enter</kbd> novi red</span>
+              <span class="cmp-count" id="cmp-count" aria-live="polite"></span>
+              <button class="btn btn-primary" type="submit" id="cmp-send">Pošalji${icon("send", 14)}</button>
+            </div>
+          </div>
+          <p class="err" id="cmp-err" role="alert"></p>
+        </form>`}
+      </footer>`;
+    wireScroll();
+    if (!closed) wireComposer(t);
+  }
+
+  function wireScroll() {
+    const sc = $("#scroll"), jump = $('[data-act="jump"]');
+    sc.scrollTop = sc.scrollHeight;
+    sc.addEventListener("scroll", () => { jump.hidden = SC.nearBottom(sc, 320); }, { passive: true });
+  }
+
+  function wireComposer(t) {
+    const ta = $("#cmp-ta"), form = $("#cmp"), err = $("#cmp-err"), send = $("#cmp-send"), count = $("#cmp-count");
+    ta.value = state.drafts[t.id] || "";
+    const sync = () => {
+      state.drafts[t.id] = ta.value;
+      const left = SC.MESSAGE_LIMIT - ta.value.length;
+      count.textContent = left < 500 ? `Još ${left} znakova` : "";
+      count.classList.toggle("over", left < 100);
+    };
+    ta.addEventListener("input", sync);
+    SC.bindComposer(ta, () => form.requestSubmit());
+    sync();
+    if (state.error) err.innerHTML = icon("alert", 14) + esc(state.error);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.pending) return;            // no duplicate sends
+      const body = ta.value.trim();
+      if (!body) { err.innerHTML = icon("alert", 14) + ERRORS.body; ta.focus(); return; }
+      state.pending = true; state.error = ""; err.textContent = "";
+      ta.readOnly = true; send.disabled = true; send.innerHTML = "Šaljem…";
+      try {
+        const res = await SC.simulate("reply");
+        t.messages.push({ id: res.id, sender: "user", body, created_at: res.created_at, fresh: true });
+        t.updated_at = res.created_at; t.status = "waiting_support";
+        state.drafts[t.id] = "";
+        state.tickets.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        state.pending = false;
+        renderList(); renderThread(); renderDetails();
+        $("#cmp-ta")?.focus();
+      } catch (ex) {
+        state.pending = false; state.error = ex.message;   // draft stays in the textarea
+        ta.readOnly = false; send.disabled = false; send.innerHTML = "Pošalji" + icon("send", 14);
+        err.innerHTML = icon("alert", 14) + esc(ex.message);
+        ta.focus();
+      }
+    });
+  }
+
+  function renderNewTicket(el) {
+    el.innerHTML = `
+      <header class="th-head">
+        ${state.tickets.length ? `<button class="icon-btn back" type="button" data-act="back" aria-label="Nazad na razgovore">${icon("back", 18)}</button>` : ""}
+        <div class="th-title"><h2 id="th-h" tabindex="-1">Novi razgovor</h2></div>
+      </header>
+      <div class="th-scroll">
+        <form class="nt" id="nt" novalidate>
+          <div class="nt-intro"><h3>Kako možemo da ti pomognemo?</h3><p>Opiši problem, a odgovor podrške stiže ovde, u razgovor.</p></div>
+          <div class="field">
+            <label for="nt-s">Naslov</label>
+            <input id="nt-s" name="subject" maxlength="${SC.SUBJECT_LIMIT}" placeholder="Ukratko opiši problem" aria-describedby="nt-s-err" autocomplete="off">
+            <div class="field-foot"><span class="field-err" id="nt-s-err"></span><span class="count" id="nt-s-count">0/${SC.SUBJECT_LIMIT}</span></div>
+          </div>
+          <div class="field">
+            <label for="nt-b">Opis</label>
+            <textarea id="nt-b" name="body" maxlength="${SC.MESSAGE_LIMIT}" placeholder="Reci nam šta se dogodilo" aria-describedby="nt-b-err"></textarea>
+            <div class="field-foot"><span class="field-err" id="nt-b-err"></span></div>
+          </div>
+          <details class="nt-guide"><summary>Šta da napišeš</summary><div style="padding-top:12px">${tipsHtml()}</div></details>
+          <div class="nt-foot">
+            <p class="nt-limit">${icon("clock", 14)}Najviše 5 novih tiketa u 2 sata.</p>
+            ${state.tickets.length ? '<button class="btn btn-ghost" type="button" data-act="cancel">Otkaži</button>' : ""}
+            <button class="btn btn-primary" type="submit" id="nt-send">Pošalji tiket</button>
+          </div>
+          <p class="err" id="nt-err" role="alert"></p>
+        </form>
+      </div><div></div>`;
+    const form = $("#nt"), s = $("#nt-s"), b = $("#nt-b"), sendBtn = $("#nt-send");
+    s.addEventListener("input", () => { $("#nt-s-count").textContent = `${s.value.length}/${SC.SUBJECT_LIMIT}`; clearErr(s, "#nt-s-err"); });
+    b.addEventListener("input", () => clearErr(b, "#nt-b-err"));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.pending) return;
+      const subject = s.value.trim(), body = b.value.trim();
+      if (!subject) setErr(s, "#nt-s-err", ERRORS.subject);
+      if (!body) setErr(b, "#nt-b-err", ERRORS.body);
+      if (!subject || !body) { (!subject ? s : b).focus(); return; }
+      state.pending = true; $("#nt-err").textContent = "";
+      sendBtn.disabled = true; sendBtn.textContent = "Šaljem…"; s.readOnly = b.readOnly = true;
+      try {
+        const res = await SC.simulate("ticket");
+        state.tickets.unshift({ id: res.id, subject, status: "waiting_support", unread: false, created_at: res.created_at, updated_at: res.created_at, messages: [{ id: res.id + "m", sender: "user", body, created_at: res.created_at }] });
+        state.pending = false;
+        select(res.id);
+      } catch (ex) {
+        state.pending = false; s.readOnly = b.readOnly = false;
+        sendBtn.disabled = false; sendBtn.textContent = "Pošalji tiket";
+        $("#nt-err").innerHTML = icon("alert", 14) + esc(ex.message);
+      }
+    });
+  }
+  const setErr = (el, id, msg) => { el.setAttribute("aria-invalid", "true"); $(id).textContent = msg; };
+  const clearErr = (el, id) => { el.removeAttribute("aria-invalid"); $(id).textContent = ""; };
+  const tipsHtml = () => `<ol class="tips">
+    <li><span><b>Gde se desilo</b>Na kojoj stranici i šta si tada radio.</span></li>
+    <li><span><b>Koraci</b>Kako možemo da ponovimo problem.</span></li>
+    <li><span><b>Očekivano i stvarno</b>Šta je trebalo da se desi, a šta se desilo.</span></li></ol>`;
+
+  /* ---------- Details ---------- */
+  function renderDetails() {
+    const el = $("#details");
+    const close = `<button class="icon-btn" type="button" data-act="details-close" aria-label="Zatvori detalje">${icon("x", 16)}</button>`;
+    const t = current();
+    if (state.compose) {
+      el.innerHTML = `<div class="dt"><div class="dt-head"><h2>Šta da napišeš</h2>${close}</div>
+        <div class="dt-sec">${tipsHtml()}</div>
+        <div class="dt-sec"><h3>Pre slanja</h3><a class="dt-link" href="#faq">${icon("help")}Česta pitanja${icon("arrowRight", 14)}</a></div></div>`;
+      return;
+    }
+    if (!t) {
+      el.innerHTML = `<div class="dt"><div class="dt-head"><h2>Pomoć</h2>${close}</div>
+        <div class="dt-sec"><a class="dt-link" href="#faq">${icon("help")}Česta pitanja${icon("arrowRight", 14)}</a></div></div>`;
+      return;
+    }
+    el.innerHTML = `<div class="dt">
+      <div class="dt-head"><h2 id="dt-h">Detalji tiketa</h2>${close}</div>
+      <div class="dt-sec"><dl>
+        <div><dt>Status</dt><dd>${status(t)}</dd><p class="dt-hint">${STATUS[t.status].hint}</p></div>
+        <div><dt>Broj tiketa</dt><dd><span class="mono">${SC.shortId(t.id)}</span>
+          <button class="icon-btn" type="button" data-act="copy" aria-label="Kopiraj broj tiketa" style="width:26px;height:26px">${icon("copy", 13)}</button><span class="copied" id="copied" aria-live="polite"></span></dd></div>
+        <div><dt>Otvoren</dt><dd>${time(t.created_at, SC.fullTime(t.created_at))}</dd></div>
+        <div><dt>Poslednja aktivnost</dt><dd>${time(t.updated_at, SC.fullTime(t.updated_at))}</dd></div>
+      </dl></div>
+      <div class="dt-sec"><h3>Pomoć</h3><a class="dt-link" href="#faq">${icon("help")}Česta pitanja${icon("arrowRight", 14)}</a></div>
+    </div>`;
+  }
+
+  /* ---------- Navigation ---------- */
+  function applyLayout() {
+    root.dataset.details = state.details ? "on" : "off";
+    const drawer = !mqWide.matches && state.details;
+    $("#scrim").hidden = !drawer;
+    const d = $("#details");
+    d.toggleAttribute("inert", !state.details);
+    if (drawer) { d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); }
+    else { d.removeAttribute("role"); d.removeAttribute("aria-modal"); }
+    const toggle = $('[data-act="details"]');
+    if (toggle) toggle.setAttribute("aria-expanded", String(state.details));
+  }
+  function setDetails(open) {
+    state.details = open;
+    applyLayout();
+    if (!mqWide.matches) (open ? $('[data-act="details-close"]') : $('[data-act="details"]'))?.focus();
+  }
+  function select(id) {
+    state.sel = id; state.compose = false; state.error = "";
+    const t = current(); if (t) t.unread = false;
+    root.dataset.view = "thread";
+    if (!mqWide.matches) state.details = false;
+    renderList(); renderThread(); renderDetails(); applyLayout();
+    $("#th-h")?.focus({ preventScroll: true });
+  }
+  function compose() {
+    state.compose = true; root.dataset.view = "thread";
+    if (!mqWide.matches) state.details = false;
+    renderList(); renderThread(); renderDetails(); applyLayout();
+    $("#nt-s")?.focus();
+  }
+  function back() {
+    state.compose = false; root.dataset.view = "inbox";
+    if (mqPhone.matches) state.sel = state.sel === "missing" ? null : state.sel;
+    renderList(); renderThread(); renderDetails(); applyLayout();
+    $(`.item[data-id="${state.sel}"]`)?.focus() || $(".item")?.focus();
+  }
+
+  root.addEventListener("click", (e) => {
+    const item = e.target.closest(".item[data-id]");
+    if (item) { e.preventDefault(); return select(item.dataset.id); }
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (!act) return;
+    if (act === "new") compose();
+    else if (act === "cancel") { state.compose = false; if (mqPhone.matches) back(); else { renderList(); renderThread(); renderDetails(); } }
+    else if (act === "back") back();
+    else if (act === "details") setDetails(!state.details);
+    else if (act === "details-close") setDetails(false);
+    else if (act === "clear") { state.q = ""; $("#q").value = ""; renderList(); $("#q").focus(); }
+    else if (act === "jump") { const sc = $("#scroll"); sc.scrollTo({ top: sc.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+    else if (act === "older") {
+      const sc = $("#scroll"), before = sc.scrollHeight, top = sc.scrollTop;
+      state.pages[state.sel] = (state.pages[state.sel] || 1) + 1;
+      renderThread();
+      const sc2 = $("#scroll"); sc2.scrollTop = top + (sc2.scrollHeight - before);   // keep the reader's place
+    } else if (act === "copy") {
+      navigator.clipboard?.writeText(SC.shortId(state.sel)).catch(() => {});
+      $("#copied").textContent = "Kopirano";
+      setTimeout(() => { const c = $("#copied"); if (c) c.textContent = ""; }, 1600);
+    }
+  });
+  $("#scrim").addEventListener("click", () => setDetails(false));
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.details && !mqWide.matches) { setDetails(false); return; }
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.target.closest(".item")) {
+      e.preventDefault();
+      const items = [...root.querySelectorAll(".item[data-id]")];
+      const i = items.indexOf(e.target.closest(".item"));
+      items[Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
+    }
+  });
+  $("#q").addEventListener("input", (e) => { state.q = e.target.value; renderList(); });
+  root.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    state.filter = b.dataset.f;
+    root.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    renderList();
+  }));
+  mqWide.addEventListener("change", () => { state.details = mqWide.matches; applyLayout(); });
+  mqPhone.addEventListener("change", renderThread);
+
+  if (state.sel || state.compose) root.dataset.view = mqPhone.matches && !state.compose && state.sel !== "missing" ? "inbox" : "thread";
+  if (mqPhone.matches && state.tickets.length && scenario !== "missing") root.dataset.view = "inbox";
+  renderList(); renderThread(); renderDetails(); applyLayout();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("ready")));
+})();
+</script>
+</body>
+</html>

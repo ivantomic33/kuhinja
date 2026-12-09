@@ -8,15 +8,11 @@ import { clearClientUserState } from "@/lib/auth/clear-client-state";
 import { signOutAction } from "@/lib/auth/actions";
 import * as sr from "@/lib/i18n/sr";
 
-export function SignOutButton({
-  label = sr.auth.signOut,
-  variant = "ghost",
-  compact = false,
-}: { label?: string; variant?: "ghost" | "secondary" | "outline"; compact?: boolean } = {}) {
+/** Clears client caches, then signs out (server action redirects). Shared by the button and the account menu. */
+export function useSignOut() {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
-
-  async function handleSignOut() {
+  async function signOut() {
     setLoading(true);
     try {
       // Wipe caches / IDB / React Query before cookies redirect away.
@@ -26,6 +22,15 @@ export function SignOutButton({
     }
     await signOutAction();
   }
+  return { loading, signOut };
+}
+
+export function SignOutButton({
+  label = sr.auth.signOut,
+  variant = "ghost",
+  compact = false,
+}: { label?: string; variant?: "ghost" | "secondary" | "outline"; compact?: boolean } = {}) {
+  const { loading, signOut: handleSignOut } = useSignOut();
 
   return (
     <PrimaryButton

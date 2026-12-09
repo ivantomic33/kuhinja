@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "start"],
       "port": 3000
+    },
+    {
+      "name": "support-concepts",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4317", "--bind", "127.0.0.1", "--directory", "docs/design/support-concepts"],
+      "port": 4317
     }
   ]
 }

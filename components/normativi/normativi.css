@@ -6,7 +6,6 @@
 /* Toolbar */
 .nm-toolbar {
   background:
-    radial-gradient(120% 160% at 0% 0%, var(--accent-soft), transparent 50%),
     var(--card);
 }
 .nm-toolbar .tp-norm-date { background: var(--background); }

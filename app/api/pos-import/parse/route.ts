@@ -7,7 +7,7 @@ import {
   type PosFormatMode,
 } from "@/lib/pos-import/parse";
 import { posFormatModeSchema } from "@/lib/pos-import/schemas";
-import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { actionHttpStatus, requireExportUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 import { uploadTooLarge } from "@/lib/security/body-size";
 
@@ -35,7 +35,7 @@ async function handlePOST(request: Request) {
     return jsonError(413, "TOO_LARGE", posImportSr.errorTooLarge);
   }
 
-  const auth = await requireApiUser();
+  const auth = await requireExportUser();
   if ("error" in auth) {
     return jsonError(actionHttpStatus(auth.error), auth.error.code, auth.error.message);
   }

@@ -365,7 +365,7 @@ function WeekGrid({
               const shift = shifts[code];
               return (
                 <section key={code} className={`r-scard ${shift.className}`}>
-                  <header><span className={`r-sw ${shift.className}`} /><h3>{shift.name}</h3><span>{shift.time}</span><Badge>{rows.length}</Badge></header>
+                  <header><span className={`r-sw ${shift.className}`} /><h3>{shift.name}</h3><span>{shift.time}</span><Badge appearance="outline">{rows.length}</Badge></header>
                   {rows.map(({ employee, assignment }) => {
                     const messages = cellWarnings(warningsByEmployee.get(employee.id) ?? noWarnings, day);
                     const level = warningLevel(messages);

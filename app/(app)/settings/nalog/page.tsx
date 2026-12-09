@@ -3,7 +3,11 @@ import { KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { MarketingConsentSwitch } from "@/components/settings/MarketingConsentSwitch";
 import { SecurityFactors } from "@/components/settings/SecurityFactors";
+import { AvatarUpload } from "@/components/settings/AvatarUpload";
 import { SettingsAccountForm } from "@/components/settings/SettingsAccountForm";
+import { initialsFrom } from "@/components/layout/shell-types";
+import { avatarUrl } from "@/lib/profile/avatar";
+import { getPlanDetails } from "@/lib/supabase/plan-server";
 import { SignOutEverywhereButton } from "@/components/settings/SignOutEverywhereButton";
 import { StatusChip } from "@/components/ui/Chip";
 import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
@@ -26,14 +30,19 @@ export default async function MyAccountPage() {
   const hasGoogle = providers.has("google");
   const googleOnly = hasGoogle && !providers.has("email");
   // A failed read shows the switch off; turning it on records the current version.
-  const marketingOptIn = user
-    ? await hasMarketingConsent(await createClient(), user.id).catch(() => false)
-    : false;
+  const supabase = await createClient();
+  const [marketingOptIn, profile, plan] = await Promise.all([
+    user ? hasMarketingConsent(supabase, user.id).catch(() => false) : false,
+    user ? Promise.resolve(supabase.from("profiles").select("avatar_version").eq("id", user.id).maybeSingle()).catch(() => null) : null,
+    getPlanDetails().then((details) => details.plan).catch(() => "free" as const),
+  ]);
+  const photo = user && profile && !profile.error ? avatarUrl(user.id, profile.data?.avatar_version) : null;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <section className="tp-card st-card">
         <h2 className="st-card-title"><span className="tb-ic" aria-hidden="true"><UserRound /></span>{N.profileTitle}</h2>
+        <AvatarUpload initialUrl={photo} initials={initialsFrom(displayName || user?.email)} verified={plan !== "free"} />
         <SettingsAccountForm initialName={displayName} email={user?.email ?? ""} />
       </section>
 

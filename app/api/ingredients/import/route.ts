@@ -3,7 +3,7 @@ import { z } from "zod";
 import { EXCEL_IMPORT_MAX_BYTES } from "@/lib/ingredients/excel-import";
 import { uploadTooLarge } from "@/lib/security/body-size";
 import { assertAppOrigin } from "@/lib/security/origin";
-import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { actionHttpStatus, requireExportUser, withApiErrors } from "@/lib/server/api";
 import { requireWorkspaceMember } from "@/lib/workspace/server";
 
 export const runtime = "nodejs";
@@ -23,7 +23,7 @@ async function handlePOST(request: Request) {
   if (uploadTooLarge(request, EXCEL_IMPORT_MAX_BYTES + 64 * 1024)) {
     return json({ error: { code: "TOO_LARGE", message: "Fajl je veći od 5 MB." } }, 413);
   }
-  const auth = await requireApiUser();
+  const auth = await requireExportUser();
   if ("error" in auth) return json(auth, actionHttpStatus(auth.error));
   const active = await requireWorkspaceMember("chef", undefined, auth);
   if ("error" in active) return json(active, actionHttpStatus(active.error));

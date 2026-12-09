@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { decodeJwtPayload, mfaPending, REMEMBER_COOKIE, sessionExpired } from "@/lib/auth/session-policy";
+import { decodeJwtPayload, mfaClearedByClaims, mfaPending, REMEMBER_COOKIE, sessionExpired } from "@/lib/auth/session-policy";
 import { getSupabaseCookieOptions, mergeSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 /**
@@ -76,7 +76,7 @@ export async function updateSession(
   const verified = claimData?.claims;
   if (!claimError && verified?.sub && verified.role === "authenticated") {
     if (sessionExpired(verified)) return expire();
-    if (verified.aal === "aal2" || verified.mfa_enrolled === false) {
+    if (mfaClearedByClaims(verified)) {
       return { supabase, supabaseResponse, user: { id: verified.sub }, mfaPending: false };
     }
   }

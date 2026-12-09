@@ -299,7 +299,7 @@ function Item({ i, className }: { i: number; className: string }) {
 function FridgeInterior() {
   return (
     <div className="absolute inset-0 overflow-hidden rounded-t-[16px] rounded-b-[6px] bg-[linear-gradient(180deg,#f2f8ff,#c9def3)] shadow-[inset_0_0_26px_rgba(20,50,90,0.45)]">
-      <div className="absolute inset-x-8 top-1.5 h-1 rounded-full bg-white shadow-[0_0_18px_7px_rgba(205,232,255,0.95)]" />
+      <div className="absolute inset-x-8 top-1.5 h-1 rounded-full bg-white" />
       <div className="absolute inset-0 flex flex-col px-3 pt-5 pb-2">
         <div className="flex flex-1 items-end justify-center gap-2 border-b-[3px] border-white/80 pb-px">
           <div className="flex flex-col items-center">
@@ -405,7 +405,7 @@ function FridgeScene() {
             {FROST.map(([l, t], i) => (
               <motion.span
                 key={i}
-                className="absolute h-1 w-1 rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,0.9)]"
+                className="absolute h-1 w-1 rounded-full bg-white"
                 style={{ left: `${l}%`, top: `${t}%` }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: [0, 0.95, 0], y: -30, x: (l - 50) * 0.6 }}
@@ -423,7 +423,7 @@ function FridgeScene() {
               className="absolute top-2.5 left-1/2 h-[6px] w-[58%] -translate-x-1/2 rounded-full shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
               style={{ background: HANDLE }}
             />
-            <div className="mt-3 flex items-center gap-2 rounded-[8px] border border-white/10 bg-black/75 px-3 py-1.5 font-mono text-[15px] text-[var(--stock-blue)] shadow-[0_0_18px_-4px_var(--stock-blue)] [text-shadow:0_0_8px_var(--stock-blue)]">
+            <div className="mt-3 flex items-center gap-2 rounded-[8px] border border-white/10 bg-black/75 px-3 py-1.5 font-mono text-[15px] text-[var(--stock-blue)] [text-shadow:0_0_8px_var(--stock-blue)]">
               <Snowflake className="h-3.5 w-3.5" strokeWidth={2} />
               <Counter from={9} to={3} delay={0.3} duration={0.65} format={(v) => `${Math.round(v)}°C`} />
             </div>
@@ -580,7 +580,7 @@ function IngredientsScene() {
         {/* scale */}
         <div className="relative -mt-1 flex h-[70px] w-[300px] flex-col items-center rounded-[18px] border border-white/10 bg-[linear-gradient(135deg,#43474f,#2a2d33_45%,#363a41)] pt-1.5 shadow-[0_40px_70px_-30px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.14)]">
           <div className="h-1.5 w-[86%] rounded-full bg-black/30" />
-          <div className="mt-2.5 flex items-center gap-2 rounded-[8px] border border-white/10 bg-black/80 px-3 py-1 font-mono text-[16px] text-accent shadow-[0_0_18px_-4px_var(--accent)] [text-shadow:0_0_8px_var(--accent)]">
+          <div className="mt-2.5 flex items-center gap-2 rounded-[8px] border border-white/10 bg-black/80 px-3 py-1 font-mono text-[16px] text-accent [text-shadow:0_0_8px_var(--accent)]">
             <Counter from={0} to={1.25} delay={0.25} duration={0.75} format={(v) => `${v.toFixed(3).replace(".", ",")} kg`} />
           </div>
         </div>
@@ -636,14 +636,14 @@ function NormativiScene() {
         <div className="relative z-10 flex h-[64px] w-[300px] items-start justify-between rounded-[18px] border border-white/10 bg-[linear-gradient(135deg,#43474f,#2a2d33_45%,#363a41)] px-5 pt-4 shadow-[0_24px_50px_-20px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.14)]">
           <div className="flex gap-1.5">
             <motion.span
-              className="h-2 w-2 rounded-full bg-success shadow-[0_0_8px_var(--color-success)]"
+              className="h-2 w-2 rounded-full bg-success"
               animate={{ opacity: [1, 0.3, 1, 0.3, 1] }}
               transition={{ duration: 0.9 }}
             />
             <span className="h-2 w-2 rounded-full bg-white/15" />
           </div>
           <FileText className="h-4 w-4 text-text-3" />
-          <div className="absolute inset-x-6 bottom-3 h-1.5 rounded-full bg-black shadow-[0_0_10px_rgba(255,107,53,0.6),inset_0_0_0_1px_rgba(255,107,53,0.5)]" />
+          <div className="absolute inset-x-6 bottom-3 h-1.5 rounded-full bg-black shadow-[inset_0_0_0_1px_rgba(255,107,53,0.5)]" />
         </div>
 
         {/* paper feeding out of the slot */}

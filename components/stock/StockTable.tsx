@@ -230,11 +230,11 @@ function stockSubline(row: StockRow): string | null {
 /** Mockup chips: Nestalo (0 on hand) / Nisko (under the minimum) / OK. */
 function StatusBadge({ row, status, canWarn }: { row: StockRow; status: StockAlertStatus; canWarn: boolean }) {
   if (status === "bez") {
-    return <Badge variant="neutral">{t.statusNone}</Badge>;
+    return <Badge appearance="outline" variant="secondary">{t.statusNone}</Badge>;
   }
   const filterStatus = stockFilterStatus(row);
-  if (filterStatus === "nestalo") return <Badge variant="danger">{t.statusFilterOut}</Badge>;
+  if (filterStatus === "nestalo") return <Badge appearance="outline" variant="destructive">{t.statusFilterOut}</Badge>;
   // Free: low-stock alerts are a Pro feature (stockAlerts), so no Nisko chip.
-  if (filterStatus === "nisko" && canWarn) return <Badge variant="warning">{t.statusFilterLow}</Badge>;
-  return <Badge variant="success">{t.statusOk}</Badge>;
+  if (filterStatus === "nisko" && canWarn) return <Badge appearance="outline" variant="warning">{t.statusFilterLow}</Badge>;
+  return <Badge appearance="outline" variant="success">{t.statusOk}</Badge>;
 }

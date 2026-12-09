@@ -351,7 +351,7 @@ export function PublicReservations({ venues, venue, at, guests }: { venues: Venu
         onClose={() => setPicked(null)}
         onDone={(name) => {
           setPicked(null);
-          setSuccess(`Zahtev za sto ${name} je poslat. Lokal će ti potvrditi rezervaciju emailom.`);
+          setSuccess(`Poslali smo ti email. Potvrdi rezervaciju stola ${name} u narednih 15 minuta.`);
           router.refresh();
         }}
       />

@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Podrška · Koncept B · Editorial</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Concept B — Minimal Editorial Interface. Typography carries the hierarchy; almost no surfaces. */
+.sb {
+  --bg: #141311; --bg-2: #191816; --hover: #1d1c19; --ink: #eeeae2; --ink-2: #aaa498; --ink-3: #8c877d;
+  --rule: #2b2925; --rule-soft: #22201d; --accent: #b9c6a3; --accent-ink: #141311;
+  --wait: #b4ae9f; --you: #d7b06a; --done: #a0c291; --danger: #e59a8c;
+  --serif: "Iowan Old Style", "Charter", "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --ease: cubic-bezier(.25, .7, .2, 1);
+  color: var(--ink); background: var(--bg); font-size: 15px; line-height: 1.55;
+  display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 0; min-width: 0; position: relative;
+}
+.sb :where(button, input, textarea) { font: inherit; color: inherit; }
+.sb * { scrollbar-width: thin; scrollbar-color: #33302b transparent; }
+.sb :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.sb[data-index="off"] { grid-template-columns: 0 minmax(0, 1fr); }
+.sb.ready { transition: grid-template-columns .2s var(--ease); }
+
+.link { border: 0; background: none; padding: 0; color: var(--ink-2); cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; }
+.link:hover { color: var(--ink); text-decoration-color: var(--ink-3); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--accent-ink); font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: #fff; }
+.btn[disabled] { opacity: .55; cursor: default; }
+.btn-line { background: transparent; color: var(--ink); border-color: var(--rule); }
+.btn-line:hover { background: var(--hover); border-color: var(--ink-3); }
+.icon-btn { width: 34px; height: 34px; display: inline-grid; place-items: center; border: 0; border-radius: 999px; background: none; color: var(--ink-2); cursor: pointer; }
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+
+/* Index: a typographic table of contents, not a card list. */
+.idx { overflow: hidden; border-right: 1px solid var(--rule-soft); min-width: 0; }
+.idx-inner { width: 264px; height: 100%; overflow-y: auto; padding: 22px 0 24px; display: flex; flex-direction: column; }
+.mast { padding: 0 22px 18px; }
+.mast h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 26px; letter-spacing: -.01em; line-height: 1.1; }
+.mast p { margin: 6px 0 14px; color: var(--ink-3); font-size: 13px; }
+.mast .btn { width: 100%; justify-content: center; }
+.idx-sec { padding: 14px 0 4px; }
+.idx-sec h2 { margin: 0 22px 6px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; }
+.idx ol { list-style: none; margin: 0; padding: 0; }
+.entry-link { display: block; position: relative; padding: 9px 22px 10px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease), background-color .15s var(--ease); }
+.entry-link:hover { color: var(--ink); background: var(--hover); }
+.entry-link[aria-current="true"] { color: var(--ink); background: var(--bg-2); }
+.entry-link[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; background: var(--ink); }
+.entry-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-family: var(--serif); font-size: 15.5px; line-height: 1.35; }
+.entry-link.is-unread .entry-title { color: var(--ink); font-weight: 600; }
+.entry-meta { display: flex; gap: 8px; margin-top: 3px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.entry-meta .new { color: var(--accent); font-weight: 600; }
+.idx-foot { margin-top: auto; padding: 18px 22px 0; display: grid; gap: 10px; }
+.idx-empty { padding: 4px 22px; color: var(--ink-2); font-size: 13.5px; }
+.idx-empty b { display: block; font-family: var(--serif); font-weight: 500; font-size: 17px; color: var(--ink); margin-bottom: 4px; }
+
+/* Status as typography: a mark + a word. */
+.st { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.st::before { font-size: 10px; line-height: 1; }
+.st--wait { color: var(--wait); } .st--wait::before { content: "○"; }
+.st--you { color: var(--you); } .st--you::before { content: "●"; }
+.st--done { color: var(--done); } .st--done::before { content: "✓"; font-size: 11px; }
+
+/* Reading pane */
+.main { grid-template-columns: minmax(0, 1fr); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
+.bar { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 20px 0 12px; border-bottom: 1px solid var(--rule-soft); }
+.bar .crumb { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bar .link { margin-left: auto; }
+.offline { display: flex; gap: 8px; align-items: center; padding: 8px 24px; color: var(--you); font-size: 13px; border-bottom: 1px solid #3a3020; }
+.read { overflow-y: auto; overscroll-behavior: contain; }
+.doc { max-width: 720px; margin: 0 auto; padding: 44px 32px 40px; }
+.kicker { margin: 0 0 10px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.kicker .mono { letter-spacing: .04em; }
+.doc h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.2; letter-spacing: -.012em; overflow-wrap: anywhere; outline: 0; }
+.colophon { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-3); }
+.colophon span + span::before { content: ""; }
+.colophon .hint { flex-basis: 100%; color: var(--ink-2); }
+.entries { list-style: none; margin: 34px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.day { display: flex; justify-content: center; margin: 30px 0 6px; }
+.day span { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--ink-3); padding: 0 12px; }
+.e { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 24px; padding: 14px 0; }
+.e + .e.cont { padding-top: 0; }
+.e-who { text-align: right; padding-top: 2px; font-size: 12.5px; line-height: 1.4; }
+.e-who b { display: block; font-weight: 600; color: var(--ink); }
+.e--support .e-who b { color: var(--accent); }
+.e-who time { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.e-body { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font-size: 15.5px; line-height: 1.68; }
+.e--support .e-body { padding-left: 18px; border-left: 2px solid #3d4434; }
+.e--user .e-body { padding-left: 20px; }
+.e.is-new .e-body { animation: fade .2s var(--ease); }
+@keyframes fade { from { opacity: 0; } }
+.older { display: flex; justify-content: center; margin: 22px 0 0; }
+
+/* Reply: a quiet writing surface pinned under the document. */
+.reply { border-top: 1px solid var(--rule-soft); background: var(--bg); padding: 0 32px; padding-bottom: env(safe-area-inset-bottom); }
+.reply-in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 24px; padding: 16px 0 16px; }
+.reply-in > label { text-align: right; padding-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.reply textarea { width: 100%; resize: none; border: 0; outline: 0; background: none; padding: 2px 0 0 20px; font-size: 15.5px; line-height: 1.6; color: var(--ink); border-left: 2px solid var(--rule); transition: border-color .15s var(--ease); }
+.reply textarea:focus { border-left-color: var(--ink-2); }
+.reply textarea::placeholder { color: var(--ink-3); font-family: var(--serif); font-style: italic; }
+.reply-foot { grid-column: 2; display: flex; align-items: center; gap: 14px; padding-left: 20px; font-size: 12.5px; color: var(--ink-3); }
+.reply-foot .btn { margin-left: auto; height: 32px; }
+.reply-foot .count.over { color: var(--you); }
+.err { grid-column: 2; margin: 0; padding-left: 20px; color: var(--danger); font-size: 13px; display: flex; gap: 6px; align-items: flex-start; }
+.err:empty { display: none; }
+.err .i { margin-top: 3px; }
+
+.fin { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 14px 0; }
+.fin .mark { justify-self: end; color: var(--done); }
+.fin p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.fin b { font-family: var(--serif); font-weight: 500; font-size: 16px; color: var(--ink); margin-right: 8px; }
+
+/* Empty & loading */
+.blank { max-width: 520px; margin: 0 auto; padding: 18vh 32px 40px; }
+.blank h2 { margin: 0 0 10px; font-family: var(--serif); font-weight: 500; font-size: 28px; line-height: 1.2; }
+.blank p { margin: 0 0 22px; color: var(--ink-2); }
+.blank .row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.sk { display: block; background: linear-gradient(90deg, #1b1a17, #23211e, #1b1a17); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: 3px; }
+@keyframes sk { to { background-position: -200% 0; } }
+
+/* New conversation: a letter with marginal notes. */
+.letter { max-width: 980px; margin: 0 auto; padding: 48px 32px 40px; display: grid; grid-template-columns: minmax(0, 620px) 240px; gap: 56px; }
+.letter-main { display: grid; gap: 26px; align-content: start; }
+.letter h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 3vw, 38px); line-height: 1.15; letter-spacing: -.015em; outline: 0; }
+.lede { margin: -12px 0 0; color: var(--ink-2); font-size: 15.5px; }
+.ln { display: grid; gap: 4px; }
+.ln label { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.ln input { border: 0; border-bottom: 1px solid var(--rule); background: none; outline: 0; padding: 6px 0 10px; font-family: var(--serif); font-size: 22px; color: var(--ink); transition: border-color .15s var(--ease); }
+.ln textarea { border: 0; border-bottom: 1px solid var(--rule); background: none; outline: 0; resize: vertical; min-height: 220px; padding: 8px 0; font-size: 15.5px; line-height: 1.7; color: var(--ink);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.7em - 1px), #1f1d1a calc(1.7em - 1px), #1f1d1a 1.7em); background-attachment: local; background-position: 0 8px; }
+.ln input:focus, .ln textarea:focus { border-bottom-color: var(--ink-2); }
+.ln input::placeholder, .ln textarea::placeholder { color: var(--ink-3); font-style: italic; font-family: var(--serif); }
+.ln [aria-invalid="true"] { border-bottom-color: var(--danger); }
+.ln-foot { display: flex; gap: 8px; min-height: 18px; font-size: 12.5px; }
+.ln-foot .count { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ln-err { color: var(--danger); }
+.letter-foot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.letter-foot .limit { margin-right: auto; color: var(--ink-3); font-size: 13px; }
+.notes { padding-top: 118px; font-size: 13.5px; color: var(--ink-2); }
+.notes h3 { margin: 0 0 14px; font-family: var(--serif); font-weight: 500; font-style: italic; font-size: 16px; color: var(--ink); }
+.notes ol { margin: 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 14px; }
+.notes li { counter-increment: n; display: grid; grid-template-columns: 22px 1fr; }
+.notes li::before { content: counter(n, lower-roman) "."; font-family: var(--serif); font-style: italic; color: var(--ink-3); }
+.notes b { color: var(--ink); font-weight: 600; }
+.notes .faq { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--rule-soft); }
+
+.scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .5); z-index: 4; }
+.scrim[hidden] { display: none; }
+.idx-close { display: none; }
+
+/* Tablet: index becomes a left sheet over the document. */
+@media (max-width: 1100px) {
+  .sb, .sb[data-index="off"] { grid-template-columns: minmax(0, 1fr); }
+  .idx { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: 300px; background: var(--bg); border-right: 1px solid var(--rule); transform: translateX(-100%); visibility: hidden; transition: transform .2s var(--ease), visibility 0s .2s; box-shadow: 16px 0 40px rgb(0 0 0 / .4); }
+  .sb[data-sheet="on"] .idx { transform: none; visibility: visible; transition: transform .2s var(--ease); }
+  .idx-inner { width: 100%; }
+  .idx-close { display: inline-grid; position: absolute; right: 12px; top: 14px; }
+  .letter { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .notes { padding-top: 0; order: -1; border-left: 2px solid var(--rule); padding-left: 16px; }
+  .notes h3 { margin-bottom: 8px; }
+  .notes .faq { display: none; }
+}
+/* Phone: the index is the first screen; a conversation is a page you open. */
+@media (max-width: 767px) {
+  .sb { font-size: 16px; }
+  .idx { position: static; width: auto; transform: none; visibility: visible; box-shadow: none; border: 0; }
+  .sb[data-view="doc"] .idx, .sb[data-view="index"] .main { display: none; }
+  .idx-close, .bar .toggle { display: none; }
+  .bar { padding-left: 4px; }
+  .doc { padding: 26px 18px 28px; }
+  .e { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .e-who { text-align: left; display: flex; gap: 8px; align-items: baseline; }
+  .e-who b { display: inline; }
+  .e + .e.cont .e-who { display: none; }
+  .e--user .e-body { padding-left: 0; }
+  .e--support .e-body { padding-left: 14px; }
+  .reply { padding: 0 14px; padding-bottom: env(safe-area-inset-bottom); }
+  .reply-in { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 0; }
+  .reply-in > label { display: none; }
+  .reply textarea { font-size: 16px; padding-left: 12px; }
+  .reply-foot, .err { grid-column: 1; padding-left: 12px; }
+  .reply-foot .hint { display: none; }
+  .fin { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+  .fin .btn { grid-column: 1 / -1; justify-content: center; }
+  .letter { padding: 24px 18px 28px; }
+  .ln input { font-size: 20px; }
+  .ln textarea { font-size: 16px; }
+  .blank { padding: 10vh 22px 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .sb *, .sb { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<div class="frame">
+  <div class="app-rail" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span class="on"></span><span></span></div>
+  <main class="sb" id="sb" data-view="index" data-index="on">
+    <nav class="idx" id="idx" aria-label="Razgovori sa podrškom"><div class="idx-inner" id="idx-inner"></div></nav>
+    <section class="main" id="main" aria-label="Razgovor"></section>
+    <div class="scrim" id="scrim" hidden></div>
+  </main>
+</div>
+<div class="app-bottom" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+<script>
+(() => {
+  const { esc, icon, STATUS, ERRORS } = SC;
+  SC.protoBar("B");
+  const root = document.getElementById("sb");
+  const $ = (s) => root.querySelector(s);
+  const scenario = SC.scenario();
+  const mqPhone = matchMedia("(max-width: 767px)");
+  const mqSheet = matchMedia("(max-width: 1100px)");
+
+  const state = { tickets: SC.tickets(), sel: null, compose: false, drafts: {}, pages: {}, pending: false, error: "", index: true, sheet: false, loading: scenario === "loading" };
+  if (!state.tickets.length) state.compose = true;
+  else if (scenario === "missing") state.sel = "missing";
+  else if (scenario !== "none" && !mqPhone.matches) state.sel = state.tickets[0].id;
+  root.dataset.view = mqPhone.matches && !state.compose && state.sel !== "missing" ? "index" : "doc";
+
+  const current = () => state.tickets.find((t) => t.id === state.sel) || null;
+  const status = (t) => `<span class="st st--${STATUS[t.status].tone}">${STATUS[t.status].label}</span>`;
+  const time = (iso, text) => `<time datetime="${iso}" title="${esc(SC.fullTime(iso))}">${text}</time>`;
+
+  function renderIndex() {
+    const el = $("#idx-inner");
+    const head = `<button class="icon-btn idx-close" type="button" data-act="sheet-close" aria-label="Zatvori spisak">${icon("x", 16)}</button>
+      <div class="mast"><h1>Podrška</h1><p>Razgovori sa Fudcost timom</p>
+      <button class="btn" type="button" data-act="new">${icon("plus", 15)}Novi razgovor</button></div>`;
+    const foot = `<div class="idx-foot"><a class="link" href="#faq">${icon("help", 15)}Česta pitanja</a></div>`;
+    if (state.loading) {
+      el.innerHTML = head + `<div class="idx-sec" aria-busy="true">${Array.from({ length: 5 }, () => `<div style="padding:10px 22px"><span class="sk" style="height:14px;width:88%"></span><span class="sk" style="height:10px;width:40%;margin-top:8px"></span></div>`).join("")}</div>` + foot;
+      return;
+    }
+    if (!state.tickets.length) {
+      el.innerHTML = head + `<div class="idx-empty"><b>Još nema razgovora.</b>Kada pošalješ tiket, ovde pratiš status i odgovore.</div>` + foot;
+      return;
+    }
+    const open = state.tickets.filter((t) => t.status !== "resolved");
+    const done = state.tickets.filter((t) => t.status === "resolved");
+    const sec = (title, rows) => rows.length ? `<div class="idx-sec"><h2><span>${title}</span><span>${rows.length}</span></h2><ol>${rows.map((t) => `
+      <li><a href="#${t.id}" class="entry-link${t.unread ? " is-unread" : ""}" data-id="${t.id}"${t.id === state.sel && !state.compose ? ' aria-current="true"' : ""}>
+        <span class="entry-title" title="${esc(t.subject)}">${esc(t.subject)}</span>
+        <span class="entry-meta">${time(t.updated_at, SC.compactTime(t.updated_at))}${t.unread ? '<span class="new">Novi odgovor</span>' : status(t)}</span>
+      </a></li>`).join("")}</ol></div>` : "";
+    el.innerHTML = head + sec("U toku", open) + sec("Završeni", done) + foot;
+  }
+
+  function bar(label) {
+    return `<div class="bar">
+      <button class="icon-btn toggle" type="button" data-act="index" aria-controls="idx" aria-expanded="${mqSheet.matches ? state.sheet : state.index}" aria-label="${mqSheet.matches ? "Prikaži razgovore" : "Sakrij ili prikaži spisak"}">${icon("sidebar", 17)}</button>
+      ${mqPhone.matches ? `<button class="link" type="button" data-act="back" style="text-decoration:none">${icon("back", 16)}Razgovori</button>` : `<span class="crumb">${label}</span>`}
+      <a class="link" href="#faq">Česta pitanja</a></div>
+      ${scenario === "offline" ? `<div class="offline" role="status">${icon("wifiOff", 15)}Veza je prekinuta. Poruke ne mogu da se pošalju dok se veza ne vrati.</div>` : ""}`;
+  }
+
+  function renderMain() {
+    const el = $("#main");
+    document.body.dataset.chrome = mqPhone.matches && root.dataset.view === "doc" ? "focus" : "";
+    if (state.compose) return renderLetter(el);
+    if (state.loading) {
+      el.innerHTML = bar("Podrška") + `<div class="read" aria-busy="true"><div class="doc"><span class="sk" style="height:10px;width:120px"></span><span class="sk" style="height:28px;width:80%;margin-top:14px"></span><span class="sk" style="height:12px;width:50%;margin-top:16px"></span>
+        ${[90, 70, 84].map((w) => `<div class="e"><span></span><div><span class="sk" style="height:12px;width:${w}%"></span><span class="sk" style="height:12px;width:${w - 30}%;margin-top:10px"></span></div></div>`).join("")}</div></div><div></div>`;
+      return;
+    }
+    if (state.sel === "missing") {
+      el.innerHTML = bar("Podrška") + `<div class="read"><div class="blank"><h2>Ovaj razgovor nije dostupan.</h2><p>Tiket ne postoji ili nemaš pristup njemu.</p><div class="row"><button class="btn" type="button" data-act="new">Novi razgovor</button><a class="link" href="#faq">Česta pitanja</a></div></div></div><div></div>`;
+      return;
+    }
+    const t = current();
+    if (!t) {
+      el.innerHTML = bar("Podrška") + `<div class="read"><div class="blank"><h2>Izaberi razgovor iz spiska.</h2><p>Svi tvoji tiketi su levo, grupisani na one u toku i završene. Za novo pitanje započni novi razgovor.</p><div class="row"><button class="btn" type="button" data-act="new">${icon("plus", 15)}Novi razgovor</button><a class="link" href="#faq">Česta pitanja</a></div></div></div><div></div>`;
+      return;
+    }
+    const { rows, hasMore } = SC.visibleMessages(t, state.pages[t.id] || 1);
+    const closed = t.status === "resolved";
+    el.innerHTML = bar(`Podrška <span aria-hidden="true">/</span> ${esc(t.subject)}`) + `
+      <div class="read" id="read" tabindex="0" aria-label="Istorija razgovora">
+        <article class="doc">
+          <header>
+            <p class="kicker">Tiket <span class="mono">${SC.shortId(t.id)}</span></p>
+            <h2 id="doc-h" tabindex="-1">${esc(t.subject)}</h2>
+            <p class="colophon">${status(t)}<span>Otvoren ${time(t.created_at, SC.compactTime(t.created_at))}</span><span>Poslednja aktivnost ${time(t.updated_at, SC.compactTime(t.updated_at))}</span><span>Fudcost podrška</span>
+              <span class="hint">${STATUS[t.status].hint}</span></p>
+          </header>
+          ${hasMore ? `<div class="older"><button class="link" type="button" data-act="older">Prikaži starije poruke</button></div>` : ""}
+          <ol class="entries" role="log" aria-live="polite" aria-relevant="additions">
+            ${SC.byDay(rows).map((day) => `<li class="day" role="separator"><span>${SC.dayLabel(day.date)}</span></li>` + day.groups.map((g) => {
+              const sup = g[0].sender === "support";
+              return g.map((m, i) => `<li class="e ${sup ? "e--support" : "e--user"}${i ? " cont" : ""}${m.fresh ? " is-new" : ""}">
+                <div class="e-who">${i ? `<span class="sr-only">${sup ? "Fudcost podrška" : "Ti"}, </span>` : `<b>${sup ? "Fudcost podrška" : "Ti"}</b>`}${time(m.created_at, SC.clock(m.created_at))}</div>
+                <div class="e-body">${esc(m.body)}</div></li>`).join("");
+            }).join("")).join("")}
+          </ol>
+        </article>
+      </div>
+      <div class="reply">${closed ? `
+        <div class="fin" role="status"><span class="mark">${icon("check", 18)}</span><p><b>Razgovor je završen</b>Ovaj tiket je označen kao rešen.</p><button class="btn btn-line" type="button" data-act="new">Novi razgovor</button></div>` : `
+        <form class="reply-in" id="reply" novalidate>
+          <label for="reply-ta">Tvoj odgovor</label>
+          <textarea id="reply-ta" rows="2" data-max="220" maxlength="${SC.MESSAGE_LIMIT}" placeholder="Napiši odgovor podršci…" aria-describedby="reply-hint reply-err"></textarea>
+          <div class="reply-foot"><span class="hint" id="reply-hint">Enter šalje, Shift + Enter počinje novi red</span><span class="count" id="reply-count" aria-live="polite"></span>
+            <button class="btn" type="submit" id="reply-send">Pošalji odgovor</button></div>
+          <p class="err" id="reply-err" role="alert"></p>
+        </form>`}</div>`;
+    const read = $("#read"); read.scrollTop = read.scrollHeight;
+    if (!closed) wireReply(t);
+  }
+
+  function wireReply(t) {
+    const form = $("#reply"), ta = $("#reply-ta"), err = $("#reply-err"), send = $("#reply-send"), count = $("#reply-count");
+    ta.value = state.drafts[t.id] || "";
+    const sync = () => { state.drafts[t.id] = ta.value; const left = SC.MESSAGE_LIMIT - ta.value.length; count.textContent = left < 500 ? `još ${left} znakova` : ""; count.classList.toggle("over", left < 100); };
+    ta.addEventListener("input", sync); sync();
+    SC.bindComposer(ta, () => form.requestSubmit());
+    if (state.error) err.innerHTML = icon("alert", 14) + esc(state.error);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.pending) return;
+      const body = ta.value.trim();
+      if (!body) { err.innerHTML = icon("alert", 14) + ERRORS.body; ta.focus(); return; }
+      state.pending = true; err.textContent = ""; ta.readOnly = true; send.disabled = true; send.textContent = "Šaljem…";
+      try {
+        const res = await SC.simulate("reply");
+        t.messages.push({ id: res.id, sender: "user", body, created_at: res.created_at, fresh: true });
+        t.updated_at = res.created_at; t.status = "waiting_support"; state.drafts[t.id] = ""; state.error = "";
+        state.tickets.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        state.pending = false; renderIndex(); renderMain(); $("#reply-ta")?.focus();
+      } catch (ex) {
+        state.pending = false; state.error = ex.message; ta.readOnly = false; send.disabled = false; send.textContent = "Pošalji odgovor";
+        err.innerHTML = icon("alert", 14) + esc(ex.message); ta.focus();
+      }
+    });
+  }
+
+  function renderLetter(el) {
+    el.innerHTML = bar("Podrška <span aria-hidden=\"true\">/</span> Novi razgovor") + `
+      <div class="read"><form class="letter" id="letter" novalidate>
+        <div class="letter-main">
+          <div><p class="kicker">Novi razgovor</p><h2 id="doc-h" tabindex="-1">Kako možemo da ti pomognemo?</h2></div>
+          <p class="lede">Opiši problem svojim rečima. Odgovor podrške stiže u ovaj razgovor.</p>
+          <div class="ln"><label for="l-s">Naslov</label><input id="l-s" maxlength="${SC.SUBJECT_LIMIT}" placeholder="Ukratko opiši problem" aria-describedby="l-s-err" autocomplete="off">
+            <div class="ln-foot"><span class="ln-err" id="l-s-err"></span><span class="count" id="l-s-count">0/${SC.SUBJECT_LIMIT}</span></div></div>
+          <div class="ln"><label for="l-b">Opis</label><textarea id="l-b" maxlength="${SC.MESSAGE_LIMIT}" placeholder="Reci nam šta se dogodilo" aria-describedby="l-b-err"></textarea>
+            <div class="ln-foot"><span class="ln-err" id="l-b-err"></span></div></div>
+          <div class="letter-foot"><span class="limit">Najviše 5 novih tiketa u 2 sata.</span>
+            ${state.tickets.length ? '<button class="link" type="button" data-act="cancel">Otkaži</button>' : ""}
+            <button class="btn" type="submit" id="l-send">Pošalji tiket</button></div>
+          <p class="err" id="l-err" role="alert" style="padding:0"></p>
+        </div>
+        <aside class="notes" aria-label="Saveti za opis"><h3>Dobar opis sadrži</h3><ol>
+          <li><span><b>Gde</b> — na kojoj stranici se problem desio i šta si tada radio.</span></li>
+          <li><span><b>Korake</b> — kako možemo da ga ponovimo.</span></li>
+          <li><span><b>Razliku</b> — šta si očekivao, a šta se zaista desilo.</span></li></ol>
+          <div class="faq"><a class="link" href="#faq">${icon("help", 15)}Možda je odgovor već u čestim pitanjima</a></div></aside>
+      </form></div><div></div>`;
+    const form = $("#letter"), s = $("#l-s"), b = $("#l-b"), btn = $("#l-send");
+    const setErr = (f, id, m) => { f.setAttribute("aria-invalid", "true"); $(id).textContent = m; };
+    s.addEventListener("input", () => { $("#l-s-count").textContent = `${s.value.length}/${SC.SUBJECT_LIMIT}`; s.removeAttribute("aria-invalid"); $("#l-s-err").textContent = ""; });
+    b.addEventListener("input", () => { b.removeAttribute("aria-invalid"); $("#l-b-err").textContent = ""; });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.pending) return;
+      const subject = s.value.trim(), body = b.value.trim();
+      if (!subject) setErr(s, "#l-s-err", ERRORS.subject);
+      if (!body) setErr(b, "#l-b-err", ERRORS.body);
+      if (!subject || !body) return (!subject ? s : b).focus();
+      state.pending = true; btn.disabled = true; btn.textContent = "Šaljem…"; s.readOnly = b.readOnly = true; $("#l-err").textContent = "";
+      try {
+        const res = await SC.simulate("ticket");
+        state.tickets.unshift({ id: res.id, subject, status: "waiting_support", unread: false, created_at: res.created_at, updated_at: res.created_at, messages: [{ id: res.id + "m", sender: "user", body, created_at: res.created_at }] });
+        state.pending = false; select(res.id);
+      } catch (ex) {
+        state.pending = false; btn.disabled = false; btn.textContent = "Pošalji tiket"; s.readOnly = b.readOnly = false;
+        $("#l-err").innerHTML = icon("alert", 14) + esc(ex.message);
+      }
+    });
+  }
+
+  function layout() {
+    root.dataset.index = state.index ? "on" : "off";
+    root.dataset.sheet = state.sheet ? "on" : "off";
+    const sheet = mqSheet.matches && !mqPhone.matches;
+    $("#scrim").hidden = !(sheet && state.sheet);
+    $("#idx").toggleAttribute("inert", sheet ? !state.sheet : !state.index && !mqPhone.matches);
+  }
+  function setSheet(open) {
+    state.sheet = open; layout();
+    (open ? $('[data-act="sheet-close"]') : $('[data-act="index"]'))?.focus();
+  }
+  function select(id) {
+    state.sel = id; state.compose = false; state.error = "";
+    const t = current(); if (t) t.unread = false;
+    root.dataset.view = "doc"; state.sheet = false;
+    renderIndex(); renderMain(); layout();
+    $("#doc-h")?.focus({ preventScroll: true });
+  }
+  function compose() {
+    state.compose = true; root.dataset.view = "doc"; state.sheet = false;
+    renderIndex(); renderMain(); layout(); $("#l-s")?.focus();
+  }
+
+  root.addEventListener("click", (e) => {
+    const link = e.target.closest(".entry-link[data-id]");
+    if (link) { e.preventDefault(); return select(link.dataset.id); }
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (!act) return;
+    if (act === "new") compose();
+    else if (act === "cancel") { state.compose = false; if (mqPhone.matches) root.dataset.view = "index"; renderIndex(); renderMain(); }
+    else if (act === "back") { root.dataset.view = "index"; state.compose = false; renderIndex(); renderMain(); $(".entry-link[aria-current]")?.focus(); }
+    else if (act === "index") { if (mqSheet.matches) setSheet(!state.sheet); else { state.index = !state.index; layout(); $('[data-act="index"]').setAttribute("aria-expanded", String(state.index)); } }
+    else if (act === "sheet-close") setSheet(false);
+    else if (act === "older") {
+      const r = $("#read"), before = r.scrollHeight, top = r.scrollTop;
+      state.pages[state.sel] = (state.pages[state.sel] || 1) + 1; renderMain();
+      const r2 = $("#read"); r2.scrollTop = top + (r2.scrollHeight - before);
+    }
+  });
+  $("#scrim").addEventListener("click", () => setSheet(false));
+  root.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.sheet) setSheet(false); });
+  mqSheet.addEventListener("change", () => { state.sheet = false; renderMain(); layout(); });
+  mqPhone.addEventListener("change", () => { renderMain(); layout(); });
+
+  renderIndex(); renderMain(); layout();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("ready")));
+})();
+</script>
+</body>
+</html>

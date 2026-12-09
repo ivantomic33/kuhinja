@@ -5,12 +5,13 @@ import { getPaddleConfig } from "./lib/paddle/config";
 import { getSiteUrl } from "./lib/config/env";
 import icons from "./lib/config/pwa-icons.json";
 import { getSecurityHeaders } from "./lib/security/headers";
+import { PRIVATE_PAGE_PREFIXES } from "./lib/auth/routes";
 
 const iconUrls = Object.values(icons);
 const offlineEntrypoints = ["main-app", "app/layout", "app/~offline/page"];
-// Do not add "premium": /premium is the public pricing page. :path* is optional
-// in Next header matchers, so /premium/:path* would noindex that page too.
-const privatePrefixes = ["dashboard", "settings", "ingredients", "recipes", "scaler", "shift", "trebovanje", "skladiste", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi", "podrska", "allergens", "notifications"];
+// Every "auth" route in lib/auth/routes.ts (never "premium" itself: /premium is
+// the public pricing page and :path* would match it too).
+const privatePrefixes = PRIVATE_PAGE_PREFIXES;
 const PRIVATE_NO_STORE = "private, no-store, no-cache, max-age=0, must-revalidate";
 
 const nextConfig: NextConfig = {
