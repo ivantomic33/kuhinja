@@ -8,7 +8,8 @@ import {
   removeMemberAction,
   revokeInviteAction,
 } from "@/lib/workspace/actions";
-import { Mail, Send, UserMinus, UserPlus, Users } from "lucide-react";
+import { Mail, Send, UserMinus, UserPlus } from "lucide-react";
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { StatusChip } from "@/components/ui/Chip";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
@@ -86,19 +87,14 @@ export function TeamSettingsClient({
   const full = seatCount >= memberLimit;
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <section className="tb-cd" aria-labelledby="st-team-title">
-        <div className="tb-cd-h">
-          <h2 id="st-team-title" className="flex items-center gap-2">
-            <span className="tb-ic" aria-hidden="true"><Users /></span>
-            {S.tim.title}
-            <span className="tp-fc-n st-count">{members.length}</span>
-            <span className="text-ui-xs font-normal text-text-3">{seatsText}</span>
-          </h2>
+    <>
+      <SettingsSection id="st-team" title={S.tim.title} description={S.tim.membersText} wide>
+        <div className="stx-team-bar">
+          <p className="stx-team-count"><b>{members.length}</b> · {seatsText}</p>
           {canInvite && showInvite ? (
             <PrimaryButton
               size="sm"
-              variant="outline"
+              variant={inviteOpen ? "ghost" : "primary"}
               leftIcon={<UserPlus aria-hidden="true" />}
               aria-expanded={inviteOpen}
               aria-controls="st-invite"
@@ -109,10 +105,11 @@ export function TeamSettingsClient({
           ) : null}
         </div>
 
+        <div className="stx-panel">
         {canInvite && showInvite && inviteOpen ? (
           <form
             id="st-invite"
-            className="tb-cd-b grid gap-3 border-b border-[var(--line)] sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end"
+            className="stx-invite"
             onSubmit={(event) => {
               event.preventDefault();
               run(() =>
@@ -124,7 +121,7 @@ export function TeamSettingsClient({
               );
             }}
           >
-            <label className="flex min-w-0 flex-col gap-1">
+            <label className="flex min-w-0 flex-col">
               <span className="field-label">{sr.workspace.inviteEmail}</span>
               <input
                 type="email"
@@ -132,11 +129,11 @@ export function TeamSettingsClient({
                 autoFocus
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="st-input"
+                className="stx-input"
                 placeholder="ime@restoran.rs"
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col">
               <span className="field-label">{sr.workspace.role}</span>
               <NativeSelect
                 value={inviteRole}
@@ -183,7 +180,7 @@ export function TeamSettingsClient({
                 <tr key={member.userId}>
                   <td>
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="st-avatar" aria-hidden="true">{initials(name)}</span>
+                      <span className="stx-avatar" aria-hidden="true">{initials(name)}</span>
                       <span className="min-w-0">
                         <b className="block truncate font-semibold text-text">{name}</b>
                         {member.email && member.email !== name ? <small className="block truncate text-ui-xs text-text-3">{member.email}</small> : null}
@@ -237,23 +234,19 @@ export function TeamSettingsClient({
             })}
           </tbody>
         </table>
-      </section>
-
-      <section className="tb-cd" aria-labelledby="st-invites-title">
-        <div className="tb-cd-h">
-          <h2 id="st-invites-title" className="flex items-center gap-2">
-            <span className="tb-ic" aria-hidden="true"><Send /></span>
-            {sr.workspace.activeInvites}
-            {invites.length > 0 ? <span className="tp-fc-n st-count">{invites.length}</span> : null}
-          </h2>
         </div>
+        {message ? <p className="stx-note" role="status">{message}</p> : null}
+      </SettingsSection>
+
+      <SettingsSection id="st-invites" title={sr.workspace.activeInvites} description={S.tim.invitesText}>
         {invites.length === 0 ? (
-          <p className="tb-cd-b text-ui-sm text-text-2">{sr.workspace.noInvites}</p>
+          <p className="stx-note">{sr.workspace.noInvites}</p>
         ) : (
+          <div className="stx-panel">
           <ul className="tb-lst">
             {invites.map((invite) => (
               <li key={invite.id}>
-                <span className="st-avatar is-icon" aria-hidden="true"><Mail className="size-4" /></span>
+                <span className="stx-avatar is-icon" aria-hidden="true"><Mail className="size-4" /></span>
                 <span className="tb-nm">
                   <b>{invite.email}</b>
                   <small>
@@ -281,10 +274,9 @@ export function TeamSettingsClient({
               </li>
             ))}
           </ul>
+          </div>
         )}
-      </section>
-
-      {message ? <p className="text-ui-sm text-text-2" role="status">{message}</p> : null}
+      </SettingsSection>
 
       <ConfirmSheet
         open={removeTarget !== null}
@@ -305,7 +297,7 @@ export function TeamSettingsClient({
           );
         }}
       />
-    </div>
+    </>
   );
 }
 

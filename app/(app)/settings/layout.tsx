@@ -1,17 +1,22 @@
 import type { ReactNode } from "react";
-import { SettingsNav, SettingsSectionHead } from "@/components/settings/SettingsNav";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SettingsHeader, SettingsNav } from "@/components/settings/SettingsNav";
+import { UnsavedChangesGuard } from "@/components/settings/UnsavedChangesGuard";
 import { hasMinRole, ROLE_LABEL } from "@/lib/auth/permissions";
 import { settingsPagesSr as S } from "@/lib/i18n/settings-pages";
 import { getSettingsVenues } from "@/lib/settings/venue-server";
 import { resolveActiveWorkspace } from "@/lib/workspace/server";
 import "@/components/settings/settings.css";
 
+function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : name.trim().slice(0, 2);
+  return letters.toUpperCase();
+}
+
 /**
- * Podešavanja shell (§9.12): header + sub-nav (Restoran, Tim i uloge, Paket i
- * naplata, Moj nalog i bezbednost, Opasna zona for the owner). Obaveštenja is
- * not built (D12). A cook sees only "Moj nalog" without the sub-nav.
- * The side column adds a venue identity card above the sub-nav (≥1024 px).
+ * Podešavanja workspace: local sidebar (restaurant identity + grouped nav) and
+ * a main column with a compact header. A cook sees only "Moj nalog" (no nav).
+ * Nav visibility is cosmetic; every page re-checks the role on the server.
  */
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
   const active = await resolveActiveWorkspace();
@@ -19,35 +24,40 @@ export default async function SettingsLayout({ children }: { children: ReactNode
 
   if (!staff) {
     return (
-      <div className="flex min-w-0 flex-col gap-5">
-        <PageHeader title={S.cookTitle} lead={[...S.cookLead]} />
-        <div className="st-body">{children}</div>
+      <div className="stx is-solo">
+        <div className="stx-main">
+          <header className="stx-head">
+            <h1 className="stx-title">{S.cookTitle}</h1>
+            <p className="stx-lead">{S.cookLead[0]}</p>
+          </header>
+          <div className="stx-body">{children}</div>
+        </div>
+        <UnsavedChangesGuard />
       </div>
     );
   }
 
   const venue = (await getSettingsVenues())[0] ?? null;
-  const venueName = venue?.name || active?.name || null;
-  const initial = (venueName ?? S.title).trim().charAt(0).toUpperCase();
+  const venueName = venue?.name || active?.name || S.title;
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <PageHeader title={S.title} lead={[venueName, S.leadSuffix]} />
-      <div className="st-layout">
-        <aside className="st-side">
-          <div className="st-ident">
-            <span className="st-ident-av" aria-hidden="true">{initial}</span>
+    <div className="stx">
+      <aside className="stx-side">
+        <div className="stx-side-in">
+          <div className="stx-ident">
+            <span className="stx-ident-av" aria-hidden="true">{initialsOf(venueName)}</span>
             <div className="min-w-0">
-              <b className="block truncate">{venueName ?? S.title}</b>
-              {active ? <small>{S.roleLead} · {ROLE_LABEL[active.role]}</small> : null}
+              <b className="stx-ident-name">{venueName}</b>
+              {active ? <small className="stx-ident-role">{ROLE_LABEL[active.role]}</small> : null}
             </div>
           </div>
           <SettingsNav showDanger={active?.role === "owner"} />
-        </aside>
-        <div className="st-body">
-          <SettingsSectionHead />
-          {children}
         </div>
+      </aside>
+      <div className="stx-main">
+        <SettingsHeader />
+        <div className="stx-body">{children}</div>
       </div>
+      <UnsavedChangesGuard />
     </div>
   );
 }

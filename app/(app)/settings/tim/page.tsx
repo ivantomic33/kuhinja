@@ -1,5 +1,5 @@
-import { KeyRound } from "lucide-react";
 import { UsageStrip } from "@/components/ui/UsageStrip";
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { TeamChat } from "@/components/workspace/TeamChat";
 import { TeamSettingsClient } from "@/components/workspace/TeamSettingsClient";
 import type { InviteRole, Role } from "@/lib/auth/permissions";
@@ -85,10 +85,14 @@ export default async function TeamSettingsPage() {
   const soloPlan = getEntitlements(details.plan).maxMembers <= 1;
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      {!canInvite ? <p className="text-ui-sm text-text-2">{S.tim.readOnly}</p> : null}
-      {soloPlan ? (
-        <UsageStrip label={S.tim.freeTitle} title={S.tim.freeTitle} text={S.tim.freeText} unlockPlan={teamPlan()} showMeter={false} />
+    <>
+      {!canInvite || soloPlan ? (
+        <div className="grid gap-3 pt-6">
+          {!canInvite ? <p className="stx-note">{S.tim.readOnly}</p> : null}
+          {soloPlan ? (
+            <UsageStrip label={S.tim.freeTitle} title={S.tim.freeTitle} text={S.tim.freeText} unlockPlan={teamPlan()} showMeter={false} />
+          ) : null}
+        </div>
       ) : null}
       <TeamSettingsClient
         workspaceId={active.workspaceId}
@@ -101,19 +105,19 @@ export default async function TeamSettingsPage() {
         seatsText={S.tim.seats(seatCount, memberLimit, planDisplayName(details.plan))}
         showInvite={!soloPlan}
       />
-      <TeamChat
-        workspaceId={active.workspaceId}
-        workspaceName={active.name}
-        currentUserId={auth.user.id}
-        members={members}
-        memberCount={seatCount}
-        initialMessages={chatMessages}
-        unavailable={!!chat.error}
-      />
-      <section className="tb-cd" aria-labelledby="st-roles-title">
-        <div className="tb-cd-h">
-          <h2 id="st-roles-title"><span className="tb-ic" aria-hidden="true"><KeyRound /></span>{S.tim.rolesTitle}</h2>
-        </div>
+      <SettingsSection id="st-chat" title={S.tim.chatTitle} description={S.tim.chatText}>
+        <TeamChat
+          workspaceId={active.workspaceId}
+          workspaceName={active.name}
+          currentUserId={auth.user.id}
+          members={members}
+          memberCount={seatCount}
+          initialMessages={chatMessages}
+          unavailable={!!chat.error}
+        />
+      </SettingsSection>
+      <SettingsSection id="st-roles" title={S.tim.rolesTitle} description={S.tim.rolesText}>
+        <div className="stx-panel">
         <table className="app-table st-roles-table">
           <thead>
             <tr>
@@ -130,7 +134,8 @@ export default async function TeamSettingsPage() {
             ))}
           </tbody>
         </table>
-      </section>
-    </div>
+        </div>
+      </SettingsSection>
+    </>
   );
 }

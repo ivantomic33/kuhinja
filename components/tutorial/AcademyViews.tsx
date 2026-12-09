@@ -62,8 +62,9 @@ export function AcademyOverview({ groups, lesson, recommended, read, doneCount, 
           <div>
             <dt>{copy.yourProgress}</dt>
             <dd>
-              <b>{percent}%</b>
+              <b className="is-accent">{percent}%</b>
               <span>{copy.progress(doneCount, total)}</span>
+              <progress className="ac-bar" value={doneCount} max={total} aria-hidden="true" />
             </dd>
           </div>
           <div>

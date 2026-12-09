@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleAlert } from "lucide-react";
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { formatDotDate } from "@/lib/billing/format-date";
@@ -66,11 +67,8 @@ export function CancelSubscription({ cancelAtPeriodEnd, periodEnd }: Props) {
   }
 
   return (
-    <section className="tb-cd" aria-labelledby="st-cancel-title">
-      <div className="tb-cd-h">
-        <h2 id="st-cancel-title">{K.cancelTitle}</h2>
-      </div>
-      <div className="tb-cd-b grid gap-3">
+    <SettingsSection id="st-cancel" title={K.cancelTitle} description={K.cancelLead}>
+      <div className="grid gap-3">
         {canceled ? (
           <p role="status" className="flex items-start gap-2 rounded-[10px] border border-[var(--success-line)] bg-[var(--success-soft)] px-4 py-3 text-sm text-success">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {K.canceledUntil(date)}
@@ -84,8 +82,6 @@ export function CancelSubscription({ cancelAtPeriodEnd, periodEnd }: Props) {
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {error}
           </p>
         ) : null}
-      </div>
-      <div className="tb-cd-f">
         <div className="st-actions">
           {canceled ? (
             <PrimaryButton variant="outline" loading={pending} disabled={pending} onClick={() => void submit(false)}>
@@ -114,6 +110,6 @@ export function CancelSubscription({ cancelAtPeriodEnd, periodEnd }: Props) {
         error={error ?? undefined}
         danger
       />
-    </section>
+    </SettingsSection>
   );
 }
