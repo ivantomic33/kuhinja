@@ -227,6 +227,10 @@ export function CreateIngredientSheet({
           focusField(form, "ingredientName");
           return;
         }
+        if (result.error.code === "VALIDATION_ERROR" && result.error.message === "unit_in_use") {
+          setFormError(sr.create.unitInUse);
+          return;
+        }
         setFormError(sr.create.genericError);
         return;
       }

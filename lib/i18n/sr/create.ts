@@ -87,6 +87,7 @@ export const create = {
   offline: "Potrebna je mreža za dodavanje.",
   noVenue: "Nema lokala. Osveži stranicu.",
   duplicateName: "Naziv već postoji u lokalu.",
+  unitInUse: "Jedinica ne može da se promeni dok se namirnica koristi u receptima ili ima stanje u magacinu. Za drugu jedinicu dodaj novu namirnicu.",
   genericError: "Čuvanje nije uspelo.",
   invalidNumber: "Unesi ispravan broj",
 } as const;

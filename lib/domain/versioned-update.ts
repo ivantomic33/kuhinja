@@ -76,6 +76,8 @@ export async function updateIngredientVersionedAction(
 
   if (error) {
     if (error.code === "23505") return actionError("VALIDATION_ERROR", "duplicate");
+    // ingredients_lock_unit_in_use trigger: recipes/stock hold quantities in the old unit.
+    if (error.message?.includes("UNIT_IN_USE")) return actionError("VALIDATION_ERROR", "unit_in_use");
     return internalError("domain/versioned-update", error);
   }
   if (!data) {
