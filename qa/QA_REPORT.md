@@ -25,14 +25,14 @@ Nalaz potvrđen u izvršavanju (runtime):
 - **QA-001 (P1, FIXED u kodu):** promena jedinice namirnice (kg → kom, pa i kg → g) prolazila je bez upozorenja. Sačuvane količine u receptima i magacinu (koje se čuvaju u jedinici namirnice) tada su se tiho tumačile u novoj jedinici, pa su food cost i stanje bili pogrešni. Ispravka je DB trigger + poruka u UI-ju; migracija čeka primenu.
 
 Nalazi koji blokiraju release proces:
-- **QA-002 (P1):** CI job `dependency-audit` trenutno **pada**. Razlog je high advisory za `unzipper` (Zip Slip), koji dolazi tranzitivno preko `exceljs`.
+- **QA-002 (P1, FIXED u kodu):** CI job `dependency-audit` je padao zbog high advisory-ja za `unzipper` (Zip Slip) preko `exceljs`. Ispravka je `pnpm.overrides` (`unzipper` 0.12.5) + `exceljs` u `serverExternalPackages`; audit sada nema high nalaza, build je zelen.
 - **QA-003 (P1, SUSPECTED):** stari service-role ključ i dalje postoji u git istoriji koja je dostupna sa `origin/main`.
   - Ključ u istoriji se razlikuje od trenutnog, što ukazuje na rotaciju.
   - Opoziv starog JWT secret-a **nije verifikovan**.
 
-Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production build i load testovi **nisu izvršeni**. Za njih su potrebni test nalog i izolovana baza.
+Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner) i load testovi **nisu izvršeni**. Za njih su potrebni test nalog i izolovana baza.
 
-**Verdikt: CONDITIONAL GO** (detalji u sekciji M). Nema potvrđenog P0. Pre release-a moraju se zatvoriti QA-001, QA-002 i QA-003, i odraditi autentifikovani smoke test.
+**Verdikt: CONDITIONAL GO** (detalji u sekciji M). Nema potvrđenog P0. QA-001, QA-002, QA-004 i QA-005 su ispravljeni u kodu. Pre release-a: primeniti dve nove migracije, zatvoriti QA-003, srediti bundle budget i odraditi autentifikovani smoke test.
 
 ---
 
@@ -42,15 +42,16 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
 |---|---|
 | Ukupno nalaza | 8 (QA-001 … QA-008) |
 | P0 Critical | 0 |
-| P1 High | 3 (1 CONFIRMED, 1 CONFIRMED-CI, 1 SUSPECTED) |
+| P1 High | 3 (QA-001 i QA-002 FIXED u kodu, QA-003 SUSPECTED otvoren) |
 | P2 Medium | 1 |
 | P3 Low | 2 |
 | P4 Info | 2 |
 | Re-testirani nalazi iz `SECURITY_REVIEW.md` | 8 (7 Fixed / PASS, 1 Accepted risk) |
-| Automatski testovi | 188 / 188 PASS (posle ispravke QA-001) |
+| Automatski testovi | 189 / 189 PASS (posle ispravki QA-001, QA-002, QA-004, QA-005) |
 | Typecheck / Lint | PASS / PASS |
-| Dependency audit (CI pravilo) | **FAIL** |
-| Production build | NOT TESTED |
+| Dependency audit (CI pravilo) | PASS (0 high; 14 moderate, 1 low) |
+| Production build | PASS (`npm run build`, EXIT 0) |
+| Bundle budget | PASS na commit-ovanom stanju (tesno); **FAIL** na radnom stablu sa necommitovanim WIP-om |
 | Assessment coverage | ~55 % (vidi sekciju K) |
 
 ---
@@ -61,10 +62,10 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
 |---|---|---|---|
 | Typecheck | `tsc --noEmit` | PASS | EXIT 0 |
 | Lint | `npm run lint` | PASS | EXIT 0 |
-| Unit / integration testovi | `npm test` (node --test, 39 fajlova) | PASS | 186 pass, 0 fail |
-| Dependency audit (prod, high) | `pnpm audit --prod --audit-level high` | **FAIL** | EXIT 1. 16 ranjivosti: 1 high, 14 moderate, 1 low |
-| Production build | `npm run build` | NOT TESTED | Dev server je bio aktivan; CI pokreće build |
-| Bundle budget | `check:bundle-budget` | NOT TESTED | Zavisi od build-a |
+| Unit / integration testovi | `npm test` (node --test) | PASS | 189 pass, 0 fail (posle ispravki) |
+| Dependency audit (prod, high) | `pnpm audit --prod --audit-level high` | FAIL → PASS (QA-002) | Pre: EXIT 1, 1 high. Posle override-a: 15 ranjivosti, 0 high (14 moderate, 1 low) |
+| Production build | `npm run build` | PASS | EXIT 0. Prvi pokušaj posle override-a pao je na `@aws-sdk/client-s3` (opcioni require u unzipper 0.12); rešeno sa `exceljs` u `serverExternalPackages` |
+| Bundle budget | `check:bundle-budget` | PASS (commit) / **FAIL** (radno stablo) | Commit-ovano stanje + ispravke (čist worktree): EXIT 0, ali tesno: `/settings/nalog` 339.6/340, `/recipes` 299.7/300 KiB. Radno stablo sa necommitovanim WIP-om: EXIT 1, `/settings/nalog` 347.9/340, `/recipes` 306.8/300, `/ingredients` 303.2/300, `/dashboard` 301.6/300 KiB |
 | Food cost, promena jedinice | Analiza toka podataka + `tests/ingredient-unit-lock.test.mjs` | FAIL → FIXED u kodu (QA-001) | Količine se čuvaju u jedinici namirnice; trigger sada blokira promenu |
 | Security headers (dev) | `fetch` + čitanje header-a | PASS | CSP nonce + strict-dynamic, XFO DENY, nosniff, Referrer-Policy, Permissions-Policy |
 | Neautorizovan pristup stranicama | `GET /dashboard` | PASS | 307 na `/login?next=%2Fdashboard` |
@@ -143,7 +144,7 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
 
 ### QA-002 — CI `dependency-audit` pada: high advisory u `unzipper` (preko `exceljs`)
 
-- **Severity:** P1 (blokira release pipeline). **Status:** CONFIRMED. **Kategorija:** Supply chain / DevOps
+- **Severity:** P1 (blokira release pipeline). **Status:** CONFIRMED → **FIXED u kodu**. **Kategorija:** Supply chain / DevOps
 - **Lokacija:**
   - `package.json:36` (`"exceljs": "^4.4.0"`, produkciona zavisnost).
   - `.github/workflows/ci.yml:56` (`pnpm audit --prod --audit-level high`).
@@ -151,7 +152,11 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
   - High: `unzipper` ≤ 0.12.3, Zip Slip, GHSA-2756-j7rr-9464, putanja `exceljs@4.4.0 > unzipper`.
   - Moderate: `uuid`, `@opentelemetry/*`, `minimatch`/`glob` preko `@sentry/nextjs@8.55.2`. Low: `minimatch` preko `@serwist`.
 - **Realan rizik:** SUSPECTED nizak. exceljs parsira XLSX u memoriji (`app/api/ingredients/import`, `app/api/pos-import/parse`) i ne raspakuje na disk, pa Zip Slip verovatno nije iskoristiv. Ipak, gate je crven i merge/deploy kroz CI je blokiran.
-- **Predlog:** `pnpm.overrides` za `unzipper` na verziju sa ispravkom (ako je kompatibilna sa exceljs). Druga opcija je dokumentovan izuzetak u audit koraku. Sentry nadograditi na v9+ zbog moderate nalaza. *Nije urađeno: audit ne sme da menja zavisnosti bez odobrenja.*
+- **Ispravka (uz odobrenje):**
+  - `package.json`: `pnpm.overrides` `"unzipper@<0.12.4": "^0.12.5"`. `pnpm-lock.yaml` se menja samo u `unzipper` podstablu (0.10.14 → 0.12.5).
+  - `next.config.ts`: `exceljs` dodat u `serverExternalPackages`. unzipper 0.12 ima opcioni `require('@aws-sdk/client-s3')` (samo za S3 izvor, koji exceljs ne koristi), a webpack ga nije mogao da razreši.
+- **Verifikacija:** `pnpm audit --audit-level high` → 0 high. `npm run build` → EXIT 0. exceljs write/read roundtrip u Node-u radi sa unzipper 0.12.5.
+- **Preostalo:** moderate nalazi (Sentry v8 → v9+) nisu dirani. Import XLSX-a u aplikaciji nije ručno testiran (potreban nalog).
 
 ### QA-003 — Service-role ključ u git istoriji; opoziv nije verifikovan
 
@@ -166,18 +171,21 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
 
 ### QA-004 — Limit „najviše 2 aktivne rezervacije po email-u“ podložan race condition-u
 
-- **Severity:** P3. **Status:** SUSPECTED (statička analiza). **Kategorija:** Concurrency
+- **Severity:** P3. **Status:** SUSPECTED (statička analiza) → **FIXED u kodu, migracija čeka primenu**. **Kategorija:** Concurrency
 - **Lokacija:** `supabase/migrations/20270129120200_reservations_hardening.sql:112–120`. Koristi se `select count(*) … >= 2` bez lock-a i bez constraint-a.
 - **Scenario:** dva paralelna zahteva sa istim email-om za različite stolove. Oba pročitaju `count = 1` i oba prođu, pa nastaju 3 aktivne rezervacije.
 - **Ublažavanje koje postoji:** Turnstile, rate limit po IP-u, email-u i lokalu (`failClosed`), plus exclusion constraint za isti sto.
-- **Predlog:** `pg_advisory_xact_lock(hashtext(workspace_id || lower(email)))` pre brojanja.
+- **Ispravka:** `supabase/migrations/20270131120100_reservation_email_limit_lock.sql` ponovo definiše `create_table_reservation` sa `pg_advisory_xact_lock(hashtextextended('reservation:' || workspace_id || ':' || email, 0))` pre brojanja. Zadržani su revoke od `public/anon/authenticated` i `grant execute` za `service_role`.
+- **Zavisnost:** migracija polazi od definicije iz `20270129120200_reservations_hardening.sql` (7 argumenata, `p_token_hash`), koja je u trenutku audita necommitovana. Mora ići u isti commit/deploy kao ta migracija, ili posle nje.
+- **Verifikacija:** statički test u `tests/reservation-slots.test.mjs` (lock je pre `count(*)`, grant postoji). Paralelni runtime test (TC-017) NOT TESTED: nema izolovane baze.
 
 ### QA-005 — Turnstile verifikacija ne proverava `hostname` / `action`
 
-- **Severity:** P3. **Status:** CONFIRMED (statička analiza). **Kategorija:** Security hardening
+- **Severity:** P3. **Status:** CONFIRMED (statička analiza) → **FIXED (action)**. **Kategorija:** Security hardening
 - **Lokacija:** `lib/security/turnstile.ts:22–23`. Prihvata se svaki odgovor sa `success === true`.
 - **Rizik:** token rešen na drugom sajtu sa istim sitekey-om, ili za drugu akciju, prolazi. Uticaj je mali jer postoje i rate limiti.
-- **Predlog:** proveriti `data.hostname` (očekivani host sajta) i `data.action` ako se koristi.
+- **Ispravka:** `verifyTurnstile(token, ip, action)` sada traži `success === true` **i** `action` jednak očekivanom (`"reservation"`, isti kao u widget-u). Izmenjeni su `lib/security/turnstile.ts`, `lib/floor/reservation-actions.ts` i `tests/turnstile.test.mjs` (odbija se odgovor bez `action` i sa pogrešnim `action`).
+- **Namerno nije urađeno:** provera `hostname`. Fiksna lista hostova bi oborila Vercel preview deploy-e; hostname ograničava lista domena widget-a u Cloudflare dashboard-u (proveriti da je uska).
 
 ### QA-006 — Auth cookie-ji nisu `httpOnly`
 
@@ -227,13 +235,13 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
 | Input validation | PASS (uz QA-001) | zod šeme svuda; `safe-redirect` blokira `//`, `\`, %2f, %5c, unicode slash |
 | Security headers / CSP | PASS | Nonce + strict-dynamic; HSTS u `lib/security/headers.ts` (u dev-u ga nema, kako je i predviđeno) |
 | Secrets | **FAIL (SUSPECTED)** | QA-003; gitleaks u CI-ju postoji |
-| Supply chain | **FAIL** | QA-002 |
+| Supply chain | PASS posle ispravke | QA-002 FIXED (override unzipper 0.12.5) |
 | Concurrency | PASS uz napomenu | Optimistic lock (`version`), `for update` u billing-u; QA-004 |
 | Database | PASS (statički) | `search_path=''`, eksplicitni GRANT-ovi; runtime NOT TESTED |
 | UI / responsive | PASS (4 javne stranice, 320px) | App ekrani NOT TESTED |
 | Accessibility | PASS (heuristika) | Nije rađen pun WCAG audit (axe, screen reader) |
 | Performance | NOT TESTED u ovom auditu | Postoji Lighthouse baseline iz commit-a `a18d94a` (nije re-validiran) |
-| DevOps / CI | PASS uz QA-002, QA-007 | Pinned action SHA-ovi, `persist-credentials: false` |
+| DevOps / CI | PASS uz QA-007; WIP probija bundle budget | Pinned action SHA-ovi, `persist-credentials: false` |
 | Observability | PASS (statički) | Sentry v8, csp-report endpoint, beleženje webhook grešaka za admin retry |
 
 ---
@@ -254,12 +262,12 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
 | TC-010 | Clickjacking | — | Embed u iframe | Blokirano | PASS |
 | TC-011 | Responsive 320px | — | 4 javne stranice | Bez horizontalnog overflow-a | PASS |
 | TC-012 | Osnovna a11y | — | DOM heuristika | h1, lang, alt, label | PASS |
-| TC-013 | Dependency audit | — | `pnpm audit --prod --audit-level high` | EXIT 0 | **FAIL** (QA-002) |
+| TC-013 | Dependency audit | — | `pnpm audit --prod --audit-level high` | EXIT 0 | FAIL → PASS posle ispravke QA-002 |
 | TC-014 | Typecheck / lint / unit | — | tsc, lint, `npm test` | Zeleno | PASS |
 | TC-015 | Cook ne može billing mutaciju | Nalog sa ulogom cook | POST change-plan | 403 | BLOCKED (statički PASS) |
 | TC-016 | Izolacija tenant-a (RLS) | 2 workspace-a | Čitanje tuđeg `ingredient` id-a | 0 redova / 403 | BLOCKED |
-| TC-017 | Rezervacija, paralelni zahtevi | Test baza | 3 paralelne rezervacije, isti email | Najviše 2 aktivne | NOT TESTED (QA-004) |
-| TC-018 | Production build + bundle budget | — | `npm run build` | Zeleno, u budžetu | NOT TESTED |
+| TC-017 | Rezervacija, paralelni zahtevi | Test baza | 3 paralelne rezervacije, isti email | Najviše 2 aktivne | NOT TESTED runtime; lock dodat (QA-004), statički test PASS |
+| TC-018 | Production build + bundle budget | — | `npm run build`, `check:bundle-budget` | Zeleno, u budžetu | Build PASS; budget PASS na commit-u, **FAIL** na radnom stablu (WIP) |
 | TC-019 | Webhook idempotencija | Sandbox Paddle | Isti event 2× | Druga obrada se preskače | NOT TESTED (statički PASS) |
 | TC-020 | MFA gating | Nalog sa MFA, aal1 | Pristup app ruti | Redirect na MFA | NOT TESTED (statički PASS) |
 
@@ -276,12 +284,12 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
 | Tačnost food cost-a | TC-007, TC-008 | QA-001 | **FAIL** |
 | Tenant izolacija | TC-016 | — | BLOCKED |
 | Role-based pristup | TC-015 | — | BLOCKED |
-| Zloupotreba javnih formi | TC-017 | QA-004, QA-005 | NOT TESTED / SUSPECTED |
-| Supply chain | TC-013 | QA-002 | **FAIL** |
+| Zloupotreba javnih formi | TC-017 | QA-004, QA-005 | FIXED u kodu; runtime NOT TESTED |
+| Supply chain | TC-013 | QA-002 | PASS (posle ispravke) |
 | Tajne | git istorija | QA-003 | SUSPECTED |
 | UI / a11y | TC-011, TC-012 | — | PASS (delimično) |
 | Clickjacking | TC-010 | — | PASS |
-| Build / perf | TC-018 | QA-008 | NOT TESTED |
+| Build / perf | TC-018 | QA-008 | Build PASS; budget PASS (commit) / FAIL (WIP) |
 
 ---
 
@@ -290,12 +298,12 @@ Autentifikovani tokovi, testovi po ulogama (cook/chef/manager/owner), production
 | Prioritet | Nalaz | Akcija | Procena |
 |---|---|---|---|
 | 1 | QA-003 | Potvrditi rotaciju JWT secret-a / gašenje legacy ključeva u Supabase dashboard-u; zatim odlučiti o prepisivanju istorije | 30 min + koordinacija |
-| 2 | QA-002 | `pnpm.overrides` za `unzipper` ili dokumentovan izuzetak; zatim ponoviti audit | 1 h |
-| 3 | QA-001 | ✅ Urađeno u kodu; ostaje primena migracije `20270131120000_ingredient_unit_lock.sql` i provera u aplikaciji | 15 min |
+| 2 | QA-002 | ✅ Urađeno (override + `serverExternalPackages`); audit i build zeleni | — |
+| 3 | QA-001, QA-004 | ✅ Urađeno u kodu; ostaje primena migracija `20270131120000_ingredient_unit_lock.sql` i `20270131120100_reservation_email_limit_lock.sql` i provera u aplikaciji | 15 min |
 | 4 | — | Autentifikovani smoke test po ulogama na staging-u (TC-015, TC-016, TC-020) | 0.5 dana |
-| 5 | — | `npm run build` + bundle budget + provera CSP-a u produkcionom režimu | 1 h |
-| 6 | QA-004 | Advisory lock u `create_table_reservation` | 1 h |
-| 7 | QA-005 | Provera `hostname` u odgovoru Turnstile-a | 30 min |
+| 5 | — | Build ✅, budget ✅ na commit-u. Pre merge-a WIP-a smanjiti `/settings/nalog`, `/recipes`, `/ingredients`, `/dashboard` (WIP ih gura preko budžeta); provera CSP-a u produkcionom režimu | 2–4 h |
+| 6 | QA-004 | ✅ Urađeno u kodu (vidi red 3) | — |
+| 7 | QA-005 | ✅ Provera `action` urađena; proveriti listu domena widget-a u Cloudflare-u | 5 min |
 | 8 | QA-007 | Vratiti Supabase types job; ukloniti ručne cast-ove | 2 h |
 | 9 | QA-006 | Periodično proveravati JWT expiry i reuse detection u dashboard-u | — |
 
@@ -307,17 +315,17 @@ Skor se računa samo za kategorije koje su stvarno ocenjene. Neocenjene su N/A i
 
 | Kategorija | Težina | Ocena (0–10) | Napomena |
 |---|---|---|---|
-| Build & static quality (tsc, lint, testovi) | 10 | 9 | Build NOT TESTED |
+| Build & static quality (tsc, lint, testovi) | 10 | 9 | Build i budget PASS; budget tesan, WIP ga probija |
 | Security (auth, headers, API) | 20 | 8 | Snažno; −QA-003, −QA-006 |
-| Supply chain & secrets | 10 | 4 | QA-002 crven gate, QA-003 |
-| Business logic correctness | 15 | 6 | QA-001 potvrđen |
+| Supply chain & secrets | 10 | 6 | QA-002 ispravljen; QA-003 otvoren |
+| Business logic correctness | 15 | 7 | QA-001 ispravljen u kodu, migracija nije primenjena |
 | Billing & multi-tenancy (statički) | 15 | 8 | Runtime po ulogama BLOCKED |
 | UI / responsive / a11y (javne stranice) | 10 | 8 | Samo 4 javne stranice, heuristika |
 | DevOps / CI | 10 | 7 | QA-007; CI dobro postavljen |
 | Performance | 5 | N/A | Nije mereno u ovom auditu |
 | Load / concurrency runtime | 5 | N/A | Zabranjeno / nije izvršeno |
 
-**Skor ocenjenih kategorija:** (9·10 + 8·20 + 4·10 + 6·15 + 8·15 + 8·10 + 7·10) / 90 = 650 / 90 ≈ **72 / 100**
+**Skor ocenjenih kategorija:** (9·10 + 8·20 + 6·10 + 7·15 + 8·15 + 8·10 + 7·10) / 90 = 685 / 90 ≈ **76 / 100** (prvi audit: 72)
 
 **Assessment coverage:** 90 od 100 težinskih poena je ocenjeno. Unutar njih runtime dokaz postoji za oko 55 %; ostalo je statička analiza.
 
@@ -328,8 +336,8 @@ Skor se računa samo za kategorije koje su stvarno ocenjene. Neocenjene su N/A i
 | Gate | Kriterijum | Status |
 |---|---|---|
 | G1 | Nema otvorenih P0 | PASS |
-| G2 | Nema otvorenih P1 | **FAIL** (QA-001, QA-002, QA-003) |
-| G3 | CI zelen (lint, typecheck, test, audit, build) | **FAIL** (audit); build NOT TESTED |
+| G2 | Nema otvorenih P1 | **FAIL** (QA-003; QA-001 čeka primenu migracije) |
+| G3 | CI zelen (lint, typecheck, test, audit, build, budget) | PASS lokalno na commit-ovanom stanju (lint/typecheck na radnom stablu); bundle budget **FAIL** kad se doda necommitovani WIP |
 | G4 | Auth/authz verifikovan runtime-om po ulogama | BLOCKED |
 | G5 | Tenant izolacija verifikovana | BLOCKED (statički PASS) |
 | G6 | Billing tokovi verifikovani (sandbox) | NOT TESTED (statički PASS) |
@@ -344,23 +352,24 @@ Skor se računa samo za kategorije koje su stvarno ocenjene. Neocenjene su N/A i
 
 **Obrazloženje:**
 - Nema potvrđenog P0. Arhitektura auth-a, billing-a i API zaštite je solidna i delimično potvrđena runtime probama.
-- Tri P1 nalaza blokiraju bezuslovan GO:
-  - QA-002 doslovno blokira CI pipeline.
-  - QA-001 direktno pogađa ključnu vrednost proizvoda (tačan food cost).
-  - QA-003 je potencijalno P0 ako stari JWT secret nije rotiran.
+- QA-001, QA-002, QA-004 i QA-005 su ispravljeni u kodu. Bezuslovan GO i dalje blokiraju:
+  - QA-003, koji je potencijalno P0 ako stari JWT secret nije rotiran.
+  - Migracije za QA-001 i QA-004 nisu primenjene na bazu.
+  - Necommitovani WIP probija bundle budget (commit-ovano stanje prolazi).
 
 **Uslovi za GO:**
 1. Potvrda da legacy service-role ključ više ne važi (QA-003). Ako važi, verdikt postaje **NO-GO** do rotacije.
-2. Zelen `dependency-audit` (QA-002).
-3. Ispravka ili server-side blokada za QA-001, sa regresionim testom.
-4. Uspešan `npm run build` i autentifikovani smoke test po ulogama na staging-u (G4, G5).
+2. ✅ Zelen `dependency-audit` (QA-002).
+3. ✅ Server-side blokada za QA-001 sa regresionim testom; ostaje primena migracije.
+4. ✅ Uspešan `npm run build` i bundle budget na commit-ovanom stanju. Ostaje: autentifikovani smoke test po ulogama na staging-u (G4, G5).
 
 ---
 
 ## N. Ograničenja audita
 
 - Nije testirano ništa autentifikovano (login, uloge, MFA, rad u aplikaciji). Nema test naloga, a `.env.local` cilja produkcioni Supabase.
-- Nije pokrenut production build ni bundle budget.
+- Production build i bundle budget su pokrenuti dvaput: na radnom stablu (sa necommitovanim WIP-om) i na čistom worktree-u (HEAD + ispravke).
+- Nove migracije (QA-001, QA-004) nisu primenjene ni testirane na bazi.
 - Nema cross-browser testova (samo Chromium u ugrađenom browser-u) i nema mobilnih uređaja (samo emulacija širine 320px).
 - Nema load, stres ni concurrency runtime testova (zabranjeno pravilima audita).
 - Nema DB runtime testova (RLS sa pravim JWT-om, RPC). Migracije su analizirane statički.

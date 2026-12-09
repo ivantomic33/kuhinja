@@ -27,7 +27,7 @@ export async function createTableReservation(input: unknown, turnstileToken?: un
   const { tableId, email, phone, note, startsAt, guests } = parsed.data;
 
   const ip = clientIp(await headers());
-  if (!(await verifyTurnstile(turnstileToken, ip))) {
+  if (!(await verifyTurnstile(turnstileToken, ip, "reservation"))) {
     return actionError("FORBIDDEN", "Provera da nisi bot nije uspela. Sačekaj trenutak ili osveži stranicu.");
   }
   if (!(await hitRateLimit(IP_LIMIT, ip)) || !(await hitRateLimit(EMAIL_LIMIT, emailKey(email)))) {

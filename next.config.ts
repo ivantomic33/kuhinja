@@ -21,7 +21,8 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
   // Silence OpenTelemetry/Sentry "import-in-the-middle" warnings
-  serverExternalPackages: ["@opentelemetry/instrumentation"],
+  // exceljs → unzipper 0.12 has an optional require("@aws-sdk/client-s3") webpack can't resolve; load it from node_modules.
+  serverExternalPackages: ["@opentelemetry/instrumentation", "exceljs"],
   async redirects() {
     return [
       { source: "/podesavanja", destination: "/settings", permanent: false },
