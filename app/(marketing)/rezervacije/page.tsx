@@ -13,12 +13,16 @@ export const dynamic = "force-dynamic";
 // Serif headings give the page a menu-card feel; loaded only on this route.
 const serif = Fraunces({ subsets: ["latin", "latin-ext"], variable: "--font-serif", display: "swap" });
 
-export const metadata: Metadata = publicPageMetadata(
-  "Rezervacije",
-  "Izaberi lokal, pogledaj gde se nalazi, meni i ocenu i rezerviši slobodan sto u 3D prikazu sale.",
-  "/rezervacije",
-  ["rezervacija stola", "restorani", "meni"],
-);
+export const metadata: Metadata = {
+  ...publicPageMetadata(
+    "Rezervacije",
+    "Izaberi lokal, pogledaj gde se nalazi, meni i ocenu i rezerviši slobodan sto u 3D prikazu sale.",
+    "/rezervacije",
+    ["rezervacija stola", "restorani", "meni"],
+  ),
+  // Until launch the page is only an "uskoro" notice; keep that thin page out of the index.
+  ...(navRoute("stolovi").soon ? { robots: { index: false, follow: true } } : {}),
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

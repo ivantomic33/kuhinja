@@ -29,6 +29,7 @@ export function FAQ({
   ...props
 }: FAQProps) {
   const headingId = useId();
+  const questionHeading = Heading === "h1" ? "h2" : "h3";
   const categoryEntries = Object.entries(categories);
   const [selectedCategory, setSelectedCategory] = useState(categoryEntries[0]?.[0]);
   const selected = categoryEntries.find(([key]) => key === selectedCategory)?.[0]
@@ -95,18 +96,26 @@ export function FAQ({
                 className="space-y-4"
               >
                 {faqData[selected]?.map((entry, index) => (
-                  <FAQItem key={index} {...entry} />
+                  <FAQItem key={index} {...entry} headingAs={questionHeading} />
                 ))}
               </m.div>
             )}
           </AnimatePresence>
+          {/* Other tabs stay in the HTML (hidden) so crawlers see every question, not just the first tab. */}
+          {categoryEntries.filter(([key]) => key !== selected).map(([key]) => (
+            <div key={key} hidden className="space-y-4">
+              {faqData[key]?.map((entry, index) => (
+                <FAQItem key={index} {...entry} headingAs={questionHeading} />
+              ))}
+            </div>
+          ))}
         </div>
       </section>
     </LazyDomMotion>
   );
 }
 
-function FAQItem({ question, answer }: FAQEntry) {
+function FAQItem({ question, answer, headingAs: QuestionHeading }: FAQEntry & { headingAs: "h2" | "h3" }) {
   const [isOpen, setIsOpen] = useState(false);
   const answerId = useId();
 
@@ -117,20 +126,22 @@ function FAQItem({ question, answer }: FAQEntry) {
         isOpen ? "bg-surface" : "bg-(--card)",
       )}
     >
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={answerId}
-        onClick={() => setIsOpen((open) => !open)}
-        className="focus-ring flex w-full items-center justify-between gap-4 rounded-xl p-4 text-left"
-      >
-        <span className={cn("text-lg font-medium transition-colors", isOpen ? "text-text" : "text-muted")}>
-          {question}
-        </span>
-        <m.span aria-hidden="true" animate={{ rotate: isOpen ? 45 : 0 }} transition={{ duration: 0.2 }}>
-          <Plus className={cn("size-5 transition-colors", isOpen ? "text-text" : "text-muted")} />
-        </m.span>
-      </button>
+      <QuestionHeading className="m-0 text-base font-normal">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={answerId}
+          onClick={() => setIsOpen((open) => !open)}
+          className="focus-ring flex w-full items-center justify-between gap-4 rounded-xl p-4 text-left"
+        >
+          <span className={cn("text-lg font-medium transition-colors", isOpen ? "text-text" : "text-muted")}>
+            {question}
+          </span>
+          <m.span aria-hidden="true" animate={{ rotate: isOpen ? 45 : 0 }} transition={{ duration: 0.2 }}>
+            <Plus className={cn("size-5 transition-colors", isOpen ? "text-text" : "text-muted")} />
+          </m.span>
+        </button>
+      </QuestionHeading>
       <m.div
         id={answerId}
         aria-hidden={!isOpen}
