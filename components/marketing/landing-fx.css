@@ -524,6 +524,8 @@
     translate 400ms var(--ease-out),
     filter 400ms var(--ease-out);
 }
+/* Alternate dish names live in CSS, not the DOM text, so the h1 stays one sentence. */
+.fx-rotate-alt::before { content: attr(data-word); }
 .fx-rotate-word[data-active] {
   opacity: 1;
   translate: 0 0;

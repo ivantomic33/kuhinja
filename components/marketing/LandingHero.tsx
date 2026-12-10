@@ -76,11 +76,8 @@ export function LandingHero() {
           id="hero-title"
           className="landing-enter landing-enter-d1 max-w-[12em] text-balance text-[clamp(2.25rem,5vw,var(--fs-hero-wide))] font-semibold leading-[1.04] tracking-tight text-text"
         >
-          <span className="sr-only">{copy.heroTitle}</span>
-          <span aria-hidden="true">
-            {titleLead}{" "}
-            <span className="fx-gradient-text">{titleAccent}</span>{" "}
-          </span>
+          {titleLead}{" "}
+          <span className="fx-gradient-text">{titleAccent}</span>{" "}
           <HeroRotatingWord words={copy.heroRotatingWords} />
         </h1>
         <p className="landing-enter landing-enter-d2 max-w-lg text-base leading-relaxed text-text-2 sm:text-lg">

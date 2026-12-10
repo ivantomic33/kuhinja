@@ -33,6 +33,7 @@ export const onboarding = {
   },
   guide: {
     title: "Kako početi sa Foodrino",
+    metaTitle: "Kako izračunati trošak porcije u 5 koraka",
     description:
       "Pet kratkih koraka za kuhinju: napravi nalog, unesi sastojke i nabavne cene, sastavi recept, pročitaj trošak porcije, zatim vodi zalihe i smene.",
     eyebrow: "Vodič za početak",
