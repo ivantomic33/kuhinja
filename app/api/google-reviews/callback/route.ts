@@ -5,6 +5,7 @@ import { GOOGLE_REVIEWS_SCOPE } from "@/lib/reviews/google";
 import {
   CONNECTION_COLUMNS,
   exchangeCode,
+  GoogleApiError,
   googleEmail,
   listLocations,
   reviewsAdmin,
@@ -90,7 +91,9 @@ async function handleGET(request: NextRequest) {
     return finish(single ? "connected=1" : "pick=1");
   } catch (error) {
     console.error("[reviews:callback]", error instanceof Error ? error.message : error);
-    return finish("error=google");
+    // 403 = Business Profile API not enabled, 429 = project not yet approved (quota 0).
+    const noApiAccess = error instanceof GoogleApiError && (error.status === 403 || error.status === 429);
+    return finish(noApiAccess ? "error=api_access" : "error=google");
   }
 }
 

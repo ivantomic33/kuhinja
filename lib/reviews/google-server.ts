@@ -90,7 +90,12 @@ async function googleGet<T>(url: string, accessToken: string): Promise<T> {
     signal: AbortSignal.timeout(TIMEOUT),
     cache: "no-store",
   });
-  if (!res.ok) throw new GoogleApiError(`GET ${new URL(url).pathname} ${res.status}`, res.status, res.status === 401);
+  if (!res.ok) {
+    // Google's reason (SERVICE_DISABLED, RATE_LIMIT_EXCEEDED, ...) makes API-access problems readable in logs.
+    const body = (await res.json().catch(() => ({}))) as { error?: { status?: string; details?: { reason?: string }[] } };
+    const reason = body.error?.details?.find((detail) => detail.reason)?.reason ?? body.error?.status ?? "";
+    throw new GoogleApiError(`GET ${new URL(url).pathname} ${res.status} ${reason}`.trim(), res.status, res.status === 401);
+  }
   return (await res.json()) as T;
 }
 

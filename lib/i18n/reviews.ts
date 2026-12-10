@@ -50,6 +50,7 @@ export const reviewsCopy = {
     no_location: "Na ovom Google nalogu nema nijedne lokacije.",
     save: "Veza nije sačuvana. Pokušaj ponovo.",
     google: "Google trenutno ne odgovara. Pokušaj ponovo.",
+    api_access: "Google još ne dozvoljava pristup recenzijama. Pokušaj ponovo kasnije.",
     rate: "Previše zahteva. Pokušaj ponovo za minut.",
   } as Record<string, string>,
   connectedNotice: "Google profil je povezan.",

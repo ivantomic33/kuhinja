@@ -130,3 +130,31 @@ test("OAuth callback redirects and clears the state cookie when the session chec
   assert.equal(response.headers.get("location"), "https://app.test/recenzije?error=rate");
   assert.match(response.headers.get("set-cookie") ?? "", /gr_state=;.*Max-Age=0/i);
 });
+
+test("OAuth callback reports missing Business Profile API access (quota 0) instead of a generic error", async () => {
+  const { NextRequest } = await import("next/server.js");
+  class GoogleApiError extends Error {
+    constructor(message, status) { super(message); this.status = status; }
+  }
+  const workspaceId = "11111111-2222-4333-8444-555555555555";
+  const { GET } = loadTs("app/api/google-reviews/callback/route.ts", {
+    "@/lib/server/api": { requireApiUser: async () => ({ user: { id: "u1" } }), withApiErrors: (f) => f },
+    "@/lib/auth/origin": { authOrigin: () => "https://app.test" },
+    "@/lib/reviews/oauth-state": { readState: () => workspaceId, STATE_COOKIE: "gr_state", STATE_COOKIE_PATH: "/api/google-reviews" },
+    "@/lib/reviews/google-server": {
+      GoogleApiError,
+      exchangeCode: async () => ({ access_token: "a", refresh_token: "r" }),
+      googleEmail: async () => null,
+      listLocations: async () => { throw new GoogleApiError("GET /v1/accounts 429 RATE_LIMIT_EXCEEDED", 429); },
+    },
+    "@/lib/workspace/server": { requireWorkspaceMember: async () => ({ workspaceId, user: { id: "u1" } }) },
+  });
+  const original = console.error;
+  console.error = () => {};
+  try {
+    const response = await GET(new NextRequest("https://app.test/api/google-reviews/callback?state=s&code=c&scope=https://www.googleapis.com/auth/business.manage"));
+    assert.equal(response.headers.get("location"), "https://app.test/recenzije?error=api_access");
+  } finally {
+    console.error = original;
+  }
+});
