@@ -8,7 +8,7 @@ import { srBanner } from "@/lib/i18n/sr-maintenance";
 export const srAdmin = {
   chrome: {
     tag: "ADMIN",
-    panelPrefix: "Fudcost kontrolni panel · ",
+    panelPrefix: "Foodrino kontrolni panel · ",
     back: "Nazad u app",
     panelLabel: "ADMIN PANEL",
     role: "Uloga",

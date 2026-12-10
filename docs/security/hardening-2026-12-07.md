@@ -1,4 +1,4 @@
-# Fudcost — bezbednosni pregled i plan ojačavanja (7. 12. 2026)
+# Foodrino — bezbednosni pregled i plan ojačavanja (7. 12. 2026)
 
 **Stack (izveden iz koda, nije pretpostavka):** Next.js 15.5 App Router na Vercelu (Fluid/Node runtime) ·
 Supabase (Postgres + RLS, Auth sa PKCE kolačićima, TOTP MFA, Edge Functions) · Paddle (plaćanja, webhook) ·
@@ -62,7 +62,7 @@ Paddle nalog, DNS i ručni penetracioni test. Brojevi za latenciju su procene, n
 
 ## 1. Threat modeling (STRIDE za ovaj stack)
 
-| STRIDE | Pretnja u Fudcost-u | Postojeća kontrola | Rupa |
+| STRIDE | Pretnja u Foodrino-u | Postojeća kontrola | Rupa |
 |---|---|---|---|
 | **S**poofing | Credential stuffing, preuzimanje naloga | rate limit po IP-u i mejlu, MFA, min. 12 karaktera | G2 (procurele lozinke), G8 |
 | **T**ampering | Lažni Paddle webhook, mass assignment preko RPC-a | potpis i Zod, RPC sa eksplicitnim parametrima | — |

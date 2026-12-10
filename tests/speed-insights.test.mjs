@@ -11,8 +11,8 @@ const { redactVital } = loadTs("components/layout/SpeedInsights.tsx", {
 
 test("Speed Insights reports only the route pattern, never path or query secrets", () => {
   assert.deepEqual(
-    redactVital({ type: "vital", url: "https://fudcost.example/invite/s3cr3t?code=abc#x", route: "/invite/[token]" }),
-    { type: "vital", url: "https://fudcost.example/invite/[token]", route: "/invite/[token]" },
+    redactVital({ type: "vital", url: "https://foodrino.example/invite/s3cr3t?code=abc#x", route: "/invite/[token]" }),
+    { type: "vital", url: "https://foodrino.example/invite/[token]", route: "/invite/[token]" },
   );
-  assert.equal(redactVital({ type: "vital", url: "https://fudcost.example/r/s3cr3t" }), null);
+  assert.equal(redactVital({ type: "vital", url: "https://foodrino.example/r/s3cr3t" }), null);
 });

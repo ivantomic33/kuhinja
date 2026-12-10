@@ -70,7 +70,7 @@ export function formatPurchaseOrderText(
   const values: Record<string, string> = {
     "{dobavljac}": input.supplierName?.trim() || "Bez dobavljača",
     "{broj}": String(input.orderNumber),
-    "{lokal}": input.workspaceName || "Fudcost",
+    "{lokal}": input.workspaceName || "Foodrino",
     "{datum}": formatDate(input.createdAt),
     "{stavke}": formatLines(input.lines),
   };

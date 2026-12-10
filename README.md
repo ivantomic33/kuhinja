@@ -1,11 +1,11 @@
-# Fudcost
+# Foodrino
 
-Fudcost je web aplikacija (PWA) za profesionalne kuhinje i restorane. Na jednom
+Foodrino je web aplikacija (PWA) za profesionalne kuhinje i restorane. Na jednom
 mestu vode se sastojci i nabavne cene, recepti i trošak porcije, zalihe,
 narudžbenice dobavljačima, otpad, HACCP, alergeni, smene i raspored rada.
 Radi u pregledaču, može da se instalira na telefon i deo podataka radi offline.
 
-- **Paket:** `fudcost` · verzija `0.1.0` · privatni repozitorijum
+- **Paket:** `foodrino` · verzija `0.1.0` · privatni repozitorijum
 - **Jezik interfejsa:** srpski (latinica)
 - **Naplata:** Paddle Billing (Free, Pro, Business)
 

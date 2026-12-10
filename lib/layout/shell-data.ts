@@ -59,7 +59,7 @@ export async function loadShellContext(
   // Plan/admin may still be in flight so the reads above need not wait for them.
   const [fallbackPlan, isAdmin] = await Promise.all([input.plan, input.isAdmin]);
   const profileName = (profile && !profile.error ? profile.data?.full_name : null)?.trim() || null;
-  const displayName = profileName || input.metadataName || input.email || "Fudcost";
+  const displayName = profileName || input.metadataName || input.email || "Foodrino";
 
   return {
     role,

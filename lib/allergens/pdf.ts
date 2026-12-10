@@ -74,7 +74,7 @@ export async function buildAllergenPdf(
 
   function drawHeader(page: ReturnType<typeof doc.addPage>, yStart: number) {
     let y = yStart;
-    page.drawText(input.workspaceName || "Fudcost", {
+    page.drawText(input.workspaceName || "Foodrino", {
       x: margin,
       y,
       size: titleSize,

@@ -151,7 +151,7 @@ export function SupportWorkspace({ rows, selected, requestedId, page, hasMore, u
             <p className="sw-th-meta">
               <StatusText status={selected.status} label={statusLabel(selected)} />
               {selected.status ? <span className="sw-dot" aria-hidden="true" /> : null}
-              <span>Fudcost podrška</span>
+              <span>Foodrino podrška</span>
             </p>
           </div>
           <DetailsToggle />
@@ -176,7 +176,7 @@ export function SupportWorkspace({ rows, selected, requestedId, page, hasMore, u
                           {support ? <span className="sw-av" aria-hidden="true">F</span> : null}
                           <div className="sw-grp-body">
                             <div className="sw-grp-meta">
-                              <b>{support ? "Fudcost podrška" : "Ti"}</b>
+                              <b>{support ? "Foodrino podrška" : "Ti"}</b>
                               <Time value={group[0].created_at}>{clockTime(group[0].created_at)}</Time>
                             </div>
                             {group.map((message) => (
@@ -285,7 +285,7 @@ export function SupportWorkspace({ rows, selected, requestedId, page, hasMore, u
       <header className="sw-top">
         <h1>Podrška</h1>
         <span className="sw-sep" aria-hidden="true" />
-        <p>Razgovori sa Fudcost timom</p>
+        <p>Razgovori sa Foodrino timom</p>
         <Link href="/faq" className="sw-btn sw-btn-ghost"><CircleHelp aria-hidden="true" />Česta pitanja</Link>
       </header>
       <OfflineBanner />

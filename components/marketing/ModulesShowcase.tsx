@@ -197,7 +197,7 @@ export function ModulesShowcase({ modules }: { modules: readonly ShowcaseModule[
                 <Image
                   key={module.screenshot}
                   src={`/landing/${module.screenshot}.webp`}
-                  alt={index === active ? `Snimak ekrana Fudcost-a: ${module.title}` : ""}
+                  alt={index === active ? `Snimak ekrana Foodrino-a: ${module.title}` : ""}
                   aria-hidden={index === active ? undefined : true}
                   width={1280}
                   height={720}

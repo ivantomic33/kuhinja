@@ -18,7 +18,7 @@ const h1 = blocks.find((b) => b.type === "heading" && b.level === 1);
 
 export const metadata: Metadata = {
   ...publicPageMetadata(article.metaTitle, article.metaDescription, path, [...article.keywords]),
-  // The meta title already carries the keyword up front; skip the "| Fudcost" suffix to stay under 60 chars.
+  // The meta title already carries the keyword up front; skip the "| Foodrino" suffix to stay under 60 chars.
   title: { absolute: article.metaTitle },
 };
 

@@ -1,4 +1,4 @@
-/** Builds the versioned SVG favicon and PWA icons from the Fudcost mark. */
+/** Builds the versioned SVG favicon and PWA icons from the Foodrino mark. */
 import { deflateSync } from "node:zlib";
 import {
   mkdirSync,
@@ -419,7 +419,7 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
   <path d="${brandMark.glyph}" fill="${brandMark.background}"/>
 </svg>
 `;
-const vectorPath = join(rootDir, "components", "brand", "fudcost.svg");
+const vectorPath = join(rootDir, "components", "brand", "foodrino.svg");
 writeFileSync(vectorPath, svg);
 writeFileSync(join(outDir, basename(icons.svg)), svg);
 console.log(`Wrote ${vectorPath} and ${icons.svg}`);

@@ -7,7 +7,7 @@ export default function SupportLoading() {
       <header className="sw-top">
         <h1>Podrška</h1>
         <span className="sw-sep" aria-hidden="true" />
-        <p>Razgovori sa Fudcost timom</p>
+        <p>Razgovori sa Foodrino timom</p>
       </header>
       <div />
       <div className="sw-body" aria-hidden="true">

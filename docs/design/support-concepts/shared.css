@@ -27,7 +27,7 @@ body {
 /* Stand-in for the real AppShell sidebar / mobile bars, which the redesign leaves unchanged. */
 .frame { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 0; }
 .app-rail { background: #0b0b0e; border-right: 1px solid #1d1d22; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; }
-.app-rail::before { content: "Fudcost navigacija"; color: #55555e; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+.app-rail::before { content: "Foodrino navigacija"; color: #55555e; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
 .app-rail span { display: block; height: 10px; border-radius: 3px; background: #19191e; }
 .app-rail span:nth-child(3n) { width: 70%; }
 .app-rail span.on { background: #26262d; }

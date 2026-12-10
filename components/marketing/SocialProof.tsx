@@ -70,7 +70,7 @@ export function SocialProof({
               <li key={quote} className="receipt-slot -mt-2 overflow-hidden pt-2">
                 <figure className="receipt-paper landing-ticket relative bg-[var(--receipt-paper)] px-5 pb-8 pt-5 font-mono text-[var(--receipt-ink)]">
                   <p className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] opacity-70">
-                    <span>Fudcost</span>
+                    <span>Foodrino</span>
                     <span className="tabular-nums">{receiptCopy.header(number)}</span>
                   </p>
                   <blockquote className="receipt-rule mt-4 pt-4 font-sans text-base leading-relaxed">

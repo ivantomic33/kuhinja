@@ -90,7 +90,7 @@ async function handleGET(request: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="fudcost-korisnici-${day}.csv"`,
+      "Content-Disposition": `attachment; filename="foodrino-korisnici-${day}.csv"`,
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
     },

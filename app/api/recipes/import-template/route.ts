@@ -26,13 +26,13 @@ async function handleGET() {
   const info = workbook.addWorksheet("Uputstvo");
   info.addRow(["Jedan red je jedan sastojak recepta. Redovi sa istim nazivom recepta čine jedan recept."]);
   info.addRow(["Porcije i Prodajna cena (din) dovoljno je upisati u prvom redu recepta. Količina je za ceo recept."]);
-  info.addRow(["Sastojak mora već da postoji u Fudcost-u pod istim nazivom. JM: g, kg, ml, l, kom ili pak; prazno = jedinica sastojka."]);
+  info.addRow(["Sastojak mora već da postoji u Foodrino-u pod istim nazivom. JM: g, kg, ml, l, kom ili pak; prazno = jedinica sastojka."]);
   info.addRow(["Postojeći recept (isti naziv) se preskače. Ništa se ne briše."]);
   const buffer = await workbook.xlsx.writeBuffer();
   return new Response(buffer as ArrayBuffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": 'attachment; filename="fudcost-recepti-sablon.xlsx"',
+      "Content-Disposition": 'attachment; filename="foodrino-recepti-sablon.xlsx"',
       "Cache-Control": "no-store",
     },
   });

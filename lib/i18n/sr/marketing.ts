@@ -73,7 +73,7 @@ export const marketing = {
       eyebrow: "Pre i posle",
       title: "Sveska i Excel ili jedan ekran",
       before: "Pre: sveska",
-      after: "Posle: Fudcost",
+      after: "Posle: Foodrino",
       slider: "Pomeri granicu između obračuna na papiru i u aplikaciji",
       description:
         "Levo je ručni obračun sa precrtanim cenama i nejasnim zbirom. Desno je isti recept u aplikaciji sa troškom od 200,00 din po porciji.",

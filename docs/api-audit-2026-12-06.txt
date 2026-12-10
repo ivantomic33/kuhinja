@@ -2,7 +2,7 @@ API AND BACKEND AUDIT — 6 December 2026
 
 Scope and status
 ----------------
-Fudcost is a multi-workspace restaurant application using Next.js route handlers,
+Foodrino is a multi-workspace restaurant application using Next.js route handlers,
 Server Actions, Supabase PostgREST/RPCs, and one legacy Edge Function. The audit
 assumes several users per kitchen and multiple concurrent server instances.
 Existing user changes were preserved; this is an audit of the current working

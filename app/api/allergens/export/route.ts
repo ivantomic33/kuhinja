@@ -129,7 +129,7 @@ async function handleGET(request: Request) {
   const { buildAllergenPdf } = await import("@/lib/allergens/pdf");
 
   const pdfBytes = await buildAllergenPdf({
-    workspaceName: workspace?.name ?? "Fudcost",
+    workspaceName: workspace?.name ?? "Foodrino",
     generatedAt: new Date(),
     recipes: recipes.map((recipe) => ({
       id: recipe.id as string,

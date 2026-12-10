@@ -1,5 +1,5 @@
 /**
- * Fudcost Academy (/tutorijal): lesson grouping, glossary links and search.
+ * Foodrino Academy (/tutorijal): lesson grouping, glossary links and search.
  * Pure data + functions (no React, no path aliases) so node tests can import it.
  */
 
@@ -7,7 +7,7 @@ export type AcademyGroup = { id: string; number: string; title: string; lessons:
 
 /** The 13 tutorial lessons in their setup order, split into four modules. */
 export const ACADEMY_GROUPS: readonly AcademyGroup[] = [
-  { id: "osnove", number: "01", title: "Osnove Fudcost-a", lessons: ["tabla", "sastojci", "recepti", "normativi"] },
+  { id: "osnove", number: "01", title: "Osnove Foodrino-a", lessons: ["tabla", "sastojci", "recepti", "normativi"] },
   {
     id: "zalihe",
     number: "02",

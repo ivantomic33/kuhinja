@@ -241,7 +241,7 @@ kbd { font: inherit; font-size: 11px; padding: 0 4px; border-radius: 4px; border
   <div class="app-rail" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span class="on"></span><span></span></div>
   <main class="sa" id="sa" data-view="inbox" data-details="on">
     <header class="sa-top">
-      <h1>Podrška</h1><span class="sep" aria-hidden="true"></span><p>Razgovori sa Fudcost timom</p>
+      <h1>Podrška</h1><span class="sep" aria-hidden="true"></span><p>Razgovori sa Foodrino timom</p>
       <a class="btn btn-ghost" href="#faq">Česta pitanja</a>
     </header>
     <div class="sa-banner" id="offline" role="status" hidden></div>
@@ -363,7 +363,7 @@ kbd { font: inherit; font-size: 11px; padding: 0 4px; border-radius: 4px; border
         ${back}
         <div class="th-title">
           <h2 id="th-h" tabindex="-1" title="${esc(t.subject)}">${esc(t.subject)}</h2>
-          <p class="th-meta">${status(t)}<span class="dot" aria-hidden="true"></span><span>Fudcost podrška</span></p>
+          <p class="th-meta">${status(t)}<span class="dot" aria-hidden="true"></span><span>Foodrino podrška</span></p>
         </div>
         <button class="icon-btn" type="button" data-act="details" aria-controls="details" aria-expanded="${state.details}" aria-label="Detalji tiketa">${icon("panel", 17)}</button>
       </header>
@@ -377,7 +377,7 @@ kbd { font: inherit; font-size: 11px; padding: 0 4px; border-radius: 4px; border
               return `<div class="grp ${sup ? "grp--support" : "grp--me"}">
                 ${sup ? '<span class="av" aria-hidden="true">F</span>' : ""}
                 <div class="grp-body">
-                  <div class="grp-meta"><b>${sup ? "Fudcost podrška" : "Ti"}</b>${time(g[0].created_at, SC.clock(g[0].created_at))}</div>
+                  <div class="grp-meta"><b>${sup ? "Foodrino podrška" : "Ti"}</b>${time(g[0].created_at, SC.clock(g[0].created_at))}</div>
                   ${g.map((m) => `<div class="bub${m.fresh ? " is-new" : ""}" title="${esc(SC.fullTime(m.created_at))}">${esc(m.body)}</div>`).join("")}
                 </div></div>`;
             }).join("")}`).join("")}

@@ -1,4 +1,4 @@
-# QA REPORT — fudcost (webforum)
+# QA REPORT — foodrino (webforum)
 
 - **Datum:** 2026-12-09
 - **Grana:** `perf/p01-p08` (HEAD `a18d94a`, radno stablo ima nekomitovane izmene)
@@ -10,7 +10,7 @@
 
 ## A. Executive Summary
 
-Fudcost je Next.js 15 / React 19 SaaS za restorane: food cost, normativi, magacin, HACCP, raspored, rezervacije. Backend je Supabase (Postgres + RLS, Auth, Edge funkcije), naplata ide preko Paddle-a.
+Foodrino je Next.js 15 / React 19 SaaS za restorane: food cost, normativi, magacin, HACCP, raspored, rezervacije. Backend je Supabase (Postgres + RLS, Auth, Edge funkcije), naplata ide preko Paddle-a.
 
 Bezbednosna arhitektura je iznadprosečno zrela:
 - default-deny middleware;

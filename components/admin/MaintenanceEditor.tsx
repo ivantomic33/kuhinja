@@ -105,7 +105,7 @@ export function MaintenanceEditor({
               <i />
               <i />
               <i />
-              <span>fudcost.rs/tabla</span>
+              <span>foodrino.com/tabla</span>
             </div>
             <div className="mpage">
               <span className="logo">

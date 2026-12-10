@@ -225,7 +225,7 @@
   function renderIndex() {
     const el = $("#idx-inner");
     const head = `<button class="icon-btn idx-close" type="button" data-act="sheet-close" aria-label="Zatvori spisak">${icon("x", 16)}</button>
-      <div class="mast"><h1>Podrška</h1><p>Razgovori sa Fudcost timom</p>
+      <div class="mast"><h1>Podrška</h1><p>Razgovori sa Foodrino timom</p>
       <button class="btn" type="button" data-act="new">${icon("plus", 15)}Novi razgovor</button></div>`;
     const foot = `<div class="idx-foot"><a class="link" href="#faq">${icon("help", 15)}Česta pitanja</a></div>`;
     if (state.loading) {
@@ -280,7 +280,7 @@
           <header>
             <p class="kicker">Tiket <span class="mono">${SC.shortId(t.id)}</span></p>
             <h2 id="doc-h" tabindex="-1">${esc(t.subject)}</h2>
-            <p class="colophon">${status(t)}<span>Otvoren ${time(t.created_at, SC.compactTime(t.created_at))}</span><span>Poslednja aktivnost ${time(t.updated_at, SC.compactTime(t.updated_at))}</span><span>Fudcost podrška</span>
+            <p class="colophon">${status(t)}<span>Otvoren ${time(t.created_at, SC.compactTime(t.created_at))}</span><span>Poslednja aktivnost ${time(t.updated_at, SC.compactTime(t.updated_at))}</span><span>Foodrino podrška</span>
               <span class="hint">${STATUS[t.status].hint}</span></p>
           </header>
           ${hasMore ? `<div class="older"><button class="link" type="button" data-act="older">Prikaži starije poruke</button></div>` : ""}
@@ -288,7 +288,7 @@
             ${SC.byDay(rows).map((day) => `<li class="day" role="separator"><span>${SC.dayLabel(day.date)}</span></li>` + day.groups.map((g) => {
               const sup = g[0].sender === "support";
               return g.map((m, i) => `<li class="e ${sup ? "e--support" : "e--user"}${i ? " cont" : ""}${m.fresh ? " is-new" : ""}">
-                <div class="e-who">${i ? `<span class="sr-only">${sup ? "Fudcost podrška" : "Ti"}, </span>` : `<b>${sup ? "Fudcost podrška" : "Ti"}</b>`}${time(m.created_at, SC.clock(m.created_at))}</div>
+                <div class="e-who">${i ? `<span class="sr-only">${sup ? "Foodrino podrška" : "Ti"}, </span>` : `<b>${sup ? "Foodrino podrška" : "Ti"}</b>`}${time(m.created_at, SC.clock(m.created_at))}</div>
                 <div class="e-body">${esc(m.body)}</div></li>`).join("");
             }).join("")).join("")}
           </ol>

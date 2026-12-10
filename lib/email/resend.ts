@@ -32,7 +32,7 @@ export async function sendResendEmail(tag: string, m: ResendEmail): Promise<bool
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       // Resend rejects requests without a User-Agent (403, code 1010).
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}`, "User-Agent": "fudcost/1.0" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}`, "User-Agent": "foodrino/1.0" },
       body: JSON.stringify({
         from,
         to: m.to,

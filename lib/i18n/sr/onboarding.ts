@@ -32,12 +32,12 @@ export const onboarding = {
     },
   },
   guide: {
-    title: "Kako početi sa Fudcost",
+    title: "Kako početi sa Foodrino",
     description:
       "Pet kratkih koraka za kuhinju: napravi nalog, unesi sastojke i nabavne cene, sastavi recept, pročitaj trošak porcije, zatim vodi zalihe i smene.",
     eyebrow: "Vodič za početak",
     intro:
-      "Fudcost pomaže kuhinji da vodi sastojke, recepte, zalihe i smene. Prati ove korake redom.",
+      "Foodrino pomaže kuhinji da vodi sastojke, recepte, zalihe i smene. Prati ove korake redom.",
     primaryCta: "Počni besplatno",
     secondaryCta: "Pogledaj pakete",
     stepsTitle: "Pet koraka za početak",

@@ -72,7 +72,7 @@ async function handleGET(
 
   const { buildPurchaseOrderPdf } = await import("@/lib/purchase-orders/pdf");
   const pdfBytes = await buildPurchaseOrderPdf({
-    workspaceName: (workspace as { name?: string } | null)?.name ?? "Fudcost",
+    workspaceName: (workspace as { name?: string } | null)?.name ?? "Foodrino",
     orderNumber: Number(order.number) || 0,
     status: order.status as string,
     supplierName: (supplier as { name?: string } | null)?.name ?? null,

@@ -54,7 +54,7 @@
     "",
     "Očekivao sam da se recept sačuva kao i do sada. Probao sam u Chromeu i Firefoxu, isto je. Osvežavanje stranice ne pomaže, a izmene se izgube.",
     "",
-    "Adresa stranice: https://app.fudcost.rs/recepti/9f2c41d03b7a4c1e8e551a2b3c4d5e6f/izmena?korak=sastojci&prikaz=detaljno",
+    "Adresa stranice: https://app.foodrino.com/recepti/9f2c41d03b7a4c1e8e551a2b3c4d5e6f/izmena?korak=sastojci&prikaz=detaljno",
     "",
     "Recept ima 23 sastojka i koristimo ga svaki dan, pa bi bilo super da se ovo reši što pre.",
   ].join("\n");

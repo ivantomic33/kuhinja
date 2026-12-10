@@ -42,7 +42,7 @@ function writeProgress(ids: string[]) {
   }
 }
 
-/** Fudcost Academy (/tutorijal): overview, three-column lesson workspace, workflow roadmap, glossary. */
+/** Foodrino Academy (/tutorijal): overview, three-column lesson workspace, workflow roadmap, glossary. */
 export function TutorialGuide({ cook, locks }: TutorialGuideProps) {
   const modules = useMemo(() => TUTORIAL_MODULES.filter((m) => !cook || m.cook), [cook]);
   const flow = cook ? TUTORIAL_FLOW_COOK : TUTORIAL_FLOW;

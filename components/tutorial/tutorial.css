@@ -1,4 +1,4 @@
-/* Fudcost Academy (/tutorijal) — uses the app palette (globals.css tokens). Everything is scoped under .academy; nothing here touches other pages. */
+/* Foodrino Academy (/tutorijal) — uses the app palette (globals.css tokens). Everything is scoped under .academy; nothing here touches other pages. */
 
 /* Only this page gets the wider canvas the three-column workspace needs. */
 .app-content:has(.academy) { --content-max: 1480px; }

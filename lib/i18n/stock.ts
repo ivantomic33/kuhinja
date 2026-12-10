@@ -77,7 +77,7 @@ export const stockSr = {
   colEnoughShort: "Dovoljno",
   emptyLead: "Šta imaš u frižideru, magacinu i zamrzivaču",
   emptyTitle: "Unesi šta imaš na stanju",
-  emptyBody: "Postavi minimum za svaku stavku i Fudcost ti javlja pre nego što nešto nestane.",
+  emptyBody: "Postavi minimum za svaku stavku i Foodrino ti javlja pre nego što nešto nestane.",
   emptyAdd: "Dodaj stavku",
   emptyImport: "Uvezi iz Excela",
   enoughOut: "nestalo",

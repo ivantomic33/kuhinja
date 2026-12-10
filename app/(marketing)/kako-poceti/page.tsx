@@ -26,7 +26,7 @@ export const metadata: Metadata = publicPageMetadata(
   copy.title,
   copy.description,
   "/kako-poceti",
-  ["vodič za Fudcost", "unos sastojaka", "obračun troška recepta", "priprema smene"],
+  ["vodič za Foodrino", "unos sastojaka", "obračun troška recepta", "priprema smene"],
 );
 
 const eyebrowClass =

@@ -47,7 +47,7 @@ export async function buildPurchaseOrderPdf(
   const page = doc.addPage([pageWidth, pageHeight]);
   let y = pageHeight - margin;
 
-  page.drawText(input.workspaceName || "Fudcost", {
+  page.drawText(input.workspaceName || "Foodrino", {
     x: margin,
     y,
     size: 16,
@@ -124,7 +124,7 @@ export async function buildPurchaseOrderPdf(
   }
 
   y = Math.max(margin, y - 12);
-  page.drawText("Fudcost", {
+  page.drawText("Foodrino", {
     x: margin,
     y: margin,
     size: 9,

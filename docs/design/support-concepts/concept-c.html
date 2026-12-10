@@ -323,7 +323,7 @@ kbd { font-family: var(--mono); font-size: 10.5px; line-height: 1; padding: 2px 
       <ol class="log" id="log" role="log" aria-label="Poruke" aria-live="polite" aria-relevant="additions" tabindex="0">
         ${hasMore ? `<li class="older"><button class="btn btn-q" type="button" data-act="older">Učitaj starije poruke</button></li>` : `<li class="event">${icon("inbox", 13)}Tiket otvoren · ${time(t.created_at, SC.fullTime(t.created_at))}</li>`}
         ${SC.byDay(rows).map((day) => `<li class="day" role="separator">${SC.dayLabel(day.date)}</li>` + day.groups.map((g) => {
-          const sup = g[0].sender === "support", who = sup ? "Fudcost podrška" : "Ti";
+          const sup = g[0].sender === "support", who = sup ? "Foodrino podrška" : "Ti";
           return g.map((m, i) => i
             ? `<li class="m cont ${sup ? "m--support" : "m--user"}${m.fresh ? " is-new" : ""}"><span class="gutter">${time(m.created_at, SC.clock(m.created_at))}</span><div><span class="sr-only">${who}: </span><div class="m-body">${esc(m.body)}</div></div></li>`
             : `<li class="m ${sup ? "m--support" : "m--user"}${m.fresh ? " is-new" : ""}"><span class="av" aria-hidden="true">${sup ? "F" : "Ti"}</span><div><div class="m-head"><b>${who}</b>${time(m.created_at, SC.clock(m.created_at))}</div><div class="m-body">${esc(m.body)}</div></div></li>`).join("");

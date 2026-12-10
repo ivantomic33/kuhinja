@@ -15,8 +15,8 @@ export const legal = {
   analyticsReject: "Odbij",
   analyticsAccept: "Prihvati",
   faqTitle: "Česta pitanja",
-  faqIntro: "Odgovori na česta pitanja o Fudcost-u.",
+  faqIntro: "Odgovori na česta pitanja o Foodrino-u.",
   faqSearchPlaceholder: "Pretraži pitanja",
   faqCategoryLabel: "Kategorije pitanja",
-  faqMetaDescription: "Odgovori na česta pitanja o Fudcost-u i paketima.",
+  faqMetaDescription: "Odgovori na česta pitanja o Foodrino-u i paketima.",
 } as const;

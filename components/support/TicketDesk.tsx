@@ -183,7 +183,7 @@ export function TicketDesk({
                 <h2 id="support-thread" tabIndex={-1} className="sp-thread-title">{selected.subject}</h2>
                 {!staff || selected.status || selectedSender ? (
                   <div className="sp-thread-meta">
-                    {!staff ? <span>Fudcost podrška</span> : null}
+                    {!staff ? <span>Foodrino podrška</span> : null}
                     {selected.status ? <StatusPill status={selected.status} /> : null}
                     {selectedSender ? (
                       staff && "sender_name" in selected

@@ -6,9 +6,9 @@ import { publicPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = publicPageMetadata(
   LEGAL_VERSIONS.terms.title,
-  "Pročitaj uslove korišćenja Fudcost-a, pravila za korisnički nalog i odgovornosti pri korišćenju aplikacije.",
+  "Pročitaj uslove korišćenja Foodrino-a, pravila za korisnički nalog i odgovornosti pri korišćenju aplikacije.",
   LEGAL_VERSIONS.terms.path,
-  ["Fudcost uslovi korišćenja", "pravila korisničkog naloga"],
+  ["Foodrino uslovi korišćenja", "pravila korisničkog naloga"],
 );
 
 export default function TermsOfUsePage() {

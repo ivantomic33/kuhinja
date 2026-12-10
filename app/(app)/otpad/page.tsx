@@ -164,7 +164,7 @@ export default async function WastePage() {
       <OfflineCacheSeeder recipes={recipes} ingredients={ingredients} />
       <WasteWorkspace
         workspaceId={workspaceId}
-        workspaceName={workspace?.name ?? "Fudcost"}
+        workspaceName={workspace?.name ?? "Foodrino"}
         userId={user?.id ?? ""}
         role={workspace?.role ?? "cook"}
         plan={plan}

@@ -527,7 +527,7 @@ export async function getPurchaseOrderText(
     .maybeSingle();
 
   const text = formatPurchaseOrderText({
-    workspaceName: (workspace as { name?: string } | null)?.name ?? "Fudcost",
+    workspaceName: (workspace as { name?: string } | null)?.name ?? "Foodrino",
     orderNumber: Number(order.number) || 0,
     status: order.status as string,
     supplierName: (supplier as { name?: string } | null)?.name ?? null,

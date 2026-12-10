@@ -73,7 +73,7 @@ export function SecurityFactors({ email }: { email: string }) {
 
   const startTotp = () => run(async () => {
     await clearUnverified("totp");
-    const { data, error: e } = await (await supabase()).auth.mfa.enroll({ factorType: "totp", friendlyName: "Fudcost" });
+    const { data, error: e } = await (await supabase()).auth.mfa.enroll({ factorType: "totp", friendlyName: "Foodrino" });
     if (e || !data) return copy.mfaError;
     setCode("");
     setPending({ kind: "totp", factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
