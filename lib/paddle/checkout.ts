@@ -14,6 +14,7 @@ import { cancelPendingTransaction, customerSubscriptions, pendingSignupTransacti
 
 type PaddleCustomer = { id: string; status: string; custom_data: ({ supabase_user_id?: string } & Record<string, unknown>) | null };
 type CheckoutResult = { transactionId: string } | { status: number; error: string };
+const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
 export async function createCheckoutTransaction(
   auth: ActionUserContext,
@@ -49,11 +50,17 @@ export async function createCheckoutTransaction(
             customer = match;
             continue;
           }
-          if (!formerUser) return { status: 409, error: "CUSTOMER_CONFLICT" };
-          const released = await admin.from("paddle_released_customers").select("customer_id")
-            .eq("customer_id", match.id).eq("former_user_id", formerUser).maybeSingle();
-          if (released.error) return { status: 503, error: "PROFILE_UNAVAILABLE" };
-          if (!released.data) return { status: 409, error: "CUSTOMER_CONFLICT" };
+          // Claim only an orphan: no profile links it and its former account is gone, whether deleted
+          // in-app or straight from the Supabase dashboard (no paddle_released_customers row then).
+          // The caller has a confirmed email, and Paddle emails are unique, so the orphan is theirs.
+          const linked = await admin.from("profiles").select("id").eq("paddle_customer_id", match.id).limit(1);
+          if (linked.error) return { status: 503, error: "PROFILE_UNAVAILABLE" };
+          if (linked.data.length) return { status: 409, error: "CUSTOMER_CONFLICT" };
+          if (formerUser && UUID.test(formerUser)) {
+            const former = await admin.from("profiles").select("id").eq("id", formerUser).maybeSingle();
+            if (former.error) return { status: 503, error: "PROFILE_UNAVAILABLE" };
+            if (former.data) return { status: 409, error: "CUSTOMER_CONFLICT" };
+          }
           customer = await api.patch<PaddleCustomer>(`/customers/${match.id}`, {
             custom_data: { ...match.custom_data, supabase_user_id: user.id },
           });
