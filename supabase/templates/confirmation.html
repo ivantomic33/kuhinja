@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Potvrdi svoju email adresu – Foodrino</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f4f5">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Još jedan klik i tvoj Foodrino nalog je spreman.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5">
+  <tr><td align="center" style="padding:32px 16px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+      <tr><td style="background:#0b0b0e;border-radius:16px 16px 0 0;padding:22px 32px">
+        <a href="https://www.foodrino.com" style="text-decoration:none">
+          <img src="https://www.foodrino.com/icons/icon-192-v3.png" width="36" height="36" alt="" style="vertical-align:middle;border-radius:9px;border:0">
+          <span style="vertical-align:middle;margin-left:10px;font-size:20px;font-weight:700;color:#ffffff">Foodrino</span>
+        </a>
+      </td></tr>
+      <tr><td style="background:#ff6b35;height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
+      <tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:36px 32px 32px">
+        <h1 style="margin:0 0 16px;font-size:24px;line-height:32px;font-weight:700;color:#0b0b0e">Dobrodošli u Foodrino 👋</h1>
+        <p style="margin:0;font-size:16px;line-height:26px;color:#3f3f46">Hvala na registraciji. Potvrdi svoju email adresu ({{ .Email }}) da aktiviraš nalog i počneš da računaš trošak porcija.</p>
+        
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px">
+  <tr><td bgcolor="#ff6b35" style="border-radius:10px">
+    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:700;color:#0b0b0e;text-decoration:none;border-radius:10px">Potvrdi email adresu</a>
+  </td></tr>
+</table>
+<p style="margin:20px 0 0;font-size:13px;line-height:20px;color:#71717a">Dugme ne radi? Kopiraj ovaj link u pregledač:<br>
+<a href="{{ .ConfirmationURL }}" style="color:#ff6b35;word-break:break-all">{{ .ConfirmationURL }}</a></p>
+        <p style="margin:28px 0 0;padding-top:20px;border-top:1px solid #e4e4e7;font-size:13px;line-height:20px;color:#71717a">Link važi ograničeno vreme. Ako ovaj zahtev nije tvoj, slobodno zanemari mejl. Tvoj nalog ostaje nepromenjen.</p>
+      </td></tr>
+      <tr><td align="center" style="padding:24px 16px 0;font-size:12px;line-height:18px;color:#a1a1aa">
+        Foodrino · kalkulator troška porcije za restorane<br>
+        <a href="https://www.foodrino.com" style="color:#a1a1aa">foodrino.com</a> · <a href="https://www.foodrino.com/privatnost" style="color:#a1a1aa">Privatnost</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

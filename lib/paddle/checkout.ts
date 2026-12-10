@@ -41,8 +41,8 @@ export async function createCheckoutTransaction(
       let customerId = profile.data.paddle_customer_id;
       if (!customerId) {
         let customer: PaddleCustomer | undefined;
-        for await (const match of api.list<PaddleCustomer>(`/customers?email=${encodeURIComponent(email)}`)) {
-          if (match.status !== "active") continue;
+        // Paddle lists only active customers by default, but an archived one still owns the email.
+        for await (const match of api.list<PaddleCustomer>(`/customers?email=${encodeURIComponent(email)}&status=active,archived`)) {
           if (customer) return { status: 409, error: "CUSTOMER_CONFLICT" };
           const formerUser = match.custom_data?.supabase_user_id;
           if (formerUser === user.id) {
@@ -57,6 +57,9 @@ export async function createCheckoutTransaction(
           customer = await api.patch<PaddleCustomer>(`/customers/${match.id}`, {
             custom_data: { ...match.custom_data, supabase_user_id: user.id },
           });
+        }
+        if (customer?.status === "archived") {
+          customer = await api.patch<PaddleCustomer>(`/customers/${customer.id}`, { status: "active" });
         }
         customer ??= await api.post<PaddleCustomer>("/customers", {
           email,
