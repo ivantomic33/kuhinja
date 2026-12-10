@@ -144,12 +144,12 @@ export function ModulesShowcase({ modules }: { modules: readonly ShowcaseModule[
                         <Icon className="size-4" aria-hidden="true" />
                       </span>
                       <span className="min-w-0 grow">
-                        <span className="flex items-center justify-between gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-text-3">
+                        <span aria-hidden="true" className="flex items-center justify-between gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-text-3">
                           <span className={isActive ? "text-accent" : undefined}>
                             Bon #{number}
                             <span className="text-text-3"> / {total}</span>
                           </span>
-                          <span aria-hidden="true" className="tabular-nums">{module.time}</span>
+                          <span className="tabular-nums">{module.time}</span>
                         </span>
                         <span className={`mt-0.5 block text-ui-lg font-semibold transition-colors ${isActive ? "text-text" : "text-text-2 group-hover:text-text"}`}>
                           {module.title}

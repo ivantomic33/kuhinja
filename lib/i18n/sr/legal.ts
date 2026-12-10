@@ -18,5 +18,7 @@ export const legal = {
   faqIntro: "Odgovori na česta pitanja o Foodrino-u.",
   faqSearchPlaceholder: "Pretraži pitanja",
   faqCategoryLabel: "Kategorije pitanja",
-  faqMetaDescription: "Odgovori na česta pitanja o Foodrino-u i paketima.",
+  faqMetaTitle: "Česta pitanja o kalkulatoru troška porcije",
+  faqMetaDescription:
+    "Odgovori o Foodrino-u: trošak porcije, recepti, zalihe, nabavka, raspored smena, rad bez interneta, paketi, probni period i otkazivanje.",
 } as const;

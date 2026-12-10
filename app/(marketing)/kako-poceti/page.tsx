@@ -23,7 +23,7 @@ const copy = sr.onboarding.guide;
 const chalk = Caveat({ subsets: ["latin", "latin-ext"], variable: "--font-chalk", display: "swap" });
 
 export const metadata: Metadata = publicPageMetadata(
-  copy.title,
+  copy.metaTitle,
   copy.description,
   "/kako-poceti",
   ["vodič za Foodrino", "unos sastojaka", "obračun troška recepta", "priprema smene"],

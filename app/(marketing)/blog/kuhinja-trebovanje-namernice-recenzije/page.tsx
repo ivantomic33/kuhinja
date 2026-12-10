@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { primaryCtaClass, trialHref } from "@/components/marketing/landing-links";
+import { primaryCtaClass, textLinkClass, trialHref } from "@/components/marketing/landing-links";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema } from "@/content/faq";
 import { kuhinjaArticle as article } from "@/content/articles/kuhinja-trebovanje-namernice-recenzije";
@@ -15,6 +15,12 @@ export const dynamic = "force-dynamic";
 const path = `/blog/${article.slug}`;
 const blocks = parseMarkdown(article.body);
 const h1 = blocks.find((b) => b.type === "heading" && b.level === 1);
+
+const RELATED = [
+  { href: "/kako-poceti", label: "Kako izračunati trošak porcije u 5 koraka" },
+  { href: "/faq", label: "Česta pitanja o kalkulatoru troška porcije" },
+  { href: "/premium", label: "Paketi i cene za restorane" },
+] as const;
 
 export const metadata: Metadata = {
   ...publicPageMetadata(article.metaTitle, article.metaDescription, path, [...article.keywords]),
@@ -118,6 +124,16 @@ export default function KuhinjaArticlePage() {
             {sr.premium.ctaTrial}
           </Link>
         </aside>
+        <nav aria-labelledby="related-title" className="mt-8 text-sm">
+          <h2 id="related-title" className="font-semibold text-text">Pročitaj i ovo</h2>
+          <ul className="mt-2">
+            {RELATED.map(({ href, label }) => (
+              <li key={href}>
+                <Link href={href} className={textLinkClass}>{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </main>
     </>
   );

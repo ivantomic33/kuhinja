@@ -11,7 +11,7 @@ import { publicPageMetadata } from "@/lib/seo/metadata";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = publicPageMetadata(
-  FAQ_VERSION.title, sr.legal.faqMetaDescription, FAQ_VERSION.path,
+  sr.legal.faqMetaTitle, sr.legal.faqMetaDescription, FAQ_VERSION.path,
   ["Foodrino česta pitanja", "Foodrino paketi", "pomoć za restorane"],
 );
 
