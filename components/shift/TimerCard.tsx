@@ -2,7 +2,7 @@
 
 import { Timer, X } from "lucide-react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 export type ActiveTimer = {

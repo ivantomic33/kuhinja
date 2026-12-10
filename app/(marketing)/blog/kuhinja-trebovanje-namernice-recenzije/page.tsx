@@ -7,7 +7,7 @@ import { kuhinjaArticle as article } from "@/content/articles/kuhinja-trebovanje
 import { faqFromBlocks, parseInline, parseMarkdown, plainText, type Block } from "@/lib/content/markdown";
 import { publicPageMetadata } from "@/lib/seo/metadata";
 import { SITE_NAME, getSeoSiteUrl } from "@/lib/seo/site";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 // Hydration scripts need the request's CSP nonce, which only dynamic renders get.
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ const h1 = blocks.find((b) => b.type === "heading" && b.level === 1);
 
 export const metadata: Metadata = {
   ...publicPageMetadata(article.metaTitle, article.metaDescription, path, [...article.keywords]),
-  // The meta title already carries the keyword up front; skip the "| Fudcost" suffix to stay under 60 chars.
+  // The meta title already carries the keyword up front; skip the "| Foodrino" suffix to stay under 60 chars.
   title: { absolute: article.metaTitle },
 };
 

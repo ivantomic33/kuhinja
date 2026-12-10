@@ -9,7 +9,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { resetPasswordAction } from "@/lib/auth/actions";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { resetPasswordSchema } from "@/lib/schemas/auth";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export function ResetPasswordForm({
   requireCurrentPassword = false,

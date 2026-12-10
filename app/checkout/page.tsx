@@ -5,7 +5,7 @@ import { APP_NAME } from "@/lib/config/app";
 import { checkoutErrorMessage } from "@/lib/billing/checkout-errors";
 import { checkoutHref, checkoutIntent } from "@/lib/billing/checkout-intent";
 import { PLANS } from "@/lib/billing/plans";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { getPlanDetails } from "@/lib/supabase/plan-server";
 import { createCheckoutSession } from "./actions";
 import { requireCheckoutUser } from "./session";

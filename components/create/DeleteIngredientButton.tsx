@@ -6,9 +6,8 @@ import { Trash2 } from "lucide-react";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { useToast } from "@/components/ui/Toast";
 import { useOnline } from "@/lib/hooks/useOnline";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { removeCachedIngredient } from "@/lib/offline/cache";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
 import { Tooltip } from "@/components/ui/Tooltip";
 
@@ -65,7 +64,7 @@ export function DeleteIngredientButton({
     setError(undefined);
 
     try {
-      const supabase = createClient();
+      const supabase = (await import("@/lib/supabase/client")).createClient();
       const { data: deleted, error: deleteError } = await supabase
         .from("ingredients")
         .delete()

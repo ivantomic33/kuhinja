@@ -14,7 +14,6 @@ import { hasRequiredConsents } from "@/lib/legal/consent";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getEntitlements } from "@/lib/plan/entitlements";
-import { resolveActiveWorkspace } from "@/lib/workspace/server";
 
 /** Shared authenticated shell for app routes and standalone pages like /premium. */
 export default async function ProtectedAppShell({ children }: { children: ReactNode }) {
@@ -25,17 +24,25 @@ export default async function ProtectedAppShell({ children }: { children: ReactN
   // page; banners for the effective plan. One cheap definer RPC per render.
   const planDetailsPromise = getPlanDetails();
   const gatePromise = planDetailsPromise.then((details) => getRequestGate(supabase, details.plan));
-  // cache()d: warms the workspace lookup loadShellContext awaits below.
-  void resolveActiveWorkspace().catch(() => null);
+  const displayName =
+    (user.user_metadata?.full_name as string | undefined) || null;
+  // Shell reads (workspace, profile, venues) only need the user, so they start now
+  // instead of after the consent and gate checks; plan/admin are filled in when ready.
+  const shellPromise = loadShellContext(supabase, {
+    userId: user.id,
+    email: user.email ?? null,
+    metadataName: displayName,
+    plan: planDetailsPromise.then((details) => details.plan),
+    isAdmin: gatePromise.then((gate) => gate.isAdmin),
+  });
+  // Marks the promise handled when a redirect below abandons it; the await still throws.
+  shellPromise.catch(() => null);
   const consented = await hasRequiredConsents(supabase, user.id);
   // Every provider: a missing or outdated terms/privacy acceptance goes to the accept page first.
   if (!consented) {
     gatePromise.catch(() => null);
     redirect("/auth/legal-consent");
   }
-
-  const displayName =
-    (user.user_metadata?.full_name as string | undefined) || null;
 
   const [planDetails, gate] = await Promise.all([planDetailsPromise, gatePromise]);
   // "unavailable" only blocks mutations (requireActionUser); /odrzavanje would bounce back.
@@ -44,13 +51,7 @@ export default async function ProtectedAppShell({ children }: { children: ReactN
     redirect("/odrzavanje");
   }
 
-  const shell = await loadShellContext(supabase, {
-    userId: user.id,
-    email: user.email ?? null,
-    metadataName: displayName,
-    plan: planDetails.plan,
-    isAdmin: gate.isAdmin,
-  });
+  const shell = await shellPromise;
 
   const initialPlan: PlanQueryResult = {
     ...planDetails,

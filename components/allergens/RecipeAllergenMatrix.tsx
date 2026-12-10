@@ -23,7 +23,7 @@ import {
   presenceAriaLabel,
   presenceSymbol,
 } from "@/lib/allergens/matrix";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 const CHIP =
@@ -342,7 +342,7 @@ export function RecipeAllergenMatrix({
                           className={cn(
                             CHIP,
                             chipClass(presence),
-                            "focus-ring cursor-pointer transition-[transform,background-color,border-color] duration-150 hover:scale-105 hover:border-accent active:scale-95",
+                            "focus-ring cursor-pointer transition-[transform,background-color,border-color] duration-150 hover:border-accent",
                             presence === null && "hover:bg-accent/10",
                           )}
                         >

@@ -1,5 +1,5 @@
 import { configuredPrice, type PaidPlan } from "@/supabase/functions/_shared/billing-prices";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 /**
  * Editable paid tiers for the pricing page + Paddle Checkout.

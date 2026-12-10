@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CornerDownLeft, GraduationCap, LifeBuoy, Search, X, type LucideIcon } from "lucide-react";
 import { useDialogFocus } from "@/components/ui/useDialogFocus";
 import { appShellSr } from "@/lib/i18n/app-shell";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { SUPPORT_PATH } from "@/lib/support/tickets";
 import { TUTORIAL_PATH } from "@/lib/tutorial/paths";
 import { cn } from "@/lib/utils/cn";

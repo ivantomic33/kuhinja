@@ -10,7 +10,7 @@ import { readVersionConflictMessage } from "@/lib/auth/version-conflict";
 import { parseDecimal } from "@/lib/domain/parse";
 import { updateVersioned } from "@/lib/domain/versioned-update-client";
 import { useOnline } from "@/lib/hooks/useOnline";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import {
   touchRecentRecipe,
   type CachedRecipe,

@@ -45,7 +45,7 @@ import { minPlanFor } from "@/lib/plan/entitlements";
 import { suggestedPrice, type RecipeStats } from "@/lib/recipes/stats";
 import { formatDinPortion } from "@/lib/utils/format";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { FREE_MAX_RECIPES } from "@/lib/plan/limits";
 import { queryKeys } from "@/lib/query/keys";
 import { listRecipesAction } from "@/lib/recipes/actions";

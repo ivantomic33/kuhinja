@@ -2,7 +2,7 @@
  * and scoped to .adm-root so nothing leaks into the kitchen app.
  * Regenerate instead of hand-editing large parts. Tokens match app/globals.css;
  * the admin-only purple tokens (--adm*) live only inside .adm-root. */
-/* Fudcost mockup — tokeni prepisani iz app/globals.css (kuhinja) */
+/* Foodrino mockup — tokeni prepisani iz app/globals.css (kuhinja) */
 .adm-root{
   --bg:#0b0b0e;--background:var(--bg);--surface:#18181b;--surface-2:#1f1f23;--surface-3:#27272a;--sidebar-bg:#111113;
   --border:#27272a;--border-strong:#3f3f46;--border-subtle:rgba(255,255,255,.08);
@@ -172,7 +172,7 @@
 @media (max-width:1023px){.adm-root .shell{grid-template-columns:1fr;background:none}.adm-root .side{display:none}.adm-root .main{padding:20px var(--page-pad) 96px}}
 @media print{.adm-root .demo-bar{display:none}}
 
-/* Fudcost ADMIN mockup — nadogradnja na tp.css */
+/* Foodrino ADMIN mockup — nadogradnja na tp.css */
 .adm-root{--adm:#8b5cf6;--adm-soft:rgba(139,92,246,.14);--adm-line:rgba(139,92,246,.45);--adm-ink:#c4b5fd;
   --danger-soft:rgba(239,68,68,.1);--danger-line:rgba(239,68,68,.4);--yel:#facc15;--yel-soft:rgba(250,204,21,.12);--yel-line:rgba(250,204,21,.45)}
 .adm-root .abar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;background:#2e1065;border-bottom:1px solid var(--adm-line);font-size:var(--fs-sm)}
@@ -359,7 +359,7 @@
 .adm-root .modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--border)}
 .adm-root .cword{font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.06em;color:#fff;background:var(--surface-3);padding:1px 6px;border-radius:6px}
 .adm-root .input.okw{border-color:var(--success-line);font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em}
-.adm-root .focus-ring{outline:2px solid var(--adm-ink);outline-offset:2px}
+.adm-root .focus-ring:focus{outline:2px solid var(--adm-ink);outline-offset:2px}
 .adm-root .pv{border:1px solid var(--border-strong);border-radius:var(--radius-lg);overflow:hidden;background:#09090b}
 .adm-root .pv .chrome{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-3)}
 .adm-root .pv .chrome i{width:8px;height:8px;border-radius:50%;background:var(--surface-3)}

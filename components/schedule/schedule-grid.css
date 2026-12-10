@@ -916,6 +916,6 @@ button.r-cell:not(:disabled):hover,
 .r-grid thead th.today .r-dnum {
   color: var(--text-on-accent);
   background: var(--accent);
-  box-shadow: 0 6px 16px -6px var(--accent);
+  box-shadow: none;
 }
 .r-grid :is(th, td).weekend:not(.today) { background-image: linear-gradient(rgb(255 255 255 / .018), rgb(255 255 255 / .018)); }

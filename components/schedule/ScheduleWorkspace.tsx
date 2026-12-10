@@ -16,7 +16,7 @@ import { myShiftsSr, schedulePageSr } from "@/lib/i18n/people-pages";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { getEntitlements, hasMinPlan, planDisplayName, type PlanId } from "@/lib/plan/entitlements";
 import { loadScheduleReport, updateSchedule, updateShiftTimes } from "@/lib/schedule/actions";
 import type { ScheduleAction } from "@/lib/schemas/schedule";

@@ -3,6 +3,7 @@ import { Fraunces } from "next/font/google";
 import fx from "@/components/floor/reservations.module.css";
 import { PublicReservations, type PublicVenue, type VenueListItem } from "@/components/floor/PublicReservations";
 import { RESERVATION_GUESTS_MAX, nextSlot, toFloorRoom, toLocation, toMenu, type FloorTable, type TableStatus } from "@/lib/floor/layout";
+import { navRoute } from "@/components/layout/nav-routes";
 import { publicPageMetadata } from "@/lib/seo/metadata";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,6 +23,15 @@ export const metadata: Metadata = publicPageMetadata(
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function RezervacijePage({ searchParams }: { searchParams: Promise<{ lokal?: string; termin?: string; gosti?: string }> }) {
+  // Not launched yet: guests see the same "uskoro" notice as the app.
+  if (navRoute("stolovi").soon) {
+    return (
+      <main className="page-gutter mx-auto flex w-full max-w-app flex-col gap-6 pb-16 pt-10">
+        <h1 className="text-balance text-[clamp(1.75rem,3vw,2.5rem)] font-semibold tracking-tight text-text">Rezervacije</h1>
+        <p role="status" className="tb-cd p-6 text-text-2">Rezervacije stižu uskoro.</p>
+      </main>
+    );
+  }
   const { lokal, termin, gosti } = await searchParams;
   // Statuses are for the guest's chosen slot; default is the next half hour, 2 guests.
   const at = termin && !Number.isNaN(Date.parse(termin)) ? new Date(termin).toISOString() : nextSlot();

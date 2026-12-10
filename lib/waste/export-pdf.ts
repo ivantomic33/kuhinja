@@ -56,7 +56,7 @@ export async function buildWastePdf(input: WastePdfInput): Promise<Uint8Array> {
 
   function drawHeader(page: ReturnType<typeof doc.addPage>, yStart: number) {
     let y = yStart;
-    page.drawText(input.workspaceName || "Fudcost", {
+    page.drawText(input.workspaceName || "Foodrino", {
       x: margin,
       y,
       size: 14,

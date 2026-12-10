@@ -58,5 +58,5 @@ export const getServerUser = cache(async () => {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims?.sub || claims.role !== "authenticated") return null;
-  return { id: claims.sub, email: claims.email, user_metadata: claims.user_metadata, app_metadata: claims.app_metadata, amr: claims.amr };
+  return { id: claims.sub, email: claims.email, user_metadata: claims.user_metadata, app_metadata: claims.app_metadata, amr: claims.amr, aal: claims.aal, mfa_enrolled: claims.mfa_enrolled as unknown };
 });

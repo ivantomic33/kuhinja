@@ -3,7 +3,7 @@
  * Rejects protocol-relative (`//evil`), backslash, and encoded-slash tricks.
  * Query strings stay allowed so checkout return paths keep working.
  */
-const BASE = "https://fudcost.invalid";
+const BASE = "https://foodrino.invalid";
 const UNSAFE = /[\u0000-\u001F\u007F\\]|%2f|%5c|[\u2215\u2044\uFF0F\uFF3C]/i;
 
 export function safeRedirectPath(next: string | null | undefined, fallback = "/dashboard"): string {

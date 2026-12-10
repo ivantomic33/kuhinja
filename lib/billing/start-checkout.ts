@@ -3,7 +3,7 @@
 import { checkoutErrorMessage } from "@/lib/billing/checkout-errors";
 import { checkoutHref } from "@/lib/billing/checkout-intent";
 import type { BillingInterval, PaidPlan } from "@/lib/billing/plans";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { checkoutSuccessUrl, openOverlayCheckout } from "./paddle-browser";
 
 export async function requestCheckoutTransaction(plan_key: PaidPlan, interval: BillingInterval):

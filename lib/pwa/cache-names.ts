@@ -1,5 +1,5 @@
 /**
- * Runtime Cache Storage bucket names owned by the Fudcost service worker.
+ * Runtime Cache Storage bucket names owned by the Foodrino service worker.
  * Sign-out must clear these so shared kitchen tablets do not keep prior assets
  * that could be confused with private session state. Precache keys from
  * Serwist/Workbox are matched by prefix in clear-client-state.

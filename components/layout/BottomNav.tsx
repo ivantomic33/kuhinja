@@ -100,6 +100,15 @@ export function BottomNav({ shell }: { shell: ShellContext }) {
                   const Icon = route.icon;
                   const lock = navLockPlan(route, shell.plan, shell.role);
                   const isActive = active === route.key;
+                  if (route.soon) {
+                    return (
+                      <div key={route.key} aria-disabled="true" className="tp-sheet-link cursor-not-allowed opacity-60">
+                        <Icon className="size-5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{navLabel(route, shell.role)}</span>
+                        <span className="tp-lock ml-auto">{appShellSr.soon}</span>
+                      </div>
+                    );
+                  }
                   return (
                     <Link
                       key={route.key}

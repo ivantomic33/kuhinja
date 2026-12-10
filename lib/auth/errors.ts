@@ -1,4 +1,4 @@
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 /** Map Zod field errors into a simple record for form UI. */
 export function zodFieldErrors(
@@ -43,6 +43,10 @@ export function authErrorMessage(error?: string | null): string {
     lower.includes("user with this email has already been registered")
   ) {
     return sr.auth.errors.emailTaken;
+  }
+  // Supabase "Prevent use of leaked passwords" (HaveIBeenPwned): weak_password with reason "pwned".
+  if (lower.includes("known to be weak") || lower.includes("pwned")) {
+    return sr.auth.errors.passwordPwned;
   }
   if (
     lower.includes("password should be") ||

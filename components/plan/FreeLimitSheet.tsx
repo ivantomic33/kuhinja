@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import type { FreeLimitCode } from "@/lib/plan/free-limit";
 
 export type FreeLimitSheetProps = {

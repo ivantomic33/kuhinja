@@ -3,7 +3,7 @@ import { AccountDeletionNotice } from "@/components/auth/AccountDeletionNotice";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export const metadata: Metadata = {
   title: sr.auth.signIn,

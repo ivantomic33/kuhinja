@@ -14,7 +14,7 @@ import "@/components/marketing/landing-fx.css";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import { publicPageMetadata } from "@/lib/seo/metadata";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 // Hydration scripts need the request's CSP nonce, which only dynamic renders get.
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export const metadata: Metadata = publicPageMetadata(
   copy.title,
   copy.description,
   "/kako-poceti",
-  ["vodič za Fudcost", "unos sastojaka", "obračun troška recepta", "priprema smene"],
+  ["vodič za Foodrino", "unos sastojaka", "obračun troška recepta", "priprema smene"],
 );
 
 const eyebrowClass =

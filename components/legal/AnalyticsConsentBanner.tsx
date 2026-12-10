@@ -9,7 +9,7 @@ import {
   writeAnalyticsConsent,
 } from "@/lib/legal/analytics";
 import { LEGAL_VERSIONS } from "@/lib/legal/versions";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 
 /**

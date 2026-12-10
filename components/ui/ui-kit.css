@@ -135,7 +135,7 @@
   z-index: 1;
   border-color: var(--accent);
   background: var(--accent-soft-faint);
-  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 24px -8px var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
   transform: translateY(-2px);
 }
 .ui-otp[data-invalid="true"] .ui-otp-slot { border-color: var(--danger); background: var(--danger-soft); box-shadow: none; }
@@ -177,6 +177,14 @@
   font-weight: 600;
 }
 .ui-avatar-fallback > svg { width: 16px; height: 16px; }
+
+/* UserAvatar: photo/initials with an optional verified badge (originui "avatar/verified"). */
+.ui-user-avatar { position: relative; display: inline-flex; flex-shrink: 0; width: var(--av, 32px); height: var(--av, 32px); }
+.ui-user-avatar > .ui-avatar { width: 100%; height: 100%; box-shadow: 0 0 0 1px var(--line); }
+.ui-user-avatar .ui-avatar-fallback { background: var(--accent-soft); color: var(--accent); font-size: calc(var(--av, 32px) * 0.38); letter-spacing: 0.01em; }
+.ui-user-avatar-badge { position: absolute; inset-block-start: -12%; inset-inline-end: -12%; display: grid; width: 46%; min-width: 14px; max-width: 24px; aspect-ratio: 1; }
+.ui-user-avatar-badge > svg { width: 100%; height: 100%; fill: var(--accent); color: var(--card); stroke-width: 2.25; }
+.ui-user-avatar-badge > svg > path:first-child { stroke: var(--card); stroke-width: 3; paint-order: stroke; }
 
 /* Message */
 .ui-message-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

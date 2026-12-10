@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowUpRight, CalendarDays, ReceiptText, WalletCards } from "lucide-react";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { PortalButton } from "./PortalButton";
 
 const copy = sr.billing.management;
@@ -29,7 +29,7 @@ export function BillingPlanCard({
             <h2 className="text-ui-2xl font-semibold tracking-tight text-text">{name}</h2>
           </div>
         </div>
-        <Badge variant={tone}>{status}</Badge>
+        <Badge variant={tone} appearance={tone === "primary" ? "solid" : "outline"}>{status}</Badge>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-4 border-t border-border pt-4">
         <div className="flex items-center gap-3">

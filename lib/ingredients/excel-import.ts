@@ -14,7 +14,7 @@ export type ImportUnit = z.infer<typeof ingredientUnitSchema>;
 
 export type ImportColumns = { name: number; unit: number; price: number; supplier: number | null };
 
-const norm = (value: string) =>
+export const normImportText = (value: string) =>
   value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -30,7 +30,7 @@ const HEADER_ALIASES: Record<keyof ImportColumns, string[]> = {
 };
 
 export function detectImportColumns(headers: readonly string[]): ImportColumns | null {
-  const normalized = headers.map((h) => norm(h));
+  const normalized = headers.map((h) => normImportText(h));
   const find = (key: keyof ImportColumns) => normalized.findIndex((h) => HEADER_ALIASES[key].includes(h));
   const name = find("name");
   const unit = find("unit");
@@ -50,7 +50,7 @@ const UNIT_ALIASES: Record<string, ImportUnit> = {
 };
 
 export function parseImportUnit(raw: string): ImportUnit | null {
-  return UNIT_ALIASES[norm(raw)] ?? null;
+  return UNIT_ALIASES[normImportText(raw)] ?? null;
 }
 
 /** "1.234,50" / "1234.5" / "1 234,5" → number; null when not a number. */

@@ -15,7 +15,7 @@ import { updateVersioned } from "@/lib/domain/versioned-update-client";
 import { getPrimaryVenueId } from "@/lib/domain/venue";
 import { useOnline } from "@/lib/hooks/useOnline";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import {
   saveIngredients,
   type CachedIngredient,
@@ -225,6 +225,10 @@ export function CreateIngredientSheet({
           setDuplicateName(true);
           touch("ingredientName");
           focusField(form, "ingredientName");
+          return;
+        }
+        if (result.error.code === "VALIDATION_ERROR" && result.error.message === "unit_in_use") {
+          setFormError(sr.create.unitInUse);
           return;
         }
         setFormError(sr.create.genericError);

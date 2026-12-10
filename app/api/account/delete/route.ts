@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paddleClient } from "@/lib/billing/paddle-server";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { assertAppOrigin } from "@/lib/security/origin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createAnonClient } from "@/lib/supabase/server";

@@ -4,7 +4,7 @@ import { useId } from "react";
 import { Minus, Plus } from "lucide-react";
 import { FOOD_COST_TARGET_LABEL } from "@/lib/calc/recipe-food-cost";
 import { parseDecimal } from "@/lib/domain/parse";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import "./ingredient-sheet.css";
 
 const copy = sr.create.recipe;

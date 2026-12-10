@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { tokens } from "@/lib/design/tokens";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { openGraphCard, socialCardSize } from "@/lib/seo/social-card";
 
 export const alt = openGraphCard.alt;

@@ -162,7 +162,7 @@ export const privacyPolicy: LegalPageContent = {
       paragraphs: [
         "Podaci naloga i kuhinjski sadržaj čuvaju se dok nalog postoji.",
         "Nakon brisanja naloga u Podešavanjima, podaci se uklanjaju iz aktivne baze u skladu sa procedurom brisanja (kaskadno brisanje povezanih zapisa), osim podataka koje moramo zadržati zbog zakonskih obaveza (npr. knjigovodstveni trag naplate) u minimalnom neophodnom roku — [popuniti rokove posle pravnog pregleda].",
-        "Pre brisanja naloga aplikacija otkazuje postojeću Paddle pretplatu. Paddle i dalje može čuvati identifikator kupca i evidenciju naplate. Fudcost zadržava vezu između identifikatora obrisanog naloga i Paddle kupca radi bezbedne ponovne registracije sa potvrđenom adresom. Rokove i pravni osnov čuvanja treba potvrditi sa pravnim savetnikom.",
+        "Pre brisanja naloga aplikacija otkazuje postojeću Paddle pretplatu. Paddle i dalje može čuvati identifikator kupca i evidenciju naplate. Foodrino zadržava vezu između identifikatora obrisanog naloga i Paddle kupca radi bezbedne ponovne registracije sa potvrđenom adresom. Rokove i pravni osnov čuvanja treba potvrditi sa pravnim savetnikom.",
         "Čuvanje i brisanje rezervnih kopija i bezbednosnih logova [popuniti rokove].",
         "Evidencija prihvatanja u aplikaciji vezana je za nalog i briše se zajedno s njim. Eventualna obaveza dužeg čuvanja [potvrditi posle pravnog pregleda].",
       ],

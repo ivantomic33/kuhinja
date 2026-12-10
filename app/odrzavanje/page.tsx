@@ -7,7 +7,7 @@ import { formatNumericDate, formatTime } from "@/lib/admin/format";
 import { getPublicSettings } from "@/lib/admin/settings";
 import { signOutAction } from "@/lib/auth/actions";
 import { APP_NAME } from "@/lib/config/app";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { createClient, getServerUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {

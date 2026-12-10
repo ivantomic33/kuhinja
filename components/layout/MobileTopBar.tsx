@@ -8,7 +8,8 @@ import { APP_NAME } from "@/lib/config/app";
 import { appShellSr } from "@/lib/i18n/app-shell";
 import { SUPPORT_PATH, unreadSupportLabel } from "@/lib/support/tickets";
 import { TUTORIAL_PATH } from "@/lib/tutorial/paths";
-import { formatBadge, isCookRole, MY_ACCOUNT_HREF } from "./nav-routes";
+import { formatBadge, isCookRole } from "./nav-routes";
+import { AccountMenu } from "./AccountMenu";
 import type { ShellContext } from "./shell-types";
 
 /** Mobile top bar (≤1023 px): logo, venue pill (no switcher, D21), avatar → Moj nalog. */
@@ -37,9 +38,7 @@ export function MobileTopBar({ shell, supportUnread = 0 }: { shell: ShellContext
         <LifeBuoy className="size-5" aria-hidden="true" />
         {supportUnread > 0 ? <span className="tp-count absolute right-0 top-0">{formatBadge(supportUnread)}</span> : null}
       </Link>
-      <Link href={MY_ACCOUNT_HREF} aria-label={appShellSr.myAccount} className="tp-avatar focus-ring no-underline">
-        {shell.initials}
-      </Link>
+      <AccountMenu shell={shell} supportUnread={supportUnread} variant="topbar" />
     </header>
   );
 }

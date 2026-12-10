@@ -21,6 +21,7 @@ export const appShellSr = {
     trebovanje: "Trebovanje",
     narudzbenice: "Narudžbine",
     skladiste: "Skladište",
+    popis: "Popis",
     otpad: "Otpad",
     uvoz: "Uvoz prodaje",
     podesavanja: "Podešavanja",
@@ -28,6 +29,17 @@ export const appShellSr = {
   },
   more: "Još",
   myAccount: "Moj nalog",
+  /** Account menu (kokonut "profile dropdown"): sidebar foot + mobile avatar. */
+  accountMenu: {
+    open: "Otvori meni naloga",
+    support: "Podrška",
+    tutorial: "Tutorijal",
+    signOut: "Odjavi se",
+    hold: "Drži",
+    keepHolding: "Drži još malo",
+    holdSr: ", pritisni i drži da potvrdiš",
+    verified: "Plaćeni paket",
+  },
   mainNav: "Glavni meni",
   bottomNav: "Donji meni",
   /** Nova kopija (D29). */
@@ -41,6 +53,7 @@ export const appShellSr = {
   tutorial: "Tutorijal",
   /** Nova kopija (D29). */
   lockAria: "Zaključano, dostupno od {plan}",
+  soon: "Uskoro",
   unlockWith: "Otključaj sa {plan}",
   badgeCap: "99+",
   filters: "Filteri",

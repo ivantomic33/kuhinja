@@ -7,7 +7,7 @@
  */
 
 import { FREE_LIMIT_CODES, type FreeLimitCode } from "@/lib/plan/free-limit";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export const LIMIT_REACHED = "LIMIT_REACHED" as const;
 

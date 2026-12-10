@@ -6,7 +6,7 @@ import { useState } from "react";
 import { RecipeAllergenMatrix } from "@/components/allergens/RecipeAllergenMatrix";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { workspaceFx as styles } from "@/components/ui/WorkspaceHero";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 const A = sr.allergens;

@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { SectionCardHeader } from "@/components/ui/SectionCardHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import styles from "./dashboard.module.css";
 
 const previewHeight = "h-[184px]";

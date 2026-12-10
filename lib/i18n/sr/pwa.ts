@@ -1,0 +1,16 @@
+export const pwa = {
+  offline: "Offline",
+  offlineTitle: "Nema mreže",
+  offlineBody: "Keširani podaci su i dalje dostupni.",
+  openDashboard: "Otvori tablu",
+  installHint: "Dodaj na početni ekran",
+  dismissInstallHint: "Sakrij predlog",
+  noCachedRecipes: "Nema keširanih recepata.",
+  noCachedIngredients: "Nema keširanih sastojaka.",
+  cachedDataHint: "Prikaz iz offline keša.",
+  syncing: "Sinhronizacija...",
+  deadLetterWarning: "Neke offline izmene nisu poslate",
+  deadLetterHint: "Proveri mrežu ili osveži kasnije.",
+  versionConflict: "Podaci su promenjeni na drugom uređaju",
+  versionConflictRefresh: "Osveži",
+} as const;

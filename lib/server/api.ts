@@ -1,5 +1,5 @@
 import { requireActionUser, type ActionErrorBody } from "@/lib/server/action";
-import { hitRateLimit, type RateLimitRule } from "@/lib/security/rate-limit";
+import { EXPORT_USER_LIMIT, hitRateLimit, type RateLimitRule } from "@/lib/security/rate-limit";
 import { readBodyText, RequestBodyTooLarge } from "@/lib/security/body-size";
 
 export const API_USER_LIMIT: RateLimitRule = {
@@ -20,6 +20,22 @@ export async function requireApiUser() {
   if ("error" in auth) return auth;
   if (!(await hitRateLimit(API_USER_LIMIT, auth.user.id))) {
     return { error: { code: "RATE_LIMITED" as const, message: "Previše zahteva. Pokušaj ponovo za minut.", status: 429 } };
+  }
+  return auth;
+}
+
+/** requireApiUser plus the per-user export budget (EXPORT_USER_LIMIT). */
+export async function requireExportUser() {
+  const auth = await requireApiUser();
+  if ("error" in auth) return auth;
+  if (!(await hitRateLimit(EXPORT_USER_LIMIT, auth.user.id))) {
+    return {
+      error: {
+        code: "RATE_LIMITED" as const,
+        message: "Previše izvoza za kratko vreme. Pokušaj ponovo za nekoliko minuta.",
+        status: 429,
+      },
+    };
   }
   return auth;
 }

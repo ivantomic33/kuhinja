@@ -45,28 +45,32 @@ async function ownerEmails(admin: SupabaseClient, workspaceId: string): Promise<
   return [...new Set(users.flatMap(({ data }) => data.user?.email ? [data.user.email] : []))];
 }
 
-/** New reservation: owner + managers get the details, the guest learns it waits for the venue. */
-export async function emailReservation(admin: SupabaseClient, workspaceId: string, r: ReservationMail) {
+/**
+ * Step 1: the guest confirms their address. No Reply-To and no guest-typed note:
+ * the mail must not leak the owner's address or carry text a stranger wrote.
+ */
+export async function emailReservationVerify(r: Omit<ReservationMail, "note" | "phone">, confirmUrl: string) {
+  await sendMail("reservation:verify-email", {
+    to: [r.email],
+    subject: `Potvrdi rezervaciju: ${r.venue}, sto ${r.table}`,
+    title: `Potvrdi rezervaciju u lokalu ${r.venue} u narednih 15 minuta. Ako je nisi ti tražio, ignoriši ovaj email.`,
+    rows: [["Termin", formatSlot(r.startsAt)], ["Gosti", String(r.guests)], ["Sto", `${r.table} (${r.seats} mesta)`]],
+    link: ["Potvrdi rezervaciju", confirmUrl],
+  });
+}
+
+/** Step 2, after the guest confirmed: owner + managers get the details. */
+export async function emailReservationOwner(admin: SupabaseClient, workspaceId: string, r: ReservationMail) {
   const owners = await ownerEmails(admin, workspaceId);
-  const table = `${r.table} (${r.seats} mesta)`;
-  await Promise.all([
-    owners.length > 0 &&
-      sendMail("reservation:email", {
-        to: owners,
-        replyTo: r.email,
-        subject: `Nova rezervacija: sto ${r.table} — ${r.venue}`,
-        title: `Nova rezervacija u lokalu ${r.venue}`,
-        rows: [["Termin", formatSlot(r.startsAt)], ["Gosti", String(r.guests)], ["Sto", table], ["Email", r.email], ["Telefon", r.phone], ["Napomena", r.note || "—"]],
-        link: ["Potvrdi ili odbij", `${getSeoSiteUrl()}/stolovi?tab=rezervacije`],
-      }),
-    sendMail("reservation:guest-email", {
-      to: [r.email],
-      replyTo: owners[0],
-      subject: `Rezervacija primljena: ${r.venue}, sto ${r.table}`,
-      title: `Hvala! Lokal ${r.venue} je primio tvoju rezervaciju. Javićemo ti kad je potvrdi.`,
-      rows: [["Termin", formatSlot(r.startsAt)], ["Gosti", String(r.guests)], ["Sto", table], ["Telefon", r.phone], ["Napomena", r.note || "—"]],
-    }),
-  ]);
+  if (owners.length === 0) return;
+  await sendMail("reservation:email", {
+    to: owners,
+    replyTo: r.email,
+    subject: `Nova rezervacija: sto ${r.table} — ${r.venue}`,
+    title: `Nova rezervacija u lokalu ${r.venue}`,
+    rows: [["Termin", formatSlot(r.startsAt)], ["Gosti", String(r.guests)], ["Sto", `${r.table} (${r.seats} mesta)`], ["Email", r.email], ["Telefon", r.phone], ["Napomena", r.note || "—"]],
+    link: ["Potvrdi ili odbij", `${getSeoSiteUrl()}/stolovi?tab=rezervacije`],
+  });
 }
 
 type GuestNotice = { venue: string; table: string; email: string; startsAt: string };

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getRequestGate } from "@/lib/admin/gate";
 import { getPublicSettings } from "@/lib/admin/settings";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { authErrorMessage, zodFieldErrors } from "@/lib/auth/errors";
 import { authOrigin } from "@/lib/auth/origin";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";

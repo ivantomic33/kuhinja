@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { LegalPageContent } from "@/lib/legal/documents";
 import { LEGAL_VERSIONS } from "@/lib/legal/versions";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { LegalPageHeader } from "@/components/legal/LegalPageHeader";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getSeoSiteUrl } from "@/lib/seo/site";

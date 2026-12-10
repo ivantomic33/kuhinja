@@ -64,7 +64,7 @@ export function PosImportGuide() {
               <h3 className="text-ui-xs font-semibold uppercase tracking-wide text-text-3">{t.guideExampleTitle}</h3>
               <a
                 href={csvHref}
-                download="fudcost-primer-prodaje.csv"
+                download="foodrino-primer-prodaje.csv"
                 className="focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-[10px] border border-border-strong px-3 text-ui-xs font-semibold text-text no-underline hover:bg-surface-2"
               >
                 <Download className="size-3.5" aria-hidden="true" />{t.guideDownload}

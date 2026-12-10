@@ -11,7 +11,7 @@ import { LegalConsentFields } from "@/components/auth/LegalConsentFields";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { registerAction } from "@/lib/auth/actions";
 import { registerSchema } from "@/lib/schemas/auth";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export function RegisterForm({ checkout, pilot = false, googleEnabled }: {
   checkout?: string;

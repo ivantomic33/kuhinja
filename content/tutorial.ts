@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarDays,
+  ClipboardCheck,
   ClipboardList,
   Droplets,
   FileText,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import type { NavKey } from "@/components/layout/nav-routes";
 import { tutorialPromoCopy } from "@/content/tutorial-promo";
+import { pluralSr } from "@/lib/i18n/plural";
 
 /**
  * In-app tutorial (/tutorijal): how every module works, in the order a new
@@ -41,33 +43,81 @@ export type TutorialModule = {
   /** Short note about which plan unlocks what. */
   planNote?: string;
   linkLabel: string;
+  /** Lesson visual: a real screen (demo data) or a diagram built only from the steps above. */
+  visual?: TutorialVisual;
 };
+
+export type TutorialVisual =
+  | { kind: "screen"; src: string; width: number; height: number; alt: string }
+  | { kind: "flow"; title: string; nodes: Array<{ label: string; hint: string }> }
+  | { kind: "tiles"; title: string; tiles: Array<{ label: string; text: string }> };
 
 export type GlossaryTerm = { term: string; definition: string };
 
 export const tutorialCopy = {
-  title: "Tutorijal",
-  lead: "Kako Fudcost radi, korak po korak: od prvog sastojka do rasporeda smena.",
-  leadCook: "Šta radiš u Fudcost kao kuvar: smena, recepti, trebovanje i tvoje smene.",
-  start: "Kreni od početka",
-  glossaryCta: "Rečnik pojmova",
-  progress: (done: number, total: number) => `Pročitano ${done} od ${total}`,
+  brand: "Foodrino",
+  brandAccent: "Academy",
+  lead: "Kako Foodrino radi, korak po korak: od prvog sastojka do rasporeda smena.",
+  leadCook: "Šta radiš u Foodrino kao kuvar: smena, recepti, trebovanje i tvoje smene.",
+  sectionsLabel: "Odeljci Akademije",
+  tabOverview: "Pregled",
+  tabLessons: "Lekcije",
+  tabFlow: "Kako se sve povezuje",
+  tabGlossary: "Rečnik pojmova",
+  yourProgress: "Tvoj napredak",
+  progress: (done: number, total: number) => `${done} od ${total} ${pluralSr(total, "lekcija", "lekcije", "lekcija")}`,
+  progressAria: (done: number, total: number) => `Pročitano ${done} od ${total} lekcija`,
   reset: "Poništi napredak",
-  allDone: "Sve si prošao. Tutorijal ti je uvek tu ako nešto zaboraviš.",
-  tocTitle: "Sadržaj",
+  allDone: "Sve si prošao. Akademija ti je uvek tu ako nešto zaboraviš.",
+  allDoneShort: "Kurs završen",
+  modulesDone: (done: number, total: number) => `${done} od ${total} modula završeno`,
+  moduleLabel: (n: string) => `Modul ${n}`,
+  lessonOf: (n: number, total: number) => `Lekcija ${String(n).padStart(2, "0")} od ${String(total).padStart(2, "0")}`,
+  lessonsCount: (n: number) => `${n} ${pluralSr(n, "lekcija", "lekcije", "lekcija")}`,
+  moduleDone: "Završen",
+  moduleProgressAria: (title: string, done: number, total: number) => `${title}: pročitano ${done} od ${total}`,
+  currentLesson: "Trenutna lekcija",
+  nextRecommended: "Sledeća preporučena",
+  continueLearning: "Nastavi učenje",
+  start: "Kreni od početka",
+  courseContent: "Sadržaj kursa",
+  stepsTitle: "Korak po korak",
+  exampleTitle: "Praktični primer",
+  tipsTitle: "Koristan savet",
+  importantTitle: "Važno",
+  screenCaption: "Prikaz ekrana sa primerom podataka — tvoji podaci izgledaju drugačije.",
+  diagramCaption: "Šema napravljena iz koraka ove lekcije.",
+  relatedTerms: "Povezani pojmovi",
+  allTerms: "Ceo rečnik",
+  relatedModules: "Povezani moduli",
+  comesFrom: "Dolazi iz",
+  leadsTo: "Vodi u",
+  markRead: "Označi kao pročitano",
+  markedRead: "Pročitano",
+  unread: "Nije pročitano",
+  prev: "Prethodna lekcija",
+  next: "Sledeća lekcija",
+  finish: "Završi kurs",
+  search: "Pretraži lekcije i pojmove…",
+  searchLabel: "Pretraga Akademije",
+  searchClear: "Obriši pretragu",
+  searchCount: (n: number) => `${n} ${pluralSr(n, "rezultat", "rezultata", "rezultata")}`,
+  searchEmpty: "Nema rezultata. Probaj drugu reč ili bez kvačica.",
+  hitLesson: "Lekcija",
+  hitTerm: "Pojam",
   flowTitle: "Kako se sve povezuje",
   flowLead:
     "Svaki modul koristi podatke iz prethodnog. Zato ih podešavaš ovim redom — jednom, a posle sve radi samo.",
   flowLeadCook: "Ovako tvoj rad u kuhinji stiže do šefa.",
-  stepLabel: (n: number) => `Korak ${n}`,
-  stepsTitle: "Kako se radi",
-  tipsTitle: "Saveti",
-  markRead: "Označi kao pročitano",
-  markedRead: "Pročitano",
+  flowOpen: (title: string) => `Otvori lekciju ${title}`,
   glossaryTitle: "Rečnik pojmova",
   glossaryLead: "Šta znači koja reč u aplikaciji.",
   glossarySearch: "Pretraži pojam…",
   glossaryEmpty: "Nema pojma za ovu pretragu.",
+  glossaryCount: (n: number) => `${n} ${pluralSr(n, "pojam", "pojma", "pojmova")}`,
+  glossaryLetters: "Slova",
+  glossaryLesson: (title: string) => `Lekcija: ${title}`,
+  overviewModules: "Moduli kursa",
   helpTitle: "Treba ti još pomoći?",
   helpText: "Pogledaj česta pitanja ili pošalji tiket podršci — odgovaramo na srpskom.",
   helpFaq: "Česta pitanja",
@@ -84,6 +134,7 @@ export const TUTORIAL_FLOW: Array<{ label: string; hint: string; target: string 
   { label: "Trebovanje", hint: "šta fali", target: "trebovanje" },
   { label: "Narudžbenice", hint: "po dobavljaču", target: "narudzbenice" },
   { label: "Prijem robe", hint: "dopuni stanje", target: "narudzbenice" },
+  { label: "Popis", hint: "nedeljno ili mesečno", target: "popis" },
 ];
 
 /** "Kako se sve povezuje" — kuvar. */
@@ -112,6 +163,15 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     ],
     tips: ["Tabla se puni sama kako unosiš podatke — prazna tabla znači da još nema sastojaka i recepata."],
     linkLabel: "Otvori tablu",
+    visual: {
+      kind: "tiles",
+      title: "Šta vidiš na Tabli",
+      tiles: [
+        { label: "Prvi koraci", text: "sastojak → cena → recept → trošak porcije" },
+        { label: "Zahteva pažnju", text: "recepti iznad ciljnog food cost-a i namirnice koje nestaju" },
+        { label: "Brze akcije", text: "novi sastojak, novi recept, unos prodaje" },
+      ],
+    },
   },
   {
     id: "sastojci",
@@ -145,6 +205,13 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "Ikonica „?“ pored polja objašnjava šta da upišeš.",
     ],
     linkLabel: "Otvori sastojke",
+    visual: {
+      kind: "screen",
+      src: "/landing/ingredients.webp",
+      width: 960,
+      height: 630,
+      alt: "Ekran Sastojci: lista sastojaka sa jedinicom, trenutnom cenom po jedinici i škartom.",
+    },
   },
   {
     id: "recepti",
@@ -154,7 +221,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     nav: "recepti",
     cook: true,
     summary:
-      "Jela složena od tvojih sastojaka. Fudcost računa koliko košta jedna porcija i koliki je food cost u odnosu na prodajnu cenu.",
+      "Jela složena od tvojih sastojaka. Foodrino računa koliko košta jedna porcija i koliki je food cost u odnosu na prodajnu cenu.",
     steps: [
       "Klikni „Dodaj recept“ i upiši Naziv, broj Porcija koje recept daje i Prodajnu cenu sa menija.",
       "Otvori recept i u kalkulatoru klikni „Dodaj sastojak“.",
@@ -169,13 +236,20 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       lines: [
         "Sastojci za 1 porciju koštaju 260 din.",
         "Prodajna cena na meniju je 900 din sa PDV-om (20 %) → 750 din bez PDV-a.",
-        "Food cost = 260 ÷ 750 ≈ 35 %. Ako ti je cilj 30 %, Fudcost predlaže cenu ≈ 1.040 din.",
+        "Food cost = 260 ÷ 750 ≈ 35 %. Ako ti je cilj 30 %, Foodrino predlaže cenu ≈ 1.040 din.",
       ],
     },
     tips: [
       "Kuvar vidi recepte i količine, ali ne vidi cene i food cost.",
     ],
     linkLabel: "Otvori recepte",
+    visual: {
+      kind: "screen",
+      src: "/landing/recepti-cena-porcije.webp",
+      width: 1280,
+      height: 720,
+      alt: "Ekran recepta: sastojci sa količinom, nabavnom cenom i troškom, desno cena porcije, food cost i predložena prodajna cena.",
+    },
   },
   {
     id: "normativi",
@@ -195,6 +269,13 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     tips: ["Kad promeniš recept, normativ se menja za naredni period — stari izveštaji ostaju isti."],
     planNote: "Deo Pro paketa.",
     linkLabel: "Otvori normative",
+    visual: {
+      kind: "screen",
+      src: "/landing/normativi.webp",
+      width: 1280,
+      height: 720,
+      alt: "Ekran Normativi: period, jela u izveštaju i tabela sastojaka sa neto, škart, bruto i cenom po porciji; dugmad Excel i Izvezi PDF.",
+    },
   },
   {
     id: "skladiste",
@@ -212,7 +293,7 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "Kad stigne roba, klikni „Dopuni“ i upiši količinu (i nabavnu cenu).",
       "Kad nešto baciš ili se pokvari, upiši „Otpis“ sa razlogom.",
       "Na kraju dana „Unesi prodaju“ (ili ubaci izveštaj iz kase) — sastojci iz recepata se skidaju sa stanja.",
-      "Povremeno uradi „Inventuru“: prebrojiš stvarno stanje i ispraviš razlike.",
+      "Jednom nedeljno ili jednom mesečno uradi Popis (posebna stranica u meniju Magacin) — tako ispraviš razlike koje se nakupe.",
     ],
     example: {
       title: "Statusi",
@@ -228,8 +309,65 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "„Šta da nabavim“ pravi spisak za dobavljača koji kopiraš jednim klikom.",
       "„Istorija“ na stavci pokazuje svaki pokret: prodaju, dopunu, otpis.",
     ],
-    planNote: "Dopuna sa cenom, otpis i inventura od Pro paketa.",
+    planNote: "Dopuna sa cenom, otpis i popis od Pro paketa.",
     linkLabel: "Otvori skladište",
+    visual: {
+      kind: "flow",
+      title: "Kako se stanje menja samo",
+      nodes: [
+        { label: "Početno stanje", hint: "i minimum po stavci" },
+        { label: "Dopuna", hint: "kad stigne roba" },
+        { label: "Prodaja i otpis", hint: "skidaju sa stanja" },
+        { label: "Ispod minimuma", hint: "status Nisko" },
+        { label: "Trebovanje", hint: "stavka se dodaje sama" },
+      ],
+    },
+  },
+  {
+    id: "popis",
+    title: "Popis",
+    icon: ClipboardCheck,
+    href: "/popis",
+    nav: "popis",
+    cook: false,
+    summary:
+      "Prebrojiš šta stvarno imaš na polici i upišeš. Aplikacija ispravi stanje i pokaže gde je manjak, a gde višak — greške iz trebovanja, prijema robe, otpisa i recepata više se ne gomilaju.",
+    steps: [
+      "Pre prvog popisa pročitaj obaveštenje: popis ima smisla samo ako ga radiš redovno — jednom nedeljno ili jednom mesečno. Izaberi koliko često ćeš ga raditi.",
+      "Broji uvek na isti dan, pre isporuke i pre otvaranja, da ništa ne ulazi i ne izlazi dok brojiš.",
+      "Otvori Popis i za svaki sastojak upiši koliko si prebrojao. Pretraga gore pomaže kad je spisak dug.",
+      "Ako se slaže sa aplikacijom, klikni „=“ pored polja. Prazno polje se preskače i to stanje ostaje kakvo jeste.",
+      "Dok kucaš vidiš razliku po stavci i ukupan manjak i višak u dinarima.",
+      "Klikni „Sačuvaj popis“. Stanje se ispravlja, a svaka razlika se beleži kao korekcija u Istoriji sastojka.",
+      "Klikni „Pogledaj odstupanja“: od drugog popisa vidiš šta je potrošeno više nego po receptu i mogući uzrok.",
+    ],
+    example: {
+      title: "Primer: manjak ulja",
+      lines: [
+        "Aplikacija misli da imaš 12 l ulja, a prebrojaš 9 l → manjak 3 l (≈ 750 din).",
+        "Stanje se ispravi na 9 l, pa trebovanje odmah zna da treba naručiti ranije.",
+        "Ako se manjak ponavlja popis za popisom, porcija je veća od recepta ili otpis nije upisan — Odstupanja ti to pokažu.",
+      ],
+    },
+    tips: [
+      "Popis jednom u pola godine ne pomaže: vidiš da fali, ali ne znaš kada ni zašto. Redovan popis suzi uzrok na nedelju ili mesec.",
+      "Manjak: neprijavljen otpis, veća porcija, greška u trebovanju ili prijemu. Višak: prodaja nije uneta ili je roba primljena bez upisa.",
+      "Prvi popis je početna tačka — odstupanja od recepata vidiš od drugog.",
+      "Na stranici vidiš kad je bio poslednji popis i da li kasniš sa sledećim.",
+    ],
+    planNote: "Od Pro paketa.",
+    linkLabel: "Otvori popis",
+    visual: {
+      kind: "flow",
+      title: "Tok popisa",
+      nodes: [
+        { label: "Prebroj", hint: "isti dan, pre isporuke" },
+        { label: "Upiši", hint: "ili „=“ kad se slaže" },
+        { label: "Razlika", hint: "manjak i višak u din" },
+        { label: "Sačuvaj popis", hint: "stanje se ispravlja" },
+        { label: "Odstupanja", hint: "od drugog popisa" },
+      ],
+    },
   },
   {
     id: "trebovanje",
@@ -257,11 +395,22 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       ],
     },
     tips: [
+      "Trebovanje je tačno koliko i stanje u skladištu. Redovan Popis ispravi stanje, pa trebovanje ne traži ono što imaš ni ne preskoči ono što fali.",
       "Pre nego što tražiš, pogledaj „Šta je već na spisku“ — ne moraš da tražiš dvaput.",
       "Kad šef ukloni zahtev, kuvar ga vidi kao „Odbijeno“.",
     ],
     planNote: "Free do 10 stavki. Narudžbenice iz trebovanja od Pro paketa.",
     linkLabel: "Otvori trebovanje",
+    visual: {
+      kind: "flow",
+      title: "Odakle stižu stavke",
+      nodes: [
+        { label: "Izvori", hint: "Ispod minimuma · Nestalo · Zahtev" },
+        { label: "Po dobavljaču", hint: "grupisano samo" },
+        { label: "Šef proverava", hint: "menja količine" },
+        { label: "Narudžbenice", hint: "nacrt za svakog dobavljača" },
+      ],
+    },
   },
   {
     id: "narudzbenice",
@@ -286,6 +435,16 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     tips: ["Dobavljača sastojku dodeljuješ preko Uvoza iz Excela (kolona „Dobavljač“) — tako trebovanje zna kome šta ide."],
     planNote: "Deo Pro paketa.",
     linkLabel: "Otvori narudžbenice",
+    visual: {
+      kind: "flow",
+      title: "Tok narudžbenice",
+      nodes: [
+        { label: "Nacrt", hint: "menjaš do slanja" },
+        { label: "Poslato", hint: "PDF ili tekst · čeka prijem" },
+        { label: "Primi robu", hint: "količine i cene sa fakture" },
+        { label: "Primljeno", hint: "stanje i cene ažurirani" },
+      ],
+    },
   },
   {
     id: "uvoz",
@@ -301,10 +460,17 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
       "Tabela treba da ima kolone Naziv, JM (jedinica mere), Cena i po želji Dobavljač.",
       "Prevuci fajl (XLSX ili CSV, do 5 MB). Pre uvoza vidiš šta je novo, šta menja cenu i gde je greška. Ništa se ne briše.",
       "Kasa: izaberi „Prodaja iz kase“ i ubaci dnevni izveštaj (CSV ili Excel).",
-      "Prvi put upariš artikle iz kase sa receptima. Fudcost to pamti za sledeći put.",
+      "Prvi put upariš artikle iz kase sa receptima. Foodrino to pamti za sledeći put.",
       "Pregledaj i potvrdi — sastojci se skidaju sa stanja i računa se food cost dana.",
     ],
     linkLabel: "Otvori uvoz",
+    visual: {
+      kind: "screen",
+      src: "/landing/uvoz.webp",
+      width: 1280,
+      height: 720,
+      alt: "Ekran Uvoz: izbor Recepti i sastojci iz Excela ili Prodaja iz kase, pregled novih stavki, promena cena i grešaka pre potvrde uvoza.",
+    },
   },
   {
     id: "smena",
@@ -326,6 +492,16 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     tips: ["„Štampaj listu“ ako ekipa radi sa papirom na zidu."],
     planNote: "Free ima 1 šablon, Pro neograničeno i PDF štampu.",
     linkLabel: "Otvori smenu",
+    visual: {
+      kind: "flow",
+      title: "Jedna smena",
+      nodes: [
+        { label: "Šablon", hint: "šef ga pravi jednom" },
+        { label: "Početak smene", hint: "izaberi šablon" },
+        { label: "Štikliranje", hint: "uz tajmer po želji" },
+        { label: "Završi smenu", hint: "unos prodaje iz kase" },
+      ],
+    },
   },
   {
     id: "raspored",
@@ -351,12 +527,20 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     ],
     planNote: "Od Pro paketa, sa upozorenjima i troškom rada. Zahtevi zaposlenih od Business.",
     linkLabel: "Otvori raspored",
+    visual: {
+      kind: "screen",
+      src: "/landing/smene-cek-liste.webp",
+      width: 1280,
+      height: 720,
+      alt: "Ekran rasporeda: nedeljna tabela zaposlenih sa jutarnjim i popodnevnim smenama i slobodnim danima, dugmad Podeli i Objavi raspored.",
+    },
   },
   {
     id: "otpad",
     title: "Otpad",
     icon: Trash2,
     href: "/otpad",
+    nav: "otpad",
     cook: false,
     summary:
       "Evidencija bačene robe i jela: šta, koliko, zašto i koliko je koštalo. Vidiš gde gubiš novac.",
@@ -368,6 +552,13 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     ],
     planNote: "Od Pro paketa.",
     linkLabel: "Otvori otpad",
+    visual: {
+      kind: "screen",
+      src: "/landing/otpad.webp",
+      width: 1280,
+      height: 720,
+      alt: "Ekran Otpad: ukupan otpad za mesec, najčešći razlog i najskuplja namirnica, i tabela unosa sa količinom, razlogom i troškom.",
+    },
   },
   {
     id: "tim",
@@ -393,6 +584,16 @@ export const TUTORIAL_MODULES: TutorialModule[] = [
     },
     planNote: "Broj članova zavisi od paketa.",
     linkLabel: "Otvori tim",
+    visual: {
+      kind: "flow",
+      title: "Kako član ulazi u lokal",
+      nodes: [
+        { label: "Pozovi člana", hint: "Podešavanja → Tim" },
+        { label: "Izaberi ulogu", hint: "određuje šta vidi" },
+        { label: "Registracija", hint: "preko linka iz pozivnice" },
+        { label: "U tvom lokalu", hint: "ulogu menjaš kasnije" },
+      ],
+    },
   },
 ];
 
@@ -417,14 +618,18 @@ export const TUTORIAL_GLOSSARY: GlossaryTerm[] = [
   { term: "Minimum", definition: "Količina ispod koje treba naručiti. Kad stanje padne ispod, stavka ide u trebovanje." },
   { term: "Dopuna", definition: "Upis robe koja je stigla — povećava stanje." },
   { term: "Otpis", definition: "Upis robe koja je bačena, pokvarena ili izgubljena — smanjuje stanje i ide u otpad." },
-  { term: "Inventura", definition: "Brojanje stvarnog stanja i ispravka razlika u aplikaciji." },
+  { term: "Popis (inventura)", definition: "Brojanje stvarnog stanja i ispravka razlika u aplikaciji. Ima smisla jednom nedeljno ili jednom mesečno." },
+  { term: "Manjak", definition: "Na polici ima manje nego što aplikacija pokazuje — npr. neprijavljen otpis ili veća porcija od recepta." },
+  { term: "Višak", definition: "Na polici ima više nego što aplikacija pokazuje — npr. prodaja nije uneta ili roba nije upisana na prijemu." },
+  { term: "Korekcija", definition: "Zapis u istoriji sastojka koji nastaje kad popis ispravi stanje." },
+  { term: "Odstupanje", definition: "Razlika između potrošnje po receptima i stvarne potrošnje između dva popisa." },
   { term: "Trebovanje", definition: "Spisak svega što kuhinji treba do sledeće nabavke, grupisan po dobavljaču." },
   { term: "Zahtev", definition: "Kad kuvar traži namirnicu od šefa kroz trebovanje." },
   { term: "Dobavljač", definition: "Firma ili osoba od koje kupuješ robu." },
   { term: "Narudžbenica", definition: "Porudžbina za jednog dobavljača: nacrt → poslato → primljeno." },
   { term: "Prijem robe", definition: "Potvrda da je narudžbenica stigla. Dopunjuje stanje i ažurira cene." },
   { term: "Uvoz iz kase", definition: "Ubacivanje dnevnog izveštaja prodaje iz kase da se sastojci skinu sa stanja." },
-  { term: "Uparivanje", definition: "Povezivanje artikla iz kase sa receptom u Fudcost. Radi se jednom, posle se pamti." },
+  { term: "Uparivanje", definition: "Povezivanje artikla iz kase sa receptom u Foodrino. Radi se jednom, posle se pamti." },
   { term: "Smena", definition: "Radni period u kuhinji (jutro, popodne, noć) sa listom pripreme." },
   { term: "Šablon pripreme", definition: "Unapred složen spisak zadataka za smenu koji ekipa štiklira." },
   { term: "Raspored", definition: "Nedeljni plan ko radi koju smenu." },

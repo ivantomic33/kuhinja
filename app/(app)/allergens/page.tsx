@@ -4,7 +4,7 @@ import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { WorkspaceHero, workspaceFx as styles } from "@/components/ui/WorkspaceHero";
 import { ALLERGEN_CATALOG } from "@/lib/allergens/catalog";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { getEntitlements, minPlanFor } from "@/lib/plan/entitlements";
 import { readWorkspacePlan } from "@/lib/workspace/plan";
 import { createClient } from "@/lib/supabase/server";

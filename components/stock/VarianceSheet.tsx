@@ -92,7 +92,7 @@ export function VarianceSheet({ open, onClose, venueId, onOpenHistory }: Varianc
                         {row.value !== 0 ? <span className="block text-ui-xs font-normal text-text-3">{signed(formatMoney(-row.value), -row.value)} {t.din}</span> : null}
                       </td>
                       <td className="px-2 py-3">
-                        <Badge variant={row.level === "crit" ? "danger" : row.level === "warn" ? "warning" : "neutral"}>
+                        <Badge appearance="outline" variant={row.level === "crit" ? "destructive" : row.level === "warn" ? "warning" : "secondary"}>
                           {causeText(row)}
                         </Badge>
                       </td>

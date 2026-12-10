@@ -36,7 +36,9 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
-          NEXT_PUBLIC_SITE_URL: https://fudcost.example
+          NEXT_PUBLIC_SITE_URL: https://foodrino.example
+      - name: First-load JS budget
+        run: pnpm check:bundle-budget
 
   dependency-audit:
     name: Dependency audit

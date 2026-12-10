@@ -99,6 +99,28 @@ test("API actions reject refreshed sessions beyond the existing seven-day policy
   assert.equal((await requireActionUser()).error?.code, "UNAUTHORIZED");
 });
 
+test("middleware asks Auth for factors only when signed claims allow a pending MFA step", async () => {
+  const { NextRequest } = await import("next/server.js");
+  const run = async (claims, factors) => {
+    let userCalls = 0;
+    const { updateSession } = loadTs("lib/supabase/middleware.ts", {
+      "@supabase/ssr": { createServerClient: () => ({ auth: {
+        getClaims: async () => ({ data: { claims: { sub: "u", role: "authenticated", ...claims } }, error: null }),
+        getUser: async () => { userCalls++; return { data: { user: { id: "u", factors } }, error: null }; },
+        getSession: async () => ({ data: { session: { access_token: `x.${btoa(JSON.stringify(claims))}.y` } } }),
+      } }) },
+    });
+    const result = await updateSession(new NextRequest("http://localhost/dashboard"));
+    return { userCalls, mfaPending: result.mfaPending, user: Boolean(result.user) };
+  };
+  const verified = [{ status: "verified" }];
+  assert.deepEqual(await run({ aal: "aal1", mfa_enrolled: false }, verified), { userCalls: 0, mfaPending: false, user: true });
+  assert.deepEqual(await run({ aal: "aal2", mfa_enrolled: true }, verified), { userCalls: 0, mfaPending: false, user: true });
+  assert.deepEqual(await run({ aal: "aal1", mfa_enrolled: true }, verified), { userCalls: 1, mfaPending: true, user: true });
+  // Tokens minted before the hook added the claim keep the old Auth round trip.
+  assert.deepEqual(await run({ aal: "aal1" }, verified), { userCalls: 1, mfaPending: true, user: true });
+});
+
 test("HACCP exports page through the server row cap instead of dropping records", async () => {
   let exported = 0;
   const record = { kind: "cleaning", point: "Kitchen", created_at: "2026-12-01T12:00:00Z" };
@@ -110,12 +132,10 @@ test("HACCP exports page through the server row cap instead of dropping records"
       then(resolve) { resolve({ data: Array.from({ length: start === 0 ? 1000 : 1 }, () => record), error: null, count: 1001 }); },
     };
     return q;
-  } };
+  }, rpc: async () => ({ data: true, error: null }) };
   const { GET } = loadTs("app/api/haccp/export/route.ts", {
-    "@/lib/server/api": { requireApiUser: async () => ({ user: { id: "u" }, supabase: client }), withApiErrors: (f) => f },
+    "@/lib/server/api": { requireExportUser: async () => ({ user: { id: "u" }, supabase: client }), withApiErrors: (f) => f },
     "@/lib/workspace/server": { requireWorkspaceMember: async () => ({ supabase: client, workspaceId: "w", name: "Venue" }) },
-    "@/lib/workspace/plan": { readWorkspacePlan: async () => "pro" },
-    "@/lib/plan/entitlements": { getEntitlements: () => ({ haccp: true }) },
     "@/lib/admin/format": { belgradeLocalToIso: (value) => `${value}:00Z` },
     "@/lib/haccp/export-pdf": { buildHaccpPdf: async ({ entries }) => { exported = entries.length; return new Uint8Array([1]); } },
   });
@@ -144,7 +164,7 @@ test("allergen exports batch workspace authorization and preserve every selected
     },
   };
   const { GET } = loadTs("app/api/allergens/export/route.ts", {
-    "@/lib/server/api": { requireApiUser: async () => ({ user: { id: "u" }, supabase: client }), withApiErrors: (f) => f },
+    "@/lib/server/api": { requireExportUser: async () => ({ user: { id: "u" }, supabase: client }), withApiErrors: (f) => f },
     "@/lib/allergens/pdf": { buildAllergenPdf: async ({ recipes }) => { exported = recipes.map((r) => r.id); return new Uint8Array([1]); } },
   });
   const response = await GET(new Request(`http://localhost/api/allergens/export?recipes=${recipeA},${recipeB}`));
@@ -169,7 +189,7 @@ test("allergen exports include matrix rows after the first thousand", async () =
     rpc: async () => ({ data: [{ workspace_id: "w", member_ok: true, has_feature: true }], error: null }),
   };
   const { GET } = loadTs("app/api/allergens/export/route.ts", {
-    "@/lib/server/api": { requireApiUser: async () => ({ user: { id: "u" }, supabase: client }), withApiErrors: (f) => f },
+    "@/lib/server/api": { requireExportUser: async () => ({ user: { id: "u" }, supabase: client }), withApiErrors: (f) => f },
     "@/lib/allergens/pdf": { buildAllergenPdf: async ({ recipes: rows }) => { lastRecipeAllergens = Object.keys(rows.at(-1).totals).length; return new Uint8Array([1]); } },
   });
   assert.equal((await GET(new Request(`http://localhost/api/allergens/export?recipes=${recipes.map((r) => r.id).join(",")}`))).status, 200);
@@ -188,7 +208,7 @@ test("allergen export refuses a partial selection", async () => {
     },
   };
   const { GET } = loadTs("app/api/allergens/export/route.ts", {
-    "@/lib/server/api": { requireApiUser: async () => ({ user: { id: "u" }, supabase: client }), withApiErrors: (f) => f },
+    "@/lib/server/api": { requireExportUser: async () => ({ user: { id: "u" }, supabase: client }), withApiErrors: (f) => f },
   });
   const response = await GET(new Request(`http://localhost/api/allergens/export?recipes=${recipeA},${recipeB}`));
   assert.equal(response.status, 404);

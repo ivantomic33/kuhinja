@@ -10,8 +10,7 @@ import { Trash2 } from "lucide-react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { clearClientUserState } from "@/lib/auth/clear-client-state";
-import { createClient } from "@/lib/supabase/client";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 type DeleteAccountBody = {
@@ -60,7 +59,7 @@ export function DeleteAccountButton({ showHint = true }: { showHint?: boolean } 
     setError(undefined);
 
     try {
-      const supabase = createClient();
+      const supabase = (await import("@/lib/supabase/client")).createClient();
       const {
         data: { user },
         error: userError,
@@ -112,6 +111,11 @@ export function DeleteAccountButton({ showHint = true }: { showHint?: boolean } 
 
       if (code === "BILLING_BUSY") {
         setError(sr.auth.errors.deleteBusy);
+        return;
+      }
+
+      if (code === "MFA_REQUIRED") {
+        setError(sr.auth.errors.deleteMfaRequired);
         return;
       }
 

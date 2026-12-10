@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StateLink } from "@/components/ui/RouteStates";
 import { getBillingCatalog } from "@/lib/billing/catalog";
 import { requireManageableSubscription } from "@/lib/billing/guard";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { requirePageRole } from "@/lib/workspace/server";
 
 const copy = sr.billing.management;

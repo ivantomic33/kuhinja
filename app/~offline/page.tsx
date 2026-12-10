@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CloudOff } from "lucide-react";
 import { OfflineSync } from "@/components/pwa/OfflineSync";
 import { BentoCard } from "@/components/ui/BentoCard";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export const metadata: Metadata = {
   title: sr.pwa.offlineTitle,

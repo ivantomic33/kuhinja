@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
+// Keep in sync with enforce_workspace_invite_limit (the DB sets expires_at).
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Opaque invite token (base64url) — shown once in email, never stored raw. */

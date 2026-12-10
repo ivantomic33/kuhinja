@@ -6,7 +6,7 @@ import { ArrowRight, Check, X } from "lucide-react";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { MotionCard } from "@/components/ui/MotionPrimitives";
 import { cn } from "@/lib/utils/cn";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export type FirstRunChecklistStep = {
   id: string;
@@ -178,7 +178,7 @@ export function FirstRunChecklist({ steps, onDismiss }: FirstRunChecklistProps) 
                   <ArrowRight
                     aria-hidden="true"
                     className={cn(
-                      "mt-1.5 size-4 shrink-0 motion-safe:transition-transform group-hover:translate-x-0.5",
+                      "mt-1.5 size-4 shrink-0 motion-safe:transition-transform",
                       isNext ? "text-accent" : "text-text-3 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
                     )}
                   />

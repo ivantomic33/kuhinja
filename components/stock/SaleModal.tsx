@@ -10,7 +10,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import RouteError from "@/components/ui/RouteError";
 import { useToast } from "@/components/ui/Toast";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { stockSr as t } from "@/lib/i18n/stock";
 import { planDisplayName } from "@/lib/plan/entitlements";
 import { applySale, mirrorSaleRecipes, undoSale, unmirrorSaleRecipes } from "@/lib/stock/actions";
@@ -62,11 +62,11 @@ const SaleRecipeRow = memo(function SaleRecipeRow({
 
   return (
     <li className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-2 px-3 py-3">
-      <div className="min-w-0">
-        <p className="truncate font-medium text-text">{recipe.name}</p>
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 break-words font-medium text-text" title={recipe.name}>{recipe.name}</p>
         <p className="truncate text-ui-xs text-text-3">{summary || "—"}</p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           className="icon-btn size-11"
@@ -94,7 +94,7 @@ const SaleRecipeRow = memo(function SaleRecipeRow({
 const SalePreview = memo(function SalePreview({ lines }: { lines: SaleDeductionLine[] }) {
   const negativeNames = lines.filter((line) => line.after < 0).map((line) => line.name);
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+    <section className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface p-3">
       <h3 className="text-sm font-semibold text-text">{t.saleLive}</h3>
       {lines.length === 0 ? (
         <p className="text-sm text-text-2">{t.saleLiveEmpty}</p>
@@ -362,8 +362,8 @@ export function SaleModal({
             </label>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-            <section className="flex flex-col gap-2">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+            <section className="flex min-w-0 flex-col gap-2">
               <h3 className="text-sm font-semibold text-text">{t.saleRecipes}</h3>
               {loadedRecipes === null ? (
                 <RouteError message={t.saleLoadError} />

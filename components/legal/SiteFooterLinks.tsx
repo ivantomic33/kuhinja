@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LEGAL_VERSIONS, PUBLIC_LEGAL_PAGES } from "@/lib/legal/versions";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 type SiteFooterLinksProps = {

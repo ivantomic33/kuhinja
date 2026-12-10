@@ -21,8 +21,7 @@
   height: 30rem;
   pointer-events: none;
   background:
-    radial-gradient(50% 60% at 20% 0%, color-mix(in srgb, var(--warm-terra) 20%, transparent), transparent 70%),
-    radial-gradient(35% 50% at 80% 5%, color-mix(in srgb, var(--warm-amber) 12%, transparent), transparent 70%);
+    transparent;
 }
 
 .accentText {
@@ -93,7 +92,7 @@
   background:
     repeating-linear-gradient(90deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 7px, rgb(255 255 255 / 0.03) 7px 8px, transparent 8px 19px),
     radial-gradient(90% 70% at 50% 40%, #5a3a26, #2a1a11);
-  box-shadow: inset 0 0 80px rgb(0 0 0 / 0.5);
+  box-shadow: none;
 }
 
 .menuFold {
@@ -163,7 +162,6 @@
   }
 
   .lift:not(:disabled):hover {
-    transform: translateY(-3px);
   }
 }
 
@@ -221,7 +219,7 @@
 
 .seg {
   background: var(--lime);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--lime) 70%, transparent);
+  box-shadow: none;
   animation: segGrow 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
@@ -254,7 +252,7 @@
   border-radius: 9999px;
   border: 3px solid #15181b;
   background: var(--lime);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 30%, transparent), 0 0 18px var(--lime);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 30%, transparent);
   animation: routeMove 5s 2s linear infinite both;
 }
 

@@ -78,7 +78,7 @@ export function AdminLogo() {
           fill="#0B0B0E"
         />
       </svg>
-      Fudcost
+      Foodrino
     </>
   );
 }

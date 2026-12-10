@@ -8,7 +8,7 @@ import {
 import { PLANS } from "@/components/marketing/PlanCard";
 import { COMPARE_GROUPS } from "@/lib/billing/compare";
 import { formatDin } from "@/lib/billing/list-prices";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 const COMPARE_PLANS: ComparisonPlan[] = PLANS.map((plan) => ({
   id: plan.id,

@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, type DragEvent } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Download, FileSpreadsheet, Upload } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { StatusChip } from "@/components/ui/Chip";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
 import { UsageStrip } from "@/components/ui/UsageStrip";
+import { ImportDropzone, ImportSpec } from "@/components/uvoz/ImportParts";
 import { uvozPageSr as U } from "@/lib/i18n/uvoz-page";
 import type { ImportPreviewRow, ImportStatus } from "@/lib/ingredients/excel-import";
 import { formatDin } from "@/lib/utils/format";
@@ -33,15 +34,13 @@ async function send(file: File, mode: "preview" | "commit") {
 }
 
 /** Sastojci import from Excel/CSV with a preview step (§9.10, D10). Never deletes. */
-export function ExcelIngredientImport() {
+export function ExcelIngredientImport({ switcher }: { switcher: ReactNode }) {
   const router = useRouter();
   const { toast } = useToast();
-  const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [drag, setDrag] = useState(false);
 
   function pick(next: File | null) {
     setFile(next);
@@ -50,7 +49,7 @@ export function ExcelIngredientImport() {
   }
 
   async function load() {
-    if (!file) { input.current?.click(); return; }
+    if (!file) return;
     setBusy(true);
     setError(null);
     try {
@@ -78,12 +77,6 @@ export function ExcelIngredientImport() {
     }
   }
 
-  function onDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setDrag(false);
-    pick(event.dataTransfer.files?.[0] ?? null);
-  }
-
   const writable = preview ? preview.counts.novo + preview.counts.azurira : 0;
 
   return (
@@ -92,62 +85,18 @@ export function ExcelIngredientImport() {
         <section className="tb-cd" aria-labelledby="excel-card-title">
           <div className="tb-cd-h">
             <h2 id="excel-card-title">{U.excelCard}</h2>
-            <div className="tb-seg2" role="group" aria-label={U.excelCard}>
-              <button type="button" aria-pressed="true">{U.segmentIngredients}</button>
-            </div>
+            {switcher}
           </div>
           <div className="tb-cd-b grid gap-4">
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label={U.dropAria}
-              className={`focus-ring grid min-h-[120px] place-items-center gap-2 rounded-[12px] border border-dashed px-4 py-6 text-center ${drag ? "border-accent bg-accent-soft" : "border-border-strong bg-surface-2/40 hover:border-accent/60"}`}
-              onClick={() => input.current?.click()}
-              onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); input.current?.click(); } }}
-              onDragOver={(event) => { event.preventDefault(); setDrag(true); }}
-              onDragLeave={() => setDrag(false)}
-              onDrop={onDrop}
-            >
-              <span className="flex size-10 items-center justify-center rounded-[10px] bg-surface-3 text-text">
-                {file ? <FileSpreadsheet className="size-5" aria-hidden="true" /> : <Upload className="size-5" aria-hidden="true" />}
-              </span>
-              <b className="text-ui-md">{file ? file.name : U.dropTitle}</b>
-              <small className="text-ui-sm text-text-2">{U.dropHint}</small>
-              <input
-                ref={input}
-                type="file"
-                className="sr-only"
-                tabIndex={-1}
-                accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-                onChange={(event) => pick(event.target.files?.[0] ?? null)}
-              />
-            </div>
-            <div>
-              <h3 className="mb-2 text-ui-xs font-semibold uppercase tracking-[0.06em] text-text-3">{U.columnsTitle}</h3>
-              <table className="app-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{U.colInFile}</th>
-                    <th scope="col">{U.colInApp}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {U.columns.map(([col, meaning]) => (
-                    <tr key={col}>
-                      <td className="font-semibold text-text">{col}</td>
-                      <td className="text-text-2">{meaning}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ImportDropzone file={file} onPick={pick} />
+            <ImportSpec columns={U.ingredientColumns} rules={U.ingredientRules} example={U.ingredientExample} />
             {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
           </div>
           <div className="tb-cd-f">
             <a href="/api/ingredients/import-template" className="tb-tl focus-ring no-underline">
               <Download aria-hidden="true" />{U.template}
             </a>
-            <PrimaryButton leftIcon={<Upload aria-hidden="true" />} loading={busy && !preview} disabled={busy} onClick={() => void load()}>{U.load}</PrimaryButton>
+            <PrimaryButton leftIcon={<Upload aria-hidden="true" />} loading={busy && !preview} disabled={busy || !file} onClick={() => void load()}>{U.load}</PrimaryButton>
           </div>
         </section>
 

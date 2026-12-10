@@ -1,7 +1,7 @@
 "use client";
 
 import NumberFlow from "@number-flow/react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { useNonce } from "@/components/security/NonceProvider";
 import { cn } from "@/lib/utils/cn";
 

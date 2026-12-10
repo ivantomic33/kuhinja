@@ -9,7 +9,7 @@ import {
 } from "@/components/recipes/FoodCostCalculator";
 import { getCachedIngredients, getCachedRecipe } from "@/lib/offline/cache";
 import { useOnline } from "@/lib/hooks/useOnline";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import type { CalcUnit } from "@/lib/calc/foodcost";
 
 export type OfflineRecipeClientProps = {

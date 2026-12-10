@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { SiteFooterLinks } from "@/components/legal/SiteFooterLinks";
 import { APP_NAME } from "@/lib/config/app";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 type AuthShellProps = {

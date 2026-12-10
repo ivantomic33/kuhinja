@@ -24,7 +24,7 @@ import {
   type ScalerUnit,
   type ScalingMode,
 } from "@/lib/calc/scaler";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import type { Plan } from "@/lib/supabase/plan";
 import { cn } from "@/lib/utils/cn";
 

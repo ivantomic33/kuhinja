@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 const version = z.string().trim().min(1).max(64);
 export const pendingLegalConsentSchema = z.object({

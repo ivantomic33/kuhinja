@@ -111,7 +111,7 @@ export function RecipeFoodCostDialog({
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
                   <del className="text-sm text-muted">{formatMoney(recipe.selling_price)} din</del>
                   <strong className="text-2xl text-accent">{formatMoney(insight.suggestedPrice)} din</strong>
-                  <Badge variant={farOver ? "danger" : "warning"}>
+                  <Badge appearance="outline" variant={farOver ? "destructive" : "warning"}>
                     {farOver ? "Znatno iznad cilja" : "Iznad cilja"}
                   </Badge>
                 </div>
@@ -131,7 +131,7 @@ export function RecipeFoodCostDialog({
               </span>
               <div>
                 <h3 className="flex flex-wrap items-center gap-2 font-semibold text-text">
-                  Ko vuče trošak i predlog cene <Badge variant="accent">Pro</Badge>
+                  Ko vuče trošak i predlog cene <Badge variant="primary">Pro</Badge>
                 </h3>
                 <p className="mt-1 text-sm text-muted">
                   Vidi koji sastojak najviše utiče na trošak i predloženu cenu da vratiš trošak namirnica u cilj.

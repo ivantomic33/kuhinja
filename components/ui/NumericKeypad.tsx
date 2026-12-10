@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { Delete } from "lucide-react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 export type NumericKeypadProps = {

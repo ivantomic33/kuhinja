@@ -21,7 +21,7 @@ export default async function HaccpPage() {
         <HaccpHero lead={LEAD} />
         <LockPanel
           title="Evidencija za sanitarnu inspekciju"
-          text="Merenja temperature i čišćenje upisuješ za 10 sekundi, a Fudcost pazi na granice i od svega pravi PDF spreman za inspekciju."
+          text="Merenja temperature i čišćenje upisuješ za 10 sekundi, a Foodrino pazi na granice i od svega pravi PDF spreman za inspekciju."
           bullets={[
             "Upozorenje kad je temperatura van granice",
             "Korektivna mera uz svako odstupanje",
@@ -81,7 +81,7 @@ export default async function HaccpPage() {
   return (
     <HaccpWorkspace
       workspaceId={workspace?.workspaceId ?? null}
-      workspaceName={workspace?.name ?? "Fudcost"}
+      workspaceName={workspace?.name ?? "Foodrino"}
       from={bounds.from}
       to={bounds.to}
       entries={entries}

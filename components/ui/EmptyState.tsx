@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { PrimaryButton } from "./PrimaryButton";
 

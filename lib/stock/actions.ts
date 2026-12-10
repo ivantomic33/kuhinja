@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/client";
 import { entitlementSchema } from "@/lib/billing/entitlements";
 import { restockIngredientPriceSchema } from "@/lib/schemas/stock";
 import { belgradeToday } from "./math";
@@ -10,6 +9,9 @@ import type {
   WriteOffReason,
 } from "./types";
 import { toStockPlaces, toStorageLocation } from "./types";
+
+// Dynamic so the stock page's first-load JS does not include supabase-js.
+const browserClient = async () => (await import("@/lib/supabase/client")).createClient();
 
 function num(value: number | string | null | undefined): number {
   const n = typeof value === "number" ? value : Number(value);
@@ -58,7 +60,7 @@ export async function fetchStockMoves(options: {
   ingredientId?: string;
   limit?: number;
 }): Promise<StockMove[]> {
-  const supabase = createClient();
+  const supabase = await browserClient();
   let query = supabase
     .from("stock_moves")
     .select(
@@ -94,7 +96,7 @@ export async function applyRestock(options: {
   /** When set, block creating brand-new stock rows past this cap. */
   maxStockItems?: number;
 }): Promise<void> {
-  const supabase = createClient();
+  const supabase = await browserClient();
   const lines = options.lines.filter((line) => line.qty > 0);
   if (lines.length === 0) throw new Error("empty");
   const prices = options.updatePrices
@@ -169,7 +171,7 @@ export async function applySale(options: {
   userId?: string | null;
   allowNegative?: boolean;
 }): Promise<{ saleId: string }> {
-  const supabase = createClient();
+  const supabase = await browserClient();
   if (options.lines.length === 0) throw new Error("empty");
 
   if (!options.allowNegative) {
@@ -210,7 +212,7 @@ export async function recordSaleRecipes(options: {
     .filter(([, count]) => Number.isFinite(count) && count > 0)
     .map(([recipeId, count]) => ({ recipe_id: recipeId, portions: count }));
   if (lines.length === 0) return 0;
-  const supabase = createClient();
+  const supabase = await browserClient();
   const { data, error } = await supabase.rpc("record_manual_sale", {
     p_venue_id: options.venueId,
     p_sale_id: options.saleId,
@@ -225,7 +227,7 @@ export async function undoSaleRecipes(options: {
   venueId: string;
   saleId: string;
 }): Promise<void> {
-  const supabase = createClient();
+  const supabase = await browserClient();
   const { error } = await supabase.rpc("undo_manual_sale", {
     p_venue_id: options.venueId,
     p_sale_id: options.saleId,
@@ -264,7 +266,7 @@ export async function undoSale(options: {
 }): Promise<void> {
   // Claims the live moves and restores stock in one transaction; a repeated
   // undo is a no-op.
-  const { error } = await createClient().rpc("undo_stock_sale", {
+  const { error } = await (await browserClient()).rpc("undo_stock_sale", {
     p_venue_id: options.venueId,
     p_sale_id: options.saleId,
   });
@@ -281,7 +283,7 @@ export async function applyWriteOff(options: {
   unitCost?: number;
 }): Promise<void> {
   if (options.qty <= 0) throw new Error("empty");
-  const { error } = await createClient().rpc("record_stock_adjustment", {
+  const { error } = await (await browserClient()).rpc("record_stock_adjustment", {
     p_venue_id: options.venueId,
     p_type: "otpis",
     p_lines: [{
@@ -307,7 +309,7 @@ export async function applyInventory(options: {
   userId?: string | null;
 }): Promise<void> {
   if (options.lines.length === 0) throw new Error("empty");
-  const { error } = await createClient().rpc("record_stock_adjustment", {
+  const { error } = await (await browserClient()).rpc("record_stock_adjustment", {
     p_venue_id: options.venueId,
     p_type: "korekcija",
     p_lines: options.lines.map((line) => ({
@@ -323,7 +325,7 @@ export async function removeStockLevel({ venueId, levelId }: {
   venueId: string;
   levelId: string;
 }): Promise<void> {
-  const { error } = await createClient()
+  const { error } = await (await browserClient())
     .from("stock_levels")
     .delete()
     .eq("venue_id", venueId)
@@ -335,7 +337,7 @@ export async function updateStockMin(options: {
   levelId: string;
   min: number;
 }): Promise<void> {
-  const supabase = createClient();
+  const supabase = await browserClient();
   const { error } = await supabase
     .from("stock_levels")
     .update({ min_qty: Math.max(0, options.min) })

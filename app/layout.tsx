@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { headers } from "next/headers";
 import { connection } from "next/server";
+import { SpeedInsights } from "@/components/layout/SpeedInsights";
 import { StandaloneFooter } from "@/components/legal/StandaloneFooter";
 import { NonceProvider } from "@/components/security/NonceProvider";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -105,6 +106,7 @@ export default async function RootLayout({
         <JsonLd data={softwareSchema} />
         <NonceProvider nonce={nonce}>{children}</NonceProvider>
         <StandaloneFooter />
+        <SpeedInsights />
       </body>
     </html>
   );

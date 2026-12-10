@@ -5,7 +5,7 @@ import { ArrowRight, Check, Clock, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import styles from "./payment-confirmation.module.css";
 
 const maxAttempts = 15;

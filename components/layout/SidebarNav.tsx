@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, type Transition, type Variants } from "framer-motion";
-import { Building2, ChevronRight, GraduationCap, LifeBuoy, Search, ShieldCheck } from "lucide-react";
+import { Building2, GraduationCap, LifeBuoy, Search, ShieldCheck } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { LockChip } from "@/components/plan/LockChip";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
@@ -18,14 +18,14 @@ import {
   formatBadge,
   groupedNavRoutes,
   isCookRole,
-  MY_ACCOUNT_HREF,
   navHref,
   navLabel,
   navLockPlan,
 } from "./nav-routes";
 import type { ShellContext } from "./shell-types";
+import { AccountMenu } from "./AccountMenu";
 import { openCommandPalette } from "./CommandPalette";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { Tooltip } from "@/components/ui/Tooltip";
 
 export type SidebarNavProps = { shell: ShellContext; supportUnread?: number };
@@ -108,6 +108,15 @@ export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
               const isActive = active === route.key;
               const Icon = route.icon;
               const lock = navLockPlan(route, shell.plan, shell.role);
+              if (route.soon) {
+                return (
+                  <motion.div key={route.key} variants={rise} aria-disabled="true" className="tp-sidebar-item cursor-not-allowed opacity-60">
+                    <Icon className="size-5 shrink-0" aria-hidden="true" strokeWidth={1.8} />
+                    <span className="truncate">{navLabel(route, shell.role)}</span>
+                    <span className="tp-lock ml-auto">{appShellSr.soon}</span>
+                  </motion.div>
+                );
+              }
               return (
                 <MotionLink
                   key={route.key}
@@ -157,14 +166,9 @@ export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
             <small>{venueSubline(shell)}</small>
           </span>
         </motion.div>
-        <MotionLink variants={rise} href={MY_ACCOUNT_HREF} className="tp-foot-card focus-ring no-underline">
-          <span className="tp-avatar" aria-hidden="true">{shell.initials}</span>
-          <span className="min-w-0 flex-1">
-            <b>{shell.displayName}</b>
-            <small>{shell.roleLabel}</small>
-          </span>
-          <ChevronRight className="tp-foot-chevron size-4 shrink-0 text-text-3" aria-hidden="true" />
-        </MotionLink>
+        <motion.div variants={rise}>
+          <AccountMenu shell={shell} supportUnread={supportUnread} variant="sidebar" />
+        </motion.div>
       </motion.div>
     </aside>
   );

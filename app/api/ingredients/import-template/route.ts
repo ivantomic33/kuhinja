@@ -28,7 +28,7 @@ async function handleGET() {
   return new Response(buffer as ArrayBuffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": 'attachment; filename="fudcost-sastojci-sablon.xlsx"',
+      "Content-Disposition": 'attachment; filename="foodrino-sastojci-sablon.xlsx"',
       "Cache-Control": "no-store",
     },
   });

@@ -11,7 +11,7 @@ import { updatePoMessageTemplateAction } from "@/lib/venues/actions";
 
 const copy = settingsPagesSr.restoran;
 
-/** Card "Poruka dobavljaču": editable template with placeholder chips and a live preview. */
+/** "Poruka dobavljaču": template editor with a variable toolbar and a live preview on sample data. */
 export function PoMessageTemplateForm({
   venueId,
   venueName,
@@ -89,14 +89,38 @@ export function PoMessageTemplateForm({
     }
   }
 
+  const near = value.length > 1800;
+
   return (
-    <form id="st-po-template-form" onSubmit={onSubmit} noValidate className="grid gap-4 lg:grid-cols-2">
-      <div className="grid content-start gap-2">
-        <label className="field-label" htmlFor="st-po-template">{copy.poTemplateLabel}</label>
+    <form id="st-po-template-form" onSubmit={onSubmit} noValidate className="stx-po">
+      <div className="stx-po-pane">
+        <div className="stx-po-bar">
+          <label className="field-label" htmlFor="st-po-template">{copy.poTemplateLabel}</label>
+          <span className={near ? "stx-po-count is-near" : "stx-po-count"} aria-hidden="true">{copy.poTemplateCount(value.length)}</span>
+        </div>
+        {canEdit ? (
+          <div id="st-po-template-hint" className="stx-po-tools" role="group" aria-label={copy.poTemplateHint}>
+            <span className="stx-po-tools-label">{copy.poTemplateHint}</span>
+            {PO_TEMPLATE_PLACEHOLDERS.map((token) => (
+              <button key={token} type="button" className="stx-token focus-ring" onClick={() => insert(token)}>
+                {copy.poTemplateTokens[token]}
+              </button>
+            ))}
+            {value !== DEFAULT_PO_TEMPLATE ? (
+              <button
+                type="button"
+                className="stx-token is-plain focus-ring ml-auto"
+                onClick={() => { setValue(DEFAULT_PO_TEMPLATE); setError(undefined); }}
+              >
+                <RotateCcw aria-hidden="true" />{copy.poTemplateReset}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <textarea
           ref={textRef}
           id="st-po-template"
-          className="focus-ring min-h-56 w-full resize-y rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2.5 font-mono text-ui-sm leading-relaxed text-text"
+          className="stx-po-editor"
           value={value}
           maxLength={2000}
           readOnly={!canEdit}
@@ -105,37 +129,17 @@ export function PoMessageTemplateForm({
           aria-describedby={error ? "st-po-template-error" : !canEdit ? "st-po-template-ro" : "st-po-template-hint"}
           onChange={(event) => { setValue(event.target.value); setError(undefined); }}
         />
-        {canEdit ? (
-          <div id="st-po-template-hint" className="flex flex-wrap items-center gap-1.5">
-            <span className="text-ui-xs text-text-3">{copy.poTemplateHint}</span>
-            {PO_TEMPLATE_PLACEHOLDERS.map((token) => (
-              <button
-                key={token}
-                type="button"
-                className="focus-ring inline-flex min-h-8 items-center rounded-full border border-border-strong px-2.5 text-ui-xs font-semibold text-text hover:border-accent hover:text-accent"
-                onClick={() => insert(token)}
-              >
-                {copy.poTemplateTokens[token]}
-              </button>
-            ))}
-            {value !== DEFAULT_PO_TEMPLATE ? (
-              <button
-                type="button"
-                className="focus-ring ml-auto inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-ui-xs font-semibold text-text-2 hover:text-text"
-                onClick={() => { setValue(DEFAULT_PO_TEMPLATE); setError(undefined); }}
-              >
-                <RotateCcw className="size-3.5" aria-hidden="true" />{copy.poTemplateReset}
-              </button>
-            ) : null}
-          </div>
-        ) : (
-          <p id="st-po-template-ro" className="text-ui-xs text-text-3">{copy.poTemplateReadOnly}</p>
-        )}
-        {error ? <p id="st-po-template-error" role="alert" className="text-ui-sm text-danger">{error}</p> : null}
+        {!canEdit ? <p id="st-po-template-ro" className="stx-note">{copy.poTemplateReadOnly}</p> : null}
+        {error ? <p id="st-po-template-error" role="alert" className="stx-error">{error}</p> : null}
       </div>
-      <div className="grid content-start gap-2">
-        <p className="field-label">{copy.poTemplatePreview}</p>
-        <div className="po-msg-preview" aria-live="polite">{preview}</div>
+      <div className="stx-po-pane">
+        <div className="stx-po-bar">
+          <p className="field-label">{copy.poTemplatePreview}</p>
+          <span className="stx-badge">{copy.poTemplateSample}</span>
+        </div>
+        {/* Text node only (pre-wrap): template text is never parsed as HTML. */}
+        <div className="stx-po-preview" aria-live="polite">{preview}</div>
+        <p className="stx-note">{copy.poTemplateSampleNote}</p>
       </div>
       <SaveBar dirty={dirty} loading={loading} formId="st-po-template-form" onDiscard={() => { setValue(saved); setError(undefined); }} />
     </form>

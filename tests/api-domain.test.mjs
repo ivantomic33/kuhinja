@@ -171,7 +171,7 @@ test("reservation recipients are loaded concurrently", async () => {
     "@/lib/email/resend": { escapeHtml: (x) => x, sendResendEmail: async () => true },
     "@/lib/seo/site": { getSeoSiteUrl: () => "https://example.test" },
   });
-  const result = mod.emailReservation(admin, workspaceId, { venue: "Test", table: "1", seats: 4, startsAt: "2027-01-01T10:00:00Z", guests: 2, email: "guest@example.test", phone: "123", note: "" });
+  const result = mod.emailReservationOwner(admin, workspaceId, { venue: "Test", table: "1", seats: 4, startsAt: "2027-01-01T10:00:00Z", guests: 2, email: "guest@example.test", phone: "123", note: "" });
   await new Promise((resolve) => setImmediate(resolve));
   const concurrent = started;
   release.splice(0).forEach((resolve) => resolve());

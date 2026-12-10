@@ -45,7 +45,7 @@ export function AppShell({
   const supportUnread = useSupportUnread(supportUserId);
 
   return (
-    <div className="min-h-dvh bg-background text-text">
+    <div className="tp-backdrop min-h-dvh bg-background text-text">
       <OfflineRoleGuard role={shell.role} workspaceKey={shell.workspaceId ?? "none"} />
       <a href="#main" className="tp-skip-link">{appShellSr.skipToContent}</a>
       <SidebarNav shell={shell} supportUnread={supportUnread} />

@@ -9,6 +9,7 @@ import {
   Minus,
   Package,
   Plus,
+  ReceiptText,
   Scale,
   ScanSearch,
   Search,
@@ -37,7 +38,7 @@ import { StockPage } from "@/components/stock/StockHero";
 import { workspaceFx as fx } from "@/components/ui/WorkspaceHero";
 import { usePlan } from "@/lib/hooks/usePlan";
 import { stockSr as t } from "@/lib/i18n/stock";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import {
   canAddStockItem,
   hasMinPlan,
@@ -56,14 +57,12 @@ import {
 } from "@/lib/stock/types";
 import { updateStockLocation } from "@/lib/stock/location-actions";
 import { subscribeWorkspaceChannel } from "@/lib/realtime/workspace-channel";
-import { createClient } from "@/lib/supabase/client";
 import { fetchStockRows, keepStockSnapshot } from "@/lib/stock/read";
 import { formatMoney } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import "./stock-alerts.css";
 
 const HistorySheet = dynamic(() => import("./HistorySheet").then((module) => module.HistorySheet));
-const InventoryModal = dynamic(() => import("./InventoryModal").then((module) => module.InventoryModal));
 const VarianceSheet = dynamic(() => import("./VarianceSheet").then((module) => module.VarianceSheet));
 const RestockModal = dynamic(() => import("./RestockModal").then((module) => module.RestockModal));
 const SaleModal = dynamic(() => import("./SaleModal").then((module) => module.SaleModal));
@@ -74,7 +73,6 @@ type ModalKind =
   | "sale"
   | "restock"
   | "writeoff"
-  | "inventory"
   | "variance"
   | "history";
 
@@ -124,7 +122,7 @@ export function StockWorkspace({
   const [modal, setModal] = useState<ModalKind>(null);
   const [saleMounted, setSaleMounted] = useState(false);
   useEffect(() => {
-    // Tabla "Unesi prodaju" opens the sale sheet here (?prodaja=1); the header has no sale button (P §9.9).
+    // Tabla and /uvoz "Ručni unos" open the sale sheet here via ?prodaja=1.
     if (new URLSearchParams(window.location.search).get("prodaja") === "1") {
       setSaleMounted(true);
       setModal("sale");
@@ -149,7 +147,6 @@ export function StockWorkspace({
     if (!venueId) return;
     const activeVenueId = venueId;
 
-    const supabase = createClient();
     let timeout: number | undefined;
     let active = true;
     let inFlight = false;
@@ -184,7 +181,12 @@ export function StockWorkspace({
       timeout = window.setTimeout(() => void settleStock(), 150);
     }
 
-    const unsubscribe = subscribeWorkspaceChannel(supabase, venueId, refreshStock);
+    // Loaded after hydration so supabase-js stays out of the page's first-load JS;
+    // the 15 s poll below still runs if the chunk cannot load (offline).
+    let unsubscribe: (() => void) | undefined;
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      if (active) unsubscribe = subscribeWorkspaceChannel(createClient(), activeVenueId, refreshStock);
+    }).catch(() => {});
 
     // Recover missed events and deletes without a realtime delete feed across locations.
     const interval = window.setInterval(refreshStock, 15000);
@@ -199,7 +201,7 @@ export function StockWorkspace({
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", refreshStock);
       window.removeEventListener("online", refreshStock);
-      unsubscribe();
+      unsubscribe?.();
     };
   }, [venueId]);
 
@@ -271,12 +273,8 @@ export function StockWorkspace({
   }
 
   function openInventory() {
-    if (!entitlements.stockInventory) {
-      toast(t.upsellInventory, "danger");
-      router.push("/premium");
-      return;
-    }
-    setModal("inventory");
+    // Popis has its own page (/popis) with the "how often" notice and its own upsell.
+    router.push("/popis");
   }
 
   function openVariance() {
@@ -339,8 +337,17 @@ export function StockWorkspace({
         lead={stockItemCount === 0
           ? t.emptyLead
           : `${t.leadItems.replace("{n}", String(stockItemCount))} · ${t.leadValue.replace("{value}", formatMoney(value))}`}
-        actions={stockItemCount > 0 ? (
+        actions={(
           <>
+            <PrimaryButton
+              ref={saleTrigger}
+              variant="outline"
+              leftIcon={<ReceiptText aria-hidden="true" />}
+              onClick={() => { setSaleMounted(true); setModal("sale"); }}
+            >
+              {t.sale}
+            </PrimaryButton>
+            {stockItemCount > 0 ? (<>
             <PrimaryButton
               className={cn("fx-shine", fx.cta)}
               leftIcon={<Plus aria-hidden="true" />}
@@ -369,8 +376,9 @@ export function StockWorkspace({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </>) : null}
           </>
-        ) : undefined}
+        )}
     >
 
       <UsageStrip
@@ -645,18 +653,6 @@ export function StockWorkspace({
             rows={rows.filter((row) => row.hasLevel)}
             userId={entitlements.stockMoveAudit ? userId : null}
             onSaved={() => refreshLiveStock.current()}
-          /> : null}
-          {modal === "inventory" ? <InventoryModal key="inventory"
-            open={modal === "inventory"}
-            onClose={() => setModal(null)}
-            venueId={venueId}
-            rows={rows}
-            userId={entitlements.stockMoveAudit ? userId : null}
-            onSaved={() => {
-              refreshLiveStock.current();
-              // Popis je trenutak istine — odmah pokaži odstupanja.
-              setModal("variance");
-            }}
           /> : null}
           {modal === "variance" ? <VarianceSheet key="variance"
             open={modal === "variance"}

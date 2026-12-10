@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getEntitlement } from "@/lib/billing/entitlements";
 import { planDisplayName } from "@/lib/plan/entitlements";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { syncPaddleSubscriptionForUser } from "@/lib/billing/sync-subscription";
 import { createClient, getServerUser } from "@/lib/supabase/server";
 import { PaymentConfirmation, type ConfirmedSubscription } from "./payment-confirmation";

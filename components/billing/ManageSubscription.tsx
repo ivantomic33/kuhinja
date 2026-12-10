@@ -14,7 +14,7 @@ import { PLANS, type BillingInterval, type PaidPlan } from "@/lib/billing/plans"
 import { ENTITLEMENTS_QUERY_KEY, useEntitlements } from "@/lib/hooks/useEntitlements";
 import { queryKeys } from "@/lib/query/keys";
 import { formatShortDate } from "@/lib/utils/format";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { paidPlans, billingIntervals } from "@/supabase/functions/_shared/billing-prices";
 import { z } from "zod";
 import { NativeSelect } from "@/components/ui/NativeSelect";
@@ -132,7 +132,7 @@ export function ManageSubscription({ plan, periodEnd, trialing, cancelAtPeriodEn
           <BillingPlanCard
             name={PLANS[displayedPlan].name}
             status={canceling ? copy.cancellationScheduled : trialing ? copy.trial : copy.active}
-            tone={canceling ? "warning" : trialing ? "accent" : "success"}
+            tone={canceling ? "warning" : trialing ? "primary" : "success"}
             dateLabel={canceling ? copy.accessUntil : copy.periodEnd}
             dateValue={date ?? copy.dateUnavailable}
           />

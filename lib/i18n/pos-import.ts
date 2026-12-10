@@ -61,7 +61,7 @@ export const posImportSr = {
   guideSteps: [
     "U kasi izvezi dnevni promet (izveštaj prodaje po artiklima) kao .csv ili .xlsx.",
     "Proveri da prva vrsta ima nazive kolona kao u tabeli ispod.",
-    "Prevuci fajl ovde. Fudcost upari artikle sa receptima, ti samo potvrdiš.",
+    "Prevuci fajl ovde. Foodrino upari artikle sa receptima, ti samo potvrdiš.",
   ],
   guideColsTitle: "Kolone",
   guideColName: "Kolona",

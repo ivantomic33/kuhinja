@@ -156,7 +156,7 @@
   border-radius: 14px;
   color: var(--text-on-accent);
   background: linear-gradient(135deg, var(--accent-hover), var(--accent-pressed));
-  box-shadow: 0 8px 22px -10px var(--accent);
+  box-shadow: none;
 }
 
 .r-share-hero-ic svg { width: 20px; height: 20px; }
@@ -196,7 +196,6 @@
   background: color-mix(in srgb, var(--card-2) 70%, var(--accent-soft));
 }
 
-.r-share-tile:active:not(:disabled) { transform: scale(.98); }
 .r-share-tile:disabled { opacity: .55; cursor: not-allowed; }
 .r-share-tile b { margin-top: var(--space-2); font-size: var(--fs-sm); }
 .r-share-tile small { color: var(--text-2); font-size: var(--fs-xs); }

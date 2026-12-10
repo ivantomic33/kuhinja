@@ -1,5 +1,5 @@
 import { Check, ChefHat, Coins, Soup, Truck, UtensilsCrossed, Warehouse, Workflow } from "lucide-react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { FlowRelay } from "./FlowRelay";
 import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 

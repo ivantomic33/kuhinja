@@ -5,7 +5,7 @@ import { useTransition } from "react";
 import { CircleAlert } from "lucide-react";
 import { PrimaryButton } from "./PrimaryButton";
 import { PageHeader } from "./PageHeader";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export default function RouteError({ message = sr.listStates.error, title, description, reset }: {
   message?: string;

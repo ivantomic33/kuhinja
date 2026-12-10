@@ -40,6 +40,17 @@ export function mfaPending(
   return aal !== "aal2" && Boolean(factors?.some((f) => f.status === "verified"));
 }
 
+/**
+ * Locally verified claims alone prove MFA is not pending: the session is aal2, or the
+ * signed `mfa_enrolled` claim (auth_hook_custom_access_token) says no factor exists.
+ * False means "ask the database/Auth", not "MFA pending".
+ */
+export function mfaClearedByClaims(
+  claims: { aal?: unknown; mfa_enrolled?: unknown } | null | undefined,
+): boolean {
+  return claims?.aal === "aal2" || claims?.mfa_enrolled === false;
+}
+
 /** Payload of a JWT the caller has already verified (no signature check here). */
 export function decodeJwtPayload(token: string | undefined): Record<string, unknown> | null {
   const part = token?.split(".")[1];

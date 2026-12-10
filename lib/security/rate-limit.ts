@@ -37,6 +37,12 @@ export const AUTH_RATE_LIMITS = {
 export const PADDLE_SYNC_LIMIT: RateLimitRule = { bucket: "paddle_sync:user", limit: 20, windowSeconds: 600 };
 
 /**
+ * PDF/XLSX/CSV exports and file parsers per user. They are CPU-heavy, so a
+ * scripted loop must not tie up the functions; normal use stays far below.
+ */
+export const EXPORT_USER_LIMIT: RateLimitRule = { bucket: "export:user", limit: 30, windowSeconds: 600, failClosed: true };
+
+/**
  * Keyed hash so the table never holds raw IPs or emails, and a leaked table
  * cannot be reversed with a plain SHA-256 dictionary of email addresses.
  */

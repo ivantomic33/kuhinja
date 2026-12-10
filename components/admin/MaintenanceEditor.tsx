@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { AdminIcon, AdminLogo } from "@/components/admin/AdminIcon";
 import { saveMaintenanceMessageAction } from "@/lib/admin/actions";
 import { belgradeLocalToIso, formatNumericDate, formatTime, isoToBelgradeLocal } from "@/lib/admin/format";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { srAdmin } from "@/lib/i18n/sr-admin";
 
 const t = srAdmin.odrzavanje;
@@ -105,7 +105,7 @@ export function MaintenanceEditor({
               <i />
               <i />
               <i />
-              <span>fudcost.rs/tabla</span>
+              <span>foodrino.com/tabla</span>
             </div>
             <div className="mpage">
               <span className="logo">

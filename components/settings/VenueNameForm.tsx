@@ -10,7 +10,7 @@ import { updateVenueNameAction } from "@/lib/venues/actions";
 
 const copy = settingsPagesSr.restoran;
 
-/** Card "Lokal": Naziv lokala (manager+ editable, chef read-only — D14) + Valuta read-only. */
+/** "Osnovni podaci": Naziv lokala (manager+ editable, chef read-only — D14) + Valuta read-only. */
 export function VenueNameForm({ venueId, initialName, canEdit }: { venueId: string; initialName: string; canEdit: boolean }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -43,7 +43,7 @@ export function VenueNameForm({ venueId, initialName, canEdit }: { venueId: stri
   }
 
   return (
-    <form id="st-venue-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+    <form id="st-venue-form" onSubmit={onSubmit} noValidate className="stx-fields is-2">
       <div>
         <label className="field-label" htmlFor="st-venue-name">{copy.venueName}</label>
         <div className="field-input">
@@ -58,15 +58,16 @@ export function VenueNameForm({ venueId, initialName, canEdit }: { venueId: stri
             onChange={(event) => { setName(event.target.value); setError(undefined); }}
           />
         </div>
-        {!canEdit ? <p id="st-venue-ro" className="mt-1 text-ui-xs text-text-3">{copy.venueNameReadOnly}</p> : null}
-        {error ? <p id="st-venue-error" role="alert" className="mt-1 text-ui-sm text-danger">{error}</p> : null}
+        {!canEdit ? <p id="st-venue-ro" className="stx-note">{copy.venueNameReadOnly}</p> : null}
+        {error ? <p id="st-venue-error" role="alert" className="stx-error">{error}</p> : null}
       </div>
       <div>
         <label className="field-label" htmlFor="st-venue-currency">{copy.currency}</label>
-        <div className="field-input st-field-locked">
-          <input id="st-venue-currency" value={copy.currencyValue} readOnly aria-readonly="true" />
-          <Lock className="h-4 w-4" aria-hidden="true" />
+        <div className="field-input is-locked">
+          <input id="st-venue-currency" value={copy.currencyValue} readOnly aria-readonly="true" aria-describedby="st-venue-currency-hint" />
+          <span className="stx-lock"><Lock aria-hidden="true" />{copy.currencyLocked}</span>
         </div>
+        <p id="st-venue-currency-hint" className="stx-note">{copy.currencyHint}</p>
       </div>
       <SaveBar dirty={dirty} loading={loading} formId="st-venue-form" onDiscard={() => { setName(saved); setError(undefined); }} />
     </form>

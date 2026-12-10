@@ -1,6 +1,6 @@
 import { Scale } from "lucide-react";
 import { RoutePicker, StateLink } from "@/components/ui/RouteStates";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { createClient } from "@/lib/supabase/server";
 import { requirePageRole } from "@/lib/workspace/server";
 

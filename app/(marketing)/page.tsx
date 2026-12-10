@@ -14,7 +14,7 @@ import { SocialProof, TrustBar } from "@/components/marketing/SocialProof";
 import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { publicPageMetadata } from "@/lib/seo/metadata";
 
 // The interactive landing needs the request's CSP nonce on Next.js scripts.

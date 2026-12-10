@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { SaveBar } from "@/components/settings/SaveBar";
 import { useToast } from "@/components/ui/Toast";
-import { sr } from "@/lib/i18n/sr";
+import { settingsPagesSr } from "@/lib/i18n/settings-pages";
+import * as sr from "@/lib/i18n/sr";
 import { updateVenueFoodCostTargetAction } from "@/lib/venues/actions";
 import type { VenueFoodCostTarget } from "@/lib/venues/food-cost-target";
 
@@ -28,10 +29,12 @@ function parsePct(value: string): number {
 }
 
 function fmt(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", ",");
+  return Number.isInteger(value) ? String(value) : String(Math.round(value * 100) / 100).replace(".", ",");
 }
 
-/** Live 0–60 % scale with the target band; SVG % attributes keep it clear of the inline-style CSP. */
+const rangeCopy = settingsPagesSr.restoran;
+
+/** Read-only scale (0–60 %, wider if needed): graphite track, gold target band, midpoint marker. SVG % attributes keep it clear of the inline-style CSP. */
 function TargetBand({ min, max }: { min: number; max: number }) {
   const valid = Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max > min;
   const scale = Math.max(60, Math.ceil((valid ? max : 0) / 10) * 10);
@@ -39,25 +42,31 @@ function TargetBand({ min, max }: { min: number; max: number }) {
   const at = (v: number) => `${pct(v)}%`;
   const ticks = [0, scale / 4, scale / 2, (scale * 3) / 4, scale];
   return (
-    <div className="st-band" aria-hidden="true">
-      <div className="st-band-head">
-        <span>{copy.from} – {copy.to}</span>
-        <b>{valid ? `${fmt(min)} – ${fmt(max)} %` : "—"}</b>
+    <div className="stx-band">
+      <div className="stx-band-head">
+        <div className="stx-band-stat">
+          <span>{rangeCopy.targetRange}</span>
+          <b>{valid ? `${fmt(min)} – ${fmt(max)} %` : "—"}</b>
+        </div>
+        <div className="stx-band-stat is-mid">
+          <span>{rangeCopy.targetMid}</span>
+          <b>{valid ? `${fmt((min + max) / 2)} %` : "—"}</b>
+        </div>
       </div>
-      <svg className="st-band-svg" width="100%" height="34">
-        <rect className="st-band-track" x="0" y="8" width="100%" height="8" rx="4" />
+      <svg className="stx-band-svg" width="100%" height="36" aria-hidden="true">
+        <rect className="stx-band-track" x="0" y="8" width="100%" height="8" rx="4" />
         {valid ? (
           <>
-            <rect className="st-band-fill" x={at(min)} y="8" width={`${pct(max) - pct(min)}%`} height="8" rx="4" />
-            <circle className="st-band-mid" cx={at((min + max) / 2)} cy="12" r="5" />
+            <rect className="stx-band-fill" x={at(min)} y="8" width={`${pct(max) - pct(min)}%`} height="8" rx="4" />
+            <circle className="stx-band-mid" cx={at((min + max) / 2)} cy="12" r="5" />
           </>
         ) : null}
         {ticks.map((t, i) => (
           <text
             key={t}
-            className="st-band-tick"
+            className="stx-band-tick"
             x={at(t)}
-            y="32"
+            y="33"
             textAnchor={i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle"}
           >
             {fmt(t)}%
@@ -116,6 +125,14 @@ export function VenueFoodCostTargetForm({
     }
   }
 
+  const minN = parsePct(min);
+  const maxN = parsePct(max);
+  // Non-blocking hint; the server action still validates on save.
+  const inverted = min.trim() !== "" && max.trim() !== "" && Number.isFinite(minN) && Number.isFinite(maxN) && minN >= maxN;
+  const describedBy = ["target-food-cost-help", inverted ? "target-food-cost-invalid" : null, error ? "target-food-cost-error" : null]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <form id="st-target-form" onSubmit={onSubmit} noValidate className="grid gap-4">
       {hideVenue ? null : <p className="text-ui-sm text-text-2">{copy.venue(venueName)}</p>}
@@ -129,8 +146,8 @@ export function VenueFoodCostTargetForm({
               value={min}
               readOnly={readOnly}
               onChange={(event) => { setMin(event.target.value); setError(undefined); }}
-              aria-invalid={error ? true : undefined}
-              aria-describedby="target-food-cost-help"
+              aria-invalid={error || inverted ? true : undefined}
+              aria-describedby={describedBy}
             />
             <span className="text-text-2" aria-hidden="true">%</span>
           </div>
@@ -144,17 +161,18 @@ export function VenueFoodCostTargetForm({
               value={max}
               readOnly={readOnly}
               onChange={(event) => { setMax(event.target.value); setError(undefined); }}
-              aria-invalid={error ? true : undefined}
-              aria-describedby="target-food-cost-help"
+              aria-invalid={error || inverted ? true : undefined}
+              aria-describedby={describedBy}
             />
             <span className="text-text-2" aria-hidden="true">%</span>
           </div>
         </div>
       </div>
-      <TargetBand min={parsePct(min)} max={parsePct(max)} />
-      <p id="target-food-cost-help" className="text-ui-sm text-text-2">{hint}</p>
-      {readOnly && readOnlyHint ? <p className="text-ui-xs text-text-3">{readOnlyHint}</p> : null}
-      {error ? <p role="alert" className="text-ui-sm text-danger">{error}</p> : null}
+      {inverted ? <p id="target-food-cost-invalid" className="stx-error">{rangeCopy.targetInvalid}</p> : null}
+      <TargetBand min={minN} max={maxN} />
+      <p id="target-food-cost-help" className="stx-note">{hint}</p>
+      {readOnly && readOnlyHint ? <p className="stx-note">{readOnlyHint}</p> : null}
+      {error ? <p id="target-food-cost-error" role="alert" className="stx-error">{error}</p> : null}
       <SaveBar
         dirty={dirty}
         loading={loading}

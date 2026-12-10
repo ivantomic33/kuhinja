@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decodeJwtPayload, mfaPending, SESSION_MAX_AGE_S, sessionExpired } from "../lib/auth/session-policy.ts";
+import { decodeJwtPayload, mfaClearedByClaims, mfaPending, SESSION_MAX_AGE_S, sessionExpired } from "../lib/auth/session-policy.ts";
 import { mergeSupabaseCookieOptions } from "../lib/supabase/cookie-options.ts";
 
 const now = 2_000_000_000;
@@ -19,6 +19,15 @@ test("mfa is pending only with a verified factor and aal1", () => {
   assert.equal(mfaPending("aal2", [{ status: "verified" }]), false);
   assert.equal(mfaPending("aal1", [{ status: "unverified" }]), false);
   assert.equal(mfaPending(undefined, undefined), false);
+});
+
+test("claims settle MFA only for aal2 or a signed no-factor claim", () => {
+  assert.equal(mfaClearedByClaims({ aal: "aal2" }), true);
+  assert.equal(mfaClearedByClaims({ aal: "aal1", mfa_enrolled: false }), true);
+  // Enrolled at aal1, or a token minted before the claim existed: ask the database.
+  assert.equal(mfaClearedByClaims({ aal: "aal1", mfa_enrolled: true }), false);
+  assert.equal(mfaClearedByClaims({ aal: "aal1" }), false);
+  assert.equal(mfaClearedByClaims(null), false);
 });
 
 test("decodeJwtPayload reads base64url payloads", () => {

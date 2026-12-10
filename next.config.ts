@@ -5,12 +5,13 @@ import { getPaddleConfig } from "./lib/paddle/config";
 import { getSiteUrl } from "./lib/config/env";
 import icons from "./lib/config/pwa-icons.json";
 import { getSecurityHeaders } from "./lib/security/headers";
+import { PRIVATE_PAGE_PREFIXES } from "./lib/auth/routes";
 
 const iconUrls = Object.values(icons);
 const offlineEntrypoints = ["main-app", "app/layout", "app/~offline/page"];
-// Do not add "premium": /premium is the public pricing page. :path* is optional
-// in Next header matchers, so /premium/:path* would noindex that page too.
-const privatePrefixes = ["dashboard", "settings", "ingredients", "recipes", "scaler", "shift", "trebovanje", "skladiste", "raspored", "otpad", "purchase-orders", "premium/upravljanje", "premium/ponuda", "uvoz", "normativi", "podrska", "allergens", "notifications"];
+// Every "auth" route in lib/auth/routes.ts (never "premium" itself: /premium is
+// the public pricing page and :path* would match it too).
+const privatePrefixes = PRIVATE_PAGE_PREFIXES;
 const PRIVATE_NO_STORE = "private, no-store, no-cache, max-age=0, must-revalidate";
 
 const nextConfig: NextConfig = {
@@ -21,7 +22,8 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
   // Silence OpenTelemetry/Sentry "import-in-the-middle" warnings
-  serverExternalPackages: ["@opentelemetry/instrumentation"],
+  // exceljs → unzipper 0.12 has an optional require("@aws-sdk/client-s3") webpack can't resolve; load it from node_modules.
+  serverExternalPackages: ["@opentelemetry/instrumentation", "exceljs"],
   async redirects() {
     return [
       { source: "/podesavanja", destination: "/settings", permanent: false },
@@ -144,6 +146,8 @@ export default async function config(phase: string): Promise<NextConfig> {
     ...nextConfig,
     webpack(config, options) {
       buildId = options.buildId;
+      // The sr dictionary is pure data: let webpack skip the barrel so each page bundles only its sections.
+      config.module.rules.push({ test: /[\\/]lib[\\/]i18n[\\/]sr(\.ts$|[\\/])/, sideEffects: false });
       return config;
     },
   });

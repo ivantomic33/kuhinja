@@ -13,7 +13,7 @@ import {
   Wheat,
   type LucideIcon,
 } from "lucide-react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 
 const copy = sr.onboarding.guide;
@@ -49,7 +49,7 @@ const Row = ({ cells, strong }: { cells: string[]; strong?: boolean }) => (
 );
 
 const SCREENS: ReactNode[] = [
-  <Screen key="nalog" title="fudcost.rs/register">
+  <Screen key="nalog" title="foodrino.com/register">
     <div className="mx-auto flex max-w-xs flex-col gap-3 py-2">
       <div className="rounded-lg border border-border px-3 py-2.5 text-sm text-muted">kuhinja@restoran.rs</div>
       <div className="rounded-lg border border-border px-3 py-2.5 text-sm tracking-widest text-muted">••••••••</div>

@@ -104,7 +104,7 @@ export async function buildHaccpPdf(input: HaccpPdfInput): Promise<Uint8Array> {
   }
 
   // Header
-  text(input.workspaceName || "Fudcost", margin, 16);
+  text(input.workspaceName || "Foodrino", margin, 16);
   y -= 20;
   text("HACCP evidencija za sanitarnu inspekciju", margin, 11);
   y -= 14;

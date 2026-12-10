@@ -8,7 +8,8 @@ import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useToast } from "@/components/ui/Toast";
 import { settingsPagesSr } from "@/lib/i18n/settings-pages";
-import { createClient } from "@/lib/supabase/client";
+// Dynamic so supabase-js stays out of this page's first-load JS (bundle budget); it loads right after hydration.
+const supabase = () => import("@/lib/supabase/client").then((m) => m.createClient());
 
 const copy = settingsPagesSr.nalog;
 
@@ -38,7 +39,7 @@ export function SecurityFactors({ email }: { email: string }) {
   const [error, setError] = useState<string>();
 
   async function load() {
-    const { data } = await createClient().auth.mfa.listFactors();
+    const { data } = await (await supabase()).auth.mfa.listFactors();
     const totp = data?.totp?.find((f) => f.status === "verified");
     const phone = data?.phone?.find((f) => f.status === "verified");
     setFactors({ totp: totp?.id, phone: phone ? { id: phone.id, phone: phone.friendly_name ?? "" } : undefined });
@@ -63,7 +64,7 @@ export function SecurityFactors({ email }: { email: string }) {
 
   /** Drop half-finished enrollments so enroll() does not hit a duplicate. */
   async function clearUnverified(kind: Kind) {
-    const auth = createClient().auth.mfa;
+    const auth = (await supabase()).auth.mfa;
     const { data } = await auth.listFactors();
     for (const f of data?.all ?? []) {
       if (f.factor_type === kind && f.status !== "verified") await auth.unenroll({ factorId: f.id });
@@ -72,7 +73,7 @@ export function SecurityFactors({ email }: { email: string }) {
 
   const startTotp = () => run(async () => {
     await clearUnverified("totp");
-    const { data, error: e } = await createClient().auth.mfa.enroll({ factorType: "totp", friendlyName: "Fudcost" });
+    const { data, error: e } = await (await supabase()).auth.mfa.enroll({ factorType: "totp", friendlyName: "Foodrino" });
     if (e || !data) return copy.mfaError;
     setCode("");
     setPending({ kind: "totp", factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
@@ -87,7 +88,7 @@ export function SecurityFactors({ email }: { email: string }) {
     }
     void run(async () => {
       await clearUnverified("phone");
-      const auth = createClient().auth.mfa;
+      const auth = (await supabase()).auth.mfa;
       // The typed Factor has no phone field; the masked number lives in friendly_name.
       const { data, error: e } = await auth.enroll({ factorType: "phone", phone, friendlyName: `${phone.slice(0, 4)} ••• ${phone.slice(-3)}` });
       if (e || !data) return copy.smsUnavailable;
@@ -102,7 +103,7 @@ export function SecurityFactors({ email }: { email: string }) {
     event.preventDefault();
     if (!pending || code.length !== 6) return;
     void run(async () => {
-      const auth = createClient().auth.mfa;
+      const auth = (await supabase()).auth.mfa;
       const { error: e } = pending.kind === "totp"
         ? await auth.challengeAndVerify({ factorId: pending.factorId, code })
         : await auth.verify({ factorId: pending.factorId, challengeId: pending.challengeId, code });
@@ -121,7 +122,7 @@ export function SecurityFactors({ email }: { email: string }) {
   const remove = () => run(async () => {
     const factorId = removing === "totp" ? factors?.totp : factors?.phone?.id;
     if (!factorId) return;
-    const { error: e } = await createClient().auth.mfa.unenroll({ factorId });
+    const { error: e } = await (await supabase()).auth.mfa.unenroll({ factorId });
     if (e) return copy.mfaError;
     setRemoving(null);
     await load();
@@ -136,7 +137,7 @@ export function SecurityFactors({ email }: { email: string }) {
       return;
     }
     void run(async () => {
-      const { error: e } = await createClient().auth.updateUser(
+      const { error: e } = await (await supabase()).auth.updateUser(
         { email: value },
         { emailRedirectTo: `${location.origin}/auth/callback?next=/settings/nalog` },
       );

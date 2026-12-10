@@ -6,7 +6,7 @@ import { PremiumLock } from "@/components/plan/PremiumLock";
 import { FreeLimitSheet } from "@/components/plan/FreeLimitSheet";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { usePlan } from "@/lib/hooks/usePlan";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { formatDin } from "@/lib/utils/format";
 

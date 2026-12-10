@@ -1,11 +1,11 @@
-# Fudcost
+# Foodrino
 
-Fudcost je web aplikacija (PWA) za profesionalne kuhinje i restorane. Na jednom
+Foodrino je web aplikacija (PWA) za profesionalne kuhinje i restorane. Na jednom
 mestu vode se sastojci i nabavne cene, recepti i trošak porcije, zalihe,
 narudžbenice dobavljačima, otpad, HACCP, alergeni, smene i raspored rada.
 Radi u pregledaču, može da se instalira na telefon i deo podataka radi offline.
 
-- **Paket:** `fudcost` · verzija `0.1.0` · privatni repozitorijum
+- **Paket:** `foodrino` · verzija `0.1.0` · privatni repozitorijum
 - **Jezik interfejsa:** srpski (latinica)
 - **Naplata:** Paddle Billing (Free, Pro, Business)
 
@@ -192,6 +192,7 @@ flowchart LR
 - **Sentry** događaji se čiste od ličnih podataka u [`lib/security/sentry-scrub.ts`](lib/security/sentry-scrub.ts).
 - **Paddle webhook** je idempotentan; plaćanje se potvrđuje tek kad server dobije status od Paddle-a.
 - **Migracije** idu u nove, vremenski prefiksirane fajlove u `supabase/migrations/` (trenutno 86).
+  - Svaka nova tabela sa RLS-om: na kraju migracije pozovi `select tenant_private.ensure_mfa_required_policies();` (restriktivna `mfa_required` polisa). `supabase/tests/mfa_policy_coverage.sql` pada ako je neka tabela preskočena.
 - **Tajne u git-u:** `secretlint` i git hook (`scripts/install-git-hooks.mjs`) proveravaju fajlove pre commit-a.
 
 ---

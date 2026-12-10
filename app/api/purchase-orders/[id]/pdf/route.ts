@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { actionHttpStatus, requireApiUser, withApiErrors } from "@/lib/server/api";
+import { actionHttpStatus, requireExportUser, withApiErrors } from "@/lib/server/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ async function handleGET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireApiUser();
+  const auth = await requireExportUser();
   if ("error" in auth) {
     return Response.json(auth, { status: actionHttpStatus(auth.error) });
   }
@@ -72,7 +72,7 @@ async function handleGET(
 
   const { buildPurchaseOrderPdf } = await import("@/lib/purchase-orders/pdf");
   const pdfBytes = await buildPurchaseOrderPdf({
-    workspaceName: (workspace as { name?: string } | null)?.name ?? "Fudcost",
+    workspaceName: (workspace as { name?: string } | null)?.name ?? "Foodrino",
     orderNumber: Number(order.number) || 0,
     status: order.status as string,
     supplierName: (supplier as { name?: string } | null)?.name ?? null,

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import { exportKitchenData } from "@/lib/exports/actions";
 import type { ExportFormat, ExportScope } from "@/lib/exports/schemas";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { useToast } from "@/components/ui/Toast";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 

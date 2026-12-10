@@ -2,6 +2,7 @@ import {
   BookOpen,
   CalendarDays,
   Carrot,
+  ClipboardCheck,
   ClipboardList,
   Droplets,
   FileText,
@@ -49,6 +50,7 @@ export type NavKey =
   | "trebovanje"
   | "narudzbenice"
   | "skladiste"
+  | "popis"
   | "otpad"
   | "uvoz"
   | "podesavanja";
@@ -65,6 +67,8 @@ export type NavRoute = {
   cook: boolean;
   /** Entitlement needed for full use; missing → lock chip with the lowest plan. */
   lockFlag?: EntitlementFlag;
+  /** Not launched yet: shown with an "Uskoro" chip and not clickable. */
+  soon?: true;
 };
 
 const R = appShellSr.routes;
@@ -82,10 +86,11 @@ export const NAV_ROUTES: readonly NavRoute[] = [
   { key: "smena", href: "/shift", label: R.smena, icon: ClipboardList, group: "ljudi", cook: true },
   { key: "raspored", href: "/raspored", label: R.raspored, cookLabel: R.rasporedCook, icon: CalendarDays, group: "ljudi", cook: true, lockFlag: "scheduling" },
   { key: "recenzije", href: "/recenzije", label: R.recenzije, icon: Star, group: "ljudi", cook: false, lockFlag: "reviewAlerts" },
-  { key: "stolovi", href: "/stolovi", label: R.stolovi, icon: Armchair, group: "ljudi", cook: false, lockFlag: "tableReservations" },
+  { key: "stolovi", href: "/stolovi", label: R.stolovi, icon: Armchair, group: "ljudi", cook: false, lockFlag: "tableReservations", soon: true },
   { key: "trebovanje", href: "/trebovanje", label: R.trebovanje, icon: Inbox, group: "magacin", cook: true },
   { key: "narudzbenice", href: "/purchase-orders", label: R.narudzbenice, icon: Truck, group: "magacin", cook: false, lockFlag: "purchaseOrders" },
   { key: "skladiste", href: "/skladiste", label: R.skladiste, icon: Droplets, group: "magacin", cook: false },
+  { key: "popis", href: "/popis", label: R.popis, icon: ClipboardCheck, group: "magacin", cook: false, lockFlag: "stockInventory" },
   { key: "otpad", href: "/otpad", label: R.otpad, icon: Trash2, group: "magacin", cook: false, lockFlag: "wasteLog" },
   { key: "uvoz", href: "/uvoz", label: R.uvoz, icon: Upload, group: "magacin", cook: false },
   { key: "podesavanja", href: "/settings", label: R.podesavanja, cookLabel: R.podesavanjaCook, icon: Settings2, group: "nalog", cook: true },

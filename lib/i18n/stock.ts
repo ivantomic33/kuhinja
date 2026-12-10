@@ -1,6 +1,6 @@
 import { pluralSr } from "@/lib/i18n/plural";
 import { APP_NAME } from "@/lib/config/app";
-import { sr } from "./sr";
+import * as sr from "./sr";
 
 /** Serbian copy for Skladište (stock levels). */
 export const stockSr = {
@@ -77,7 +77,7 @@ export const stockSr = {
   colEnoughShort: "Dovoljno",
   emptyLead: "Šta imaš u frižideru, magacinu i zamrzivaču",
   emptyTitle: "Unesi šta imaš na stanju",
-  emptyBody: "Postavi minimum za svaku stavku i Fudcost ti javlja pre nego što nešto nestane.",
+  emptyBody: "Postavi minimum za svaku stavku i Foodrino ti javlja pre nego što nešto nestane.",
   emptyAdd: "Dodaj stavku",
   emptyImport: "Uvezi iz Excela",
   enoughOut: "nestalo",
@@ -101,7 +101,7 @@ export const stockSr = {
   historyGlobalEmpty: "Nema zabeleženih pokreta.",
   sale: "Unesi prodaju",
   writeOff: "Otpis",
-  inventory: "Inventura",
+  inventory: "Popis",
   emptyHint: "Dodaj prvu dopunu da pratiš zalihe.",
   footerShown: "od",
   footerItems: "stavki",
@@ -197,14 +197,6 @@ export const stockSr = {
   reasonSpilled: "Prosuto / razbijeno",
   reasonStaff: "Hrana za osoblje",
   reasonOther: "Ostalo",
-  inventoryTitle: "Uskladi stanje",
-  inventorySub: "Uporedi očekivano (sistem) sa stvarnim brojem. Razlika nije dopuna.",
-  inventoryExpected: "Očekivano",
-  inventoryActual: "Stvarno",
-  inventoryDelta: "Razlika",
-  inventoryFoot: "Usklađivanje se beleži kao korekcija",
-  inventorySave: "Sačuvaj usklađivanje",
-  inventorySuccess: "Inventura sačuvana.",
   moveDopuna: "Dopuna",
   moveProdaja: "Prodaja",
   moveOtpis: "Otpis",

@@ -1,5 +1,5 @@
 import { ChefHat } from "lucide-react";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { ModulesShowcase, type ShowcaseModule } from "./ModulesShowcase";
 import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 

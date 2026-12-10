@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { AnimatedTrash } from "@/components/ui/AnimatedIcons";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export type ConfirmSheetProps = {
   open: boolean;

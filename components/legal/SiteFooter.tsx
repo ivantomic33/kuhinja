@@ -3,7 +3,7 @@ import { LogoMark } from "@/components/brand/LogoMark";
 import { textLinkClass } from "@/components/marketing/landing-links";
 import { RuixenFooterLayout } from "@/components/ui/ruixen-footer03";
 import { serviceProvider } from "@/content/service-provider";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { SiteFooterLinks } from "./SiteFooterLinks";
 
 export function SiteFooter() {

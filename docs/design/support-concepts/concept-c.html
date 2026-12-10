@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Podrška · Koncept C · Compact</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Concept C — Compact Productivity Workspace. Dense rows, keyboard first, properties instead of panels. */
+.sc {
+  --bg: #0d0e10; --s1: #131417; --s2: #181a1e; --hover: #16181b; --sel: #1c2024; --line: #23262c; --line-2: #2d3138;
+  --text: #e4e6ea; --text-2: #a4a9b1; --text-3: #7e848d; --accent: #7cc7b8; --accent-ink: #0b1513;
+  --wait: #8fa6c9; --you: #d6ae62; --done: #76be92; --danger: #ec9a8e;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  color: var(--text); background: var(--bg); font-size: 13px; line-height: 1.5;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; min-width: 0;
+}
+.sc :where(button, input, textarea, select) { font: inherit; color: inherit; }
+.sc * { scrollbar-width: thin; scrollbar-color: #2a2d33 transparent; }
+.sc :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+.mono { font-family: var(--mono); font-size: .92em; letter-spacing: 0; }
+kbd { font-family: var(--mono); font-size: 10.5px; line-height: 1; padding: 2px 5px; border-radius: 3px; border: 1px solid var(--line-2); color: var(--text-3); background: var(--s1); }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 5px; border: 1px solid transparent; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: #95d5c8; }
+.btn[disabled] { opacity: .55; cursor: default; }
+.btn kbd { border-color: rgb(0 0 0 / .2); background: rgb(0 0 0 / .12); color: inherit; }
+.btn-q { background: transparent; color: var(--text-2); border-color: var(--line-2); }
+.btn-q:hover { background: var(--s2); color: var(--text); }
+.ib { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 5px; border: 0; background: none; color: var(--text-3); cursor: pointer; }
+.ib:hover { background: var(--s2); color: var(--text); }
+.ib[aria-pressed="true"] { color: var(--accent); }
+
+/* Top bar */
+.top { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+.crumb { font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+.crumb span { color: var(--text-3); font-weight: 400; }
+.search { position: relative; display: flex; align-items: center; margin-left: 8px; width: min(320px, 40vw); }
+.search .i { position: absolute; left: 8px; color: var(--text-3); pointer-events: none; }
+.search input { width: 100%; height: 28px; padding: 0 30px 0 28px; border-radius: 5px; border: 1px solid var(--line); background: var(--s1); outline: 0; }
+.search input:focus { border-color: var(--line-2); background: var(--s2); }
+.search input::placeholder { color: var(--text-3); }
+.search kbd { position: absolute; right: 6px; }
+.top .faq { margin-left: auto; color: var(--text-2); text-decoration: none; font-size: 12.5px; display: inline-flex; gap: 6px; align-items: center; padding: 4px 6px; border-radius: 4px; }
+.top .faq:hover { color: var(--text); background: var(--s2); }
+.offline { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12.5px; color: var(--you); background: #1a1710; border-bottom: 1px solid #3a321f; }
+
+/* Body: full-width table, or table + conversation once a row is open. */
+.body { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.sc[data-split="on"] .body { grid-template-columns: 380px minmax(0, 1fr); }
+.list { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; }
+.sc[data-split="on"] .list { border-right: 1px solid var(--line); }
+.tabs { display: flex; align-items: center; gap: 2px; height: 38px; padding: 0 8px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { height: 26px; padding: 0 8px; border: 0; border-radius: 5px; background: none; color: var(--text-3); cursor: pointer; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+.tab:hover { color: var(--text); background: var(--hover); }
+.tab[aria-selected="true"] { color: var(--text); background: var(--s2); }
+.tab b { font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tab-select { display: none; }
+.tbl { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; overflow: hidden; }
+.rows { overflow-y: auto; list-style: none; margin: 0; padding: 4px 0; }
+.thead { display: grid; grid-template-columns: 18px 68px minmax(0, 1fr) 8px 132px 92px; gap: 12px; padding: 0 16px; height: 28px; align-items: center; font-size: 11.5px; color: var(--text-3); border-bottom: 1px solid var(--line); }
+.sc[data-split="on"] .thead { display: none; }
+.row { display: grid; grid-template-columns: 18px 68px minmax(0, 1fr) 8px 132px 92px; gap: 12px; align-items: center; height: 36px; padding: 0 16px; color: var(--text-2); text-decoration: none; position: relative; }
+.sc[data-split="on"] .row { grid-template-columns: 18px minmax(0, 1fr) 8px 58px; gap: 10px; padding: 0 12px; }
+.sc[data-split="on"] .rid, .sc[data-split="on"] .rst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.row:hover { background: var(--hover); color: var(--text); }
+.row[aria-current="true"] { background: var(--sel); color: var(--text); }
+.row[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--accent); }
+.row.is-unread .subj { color: var(--text); font-weight: 600; }
+.rid { color: var(--text-3); }
+.subj { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.rst { white-space: nowrap; font-size: 12px; }
+.row time { text-align: right; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+.row .rst { color: var(--text-3); }
+
+/* Status glyphs: shape + color, never color alone. */
+.g { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; }
+.g--wait { border: 1.5px solid var(--wait); }
+.g--you { border: 1.5px solid var(--you); }
+.g--you::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--you); }
+.g--done { background: var(--done); }
+.g--done::after { content: ""; width: 6px; height: 3px; border-left: 1.5px solid var(--bg); border-bottom: 1.5px solid var(--bg); transform: translateY(-1px) rotate(-45deg); }
+
+.list-empty { padding: 48px 20px; text-align: center; color: var(--text-2); display: grid; justify-items: center; gap: 6px; }
+.list-empty b { color: var(--text); font-size: 14px; font-weight: 600; }
+.list-empty .btn { margin-top: 10px; }
+.sk { display: block; height: 10px; border-radius: 3px; background: linear-gradient(90deg, #17191c, #202328, #17191c); background-size: 200% 100%; animation: sk 1.3s linear infinite; }
+@keyframes sk { to { background-position: -200% 0; } }
+
+/* Conversation */
+.pane { grid-template-columns: minmax(0, 1fr); display: none; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; position: relative; }
+.sc[data-split="on"] .pane { display: grid; }
+.th-head { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--line); }
+.th-head h2 { margin: 0; flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: 0; }
+.th-head .back { display: none; }
+.props { display: flex; flex-wrap: wrap; gap: 0; margin: 0; border-bottom: 1px solid var(--line); background: var(--s1); }
+.props[hidden] { display: none; }
+.props > div { padding: 8px 14px; border-right: 1px solid var(--line); min-width: 0; }
+.props dt { font-size: 11px; color: var(--text-3); }
+.props dd { margin: 2px 0 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.props .hint { flex: 1 1 200px; border-right: 0; color: var(--text-2); display: flex; align-items: center; font-size: 12.5px; }
+.copy { border: 0; background: none; color: var(--text-3); cursor: pointer; padding: 2px; border-radius: 3px; display: inline-grid; }
+.copy:hover { color: var(--text); background: var(--s2); }
+.copied { color: var(--done); font-size: 11.5px; }
+
+.log { overflow-y: auto; overscroll-behavior: contain; padding: 8px 0 14px; list-style: none; margin: 0; }
+.older { display: flex; justify-content: center; padding: 8px 0 4px; }
+.event { display: flex; align-items: center; gap: 8px; padding: 10px 16px 6px; color: var(--text-3); font-size: 12px; }
+.event .i { color: var(--text-3); }
+.day { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+.day::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.m { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 6px 16px 2px; }
+.m.cont { padding-top: 0; }
+.m:hover { background: #111215; }
+.av { width: 24px; height: 24px; border-radius: 5px; display: grid; place-items: center; font-size: 11px; font-weight: 700; margin-top: 1px; }
+.m--support .av { background: #183530; color: var(--accent); }
+.m--user .av { background: #22252b; color: var(--text-2); }
+.gutter { font-size: 10.5px; color: transparent; text-align: right; font-variant-numeric: tabular-nums; padding-top: 3px; white-space: nowrap; overflow: hidden; }
+.m.cont:hover .gutter, .m.cont:focus-within .gutter { color: var(--text-3); }
+.m-head { display: flex; align-items: baseline; gap: 8px; }
+.m-head b { font-weight: 600; }
+.m--support .m-head b { color: var(--accent); }
+.m-head time { color: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.m-body { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 13.5px; line-height: 1.6; padding-bottom: 2px; }
+.m.is-new { animation: flash 1.2s var(--ease); }
+@keyframes flash { from { background: #15211f; } }
+.jump { position: absolute; right: 16px; bottom: 76px; z-index: 2; box-shadow: 0 6px 18px rgb(0 0 0 / .45); }
+.jump[hidden] { display: none; }
+
+.composer { padding: 8px 12px 10px; border-top: 1px solid var(--line); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.cbox { display: flex; align-items: flex-end; gap: 8px; border: 1px solid var(--line-2); background: var(--s1); border-radius: 6px; padding: 6px 6px 6px 10px; }
+.cbox:focus-within { border-color: #3b4048; }
+.cbox textarea { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: none; padding: 3px 0; font-size: 13.5px; line-height: 1.5; }
+.cbox textarea::placeholder { color: var(--text-3); }
+.cfoot { display: flex; gap: 10px; padding: 5px 2px 0; font-size: 11.5px; color: var(--text-3); }
+.cfoot .count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.cfoot .count.over { color: var(--you); }
+.err { margin: 6px 2px 0; color: var(--danger); font-size: 12.5px; display: flex; gap: 6px; align-items: flex-start; }
+.err:empty { display: none; }
+.err .i { margin-top: 2px; }
+.closed { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--s1); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.closed .g { margin-right: 2px; }
+.closed p { margin: 0; flex: 1; min-width: 0; color: var(--text-2); }
+.closed b { color: var(--text); font-weight: 600; margin-right: 6px; }
+
+.pane-msg { grid-row: 1 / -1; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px; text-align: center; color: var(--text-2); }
+.pane-msg b { color: var(--text); font-size: 14px; }
+.pane-msg .row-btns { display: flex; gap: 8px; margin-top: 10px; }
+
+/* Keyboard legend */
+.keys { display: flex; gap: 14px; align-items: center; height: 26px; padding: 0 12px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 11.5px; white-space: nowrap; overflow: hidden; }
+.keys span { display: inline-flex; gap: 5px; align-items: center; }
+.keys .note { margin-left: auto; }
+
+/* New ticket dialog */
+.dlg { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line-2); border-radius: 10px; background: var(--s1); color: var(--text); font-size: 13px; box-shadow: 0 24px 64px rgb(0 0 0 / .6); }
+.dlg::backdrop { background: rgb(4 5 6 / .6); }
+.dlg form { display: grid; }
+.dlg header { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+.dlg h2 { margin: 0; flex: 1; font-size: 14px; font-weight: 600; }
+.dlg .fields { display: grid; gap: 14px; padding: 14px 16px 6px; }
+.fld { display: grid; gap: 5px; }
+.fld label { font-size: 12px; color: var(--text-2); font-weight: 500; }
+.fld input, .fld textarea { width: 100%; border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg); padding: 8px 10px; outline: 0; font-size: 13.5px; }
+.fld input:focus, .fld textarea:focus { border-color: #47505a; }
+.fld textarea { min-height: 150px; resize: vertical; line-height: 1.55; }
+.fld input::placeholder, .fld textarea::placeholder { color: var(--text-3); }
+.fld [aria-invalid="true"] { border-color: var(--danger); }
+.fld-foot { display: flex; gap: 8px; min-height: 16px; font-size: 11.5px; }
+.fld-foot .ferr { color: var(--danger); }
+.fld-foot .count { margin-left: auto; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tips { margin: 0 16px; padding: 8px 10px; border-radius: 6px; background: var(--s2); color: var(--text-2); font-size: 12px; }
+.tips b { color: var(--text); font-weight: 600; }
+.dlg footer { display: flex; align-items: center; gap: 8px; padding: 12px 16px 14px; }
+.dlg footer .limit { margin-right: auto; color: var(--text-3); font-size: 11.5px; }
+.dlg .err { margin: 0 16px; }
+
+/* Under 1024: one pane at a time (list ↔ conversation). */
+@media (max-width: 1023px) {
+  .sc[data-split="on"] .body { grid-template-columns: minmax(0, 1fr); }
+  .sc[data-split="on"] .list { display: none; }
+  .th-head .back { display: inline-grid; }
+  .th-head .close, .keys { display: none; }
+  .sc[data-split="on"] .tabs, .sc[data-split="on"] .thead { display: none; }
+}
+@media (hover: none) { .keys, .search kbd, .btn kbd { display: none; } }
+@media (max-width: 767px) {
+  .sc { font-size: 14px; }
+  .top { flex-wrap: wrap; height: auto; padding: 8px 12px; row-gap: 8px; }
+  .sc[data-split="on"] .search { display: none; }
+  .search { order: 5; width: 100%; margin: 0; }
+  .search input { height: 34px; font-size: 16px; }
+  .top .faq span { display: none; }
+  .tabs { display: none; }
+  .tab-select { display: block; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .tab-select select { width: 100%; height: 34px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--s1); padding: 0 8px; }
+  .sc[data-split="on"] .tab-select { display: none; }
+  .thead { display: none; }
+  .row { grid-template-columns: 18px minmax(0, 1fr) 8px auto; height: auto; min-height: 52px; padding: 8px 14px; gap: 10px; }
+  .row .rid, .row .rst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .subj { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .props:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .props > div { padding: 6px 12px; border-bottom: 1px solid var(--line); }
+  .props > div:nth-child(even) { border-right: 0; }
+  .props .hint { display: none; }
+  .m-body, .cbox textarea { font-size: 15px; }
+  .cfoot .hint { display: none; }
+  .jump { bottom: 84px; }
+  .closed { flex-wrap: wrap; }
+  .closed .btn { margin-left: auto; }
+  .dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .dlg form { height: 100%; grid-template-rows: auto 1fr auto auto auto; }
+  .dlg .fields { align-content: start; overflow-y: auto; }
+  .fld input, .fld textarea { font-size: 16px; }
+  .dlg footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .dlg footer .btn { height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .sc * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<div class="frame">
+  <div class="app-rail" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span class="on"></span><span></span></div>
+  <main class="sc" id="sc" data-split="off">
+    <header class="top">
+      <span class="crumb">Podrška <span>/ Tiketi</span></span>
+      <label class="search" id="search"><span class="sr-only">Pretraži tikete</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Pretraži po naslovu ili broju" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+      <a class="faq" href="#faq" id="faq"></a>
+      <button class="btn" type="button" data-act="new" id="new-btn"></button>
+    </header>
+    <div id="offline"></div>
+    <div class="body">
+      <section class="list" aria-label="Tiketi" id="list"></section>
+      <section class="pane" aria-label="Razgovor" id="pane"></section>
+    </div>
+    <footer class="keys" aria-hidden="true">
+      <span><kbd>J</kbd><kbd>K</kbd> kretanje</span><span><kbd>Enter</kbd> otvori</span><span><kbd>Esc</kbd> zatvori</span>
+      <span><kbd>C</kbd> novi tiket</span><span><kbd>/</kbd> pretraga</span><span><kbd>I</kbd> detalji</span>
+      <span class="note">Pretraga i filteri važe za prikazanu stranu</span>
+    </footer>
+    <dialog class="dlg" id="dlg" aria-labelledby="dlg-h"></dialog>
+  </main>
+</div>
+<div class="app-bottom" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+<script>
+(() => {
+  const { esc, icon, STATUS, ERRORS } = SC;
+  SC.protoBar("C");
+  const root = document.getElementById("sc");
+  const $ = (s) => root.querySelector(s);
+  const scenario = SC.scenario();
+  const mqWide = matchMedia("(min-width: 1024px)");
+  const mqPhone = matchMedia("(max-width: 767px)");
+  const TABS = [["all", "Svi"], ["waiting_support", STATUS.waiting_support.label], ["waiting_user", STATUS.waiting_user.label], ["resolved", "Rešeni"]];
+
+  const state = { tickets: SC.tickets(), sel: null, tab: "all", q: "", pages: {}, drafts: {}, pending: false, error: "", props: !mqPhone.matches, loading: scenario === "loading" };
+  if (scenario === "missing") state.sel = "missing";
+  else if (state.tickets.length && scenario !== "none" && mqWide.matches) state.sel = state.tickets[0].id;
+
+  $("#faq").innerHTML = `${icon("help", 14)}<span>Česta pitanja</span>`;
+  $("#new-btn").innerHTML = `${icon("plus", 14)}Novi tiket <kbd aria-hidden="true">C</kbd>`;
+  if (scenario === "offline") $("#offline").innerHTML = `<div class="offline" role="status">${icon("wifiOff", 14)}Nema veze. Odgovori ne mogu da se pošalju dok se veza ne vrati.</div>`;
+
+  const current = () => state.tickets.find((t) => t.id === state.sel) || null;
+  const glyph = (t) => `<span class="g g--${STATUS[t.status].tone}" aria-hidden="true" title="${STATUS[t.status].label}"></span>`;
+  const time = (iso, text) => `<time datetime="${iso}" title="${esc(SC.fullTime(iso))}">${text}</time>`;
+  const visible = () => {
+    const q = state.q.trim().toLowerCase();
+    return state.tickets.filter((t) => (state.tab === "all" || t.status === state.tab) && (!q || t.subject.toLowerCase().includes(q) || SC.shortId(t.id).toLowerCase().includes(q.replace(/^#?/, "#"))));
+  };
+
+  function renderList() {
+    const el = $("#list");
+    root.dataset.split = state.sel ? "on" : "off";
+    const count = (k) => (k === "all" ? state.tickets.length : state.tickets.filter((t) => t.status === k).length);
+    const tabs = `<div class="tabs" role="tablist" aria-label="Filter po statusu">${TABS.map(([k, l]) => `<button class="tab" type="button" role="tab" data-tab="${k}" aria-selected="${state.tab === k}">${l} <b>${count(k)}</b></button>`).join("")}</div>
+      <label class="tab-select"><span class="sr-only">Filter po statusu</span><select id="tab-sel">${TABS.map(([k, l]) => `<option value="${k}"${state.tab === k ? " selected" : ""}>${l} (${count(k)})</option>`).join("")}</select></label>`;
+    if (state.loading) {
+      el.innerHTML = tabs + `<div class="rows" aria-busy="true">${Array.from({ length: 8 }, (_, i) => `<div class="row"><span class="sk" style="width:14px;height:14px;border-radius:50%"></span><span class="sk rid"></span><span class="sk" style="width:${85 - i * 6}%"></span></div>`).join("")}</div>`;
+      return;
+    }
+    if (!state.tickets.length) {
+      el.innerHTML = tabs + `<div class="list-empty">${icon("inbox", 22)}<b>Još nema tiketa</b><span>Kad otvoriš tiket, ovde pratiš status i odgovore podrške.</span><button class="btn" type="button" data-act="new">${icon("plus", 14)}Novi tiket</button></div>`;
+      return;
+    }
+    const rows = visible();
+    el.innerHTML = tabs + `<div class="tbl">
+      <div class="thead" aria-hidden="true"><span></span><span>Broj</span><span>Naslov</span><span></span><span>Status</span><span style="text-align:right">Aktivnost</span></div>
+      ${rows.length ? `<ol class="rows" id="rows">${rows.map((t) => `<li><a class="row${t.unread ? " is-unread" : ""}" href="#${t.id}" data-id="${t.id}"${t.id === state.sel ? ' aria-current="true"' : ""}>
+        ${glyph(t)}<span class="rid mono">${SC.shortId(t.id)}</span><span class="subj" title="${esc(t.subject)}">${esc(t.subject)}</span>
+        ${t.unread ? '<span class="dot"><span class="sr-only">Novi odgovor</span></span>' : "<span></span>"}<span class="rst">${STATUS[t.status].label}</span>${time(t.updated_at, SC.compactTime(t.updated_at))}</a></li>`).join("")}</ol>`
+        : `<div class="list-empty"><b>Nema rezultata</b><span>${state.q ? `Nijedan tiket na ovoj strani ne odgovara pretrazi „${esc(state.q)}“.` : "Nema tiketa sa ovim statusom."}</span><button class="btn btn-q" type="button" data-act="clear">Poništi filtere</button></div>`}</div>`;
+  }
+
+  function renderPane() {
+    const el = $("#pane");
+    document.body.dataset.chrome = !mqWide.matches && mqPhone.matches && state.sel ? "focus" : "";
+    if (!state.sel) { el.innerHTML = ""; return; }
+    const head = (title, extra = "") => `<div class="th-head">
+      <button class="ib back" type="button" data-act="close" aria-label="Nazad na tikete">${icon("back", 16)}</button>
+      <h2 id="th-h" tabindex="-1">${title}</h2>${extra}
+      <button class="ib close" type="button" data-act="close" aria-label="Zatvori razgovor" title="Zatvori (Esc)">${icon("x", 15)}</button></div>`;
+    if (state.sel === "missing") {
+      el.innerHTML = head("Tiket") + `<div class="pane-msg" style="grid-row:2/-1"><b>Tiket nije dostupan</b><span>Ne postoji ili nemaš pristup ovom razgovoru.</span><div class="row-btns"><button class="btn btn-q" type="button" data-act="close">Svi tiketi</button><button class="btn" type="button" data-act="new">Novi tiket</button></div></div>`;
+      return;
+    }
+    const t = current();
+    const closed = t.status === "resolved";
+    const { rows, hasMore } = SC.visibleMessages(t, state.pages[t.id] || 1);
+    el.innerHTML = head(esc(t.subject), `<button class="ib" type="button" data-act="props" aria-pressed="${state.props}" aria-controls="props" aria-label="Detalji tiketa" title="Detalji (I)">${icon("panel", 15)}</button>`) + `
+      <dl class="props" id="props"${state.props ? "" : " hidden"}>
+        <div><dt>Status</dt><dd>${glyph(t)}${STATUS[t.status].label}</dd></div>
+        <div><dt>Broj</dt><dd><span class="mono">${SC.shortId(t.id)}</span><button class="copy" type="button" data-act="copy" aria-label="Kopiraj broj tiketa">${icon("copy", 13)}</button><span class="copied" role="status"></span></dd></div>
+        <div><dt>Otvoren</dt><dd>${time(t.created_at, SC.compactTime(t.created_at))}</dd></div>
+        <div><dt>Poslednja aktivnost</dt><dd>${time(t.updated_at, SC.compactTime(t.updated_at))}</dd></div>
+        <div class="hint">${STATUS[t.status].hint}</div>
+      </dl>
+      <ol class="log" id="log" role="log" aria-label="Poruke" aria-live="polite" aria-relevant="additions" tabindex="0">
+        ${hasMore ? `<li class="older"><button class="btn btn-q" type="button" data-act="older">Učitaj starije poruke</button></li>` : `<li class="event">${icon("inbox", 13)}Tiket otvoren · ${time(t.created_at, SC.fullTime(t.created_at))}</li>`}
+        ${SC.byDay(rows).map((day) => `<li class="day" role="separator">${SC.dayLabel(day.date)}</li>` + day.groups.map((g) => {
+          const sup = g[0].sender === "support", who = sup ? "Foodrino podrška" : "Ti";
+          return g.map((m, i) => i
+            ? `<li class="m cont ${sup ? "m--support" : "m--user"}${m.fresh ? " is-new" : ""}"><span class="gutter">${time(m.created_at, SC.clock(m.created_at))}</span><div><span class="sr-only">${who}: </span><div class="m-body">${esc(m.body)}</div></div></li>`
+            : `<li class="m ${sup ? "m--support" : "m--user"}${m.fresh ? " is-new" : ""}"><span class="av" aria-hidden="true">${sup ? "F" : "Ti"}</span><div><div class="m-head"><b>${who}</b>${time(m.created_at, SC.clock(m.created_at))}</div><div class="m-body">${esc(m.body)}</div></div></li>`).join("");
+        }).join("")).join("")}
+      </ol>
+      <button class="btn btn-q jump" type="button" data-act="jump" hidden>${icon("down", 13)}Najnovije</button>
+      ${closed ? `<div class="closed" role="status">${glyph(t)}<p><b>Razgovor je završen.</b>Ovaj tiket je označen kao rešen.</p><button class="btn btn-q" type="button" data-act="new">Novi tiket</button></div>`
+        : `<form class="composer" id="cf" novalidate><div class="cbox"><label class="sr-only" for="cta">Odgovor podršci</label>
+          <textarea id="cta" rows="1" data-max="160" maxlength="${SC.MESSAGE_LIMIT}" placeholder="Odgovori podršci…" aria-describedby="chint cerr"></textarea>
+          <button class="btn" type="submit" id="csend">${icon("send", 13)}Pošalji</button></div>
+          <div class="cfoot"><span class="hint" id="chint"><kbd>Enter</kbd> šalje · <kbd>Shift</kbd>+<kbd>Enter</kbd> novi red</span><span class="count" id="ccount" aria-live="polite"></span></div>
+          <p class="err" id="cerr" role="alert"></p></form>`}`;
+    const log = $("#log"); log.scrollTop = log.scrollHeight;
+    log.addEventListener("scroll", () => { $(".jump").hidden = SC.nearBottom(log); }, { passive: true });
+    if (!closed) wireComposer(t);
+  }
+
+  function wireComposer(t) {
+    const form = $("#cf"), ta = $("#cta"), err = $("#cerr"), send = $("#csend"), count = $("#ccount");
+    ta.value = state.drafts[t.id] || "";
+    const sync = () => { state.drafts[t.id] = ta.value; const left = SC.MESSAGE_LIMIT - ta.value.length; count.textContent = left < 500 ? `još ${left}` : ""; count.classList.toggle("over", left < 100); };
+    ta.addEventListener("input", sync); sync();
+    SC.bindComposer(ta, () => form.requestSubmit());
+    if (state.error) err.innerHTML = icon("alert", 13) + esc(state.error);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.pending) return;
+      const body = ta.value.trim();
+      if (!body) { err.innerHTML = icon("alert", 13) + ERRORS.body; return ta.focus(); }
+      state.pending = true; err.textContent = ""; ta.readOnly = true; send.disabled = true; send.lastChild.textContent = "Šaljem…";
+      try {
+        const res = await SC.simulate("reply");
+        t.messages.push({ id: res.id, sender: "user", body, created_at: res.created_at, fresh: true });
+        t.updated_at = res.created_at; t.status = "waiting_support"; state.drafts[t.id] = ""; state.error = "";
+        state.tickets.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        state.pending = false; renderList(); renderPane(); $("#cta")?.focus();
+      } catch (ex) {
+        state.pending = false; state.error = ex.message; ta.readOnly = false; send.disabled = false; send.lastChild.textContent = "Pošalji";
+        err.innerHTML = icon("alert", 13) + esc(ex.message); ta.focus();
+      }
+    });
+  }
+
+  function select(id, focusHeading = true) {
+    state.sel = id; state.error = "";
+    const t = current(); if (t) t.unread = false;
+    renderList(); renderPane();
+    if (focusHeading) $("#th-h")?.focus({ preventScroll: true });
+  }
+  function closePane() {
+    const id = state.sel; state.sel = null; renderList(); renderPane();
+    ($(`.row[data-id="${id}"]`) || $(".row"))?.focus();
+  }
+
+  // New ticket dialog (native <dialog>: focus trap, Esc and inert background for free).
+  const dlg = $("#dlg");
+  let opener = null;
+  function openNew() {
+    opener = document.activeElement;
+    dlg.innerHTML = `<form id="nf" novalidate>
+      <header><h2 id="dlg-h">Novi tiket</h2><button class="ib" type="button" data-dlg="close" aria-label="Zatvori">${icon("x", 15)}</button></header>
+      <div class="fields">
+        <div class="fld"><label for="n-s">Naslov</label><input id="n-s" maxlength="${SC.SUBJECT_LIMIT}" placeholder="Ukratko opiši problem" autocomplete="off" aria-describedby="n-s-err">
+          <div class="fld-foot"><span class="ferr" id="n-s-err"></span><span class="count" id="n-s-count">0/${SC.SUBJECT_LIMIT}</span></div></div>
+        <div class="fld"><label for="n-b">Opis</label><textarea id="n-b" maxlength="${SC.MESSAGE_LIMIT}" placeholder="Reci nam šta se dogodilo" aria-describedby="n-b-err n-tips"></textarea>
+          <div class="fld-foot"><span class="ferr" id="n-b-err"></span></div></div>
+      </div>
+      <p class="tips" id="n-tips"><b>Pomaže nam:</b> stranica na kojoj se desilo, koraci do problema i šta si očekivao.</p>
+      <p class="err" id="n-err" role="alert"></p>
+      <footer><span class="limit">Najviše 5 novih tiketa u 2 sata.</span><button class="btn btn-q" type="button" data-dlg="close">Otkaži</button>
+        <button class="btn" type="submit" id="n-send">Pošalji tiket <kbd aria-hidden="true">Ctrl ↵</kbd></button></footer></form>`;
+    dlg.showModal();
+    const form = dlg.querySelector("#nf"), s = dlg.querySelector("#n-s"), b = dlg.querySelector("#n-b"), btn = dlg.querySelector("#n-send"), q = (x) => dlg.querySelector(x);
+    s.focus();
+    s.addEventListener("input", () => { q("#n-s-count").textContent = `${s.value.length}/${SC.SUBJECT_LIMIT}`; s.removeAttribute("aria-invalid"); q("#n-s-err").textContent = ""; });
+    b.addEventListener("input", () => { b.removeAttribute("aria-invalid"); q("#n-b-err").textContent = ""; });
+    form.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); } });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.pending) return;
+      const subject = s.value.trim(), body = b.value.trim();
+      if (!subject) { s.setAttribute("aria-invalid", "true"); q("#n-s-err").textContent = ERRORS.subject; }
+      if (!body) { b.setAttribute("aria-invalid", "true"); q("#n-b-err").textContent = ERRORS.body; }
+      if (!subject || !body) return (!subject ? s : b).focus();
+      state.pending = true; btn.disabled = true; btn.firstChild.textContent = "Šaljem… "; s.readOnly = b.readOnly = true; q("#n-err").textContent = "";
+      try {
+        const res = await SC.simulate("ticket");
+        state.tickets.unshift({ id: res.id, subject, status: "waiting_support", unread: false, created_at: res.created_at, updated_at: res.created_at, messages: [{ id: res.id + "m", sender: "user", body, created_at: res.created_at }] });
+        state.pending = false; state.tab = "all"; state.q = ""; $("#q").value = "";
+        dlg.close(); opener = null; select(res.id);
+      } catch (ex) {
+        state.pending = false; btn.disabled = false; btn.firstChild.textContent = "Pošalji tiket "; s.readOnly = b.readOnly = false;
+        q("#n-err").innerHTML = icon("alert", 13) + esc(ex.message);
+      }
+    });
+  }
+  dlg.addEventListener("cancel", (e) => { if (state.pending) e.preventDefault(); });
+  dlg.addEventListener("click", (e) => { if (e.target.closest('[data-dlg="close"]') && !state.pending) dlg.close(); });
+  dlg.addEventListener("close", () => { opener?.focus?.(); opener = null; });
+
+  root.addEventListener("click", (e) => {
+    const row = e.target.closest(".row[data-id]");
+    if (row) { e.preventDefault(); return select(row.dataset.id, !mqWide.matches); }
+    const tab = e.target.closest("[data-tab]");
+    if (tab) { state.tab = tab.dataset.tab; renderList(); return $(`[data-tab="${state.tab}"]`).focus(); }
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "new") openNew();
+    else if (act === "close") closePane();
+    else if (act === "clear") { state.tab = "all"; state.q = ""; $("#q").value = ""; renderList(); }
+    else if (act === "props") { state.props = !state.props; $("#props").hidden = !state.props; e.target.closest("button").setAttribute("aria-pressed", String(state.props)); }
+    else if (act === "jump") { const l = $("#log"); l.scrollTo({ top: l.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+    else if (act === "copy") { navigator.clipboard?.writeText(state.sel).catch(() => {}); const c = $(".copied"); c.textContent = "Kopirano"; setTimeout(() => (c.textContent = ""), 1600); }
+    else if (act === "older") {
+      const l = $("#log"), before = l.scrollHeight, top = l.scrollTop;
+      state.pages[state.sel] = (state.pages[state.sel] || 1) + 1; renderPane();
+      const l2 = $("#log"); l2.scrollTop = top + (l2.scrollHeight - before);
+    }
+  });
+  root.addEventListener("change", (e) => { if (e.target.id === "tab-sel") { state.tab = e.target.value; renderList(); $("#tab-sel").focus(); } });
+  $("#q").addEventListener("input", (e) => { state.q = e.target.value; renderList(); });
+
+  // Single-key shortcuts: only when no field is focused, no modifier is held and no dialog is open.
+  document.addEventListener("keydown", (e) => {
+    if (dlg.open || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const typing = e.target.closest?.("input, textarea, select, [contenteditable]");
+    if (e.key === "Escape") {
+      if (e.target.id === "q" && state.q) { state.q = ""; e.target.value = ""; return renderList(); }
+      if (state.sel && !typing) return closePane();
+      return;
+    }
+    if (typing) return;
+    const k = e.key.toLowerCase();
+    if (k === "c") { e.preventDefault(); openNew(); }
+    else if (e.key === "/") { e.preventDefault(); $("#q").focus(); }
+    else if (k === "i" && state.sel && state.sel !== "missing") $('[data-act="props"]')?.click();
+    else if (k === "j" || k === "k" || e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const rows = [...root.querySelectorAll(".row[data-id]")];
+      if (!rows.length || (e.key.startsWith("Arrow") && !e.target.closest(".row"))) return;
+      e.preventDefault();
+      const i = rows.indexOf(document.activeElement.closest?.(".row") || rows.find((r) => r.getAttribute("aria-current")));
+      rows[Math.max(0, Math.min(rows.length - 1, i + (k === "j" || e.key === "ArrowDown" ? 1 : -1)))].focus();
+    }
+  });
+  mqWide.addEventListener("change", () => { renderList(); renderPane(); });
+
+  renderList(); renderPane();
+})();
+</script>
+</body>
+</html>

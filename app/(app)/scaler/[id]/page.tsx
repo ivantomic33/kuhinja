@@ -9,7 +9,7 @@ import {
   type ScalerUnit,
   type ScalingMode,
 } from "@/lib/calc/scaler";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { createClient } from "@/lib/supabase/server";
 import type { IngredientUnit } from "@/lib/supabase/database.types";
 import { readWorkspacePlan } from "@/lib/workspace/plan";

@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { AuthError } from "@/components/auth/AuthError";
 import { LegalConsentFields } from "@/components/auth/LegalConsentFields";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { recordLegalConsent } from "@/lib/legal/actions";
 
 export function LegalConsentForm({ next }: { next: string }) {

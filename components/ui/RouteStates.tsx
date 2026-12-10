@@ -5,7 +5,7 @@ import { EmptyState } from "./EmptyState";
 import { BentoCard } from "./BentoCard";
 import { PageHeader } from "./PageHeader";
 import { Skeleton, TableSkeleton } from "./Skeleton";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { MotionCard } from "./MotionPrimitives";
 

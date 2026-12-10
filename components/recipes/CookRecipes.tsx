@@ -11,7 +11,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import RouteError from "@/components/ui/RouteError";
 import { useToast } from "@/components/ui/Toast";
 import { cookSr } from "@/lib/i18n/cook";
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 import type { CookRecipeDetail as Detail, CookRecipeRow } from "@/lib/recipes/cook";
 import { cn } from "@/lib/utils/cn";
 import { CookRecipeDetail } from "./CookRecipeDetail";

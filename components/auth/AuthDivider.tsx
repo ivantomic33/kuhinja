@@ -1,4 +1,4 @@
-import { sr } from "@/lib/i18n/sr";
+import * as sr from "@/lib/i18n/sr";
 
 export function AuthDivider() {
   return (
