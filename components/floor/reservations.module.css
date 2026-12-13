@@ -82,7 +82,7 @@
 .menuTable {
   --paper: #f3e9d6;
   --ink: #2b211a;
-  --terra: color-mix(in srgb, var(--accent, #ff6b35) 65%, #7a2410);
+  --terra: color-mix(in srgb, var(--accent, #ff7138) 65%, #7a2410);
   display: grid;
   gap: 1.5rem;
   /* clip, not hidden: hidden makes a scroll container and freezes the panels' view() timeline. */
@@ -168,7 +168,7 @@
 /* Venue location map (delivery-route look): slate city, lime route drawn to an orange venue pin, light card floats over. */
 .mapFrame {
   --lime: #d4ff3f;
-  --pin: var(--accent, #ff6b35);
+  --pin: var(--accent, #ff7138);
   /* The embed is centred on the venue, so the pin sits in the middle. */
   --px: 50%;
   --py: 50%;

@@ -33,7 +33,7 @@ import {
  * Mirrors the approved mockup `ROUTES` (core.js). The menu depends on role on
  * every plan (decision 2); plan only adds lock chips.
  */
-export const NAV_GROUP_IDS = ["kuhinja", "ljudi", "magacin", "nalog"] as const;
+export const NAV_GROUP_IDS = ["pregled", "kuhinja", "bezbednost", "magacin", "tim", "gosti", "sistem"] as const;
 export type NavGroupId = (typeof NAV_GROUP_IDS)[number];
 
 export type NavKey =
@@ -77,23 +77,23 @@ const R = appShellSr.routes;
 export const MY_ACCOUNT_HREF = "/settings/nalog";
 
 export const NAV_ROUTES: readonly NavRoute[] = [
-  { key: "tabla", href: "/dashboard", label: R.tabla, icon: LayoutDashboard, group: "kuhinja", cook: false },
+  { key: "tabla", href: "/dashboard", label: R.tabla, icon: LayoutDashboard, group: "pregled", cook: false },
   { key: "recepti", href: "/recipes", label: R.recepti, icon: BookOpen, group: "kuhinja", cook: true },
   { key: "sastojci", href: "/ingredients", label: R.sastojci, icon: Carrot, group: "kuhinja", cook: false },
   { key: "normativi", href: "/normativi", label: R.normativi, icon: FileText, group: "kuhinja", cook: false, lockFlag: "accountingNorms" },
-  { key: "alergeni", href: "/allergens", label: R.alergeni, icon: Wheat, group: "kuhinja", cook: false, lockFlag: "allergens" },
-  { key: "haccp", href: "/haccp", label: R.haccp, icon: ShieldCheck, group: "kuhinja", cook: true, lockFlag: "haccp" },
-  { key: "smena", href: "/shift", label: R.smena, icon: ClipboardList, group: "ljudi", cook: true },
-  { key: "raspored", href: "/raspored", label: R.raspored, cookLabel: R.rasporedCook, icon: CalendarDays, group: "ljudi", cook: true, lockFlag: "scheduling" },
-  { key: "recenzije", href: "/recenzije", label: R.recenzije, icon: Star, group: "ljudi", cook: false, lockFlag: "reviewAlerts" },
-  { key: "stolovi", href: "/stolovi", label: R.stolovi, icon: Armchair, group: "ljudi", cook: false, lockFlag: "tableReservations", soon: true },
+  { key: "haccp", href: "/haccp", label: R.haccp, icon: ShieldCheck, group: "bezbednost", cook: true, lockFlag: "haccp" },
+  { key: "alergeni", href: "/allergens", label: R.alergeni, icon: Wheat, group: "bezbednost", cook: false, lockFlag: "allergens" },
   { key: "trebovanje", href: "/trebovanje", label: R.trebovanje, icon: Inbox, group: "magacin", cook: true },
   { key: "narudzbenice", href: "/purchase-orders", label: R.narudzbenice, icon: Truck, group: "magacin", cook: false, lockFlag: "purchaseOrders" },
   { key: "skladiste", href: "/skladiste", label: R.skladiste, icon: Droplets, group: "magacin", cook: false },
   { key: "popis", href: "/popis", label: R.popis, icon: ClipboardCheck, group: "magacin", cook: false, lockFlag: "stockInventory" },
   { key: "otpad", href: "/otpad", label: R.otpad, icon: Trash2, group: "magacin", cook: false, lockFlag: "wasteLog" },
-  { key: "uvoz", href: "/uvoz", label: R.uvoz, icon: Upload, group: "magacin", cook: false },
-  { key: "podesavanja", href: "/settings", label: R.podesavanja, cookLabel: R.podesavanjaCook, icon: Settings2, group: "nalog", cook: true },
+  { key: "smena", href: "/shift", label: R.smena, icon: ClipboardList, group: "tim", cook: true },
+  { key: "raspored", href: "/raspored", label: R.raspored, cookLabel: R.rasporedCook, icon: CalendarDays, group: "tim", cook: true, lockFlag: "scheduling" },
+  { key: "recenzije", href: "/recenzije", label: R.recenzije, icon: Star, group: "gosti", cook: false, lockFlag: "reviewAlerts" },
+  { key: "stolovi", href: "/stolovi", label: R.stolovi, icon: Armchair, group: "gosti", cook: false, lockFlag: "tableReservations", soon: true },
+  { key: "uvoz", href: "/uvoz", label: R.uvoz, icon: Upload, group: "sistem", cook: false },
+  { key: "podesavanja", href: "/settings", label: R.podesavanja, cookLabel: R.podesavanjaCook, icon: Settings2, group: "sistem", cook: true },
 ];
 
 export const BOTTOM_NAV_SEF: readonly NavKey[] = ["tabla", "sastojci", "recepti", "skladiste"];

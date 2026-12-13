@@ -10,16 +10,17 @@ Vrednosti se održavaju u [app/globals.css](app/globals.css).
 
 | Token | Vrednost | Primena |
 | --- | --- | --- |
-| `--background` | `#0B0B0E` | Platno aplikacije. |
-| `--sidebar-bg` | `#111113` | Pozadina bočne navigacije. |
-| `--surface`, `--surface-2`, `--surface-3` | `#18181B`, `#1F1F23`, `#27272A` | Kartice, polja i istaknute površine. |
-| `--border`, `--border-strong` | `#27272A`, `#3F3F46` | Okviri i razdelnici. |
-| `--text`, `--text-2`, `--text-3` | `#FAFAFA`, `#A1A1AA`, `#9898A1` | Primarni, sekundarni i pomoćni tekst. |
-| `--accent`, `--accent-hover`, `--accent-pressed` | `#FF6B35`, `#FF7F50`, `#E85A28` | Mirovanje, prelazak pokazivačem i pritisak na primarnu akciju. |
-| `--accent-ink` | `var(--background)` (`#0B0B0E`) | Tekst i ikone na punoj akcentnoj pozadini. |
-| `--ring` | `#FF6B35` | Vidljiv fokus tastature. |
-| `--success`, `--warning`, `--danger` | `#22C55E`, `#F59E0B`, `#EF4444` | Uspeh, upozorenje i destruktivne akcije. |
-| `--danger-text` | `#F87171` | Crveni tekst na tamnoj ili zatamnjenoj površini. |
+| `--background` | `#101114` | Platno aplikacije. |
+| `--sidebar-bg` | `#121318` | Pozadina bočne navigacije. |
+| `--surface`, `--surface-2`, `--surface-3` | `#181A20`, `#20232B`, `#252832` | Kartice, polja i istaknute površine. |
+| `--border`, `--border-strong` | `rgba(255,255,255,.07)`, `rgba(255,255,255,.14)` | Okviri i razdelnici. |
+| `--text`, `--text-2`, `--text-3` | `#F5F5F7`, `#9297A3`, `#7D8390` | Primarni, sekundarni i pomoćni tekst. Pomoćni tekst je svetliji od predloga `#666D79` da bi zadržao kontrast 4,5:1. |
+| `--accent`, `--accent-hover`, `--accent-pressed` | `#FF7138`, `#FF8552`, `#E8602B` | Mirovanje, prelazak pokazivačem i pritisak na primarnu akciju. |
+| `--accent-2` | `#FFB45C` | Sekundarni akcenat, retko: druga serija u grafikonu. |
+| `--accent-ink` | `var(--background)` (`#101114`) | Tekst i ikone na punoj akcentnoj pozadini. |
+| `--ring` | `#FF7138` | Vidljiv fokus tastature. |
+| `--success`, `--warning`, `--danger`, `--info` | `#35C98B`, `#F5B942`, `#F06464`, `#58A6FF` | Uspeh, upozorenje, destruktivne akcije i informacije. |
+| `--danger-text` | `#F47A7A` | Crveni tekst na tamnoj ili zatamnjenoj površini. |
 | `--radius-sm` do `--radius-xl` | `8`, `10`, `14`, `20px` | Kontrole, kartice i dijalozi. |
 | `--app-max`, `--tap` | `1400px`, `44px` | Maksimalna širina sadržaja i ciljna veličina dodira. |
 | `--page-pad` | `24px`, `16px` ispod 720 px | Unutrašnji razmak stranice. Na mobilnom se pri dnu dodaje prostor za navigaciju. |

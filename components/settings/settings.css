@@ -6,25 +6,25 @@
    Dialogs portal to <body>, so their layer gets the same mapping while Settings is open. */
 .stx,
 body:has(.stx) > [role="presentation"] {
-  --stx-bg: #0d0d0d;
-  --stx-side: #131313;
-  --stx-surface: #161616;
-  --stx-elev: #1e1e1e;
-  --stx-hover: #252525;
-  --stx-line: #2c2c2c;
-  --stx-line-strong: #393939;
-  --stx-accent: #ff6b35;
-  --stx-accent-light: #ff7f50;
-  --stx-accent-muted: #e85a28;
+  --stx-bg: #101114;
+  --stx-side: #121318;
+  --stx-surface: #181a20;
+  --stx-elev: #20232b;
+  --stx-hover: #252832;
+  --stx-line: rgba(255, 255, 255, 0.07);
+  --stx-line-strong: rgba(255, 255, 255, 0.14);
+  --stx-accent: #ff7138;
+  --stx-accent-light: #ff8552;
+  --stx-accent-muted: #e8602b;
   --stx-accent-surface: #2e1d16;
   --stx-accent-line: #683421;
-  --stx-text: #f4f3ef;
-  --stx-text-2: #b5b5b5;
-  --stx-text-3: #989898;
-  --stx-success: #65b88b;
-  --stx-warning: #d7a45d;
-  --stx-danger: #e26666;
-  --stx-info: #8faacd;
+  --stx-text: #f5f5f7;
+  --stx-text-2: #9297a3;
+  --stx-text-3: #7d8390;
+  --stx-success: #35c98b;
+  --stx-warning: #f5b942;
+  --stx-danger: #f06464;
+  --stx-info: #58a6ff;
   --stx-r-sm: 6px;
   --stx-r-md: 8px;
   --stx-r-lg: 12px;
@@ -51,29 +51,29 @@ body:has(.stx) > [role="presentation"] {
   --accent: var(--stx-accent);
   --accent-hover: var(--stx-accent-light);
   --accent-pressed: var(--stx-accent-muted);
-  --accent-ink: #0b0b0e;
-  --text-on-accent: #0b0b0e;
+  --accent-ink: #101114;
+  --text-on-accent: #101114;
   --accent-soft: var(--stx-accent-surface);
   --accent-soft-strong: var(--stx-accent-surface);
-  --accent-soft-faint: rgba(255, 107, 53, 0.05);
-  --accent-wash: rgba(255, 107, 53, 0.08);
+  --accent-soft-faint: rgba(255, 113, 56, 0.05);
+  --accent-wash: rgba(255, 113, 56, 0.08);
   --accent-line: var(--stx-accent-line);
   --accent-muted: var(--stx-accent-surface);
   --success: var(--stx-success);
-  --success-soft: rgba(101, 184, 139, 0.1);
-  --success-line: rgba(101, 184, 139, 0.32);
+  --success-soft: rgba(53, 201, 139, 0.1);
+  --success-line: rgba(53, 201, 139, 0.32);
   --warning: var(--stx-warning);
-  --warning-soft: rgba(215, 164, 93, 0.1);
-  --warning-line: rgba(215, 164, 93, 0.32);
+  --warning-soft: rgba(245, 185, 66, 0.1);
+  --warning-line: rgba(245, 185, 66, 0.32);
   --warning-ink: var(--stx-warning);
   --danger: var(--stx-danger);
   --danger-text: var(--stx-danger);
   --danger-ink: #f0a3a3;
-  --danger-soft: rgba(226, 102, 102, 0.1);
-  --danger-muted: rgba(226, 102, 102, 0.1);
+  --danger-soft: rgba(240, 100, 100, 0.1);
+  --danger-muted: rgba(240, 100, 100, 0.1);
   --ring: var(--stx-accent);
   --ring-offset: var(--stx-bg);
-  --focus: 0 0 0 3px rgba(255, 107, 53, 0.28);
+  --focus: 0 0 0 3px rgba(255, 113, 56, 0.28);
   --overlay: rgba(0, 0, 0, 0.72);
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
@@ -157,8 +157,8 @@ body:has(.stx) { background-color: #0d0d0d; }
 .stx-nav-link.is-active .stx-nav-ic { color: var(--stx-accent); }
 .stx-nav-link.is-danger,
 .stx-nav-link.is-danger .stx-nav-ic { color: var(--stx-danger); }
-.stx-nav-link.is-danger:hover { background: rgba(226, 102, 102, 0.08); }
-.stx-nav-link.is-danger.is-active { background: rgba(226, 102, 102, 0.12); color: #f0a3a3; }
+.stx-nav-link.is-danger:hover { background: rgba(240, 100, 100, 0.08); }
+.stx-nav-link.is-danger.is-active { background: rgba(240, 100, 100, 0.12); color: #f0a3a3; }
 
 @media (max-width: 1023px) {
   .stx-side { margin: 0 calc(-1 * var(--page-pad)) 4px; border-bottom: 1px solid var(--stx-line); }
@@ -232,7 +232,7 @@ body:has(.stx) { background-color: #0d0d0d; }
 .stx-sec.is-danger .stx-sec-title { color: #f0a3a3; }
 
 .stx-panel { min-width: 0; overflow: hidden; border: 1px solid var(--stx-line); border-radius: var(--stx-r-lg); background: var(--stx-surface); }
-.stx-panel.is-danger { border-color: rgba(226, 102, 102, 0.35); }
+.stx-panel.is-danger { border-color: rgba(240, 100, 100, 0.35); }
 .stx-panel-f {
   display: flex;
   flex-wrap: wrap;
@@ -285,9 +285,9 @@ body:has(.stx) { background-color: #0d0d0d; }
 /* Shared chips / switch: swap their fixed hues for the settings palette. */
 .stx .tp-chip,
 body:has(.stx) > [role="presentation"] .tp-chip { border-color: var(--stx-line-strong); background: var(--stx-elev); color: var(--stx-text-2); }
-.stx .tp-chip[data-tone="ok"] { border-color: rgba(101, 184, 139, 0.32); background: rgba(101, 184, 139, 0.08); color: var(--stx-success); }
-.stx .tp-chip[data-tone="warn"] { border-color: rgba(215, 164, 93, 0.32); background: rgba(215, 164, 93, 0.08); color: var(--stx-warning); }
-.stx .tp-chip[data-tone="bad"] { border-color: rgba(226, 102, 102, 0.32); background: rgba(226, 102, 102, 0.08); color: var(--stx-danger); }
+.stx .tp-chip[data-tone="ok"] { border-color: rgba(53, 201, 139, 0.32); background: rgba(53, 201, 139, 0.08); color: var(--stx-success); }
+.stx .tp-chip[data-tone="warn"] { border-color: rgba(245, 185, 66, 0.32); background: rgba(245, 185, 66, 0.08); color: var(--stx-warning); }
+.stx .tp-chip[data-tone="bad"] { border-color: rgba(240, 100, 100, 0.32); background: rgba(240, 100, 100, 0.08); color: var(--stx-danger); }
 .stx .tp-chip[data-tone="info"] { border-color: rgba(143, 170, 205, 0.32); background: rgba(143, 170, 205, 0.08); color: var(--stx-info); }
 .stx .tp-sw[aria-checked="true"] { border-color: var(--stx-accent-line); background: var(--stx-accent-surface); }
 
@@ -331,7 +331,7 @@ body:has(.stx) > [role="presentation"] .tp-chip { border-color: var(--stx-line-s
   .stx-savebar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 }
 .stx-savebar-msg { display: inline-flex; align-items: center; gap: 10px; }
-.stx-savebar-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--stx-accent); box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.15); }
+.stx-savebar-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--stx-accent); box-shadow: 0 0 0 4px rgba(255, 113, 56, 0.15); }
 .stx-savebar-acts { display: flex; gap: 8px; }
 @keyframes stx-rise { from { opacity: 0; transform: translateY(6px); } }
 
@@ -507,7 +507,7 @@ body:has(.stx) > [role="presentation"] .tp-chip { border-color: var(--stx-line-s
 /* ---------- Opasna zona ---------- */
 .stx-consequences { display: grid; gap: 8px; margin: 0; padding: 16px 16px 16px 34px; color: var(--stx-text-2); font-size: 13px; line-height: 1.5; }
 .stx-consequences li::marker { color: var(--stx-danger); }
-.stx-danger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-top: 1px solid rgba(226, 102, 102, 0.2); background: rgba(226, 102, 102, 0.04); }
+.stx-danger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-top: 1px solid rgba(240, 100, 100, 0.2); background: rgba(240, 100, 100, 0.04); }
 .stx-danger-row b { display: block; color: var(--stx-text); font-size: 13.5px; font-weight: 600; }
 .stx-danger-row small { display: block; color: var(--stx-text-3); font-size: 12.5px; }
 

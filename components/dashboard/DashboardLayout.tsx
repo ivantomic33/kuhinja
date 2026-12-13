@@ -73,22 +73,24 @@ export function DashboardSkeleton() {
   );
   return (
     <div className={styles.dashboard} role="status" aria-label={sr.listStates.dashboard.loading} aria-busy="true">
-      <div className={styles.hero}>
+      <div className={styles.header}>
         <h1 className="sr-only">{sr.dashboard.title}</h1>
-        <div className={styles.heroMain}>
-          <Skeleton className="h-7 w-40 rounded-full" />
-          <Skeleton className="h-11 w-72" />
+        <div className={styles.headMain}>
           <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-9 w-72" />
+          <Skeleton className="h-4 w-64" />
         </div>
-        <div className={styles.quick}>
-          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-16 w-full rounded-2xl" />)}
+        <div className={styles.headActions}>
+          <Skeleton className="h-11 w-36 rounded-[10px]" />
+          <Skeleton className="h-11 w-36 rounded-[10px]" />
         </div>
       </div>
       <div className={styles.metrics}>
         {Array.from({ length: 4 }, (_, index) => (
           <div key={index} className="tp-kpi">
             <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="h-6 w-full" />
             <Skeleton className="h-4 w-3/4" />
           </div>
         ))}
@@ -97,7 +99,10 @@ export function DashboardSkeleton() {
         {card(0, 5)}
         <div className={styles.col}>{card(1, 4)}</div>
       </div>
-      {card(2, 4)}
+      <div className={styles.widgets}>
+        {card(2, 4)}
+        {card(3, 4)}
+      </div>
     </div>
   );
 }

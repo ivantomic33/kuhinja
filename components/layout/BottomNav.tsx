@@ -127,7 +127,7 @@ export function BottomNav({ shell }: { shell: ShellContext }) {
                     </Link>
                   );
                 })}
-                {group === "nalog" ? (
+                {group === "sistem" ? (
                   <Link
                     href={MY_ACCOUNT_HREF}
                     aria-current={matchesNavPath(pathname, MY_ACCOUNT_HREF) ? "page" : undefined}

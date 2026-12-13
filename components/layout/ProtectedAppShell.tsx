@@ -13,6 +13,8 @@ import { getPlanDetails } from "@/lib/supabase/plan-server";
 import { hasRequiredConsents } from "@/lib/legal/consent";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { SIDEBAR_COOKIE } from "@/components/layout/shell-types";
 import { getEntitlements } from "@/lib/plan/entitlements";
 
 /** Shared authenticated shell for app routes and standalone pages like /premium. */
@@ -51,7 +53,8 @@ export default async function ProtectedAppShell({ children }: { children: ReactN
     redirect("/odrzavanje");
   }
 
-  const shell = await shellPromise;
+  const [shell, cookieStore] = await Promise.all([shellPromise, cookies()]);
+  const sidebarCollapsed = cookieStore.get(SIDEBAR_COOKIE)?.value === "rail";
 
   const initialPlan: PlanQueryResult = {
     ...planDetails,
@@ -72,6 +75,7 @@ export default async function ProtectedAppShell({ children }: { children: ReactN
           shell={shell}
           supportUserId={user.id}
           initialPlan={initialPlan}
+          sidebarCollapsed={sidebarCollapsed}
           banners={gate.banners.length ? <AppBanners banners={gate.banners} /> : null}
         >
           {children}

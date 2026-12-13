@@ -35,7 +35,7 @@
 }
 
 .r-grid :is(th, td).today {
-  background-image: linear-gradient(rgba(255, 107, 53, 0.07), rgba(255, 107, 53, 0.07));
+  background-image: linear-gradient(rgba(255, 113, 56, 0.07), rgba(255, 113, 56, 0.07));
 }
 
 .r-grid thead th {

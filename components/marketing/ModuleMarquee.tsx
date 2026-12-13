@@ -2,7 +2,7 @@ import { NAV_ROUTES } from "@/components/layout/nav-routes";
 import "./landing-fx.css";
 
 /** Every working-area module of the app (account pages left out). */
-const modules = NAV_ROUTES.filter((route) => route.group !== "nalog");
+const modules = NAV_ROUTES.filter((route) => route.key !== "podesavanja");
 
 function ModuleList({ duplicate = false }: { duplicate?: boolean }) {
   return (

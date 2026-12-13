@@ -1,10 +1,13 @@
 /** Serbian copy for the redesigned app shell (sidebar, top bar, bottom nav, Još sheet). */
 export const appShellSr = {
   groups: {
+    pregled: "Pregled",
     kuhinja: "Kuhinja",
-    ljudi: "Ljudi",
-    magacin: "Magacin",
-    nalog: "Nalog",
+    bezbednost: "Bezbednost hrane",
+    magacin: "Magacin i nabavka",
+    tim: "Tim",
+    gosti: "Gosti",
+    sistem: "Sistem",
   },
   routes: {
     tabla: "Tabla",
@@ -59,4 +62,16 @@ export const appShellSr = {
   filters: "Filteri",
   filtersApply: "Primeni",
   sidebar: "Bočna traka",
+  sidebarCollapse: "Skupi bočnu traku",
+  sidebarExpand: "Proširi bočnu traku",
+  searchField: "Pretraži module i komande",
+  quick: {
+    open: "Brze radnje",
+    label: "Novo",
+    sale: "Unesi prodaju",
+    import: "Uvezi prodaju sa kase",
+    order: "Narudžbine dobavljačima",
+    request: "Trebovanje",
+    shift: "Današnja smena",
+  },
 } as const;

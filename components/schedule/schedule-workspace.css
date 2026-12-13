@@ -184,7 +184,7 @@
 .r-my-card > .r-toolbar { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
 .r-myweek.r-myweek-7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 14px; list-style: none; }
 .r-myweek-7 .r-myday { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-height: 136px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
-.r-myweek-7 .r-myday.today { border-color: rgba(255, 107, 53, 0.45); box-shadow: none; }
+.r-myweek-7 .r-myday.today { border-color: rgba(255, 113, 56, 0.45); box-shadow: none; }
 .r-myday-h { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: var(--fs-sm); }
 .r-myday-h b { font-weight: 600; }
 .r-myday-h span { color: var(--text-3); font-size: var(--fs-xs); }

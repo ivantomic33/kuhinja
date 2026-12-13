@@ -20,6 +20,9 @@ export type ShellContext = {
   isAdmin: boolean;
 };
 
+/** Cookie with the desktop sidebar state ("rail" = collapsed); read on the server so the first paint has the right width. */
+export const SIDEBAR_COOKIE = "tp_sidebar";
+
 export function initialsFrom(name?: string | null, fallback = "T"): string {
   const source = (name || fallback).trim();
   const parts = source.split(/\s+/).filter(Boolean);

@@ -110,7 +110,7 @@ export function ScheduleScene() {
   return (
     <Stage label="Raspored" pill={{ icon: CalendarCheck, text: "Nedelja popunjena", tone: "accent" }}>
       <div className={`relative w-[320px] overflow-visible p-0 ${PANEL}`}>
-        <div className="relative flex h-12 items-center justify-center rounded-t-[18px] bg-[linear-gradient(180deg,#ff8a5c,#ff6b35)]">
+        <div className="relative flex h-12 items-center justify-center rounded-t-[18px] bg-[linear-gradient(180deg,#ff8a5c,#ff7138)]">
           {[-1, 1].map((s) => (
             <span
               key={s}
@@ -176,7 +176,7 @@ export function ReviewsScene() {
       <div className="relative">
         <div className={`relative w-[330px] px-6 pt-5 pb-6 ${PANEL}`}>
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#ff8a5c,#ff6b35)] text-[14px] font-bold text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#ff8a5c,#ff7138)] text-[14px] font-bold text-white">
               M
             </span>
             <div className="flex flex-col gap-1.5">
