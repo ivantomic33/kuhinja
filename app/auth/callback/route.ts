@@ -41,9 +41,16 @@ export async function GET(request: NextRequest) {
     login.searchParams.set("next", next);
   }
 
-  if (code) {
+  // Recovery emails carry a token_hash (works in any browser); PKCE `code` needs
+  // the verifier cookie from the browser that requested the email.
+  const tokenHash = z.string().trim().min(1).max(512).safeParse(searchParams.get("token_hash")).data;
+  const isRecovery = searchParams.get("type") === "recovery";
+
+  if (code || (tokenHash && isRecovery)) {
     const supabase = await createClient();
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = tokenHash && isRecovery
+      ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" })
+      : await supabase.auth.exchangeCodeForSession(code!);
 
     // The exchange response comes from Auth and supplies the verified user.
     const user = data.user;
@@ -88,6 +95,10 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Expired or already-used reset link: let the user request a new one.
+  if (next === "/reset-password") {
+    return NextResponse.redirect(new URL("/forgot-password", origin));
+  }
   if (searchParams.has("code") || searchParams.has("error") || searchParams.has("error_code")) {
     login.searchParams.set("callback", "retry");
   }

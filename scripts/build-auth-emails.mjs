@@ -7,14 +7,14 @@ const SITE = "https://www.foodrino.com";
 const ACCENT = "#ff6b35";
 const INK = "#0b0b0e";
 
-const button = (label) => `
+const button = (label, url = "{{ .ConfirmationURL }}") => `
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px">
   <tr><td bgcolor="${ACCENT}" style="border-radius:10px">
-    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:700;color:${INK};text-decoration:none;border-radius:10px">${label}</a>
+    <a href="${url}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:700;color:${INK};text-decoration:none;border-radius:10px">${label}</a>
   </td></tr>
 </table>
 <p style="margin:20px 0 0;font-size:13px;line-height:20px;color:#71717a">Dugme ne radi? Kopiraj ovaj link u pregledač:<br>
-<a href="{{ .ConfirmationURL }}" style="color:${ACCENT};word-break:break-all">{{ .ConfirmationURL }}</a></p>`;
+<a href="${url}" style="color:${ACCENT};word-break:break-all">${url}</a></p>`;
 
 const code = `
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px">
@@ -99,7 +99,8 @@ const templates = {
     preheader: "Postavi novu lozinku za svoj Foodrino nalog.",
     title: "Resetovanje lozinke",
     body: "Primili smo zahtev za novu lozinku za nalog {{ .Email }}. Klikni na dugme ispod i izaberi novu lozinku.",
-    action: button("Postavi novu lozinku"),
+    // token_hash link works in any browser; {{ .ConfirmationURL }} uses PKCE and fails off-device.
+    action: button("Postavi novu lozinku", "{{ .SiteURL }}/auth/callback?next=/reset-password&token_hash={{ .TokenHash }}&type=recovery"),
     note: `Link važi ograničeno vreme i može se iskoristiti samo jednom. ${ignore}`,
   },
   reauthentication: {
