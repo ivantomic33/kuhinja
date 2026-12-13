@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Suspense, use, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Format } from "@number-flow/react";
 import {
-  AlertTriangle, ArrowDown, ArrowUp, ArrowUpRight, BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList,
-  Flame, Leaf, ListChecks, Lock, PieChart, Plus, ReceiptText, TrendingUp, Truck, UtensilsCrossed, Warehouse,
+  AlertTriangle, ArrowDown, ArrowUp, BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList,
+  Flame, Leaf, ListChecks, Lock, PieChart, Plus, ReceiptText, TrendingUp, Truck, UtensilsCrossed, Warehouse, Zap,
   type LucideIcon,
 } from "lucide-react";
 import { OfflineCacheSeeder } from "@/components/offline/OfflineCacheSeeder";
@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import RouteError from "@/components/ui/RouteError";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { foodCostPercentFromPrices } from "@/lib/calc/foodcost";
+import { smoothPath, type ChartPoint } from "@/lib/dashboard/chart-path";
 import { foodCostSeries, type FoodCostDay, type FoodCostSeries } from "@/lib/dashboard/hero";
 import type { HeroSales } from "@/lib/dashboard/hero-server";
 import type { DashboardData, DashboardRecipeCosts } from "@/lib/dashboard/load";
@@ -108,14 +109,6 @@ function CardEmpty({ icon: Icon, title, text, action, tone }: { icon: LucideIcon
   );
 }
 
-function CardSkeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <div className="tb-cd-b grid gap-2">
-      {Array.from({ length: rows }, (_, row) => <Skeleton key={row} className="h-11 w-full" />)}
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Header
 // ---------------------------------------------------------------------------
@@ -135,38 +128,26 @@ function TablaHero({ data }: { data: DashboardData }) {
     { href: "/skladiste", label: copy.actions.restock, icon: Warehouse },
   ];
   const venues = isUnlimited(entitlements.maxLocations) && data.venueCount > 1 ? copy.subtitleVenues(data.venueCount) : null;
-  const lead = [data.venueName, venues].filter(Boolean).join(" · ");
   return (
-    <section data-spotlight className={cn("fx-beam fx-beam-thick", styles.hero)} aria-labelledby="tabla-title">
+    <section data-spotlight className={styles.hero} aria-labelledby="tabla-title">
       <span aria-hidden="true" className={styles.heroAurora} />
-      <span aria-hidden="true" className={cn("landing-tiles", styles.heroTiles)} />
-      <span aria-hidden="true" className={cn("fx-lamp", styles.heroLamp)}>
-        <span className="fx-lamp-glow" />
-        <span className="fx-lamp-cone" />
-        <span className="fx-lamp-bar" />
-      </span>
-      <span aria-hidden="true" className={cn("fx-embers", styles.heroLamp)}>
-        {Array.from({ length: 14 }, (_, i) => <span key={i} />)}
-      </span>
-      <span aria-hidden="true" className={cn("fx-hero-grid", styles.heroGrid)} />
-      <span aria-hidden="true" className={styles.heroOrb} />
-      <span aria-hidden="true" className={cn(styles.heroOrb, styles.heroOrb2)} />
+      <span aria-hidden="true" className={styles.heroPhoto} />
       <div className={styles.heroMain}>
         <p className={cn("landing-enter", styles.livePill)}>
           <span aria-hidden="true" className={cn("landing-ping", styles.liveDot)} />
-          <span className="tabular-nums">{data.todayLabel}</span>
+          <span className="tabular-nums">{venues ? `${data.todayLabel} · ${venues}` : data.todayLabel}</span>
         </p>
         <h1 id="tabla-title" className={cn("landing-enter landing-enter-d1", styles.heroTitle)}>
           {data.greeting},{" "}<span className="fx-gradient-text">{data.firstName}</span>
         </h1>
-        {lead ? <p className={cn("landing-enter landing-enter-d2", styles.heroLead)}>{lead}</p> : null}
+        <p className={cn("landing-enter landing-enter-d2", styles.heroLead)}>{copy.tagline}</p>
       </div>
       <nav aria-label={copy.quickActionsLabel} className={cn("landing-enter landing-enter-d3", styles.quick)}>
         {actions.map(({ href, label, icon: Icon, primary }) => (
           <Link key={label} href={href} className={cn("focus-ring", styles.quickTile, primary && cn("fx-shine", styles.quickPrimary))}>
             <span className={styles.quickIcon} aria-hidden="true"><Icon /></span>
             <span className={styles.quickLabel}>{label}</span>
-            <ArrowUpRight className={styles.quickArrow} aria-hidden="true" />
+            <ChevronRight className={styles.quickArrow} aria-hidden="true" />
           </Link>
         ))}
       </nav>
@@ -175,28 +156,10 @@ function TablaHero({ data }: { data: DashboardData }) {
 }
 
 // ---------------------------------------------------------------------------
-// KPI row — icon tile, big number, delta + sparkline (only where real history exists)
+// KPI row — icon tile, label, big number with the delta pill beside it, one sub-line
 // ---------------------------------------------------------------------------
 
-function Sparkline({ values }: { values: number[] }) {
-  const min = Math.min(...values);
-  const span = Math.max(...values) - min || 1;
-  const points = values.map((value, index) => `${(index / (values.length - 1)) * 100},${29 - ((value - min) / span) * 26}`).join(" ");
-  return (
-    <svg className={styles.spark} viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="tabla-spark" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={ACCENT} stopOpacity="0.3" />
-          <stop offset="1" stopColor={ACCENT} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={`0,32 ${points} 100,32`} fill="url(#tabla-spark)" />
-      <polyline points={points} fill="none" stroke={ACCENT} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-type KpiDelta = { text: string; dir: "up" | "down"; good: boolean };
+type KpiDelta = { text: string; dir: "up" | "down"; good: boolean; vs: string };
 
 /** Rolls up from 0 after mount so the numbers land when the Tabla opens (NumberFlow honours reduced motion). */
 function KpiNumber({ value, format }: { value: number; format?: Format }) {
@@ -205,22 +168,7 @@ function KpiNumber({ value, format }: { value: number; format?: Format }) {
   return <AnimatedNumber value={shown} format={format} />;
 }
 
-/** Donut of the food-cost share of the price (0–100 %) with a tick at the venue's upper target. */
-function Gauge({ pct, max }: { pct: number | null; max: number }) {
-  const c = 2 * Math.PI * 18;
-  const share = pct === null ? 0 : Math.min(100, Math.max(0, pct)) / 100;
-  return (
-    <svg className={styles.gauge} viewBox="0 0 44 44" aria-hidden="true">
-      <circle cx="22" cy="22" r="18" className={styles.gaugeTrack} />
-      {share > 0 ? (
-        <circle cx="22" cy="22" r="18" className={styles.gaugeFill} strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 22 22)" />
-      ) : null}
-      <line x1="22" y1="1" x2="22" y2="7" className={styles.gaugeTick} transform={`rotate(${Math.min(100, Math.max(0, max)) * 3.6} 22 22)`} />
-    </svg>
-  );
-}
-
-function Kpi({ href, label, icon: Icon, value, format, unit, hint, delta, spark, tone, progress, gauge }: {
+function Kpi({ href, label, icon: Icon, value, format, unit, hint, delta, tone, progress }: {
   href: string;
   label: string;
   icon: LucideIcon;
@@ -230,25 +178,28 @@ function Kpi({ href, label, icon: Icon, value, format, unit, hint, delta, spark,
   unit?: string;
   hint?: ReactNode;
   delta?: KpiDelta;
-  spark?: number[];
   tone?: "bad";
   /** 0–1 share drawn as a bar under the value. */
   progress?: number;
-  gauge?: { pct: number | null; max: number };
 }) {
   return (
     <Link href={href} data-spotlight className={cn("tp-kpi fx-spot-border focus-ring", tone === "bad" && "tp-kpi-bad")}>
-      <span className={styles.kpiOrb} aria-hidden="true" />
-      <Icon className={styles.kpiMark} aria-hidden="true" />
       <span className={styles.kpiTop}>
         <span className={styles.kpiIcon} aria-hidden="true"><Icon /></span>
         <span className="tp-kpi-l">{label}</span>
-        <ArrowUpRight className={styles.kpiGo} aria-hidden="true" />
       </span>
-      <span className="tp-kpi-v fx-stat-value tabular-nums">
-        {value === null ? "—" : <KpiNumber value={value} format={format} />}
-        {value !== null && unit ? <small>{unit}</small> : null}
-        {gauge ? <Gauge pct={gauge.pct} max={gauge.max} /> : null}
+      <span className={styles.kpiRow}>
+        <span className="tp-kpi-v fx-stat-value tabular-nums">
+          {value === null ? "—" : <KpiNumber value={value} format={format} />}
+          {value !== null && unit ? <small>{unit}</small> : null}
+        </span>
+        {delta ? (
+          <span className={styles.delta} data-good={delta.good} title={delta.vs}>
+            {delta.dir === "up" ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
+            {delta.text}
+            <span className="sr-only"> {delta.vs}</span>
+          </span>
+        ) : null}
       </span>
       {progress !== undefined ? (
         <svg className={styles.meter} viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
@@ -256,18 +207,7 @@ function Kpi({ href, label, icon: Icon, value, format, unit, hint, delta, spark,
           <rect width={Math.round(Math.min(1, Math.max(0, progress)) * 100)} height="4" rx="2" fill="currentColor" />
         </svg>
       ) : null}
-      <span className={cn("tp-kpi-h", styles.kpiFoot)}>
-        <span className={styles.kpiNote}>
-          {delta ? (
-            <span className={styles.delta} data-good={delta.good}>
-              {delta.dir === "up" ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
-              {delta.text}
-            </span>
-          ) : null}
-          {hint ? <span>{hint}</span> : null}
-        </span>
-        {spark && spark.length > 1 ? <Sparkline values={spark} /> : null}
-      </span>
+      {hint ? <span className="tp-kpi-h">{hint}</span> : null}
     </Link>
   );
 }
@@ -308,7 +248,7 @@ function periodPct(days: readonly FoodCostDay[]): number | null {
   return revenue > 0 ? foodCostPercentFromPrices(cost, revenue) : null;
 }
 
-/** Trošak namirnica of the last 7 sale days vs the 7 before (p.p.); sparkline = daily % over 14 days. */
+/** Trošak namirnica of the last 7 sale days vs the 7 before (p.p.). */
 function FoodCostKpi({ target, recipeCosts, heroSales }: {
   target: VenueFoodCostTarget;
   recipeCosts: Promise<DashboardRecipeCosts>;
@@ -326,8 +266,10 @@ function FoodCostKpi({ target, recipeCosts, heroSales }: {
   const prev = periodPct(days.slice(-14, -7));
   const diff = pct !== null && prev !== null ? pct - prev : null;
   const delta: KpiDelta | undefined = diff !== null && Math.abs(diff) >= 0.05
-    ? { text: `${pctNumber.format(Math.abs(diff))} p.p. ${copy.kpi.vsLastWeek}`, dir: diff > 0 ? "up" : "down", good: diff < 0 }
+    ? { text: `${diff > 0 ? "+" : "−"}${pctNumber.format(Math.abs(diff))} p.p.`, dir: diff > 0 ? "up" : "down", good: diff < 0, vs: copy.kpi.vsLastWeek }
     : undefined;
+  const over = pct !== null && isOverVenueTarget(pct, target);
+  const targetLabel = venueTargetLabel(target);
   return (
     <Kpi
       href="/recipes"
@@ -336,11 +278,9 @@ function FoodCostKpi({ target, recipeCosts, heroSales }: {
       value={pct}
       format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
       unit={pct === null ? undefined : "%"}
-      tone={pct !== null && isOverVenueTarget(pct, target) ? "bad" : undefined}
+      tone={over ? "bad" : undefined}
       delta={delta}
-      hint={pct === null ? copy.kpi.noSales7 : delta ? undefined : copy.hero.target(venueTargetLabel(target))}
-      spark={days.slice(-14).map((day) => day.pct).filter((value): value is number => value !== null)}
-      gauge={{ pct, max: target.max }}
+      hint={pct === null ? copy.kpi.noSales7 : over ? copy.kpi.foodCostOver(targetLabel) : copy.kpi.foodCostHint(targetLabel)}
     />
   );
 }
@@ -356,17 +296,17 @@ function RecipeCountKpi({ data }: { data: DashboardData }) {
       icon={ClipboardList}
       value={count}
       progress={capped ? count / entitlements.maxRecipes : undefined}
-      hint={capped ? copy.kpi.recipeCap(count, entitlements.maxRecipes) : undefined}
+      hint={capped ? copy.kpi.recipeCap(count, entitlements.maxRecipes) : copy.kpi.recipesInBase}
     />
   );
 }
 
 function IngredientCountKpi({ data }: { data: DashboardData }) {
-  return <Kpi href="/ingredients" label={copy.kpi.ingredientCount} icon={Leaf} value={data.ingredientCount} />;
+  return <Kpi href="/ingredients" label={copy.kpi.ingredientCount} icon={Leaf} value={data.ingredientCount} hint={copy.kpi.ingredientsInBase} />;
 }
 
 // ---------------------------------------------------------------------------
-// Chart — ingredient cost (line, left axis) + trošak namirnica % (dashed, right axis)
+// Chart — ingredient cost (orange, left axis) + trošak namirnica % (violet, right axis)
 // ---------------------------------------------------------------------------
 
 type ChartDays = 7 | 30 | 90;
@@ -386,7 +326,7 @@ function axisMoney(value: number): string {
 }
 
 function ChartSvg({ series, target, days }: { series: FoodCostSeries; target: VenueFoodCostTarget; days: ChartDays }) {
-  const W = 760, H = 250, pl = 48, pr = 44, pt = 16, pb = 28;
+  const W = 760, H = 280, pl = 52, pr = 44, pt = 16, pb = 30;
   const iw = W - pl - pr, ih = H - pt - pb, n = series.days.length;
   const maxCost = niceCeil(Math.max(...series.days.map((day) => day.cost)) / 4) * 4;
   const pcts = series.days.map((day) => day.pct).filter((pct): pct is number => pct !== null);
@@ -394,27 +334,32 @@ function ChartSvg({ series, target, days }: { series: FoodCostSeries; target: Ve
   const y1 = (value: number) => pt + ih - (value / maxCost) * ih;
   const y2 = (value: number) => pt + ih - (value / fmax) * ih;
   const step = iw / Math.max(1, n - 1);
+  const bottom = pt + ih;
   const points = series.days.map((day, index) => ({ x: pl + step * index, day }));
-  const costLine = points.map(({ x, day }) => `${x},${y1(day.cost)}`).join(" ");
-  const pctSegments: string[][] = [];
-  let run: string[] = [];
+  const costLine = smoothPath(points.map(({ x, day }) => ({ x, y: y1(day.cost) })));
+  // Days without sales have no % — the line breaks there instead of dropping to 0.
+  const pctRuns: ChartPoint[][] = [];
+  let run: ChartPoint[] = [];
   for (const { x, day } of points) {
     if (day.pct === null) {
-      if (run.length) pctSegments.push(run);
+      if (run.length) pctRuns.push(run);
       run = [];
-    } else run.push(`${x},${y2(day.pct)}`);
+    } else run.push({ x, y: y2(day.pct) });
   }
-  if (run.length) pctSegments.push(run);
+  if (run.length) pctRuns.push(run);
+  const area = (line: string, from: number, to: number) => `${line} L${to},${bottom} L${from},${bottom} Z`;
   const labelEvery = days === 7 ? 1 : days === 30 ? 5 : 15;
-  const last = points[n - 1]!;
-  const badgeY = Math.max(0, Math.min(pt + ih - 36, y1(last.day.cost) - 46));
-  const targetY = y2(target.max);
+  const showDot = (current: boolean) => days !== 90 || current;
   return (
     <svg className="tb-chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={copy.chart.aria(days)}>
       <defs>
         <linearGradient id="tabla-area" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={ACCENT} stopOpacity="0.22" />
+          <stop offset="0" stopColor={ACCENT} stopOpacity="0.28" />
           <stop offset="1" stopColor={ACCENT} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="tabla-area-pct" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" className={styles.cPctStop} stopOpacity="0.22" />
+          <stop offset="1" className={styles.cPctStop} stopOpacity="0" />
         </linearGradient>
       </defs>
       {Array.from({ length: 5 }, (_, index) => {
@@ -427,20 +372,27 @@ function ChartSvg({ series, target, days }: { series: FoodCostSeries; target: Ve
           </g>
         );
       })}
-      <line x1={pl} x2={W - pr} y1={targetY} y2={targetY} className={styles.cTarget} strokeDasharray="5 5" />
-      <text x={pl + 6} y={targetY - 6} className={styles.cTargetText}>{copy.hero.target(venueTargetLabel(target))}</text>
-      <polygon points={`${pl},${pt + ih} ${costLine} ${last.x},${pt + ih}`} fill="url(#tabla-area)" />
-      {pctSegments.map((segment) => (
-        <polyline key={segment[0]} points={segment.join(" ")} fill="none" className={styles.cPct} strokeWidth="1.5" strokeDasharray="4 4" strokeLinejoin="round" />
-      ))}
-      <polyline points={costLine} fill="none" stroke={ACCENT} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={area(costLine, pl, points[n - 1]!.x)} fill="url(#tabla-area)" />
+      {pctRuns.map((segment) => {
+        const line = smoothPath(segment);
+        return (
+          <g key={segment[0]!.x}>
+            {segment.length > 1 ? <path d={area(line, segment[0]!.x, segment[segment.length - 1]!.x)} fill="url(#tabla-area-pct)" /> : null}
+            <path d={line} fill="none" className={styles.cPct} strokeWidth="2.25" strokeLinecap="round" />
+          </g>
+        );
+      })}
+      <path d={costLine} fill="none" stroke={ACCENT} className={styles.cLine} strokeWidth="2.5" strokeLinecap="round" />
       {points.map(({ x, day }, index) => (
         <g key={day.day}>
-          {days !== 90 || day.current ? (
-            <circle cx={x} cy={y1(day.cost)} r={day.current ? 4.5 : days === 7 ? 3.5 : 2.5} fill={ACCENT} className={styles.cDot} strokeWidth="2" />
+          {day.pct !== null && showDot(day.current) ? (
+            <circle cx={x} cy={y2(day.pct)} r={days === 7 ? 4 : 2.5} className={cn(styles.cPct, styles.cPctDot)} strokeWidth="2" />
+          ) : null}
+          {showDot(day.current) ? (
+            <circle cx={x} cy={y1(day.cost)} r={days === 7 ? 4.5 : day.current ? 4 : 2.5} fill={ACCENT} className={styles.cDot} strokeWidth="2" />
           ) : null}
           {index % labelEvery === 0 || day.current ? (
-            <text x={x} y={H - 8} textAnchor={index === 0 ? "start" : day.current ? "end" : "middle"} className={day.current ? styles.cNow : undefined}>{day.label}</text>
+            <text x={x} y={H - 8} textAnchor={days === 7 ? "middle" : index === 0 ? "start" : day.current ? "end" : "middle"} className={day.current ? styles.cNow : undefined}>{day.label}</text>
           ) : null}
           {/* Hover target: native tooltip with the day's numbers. */}
           <rect x={x - step / 2} y={pt} width={step} height={ih} fill="transparent">
@@ -448,11 +400,6 @@ function ChartSvg({ series, target, days }: { series: FoodCostSeries; target: Ve
           </rect>
         </g>
       ))}
-      <g aria-hidden="true">
-        <rect x={last.x - 74} y={badgeY} width="66" height="36" rx="6" fill={ACCENT} />
-        <text x={last.x - 41} y={badgeY + 15} textAnchor="middle" className={styles.cInk} fontWeight="600">{axisMoney(last.day.cost)}</text>
-        <text x={last.x - 41} y={badgeY + 29} textAnchor="middle" className={styles.cInk}>{last.day.pct === null ? "—" : formatPercent(last.day.pct)}</text>
-      </g>
     </svg>
   );
 }
@@ -489,9 +436,8 @@ function ChartCard({ data, recipeCosts, heroSales }: {
         <div className="tb-lgd">
           <span><i className={styles.lgCost} />{c.legendCost}</span>
           <span><i className={styles.lgPct} />{c.legendPct}</span>
-          <span><i className={styles.lgTarget} />{copy.hero.target(venueTargetLabel(data.target))}</span>
         </div>
-        <Suspense fallback={<Skeleton className="aspect-[760/250] w-full" />}>
+        <Suspense fallback={<Skeleton className="aspect-[760/280] w-full" />}>
           <ChartBody recipeCosts={recipeCosts} heroSales={heroSales} target={data.target} days={days} />
         </Suspense>
       </div>
@@ -548,18 +494,18 @@ function ChartBody({ recipeCosts, heroSales, target, days }: {
 // Alerts (Zahteva pažnju)
 // ---------------------------------------------------------------------------
 
-type AttentionRow = { key: string; severity: "crit" | "warn" | "info"; icon: LucideIcon; title: string; hint: string; href: string; badge: string };
+type AttentionRow = { key: string; severity: "crit" | "warn" | "info"; icon: LucideIcon; title: string; hint: string; href: string; action: string };
 
 function attentionRow(item: AttentionItem, index: number, usedIn: Record<string, string> = {}): AttentionRow {
   const a = copy.attention;
   const key = `${item.kind}-${index}`;
   switch (item.kind) {
     case "stockGone":
-      return { key, severity: "crit", icon: AlertTriangle, title: a.gone(item.name), hint: a.goneHint(usedIn[item.name] ?? null), href: "/skladiste", badge: a.badge.gone };
+      return { key, severity: "crit", icon: AlertTriangle, title: a.gone(item.name), hint: a.goneHint(usedIn[item.name] ?? null), href: "/skladiste", action: a.act.restock };
     case "stockUnderShift":
-      return { key, severity: "crit", icon: AlertTriangle, title: a.underShift(item.name), hint: a.onHand(item.qty, item.min), href: "/skladiste", badge: a.badge.underShift };
+      return { key, severity: "crit", icon: AlertTriangle, title: a.underShift(item.name), hint: a.onHand(item.qty, item.min), href: "/skladiste", action: a.act.restock };
     case "stockBelowMin":
-      return { key, severity: "warn", icon: Warehouse, title: a.belowMin(item.name), hint: a.onHand(item.qty, item.min), href: "/skladiste", badge: a.badge.belowMin };
+      return { key, severity: "warn", icon: Warehouse, title: a.belowMin(item.name), hint: a.onHand(item.qty, item.min), href: "/skladiste", action: a.act.restock };
     case "priceUp":
       return {
         key,
@@ -568,10 +514,10 @@ function attentionRow(item: AttentionItem, index: number, usedIn: Record<string,
         title: a.priceUp(item.change.name, formatPercent(item.change.changePct)),
         hint: a.priceUpHint(formatMoney(item.change.before), formatMoney(item.change.now), item.change.unit, item.change.date),
         href: "/ingredients",
-        badge: a.badge.priceUp,
+        action: a.act.review,
       };
     case "recipeCap":
-      return { key, severity: "info", icon: Lock, title: a.recipeCap(item.used, item.max), hint: a.recipeCapHint, href: "/premium#plan-starter", badge: a.badge.recipeCap };
+      return { key, severity: "info", icon: Lock, title: a.recipeCap(item.used, item.max), hint: a.recipeCapHint, href: "/premium#plan-starter", action: a.act.upgrade };
   }
 }
 
@@ -579,7 +525,7 @@ function attentionRow(item: AttentionItem, index: number, usedIn: Record<string,
 function attentionRows(data: DashboardData, worst: AttentionRow | null, gap: TablaGap | null, usedIn?: Record<string, string>): AttentionRow[] {
   const base = data.attention.map((item, index) => attentionRow(item, index, usedIn));
   const gapRow: AttentionRow | null = gap
-    ? { key: "gap", severity: "warn", icon: CalendarDays, title: gap.title, hint: gap.text, href: "/raspored", badge: copy.attention.badge.gap }
+    ? { key: "gap", severity: "warn", icon: CalendarDays, title: gap.title, hint: gap.text, href: "/raspored", action: copy.attention.act.open }
     : null;
   const awaiting = data.orders?.recent.find((order) => order.status === "poslato");
   const po: AttentionRow | null = awaiting ? {
@@ -589,7 +535,7 @@ function attentionRows(data: DashboardData, worst: AttentionRow | null, gap: Tab
     title: copy.attention.poAwaiting(awaiting.number),
     hint: [awaiting.supplierName ?? copy.orders.noSupplier, copy.orders.sent(shortDate(belgradeDateString(new Date(awaiting.sentAt ?? awaiting.createdAt))))].join(" · "),
     href: `/purchase-orders/${awaiting.id}`,
-    badge: copy.attention.badge.po,
+    action: copy.attention.act.open,
   } : null;
   const rows = [
     ...base.filter((row) => row.severity === "crit"),
@@ -608,7 +554,7 @@ function AttentionList({ rows }: { rows: AttentionRow[] }) {
       title={copy.attention.title}
       icon={BellRing}
       count={rows.length}
-      footer={<><span /><TextLink href="/notifications">{copy.attention.all}</TextLink></>}
+      link={{ href: "/notifications", label: copy.attention.all }}
     >
       {rows.length === 0 ? (
         <CardEmpty icon={CheckCircle2} tone="ok" text={copy.attention.empty} />
@@ -621,7 +567,8 @@ function AttentionList({ rows }: { rows: AttentionRow[] }) {
                 <Link href={row.href} className="focus-ring">
                   <span className="tb-sev" data-sev={row.severity}><Icon aria-hidden="true" /></span>
                   <span className="tb-att-t"><b>{row.title}</b><small>{row.hint}</small></span>
-                  <span className={styles.badge} data-sev={row.severity}>{row.badge}</span>
+                  {/* design-01: a verb pill per row; the whole row stays one link. */}
+                  <span className={styles.act} data-sev={row.severity}>{row.action}<ChevronRight aria-hidden="true" /></span>
                 </Link>
               </li>
             );
@@ -645,82 +592,33 @@ function AttentionWithRecipes({ data, recipeCosts, today }: { data: DashboardDat
     title: copy.attention.foodCost(top.recipeName, formatPercent(top.foodCostPct)),
     hint: copy.attention.foodCostHint(venueTargetLabel(data.target), suggestion === null ? null : formatMoney(suggestion)),
     href: `/recipes/${top.recipeId}?focus=food-cost`,
-    badge: copy.attention.badge.foodCost,
+    action: copy.attention.act.review,
   } : null;
   return <AttentionList rows={attentionRows(data, worst, gap, usedIn)} />;
 }
 
 // ---------------------------------------------------------------------------
-// Recent recipes table (last updated first)
+// Brze akcije (design-01, under the brief)
 // ---------------------------------------------------------------------------
 
-function RecentRecipesCard({ data, recipeCosts }: { data: DashboardData; recipeCosts: Promise<DashboardRecipeCosts> }) {
-  const r = copy.recent;
-  const hasRecipes = data.recipes.length > 0;
+function QuickActionsCard() {
+  const items: { href: string; label: string; icon: LucideIcon }[] = [
+    { href: "/recipes", label: copy.actions.newRecipe, icon: Plus },
+    { href: "/raspored", label: copy.actions.weekSchedule, icon: CalendarDays },
+    { href: "/trebovanje", label: copy.actions.request, icon: ClipboardList },
+    { href: "/normativi", label: copy.actions.accountingNorms, icon: BookOpen },
+  ];
   return (
-    <Card title={r.title} icon={BookOpen} link={hasRecipes ? { href: "/recipes", label: r.link } : undefined}>
-      {hasRecipes ? (
-        <Suspense fallback={<CardSkeleton rows={4} />}>
-          <RecentRecipesTable data={data} recipeCosts={recipeCosts} />
-        </Suspense>
-      ) : (
-        <CardEmpty
-          icon={BookOpen}
-          text={r.empty}
-          action={<Link href="/recipes" className="tb-btn focus-ring mt-2"><Plus aria-hidden="true" />{copy.actions.newRecipe}</Link>}
-        />
-      )}
+    <Card title={copy.quickActionsLabel} icon={Zap}>
+      <nav aria-label={copy.quickActionsLabel} className={cn("tb-cd-b", styles.qaGrid)}>
+        {items.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} className={cn("focus-ring", styles.qaTile)}>
+            <span className={styles.qaIcon} aria-hidden="true"><Icon /></span>
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
     </Card>
-  );
-}
-
-function RecentRecipesTable({ data, recipeCosts }: { data: DashboardData; recipeCosts: Promise<DashboardRecipeCosts> }) {
-  const { recipes, portionCosts } = use(recipeCosts);
-  const netPrice = new Map(recipes.map((recipe) => [recipe.id, recipe.sellingPriceNet]));
-  const r = copy.recent;
-  return (
-    <div className="tb-cd-b overflow-x-auto">
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th scope="col">{r.recipe}</th>
-            <th scope="col">{r.portions}</th>
-            <th scope="col">{r.foodCost}</th>
-            <th scope="col">{r.portionCost}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.recipes.slice(0, 5).map((recipe, index) => {
-            const cost = portionCosts[recipe.id];
-            const net = netPrice.get(recipe.id) ?? 0;
-            const pct = cost !== undefined && net > 0 ? foodCostPercentFromPrices(cost, net) : null;
-            return (
-              <tr key={recipe.id}>
-                <th scope="row">
-                  <span className={styles.recipeCell}>
-                    <span className={styles.initial} data-tone={index % 4} aria-hidden="true">{recipe.name.trim().charAt(0).toUpperCase() || "?"}</span>
-                    <Link href={`/recipes/${recipe.id}`} className="focus-ring">{recipe.name}</Link>
-                  </span>
-                </th>
-                <td>{r.portionsValue(recipe.portions)}</td>
-                <td className={pct !== null && isOverVenueTarget(pct, data.target) ? "tb-warn" : undefined}>
-                  <span className={styles.pctCell}>
-                    {pct === null ? null : (
-                      <svg className={styles.pctBar} viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
-                        <rect width="100" height="4" rx="2" className={styles.meterTrack} />
-                        <rect width={Math.round(Math.min(100, Math.max(0, pct)))} height="4" rx="2" fill="currentColor" />
-                      </svg>
-                    )}
-                    {pct === null ? "—" : formatPercent(pct)}
-                  </span>
-                </td>
-                <td>{cost === undefined ? "—" : `${formatMoney(cost)} din`}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -794,11 +692,12 @@ export function DashboardClient({ venueId, recipeCosts, heroSales = empty, today
           {brief ? alerts : null}
         </div>
         <div className={styles.col}>
-          {brief ? <DailyBrief data={data} recipeCosts={recipeCosts} heroSales={heroSales} today={today} extras={brief} /> : alerts}
+          {brief ? <>
+            <DailyBrief data={data} recipeCosts={recipeCosts} heroSales={heroSales} today={today} extras={brief} />
+            <QuickActionsCard />
+          </> : alerts}
         </div>
       </div>
-
-      <RecentRecipesCard data={data} recipeCosts={recipeCosts} />
 
       {!entitlements.stockAlerts ? (
         <UsageStrip

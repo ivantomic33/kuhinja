@@ -162,23 +162,18 @@ test("Google reply persistence errors are reported after the provider accepts", 
   assert.equal(result.error?.code, "INTERNAL_ERROR");
 });
 
-test("reservation recipients are loaded concurrently", async () => {
-  let started = 0;
-  const release = [];
-  const admin = dbFor({ workspace_members: [{ workspace_id: workspaceId, user_id: "one" }, { workspace_id: workspaceId, user_id: "two" }] });
-  admin.auth = { admin: { getUserById: () => { started++; return new Promise((resolve) => release.push(() => resolve({ data: { user: { email: "owner@example.test" } } }))); } } };
+test("reservation recipients are loaded with one RPC, not per member", async () => {
+  const calls = [];
+  const sent = [];
+  const admin = dbFor({}, async (fn, args) => { calls.push({ fn, args }); return { data: ["owner@example.test", "manager@example.test"], error: null }; });
+  admin.auth = { admin: { getUserById: () => { throw new Error("per-member lookup"); } } };
   const mod = loadTs("lib/floor/reservation-email.ts", {
-    "@/lib/email/resend": { escapeHtml: (x) => x, sendResendEmail: async () => true },
+    "@/lib/email/resend": { escapeHtml: (x) => x, sendResendEmail: async (_tag, mail) => { sent.push(mail.to); return true; } },
     "@/lib/seo/site": { getSeoSiteUrl: () => "https://example.test" },
   });
-  const result = mod.emailReservationOwner(admin, workspaceId, { venue: "Test", table: "1", seats: 4, startsAt: "2027-01-01T10:00:00Z", guests: 2, email: "guest@example.test", phone: "123", note: "" });
-  await new Promise((resolve) => setImmediate(resolve));
-  const concurrent = started;
-  release.splice(0).forEach((resolve) => resolve());
-  await new Promise((resolve) => setImmediate(resolve));
-  release.splice(0).forEach((resolve) => resolve());
-  await result;
-  assert.equal(concurrent, 2);
+  await mod.emailReservationOwner(admin, workspaceId, { venue: "Test", table: "1", seats: 4, startsAt: "2027-01-01T10:00:00Z", guests: 2, email: "guest@example.test", phone: "123", note: "" });
+  assert.deepEqual(calls, [{ fn: "workspace_owner_emails", args: { p_workspace_id: workspaceId } }]);
+  assert.deepEqual(sent, [["owner@example.test", "manager@example.test"]]);
 });
 
 test("recipe list insights use the venue workspace subscription", async () => {

@@ -25,7 +25,6 @@ import {
   PackageOpen,
   Printer,
   Receipt,
-  Timer,
   Users,
   Wifi,
 } from "lucide-react";
@@ -414,57 +413,47 @@ export function ShiftChecklist({
   const startedAt = belgradeTime(run?.started_at);
   const remaining = items.length - doneCount;
   const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+  // design-01: compact stat cards next to the progress card; names stay as a sub-line.
   const crewCard = crew?.current ? (
-    <section data-spotlight className="tp-card tb-cd fx-spot-border sh-side">
-      <div className="sh-side-head">
-        <h2><span className="sh-side-ic" aria-hidden="true"><Users /></span>{S.onShift} <span className="count-pill">{crew.current.people.length}</span></h2>
+    <section data-spotlight className="tp-card tb-cd fx-spot-border sh-stat">
+      <div className="sh-stat-head">
+        <h2><span className="sh-side-ic" aria-hidden="true"><Users /></span>{S.onShift}</h2>
         <Link className="sh-link" href="/raspored">{isChef ? S.scheduleLink : S.myShiftsLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
       </div>
-      <ul className="sh-list">
-        {crew.current.people.map((person, index) => (
-          <li key={`${person.name}-${index}`}>
-            <span className="sh-avatar" aria-hidden="true">{initials(person.name)}</span>
-            <span className="sh-nm"><b>{person.name}</b><small>{person.role}</small></span>
-          </li>
-        ))}
-        {crew.next ? (
-          <li>
-            <span className="tb-code" data-code={crew.next.code} aria-hidden="true">{crew.next.code}</span>
-            <span className="sh-nm"><b>{shifts[crew.next.code].name} {shifts[crew.next.code].time}</b><small>{crew.next.names.join(", ")}</small></span>
-          </li>
-        ) : null}
-      </ul>
+      <strong className="sh-stat-n">{crew.current.people.length}</strong>
+      <small>{crew.current.people.map((person) => person.name).join(", ")}</small>
+      {crew.next ? <small>{shifts[crew.next.code].name} {shifts[crew.next.code].time}: {crew.next.names.join(", ")}</small> : null}
     </section>
   ) : null;
-  const shortageCard = shortages.length ? (
-    <section data-spotlight className="tp-card tb-cd fx-spot-border sh-side">
-      <div className="sh-side-head">
+  const shortageCard = (
+    <section data-spotlight className="tp-card tb-cd fx-spot-border sh-stat">
+      <div className="sh-stat-head">
         <h2><span className="sh-side-ic" aria-hidden="true"><PackageOpen /></span>{S.shortages}</h2>
         <Link className="sh-link" href="/trebovanje">{S.trebovanjeLink}<ChevronRight className="size-4" aria-hidden="true" /></Link>
       </div>
-      <ul className="sh-list">
-        {shortages.map((row) => (
-          <li key={row.ingredientId}>
-            <span className="sh-nm"><b>{row.name}</b></span>
-            <StatusChip tone={row.status === "nestalo" ? "bad" : row.status === "zahtev" ? "info" : "warn"}>
-              {row.status === "nestalo" ? S.chipOut : row.status === "zahtev" ? S.chipRequested : S.chipLow}
-            </StatusChip>
-            <span className="sh-qty">{qtyFormat.format(row.qty)} {row.unit}</span>
-          </li>
-        ))}
-      </ul>
+      <strong className="sh-stat-n">{shortages.length}</strong>
+      {shortages.length ? (
+        <ul className="sh-stat-list">
+          {shortages.map((row) => (
+            <li key={row.ingredientId}>
+              <span>{row.name} · {qtyFormat.format(row.qty)} {row.unit}</span>
+              <StatusChip tone={row.status === "nestalo" ? "bad" : row.status === "zahtev" ? "info" : "warn"}>
+                {row.status === "nestalo" ? S.chipOut : row.status === "zahtev" ? S.chipRequested : S.chipLow}
+              </StatusChip>
+            </li>
+          ))}
+        </ul>
+      ) : <small>{S.emptyShortages}</small>}
     </section>
-  ) : null;
+  );
 
   return (
     <SpotlightGroup className={cn("sh-page ws-page", fx.page)}>
-      <WorkspaceHero
+      <WorkspaceHero photo="chef"
         id="shift-title"
         title={S.title}
         pill={shiftChip}
         lead={[todayLabel, templateName, startedAt ? S.startedAt.replace("{time}", startedAt) : null].filter(Boolean).join(" · ")}
-        icon={<ListChecks />}
-        orbit={[<Timer key="t" />, <Users key="u" />, <PackageOpen key="p" />]}
         actions={<>
           {templates.length > 1 ? (
             <label className="sh-picker">
@@ -504,22 +493,26 @@ export function ShiftChecklist({
         {run?.status === "active" ? <span>· {sr.shift.wakeLockOn}</span> : null}
       </div>
 
+      <div className="sh-top">
+        <section data-spotlight className={cn("tp-card tb-cd fx-spot-border sh-progress", (completed || allDone) && "is-done")}>
+          <div className="sh-progress-row">
+            <span className="sh-hero-ic" aria-hidden="true"><ListChecks /></span>
+            <span className="sh-progress-txt">
+              <b>{S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}</b>
+              <span>{completed ? sr.shift.shiftCompleted : allDone ? sr.shift.allDone : S.remaining.replace("{n}", String(remaining))}</span>
+            </span>
+            <strong className="sh-pct" aria-hidden="true">{pct}%</strong>
+          </div>
+          <div className="sh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={doneCount} aria-label={S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}>
+            <span style={{ width: `${pct}%` }} />
+          </div>
+        </section>
+        {crewCard}
+        {shortageCard}
+      </div>
+
       <div className="sh-grid">
         <div className="grid gap-4">
-          <section data-spotlight className={cn("tp-card tb-cd fx-spot-border sh-progress", (completed || allDone) && "is-done")}>
-            <div className="sh-progress-row">
-              <span className="sh-hero-ic" aria-hidden="true"><ListChecks /></span>
-              <span className="sh-progress-txt">
-                <b>{S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}</b>
-                <span>{completed ? sr.shift.shiftCompleted : allDone ? sr.shift.allDone : S.remaining.replace("{n}", String(remaining))}</span>
-              </span>
-              <strong className="sh-pct" aria-hidden="true">{pct}%</strong>
-            </div>
-            <div className="sh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={doneCount} aria-label={S.progress.replace("{done}", String(doneCount)).replace("{total}", String(items.length))}>
-              <span style={{ width: `${pct}%` }} />
-            </div>
-          </section>
-
           {timers.length > 0 ? (
             <section data-spotlight className="tp-card tb-cd fx-spot-border sh-timers">
               <h2 className="text-base font-semibold">{sr.shift.activeTimers}</h2>
@@ -578,39 +571,33 @@ export function ShiftChecklist({
             </section>
           )}
         </div>
-        {crewCard || shortageCard ? <div className="grid content-start gap-4">{crewCard}{shortageCard}</div> : null}
+        {items.length > 0 ? (
+          <section className="tp-card sh-end">
+            <div>
+              <b>{S.endTitle}</b>
+              <small>{isChef ? S.endChef : S.endCook}</small>
+            </div>
+            <div className="sh-end-actions">
+              <PrimaryButton
+                variant={isChef ? "secondary" : "primary"}
+                disabled={completed || savingProgress}
+                onClick={completeShift}
+                leftIcon={<CheckCircle2 className="size-5" aria-hidden="true" />}
+              >
+                {completed ? sr.shift.shiftCompleted : S.endButton}
+              </PrimaryButton>
+              {isChef ? (
+                <Link href="/uvoz" className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-accent px-5 font-semibold text-text-on-accent no-underline hover:bg-accent-hover">
+                  <Receipt className="size-4" aria-hidden="true" />{S.enterSales}
+                </Link>
+              ) : null}
+            </div>
+            {writeError ? <p role="alert" className="text-sm text-danger">{sr.common.error}</p> : null}
+          </section>
+        ) : null}
       </div>
-
-      {items.length > 0 ? (
-        <section className="tp-card sh-end">
-          <div>
-            <b>{S.endTitle}</b>
-            <small>{isChef ? S.endChef : S.endCook}</small>
-          </div>
-          <div className="sh-end-actions">
-            <PrimaryButton
-              variant={isChef ? "secondary" : "primary"}
-              disabled={completed || savingProgress}
-              onClick={completeShift}
-              leftIcon={<CheckCircle2 className="size-5" aria-hidden="true" />}
-            >
-              {completed ? sr.shift.shiftCompleted : S.endButton}
-            </PrimaryButton>
-            {isChef ? (
-              <Link href="/uvoz" className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-accent px-5 font-semibold text-text-on-accent no-underline hover:bg-accent-hover">
-                <Receipt className="size-4" aria-hidden="true" />{S.enterSales}
-              </Link>
-            ) : null}
-          </div>
-          {writeError ? <p role="alert" className="text-sm text-danger">{sr.common.error}</p> : null}
-        </section>
-      ) : null}
     </SpotlightGroup>
   );
 }
 
 const qtyFormat = new Intl.NumberFormat("sr-RS", { maximumFractionDigits: 2 });
-
-function initials(name: string): string {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-}

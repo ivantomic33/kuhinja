@@ -13,11 +13,12 @@ import {
   ScanSearch,
   Search,
 } from "lucide-react";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import { UsageStrip } from "@/components/ui/UsageStrip";
+import { WorkspaceHero, workspaceFx } from "@/components/ui/WorkspaceHero";
 import { parseDecimal } from "@/lib/domain/parse";
 import * as sr from "@/lib/i18n/sr";
 import { popisSr as t } from "@/lib/i18n/popis";
@@ -174,10 +175,12 @@ export function PopisWorkspace({ venueId, initialRows, lastPopisAt, locked, user
   const showIntro = ack === false || introOpen;
 
   return (
-    <div className="popis">
-      <PageHeader
+    <SpotlightGroup className={cn("ws-page popis", workspaceFx.page)}>
+      <WorkspaceHero photo="prep"
+        id="popis-title"
         title={t.title}
-        lead={[t.lead, statusLine]}
+        pill={statusLine}
+        lead={t.lead}
         actions={ack && !locked ? (
           <PrimaryButton variant="outline" leftIcon={<Info aria-hidden="true" />} onClick={() => setIntroOpen((open) => !open)} aria-expanded={introOpen}>
             {introOpen ? t.introClose : t.introReopen}
@@ -374,6 +377,6 @@ export function PopisWorkspace({ venueId, initialRows, lastPopisAt, locked, user
           ingredientName={rows.find((row) => row.ingredientId === historyId)?.name ?? null}
         />
       ) : null}
-    </div>
+    </SpotlightGroup>
   );
 }

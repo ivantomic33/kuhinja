@@ -171,7 +171,7 @@
   color: var(--warning);
 }
 
-.t-j { --shift: #3b82f6; --shift-ink: #bfdbfe; }
+.t-j { --shift: #22c55e; --shift-ink: #dcfce7; }
 .t-p { --shift: #a855f7; --shift-ink: #e9d5ff; }
 .t-n { --shift: #6366f1; --shift-ink: #c7d2fe; --shift-bg: 16%; --shift-border: 34%; }
 .t-d { --shift: #14b8a6; --shift-ink: #99f6e4; }
@@ -919,3 +919,15 @@ button.r-cell:not(:disabled):hover,
   box-shadow: none;
 }
 .r-grid :is(th, td).weekend:not(.today) { background-image: linear-gradient(rgb(255 255 255 / .018), rgb(255 255 255 / .018)); }
+
+/* design-01: filled shift pills ("08:00 – 16:00"), morning green, afternoon purple. */
+.r-grid .r-cell:not(.off, .empty, .abs, .w-warn, .w-danger) {
+  min-height: 34px;
+  padding: 4px 6px;
+  border-color: color-mix(in srgb, var(--shift-tint, var(--shift)) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shift-tint, var(--shift)) 30%, transparent);
+  box-shadow: none;
+}
+.r-grid .r-cell:not(.off, .empty, .abs) .n { color: var(--shift-ink, var(--text)); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.r-grid .r-cell.off { min-height: 34px; }

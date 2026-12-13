@@ -187,7 +187,7 @@ export function IngredientsWorkspace({
 
   return (
     <SpotlightGroup className={cn("ws-page", styles.page)}>
-      <WorkspaceHero
+      <WorkspaceHero photo="prep"
         id="ingredients-title"
         title={P.title}
         pill={!loadError && items.length > 0 ? P.leadCount.replace("{n}", String(items.length)) : null}
@@ -223,8 +223,6 @@ export function IngredientsWorkspace({
             </span>
           </>
         ) : undefined}
-        icon={<Carrot />}
-        orbit={[<Truck key="t" />, <TrendingUp key="u" />, <Calculator key="c" />]}
       />
 
       {!loadError && items.length > 0 ? (

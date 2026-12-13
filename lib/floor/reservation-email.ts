@@ -34,15 +34,9 @@ async function sendMail(tag: string, m: Mail) {
 }
 
 async function ownerEmails(admin: SupabaseClient, workspaceId: string): Promise<string[]> {
-  const { data: members } = await admin
-    .from("workspace_members")
-    .select("user_id")
-    .eq("workspace_id", workspaceId)
-    .in("role", ["owner", "manager"])
-    .limit(5);
-  const users = await Promise.all(((members ?? []) as { user_id: string }[])
-    .map((member) => admin.auth.admin.getUserById(member.user_id)));
-  return [...new Set(users.flatMap(({ data }) => data.user?.email ? [data.user.email] : []))];
+  // One query (service_role only): owner + managers, at most 5 members.
+  const { data } = await admin.rpc("workspace_owner_emails", { p_workspace_id: workspaceId });
+  return Array.isArray(data) ? data.filter((email): email is string => typeof email === "string" && email !== "") : [];
 }
 
 /**

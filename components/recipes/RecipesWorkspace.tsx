@@ -39,7 +39,7 @@ import { useToast } from "@/components/ui/Toast";
 import { UsageStrip } from "@/components/ui/UsageStrip";
 import { WorkspacePagination } from "@/components/ui/WorkspacePagination";
 import type { RecipeFoodCost } from "@/lib/calc/recipe-food-cost";
-import { allergenLabel, isAllergenCode } from "@/lib/allergens/catalog";
+import { allergenShort, isAllergenCode } from "@/lib/allergens/catalog";
 import { recipesPageSr as P } from "@/lib/i18n/catalog-pages";
 import { minPlanFor } from "@/lib/plan/entitlements";
 import { suggestedPrice, type RecipeStats } from "@/lib/recipes/stats";
@@ -254,18 +254,17 @@ export function RecipesWorkspace({
           <span className="ws-tile" aria-hidden="true">{recipe.name.trim().charAt(0).toUpperCase() || "?"}</span>
           <div className="min-w-0">
             <p className="font-semibold text-text md:line-clamp-1">{recipe.name}</p>
-            <p className="ws-sub">
+            {/* Allergens share the sub-line with short names (design-01). */}
+            <p className="ws-sub flex flex-wrap items-center gap-1">
               <span className="ws-chip">{P.ingredientCount.replace("{n}", String(recipe.ingredientCount ?? 0))}</span>
+              {entitlements.allergens
+                ? recipe.allergens?.map((code) => (
+                    <StatusChip key={code} tone="warn" className="text-[11px]">
+                      {isAllergenCode(code) ? allergenShort(code) : code}
+                    </StatusChip>
+                  ))
+                : null}
             </p>
-            {entitlements.allergens && recipe.allergens?.length ? (
-              <div className="mt-1 flex flex-wrap gap-1">
-                {recipe.allergens.map((code) => (
-                  <StatusChip key={code} tone="warn" className="text-[11px]">
-                    {isAllergenCode(code) ? allergenLabel(code) : code}
-                  </StatusChip>
-                ))}
-              </div>
-            ) : null}
           </div>
         </div>
       ),
@@ -295,7 +294,7 @@ export function RecipesWorkspace({
         const percent = recipe.foodCost?.percent ?? null;
         return (
           <div>
-            <RecipeFoodCostCell percent={percent ?? undefined} cost={recipe.foodCost?.amount} target={target} className="max-md:flex-wrap" />
+            <RecipeFoodCostCell percent={percent ?? undefined} target={target} className="max-md:flex-wrap" />
             {isWithinVenueTarget(percent, target) ? <p className="text-ui-xs text-text-3">{P.inTarget}</p> : null}
           </div>
         );
@@ -418,8 +417,6 @@ export function RecipesWorkspace({
             {P.newRecipe}
           </PrimaryButton>
         ) : undefined}
-        icon={<BookOpen />}
-        orbit={[<Flame key="f" />, <Calculator key="c" />, <Scale key="s" />]}
       />
 
       {!showLoadError && !isEmpty ? <UsageStrip

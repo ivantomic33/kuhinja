@@ -162,3 +162,20 @@
   .sh-page [aria-labelledby="shift-title"] > [aria-hidden="true"] { display: none !important; }
   .sh-page .tb-cd, .sh-page [aria-labelledby="shift-title"] { box-shadow: none !important; background: none !important; }
 }
+
+/* ---- design-01: stat row (Priprema · Na smeni · Fali za danas) + "Kraj smene" beside the checklist ---- */
+.sh-top { display: flex; flex-wrap: wrap; gap: var(--space-4, 16px); }
+.sh-top > .sh-progress { flex: 2 1 320px; justify-content: center; }
+.sh-top > .sh-stat { flex: 1 1 200px; }
+.sh-stat { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; min-width: 0; }
+.sh-stat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sh-stat-head h2 { margin: 0; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm, 14px); font-weight: 600; }
+.sh-stat-n { color: var(--text); font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sh-stat small { color: var(--text-2); font-size: var(--fs-xs, 12px); overflow-wrap: anywhere; }
+.sh-stat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sh-stat-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-xs, 12px); color: var(--text-2); }
+.sh-page .sh-end { flex-direction: column; align-items: stretch; position: sticky; top: calc(var(--topbar-h, 64px) + 16px); border-style: solid; border-color: var(--border); }
+.sh-page .sh-end-actions { flex-direction: column; }
+.sh-page .sh-end-actions > * { width: 100%; }
+@container wsfx (width < 60rem) { .sh-page .sh-end { position: static; } }
+@media print { .sh-stat { display: none !important; } }

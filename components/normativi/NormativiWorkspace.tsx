@@ -296,8 +296,6 @@ export function NormativiWorkspace({
       pill={pill}
       lead={`${N.lead} · ${N.leadFormats}`}
       actions={actions}
-      icon={<FileSpreadsheet />}
-      orbit={[<UtensilsCrossed key="u" />, <Layers key="l" />, <Wallet key="w" />]}
     />
   );
 

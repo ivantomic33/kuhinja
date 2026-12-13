@@ -1,0 +1,544 @@
+/*
+ * Foodrino public site — design tokens and effects (3D kitchen redesign).
+ * Everything is scoped under `.fr-site` (marketing layout root) so the
+ * authenticated app keeps its own tokens. Tailwind's theme is `@theme inline`,
+ * so utilities like `bg-accent` pick up these overrides inside the scope.
+ */
+
+.fr-site {
+  --background: #08090c;
+  --bg: #08090c;
+  --fr-bg-2: #101216;
+  --surface: #15181e;
+  --surface-2: #1b1f26;
+  --surface-3: #232831;
+  --card: #15181e;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #ffffff;
+  --text-2: #a1a1aa;
+  --accent: #ff7518;
+  --accent-hover: #ff963d;
+  --accent-pressed: #e9650c;
+  --ring: #ff7518;
+  --fr-glow: rgba(255, 117, 24, 0.2);
+  --fr-radius: 1.25rem;
+  --fr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--background);
+}
+
+/* ------------------------------------------------------------------ */
+/* Type                                                                */
+/* ------------------------------------------------------------------ */
+
+.fr-display {
+  font-size: clamp(2.4rem, 1.2rem + 4.2vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+
+.fr-h2 {
+  font-size: clamp(1.9rem, 1.2rem + 2.2vw, 3.1rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+  text-wrap: balance;
+  background: linear-gradient(180deg, #fff 30%, #b9b9c2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.fr-accent-text {
+  background: linear-gradient(100deg, #ff963d 0%, #ff7518 45%, #ffb27a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.fr-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  border: 1px solid rgba(255, 117, 24, 0.25);
+  background: rgba(255, 117, 24, 0.08);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffb27a;
+}
+
+/* ------------------------------------------------------------------ */
+/* Surfaces                                                            */
+/* ------------------------------------------------------------------ */
+
+.fr-glass {
+  background: linear-gradient(180deg, rgba(27, 31, 38, 0.72), rgba(16, 18, 22, 0.66));
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px -24px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+.fr-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--fr-radius);
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 40%),
+    var(--surface);
+  transition:
+    border-color 300ms var(--fr-ease),
+    transform 400ms var(--fr-ease),
+    box-shadow 400ms var(--fr-ease);
+}
+
+.fr-card:hover {
+  border-color: rgba(255, 117, 24, 0.28);
+  box-shadow: 0 24px 60px -30px rgba(255, 117, 24, 0.35);
+}
+
+.fr-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  color: #ff963d;
+  background: linear-gradient(180deg, rgba(255, 117, 24, 0.18), rgba(255, 117, 24, 0.06));
+  border: 1px solid rgba(255, 117, 24, 0.22);
+  box-shadow: 0 0 24px -6px var(--fr-glow);
+}
+
+/* Pointer glow comes from [data-spotlight] (landing-fx.css); tilt from LandingPointerFx. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-tilt] {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  }
+}
+
+/* Animated gradient border (Pro plan, final CTA). */
+@property --fr-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.fr-beam {
+  position: relative;
+}
+
+.fr-beam::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--fr-angle),
+    transparent 0deg,
+    rgba(255, 117, 24, 0.9) 60deg,
+    rgba(255, 150, 61, 0.4) 120deg,
+    transparent 180deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: fr-spin 6s linear infinite;
+}
+
+@keyframes fr-spin {
+  to {
+    --fr-angle: 360deg;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Backgrounds                                                         */
+/* ------------------------------------------------------------------ */
+
+.fr-grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+}
+
+.fr-hero-glow {
+  background:
+    radial-gradient(ellipse 45% 55% at 72% 45%, rgba(255, 117, 24, 0.2), transparent 70%),
+    radial-gradient(ellipse 35% 40% at 12% 10%, rgba(255, 150, 61, 0.08), transparent 70%);
+}
+
+.fr-section-glow {
+  background: radial-gradient(ellipse 50% 50% at 50% 0%, rgba(255, 117, 24, 0.1), transparent 70%);
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+
+.fr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.4rem;
+  border-radius: 0.875rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition:
+    background-color 200ms var(--fr-ease),
+    border-color 200ms var(--fr-ease),
+    box-shadow 300ms var(--fr-ease),
+    transform 300ms var(--fr-ease);
+}
+
+.fr-btn:active {
+  transform: scale(0.98);
+}
+
+.fr-btn-primary {
+  color: #120800;
+  background: linear-gradient(180deg, #ff963d, #ff7518);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 10px 30px -10px rgba(255, 117, 24, 0.7);
+}
+
+.fr-btn-primary:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 14px 40px -10px rgba(255, 117, 24, 0.9);
+}
+
+.fr-btn-ghost {
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.fr-btn-ghost:hover {
+  border-color: rgba(255, 117, 24, 0.4);
+  background: rgba(255, 117, 24, 0.06);
+}
+
+/* ------------------------------------------------------------------ */
+/* Header                                                              */
+/* ------------------------------------------------------------------ */
+
+.fr-nav-link {
+  position: relative;
+}
+
+.fr-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.45rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 300ms var(--fr-ease);
+}
+
+.fr-nav-link:hover::after,
+.fr-nav-link[aria-current]::after {
+  transform: scaleX(1);
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero stage                                                          */
+/* ------------------------------------------------------------------ */
+
+.fr-stage {
+  --px: 0;
+  --py: 0;
+}
+
+.fr-stage-canvas {
+  opacity: 0;
+  transition: opacity 1200ms var(--fr-ease);
+}
+
+.fr-stage[data-ready] .fr-stage-canvas {
+  opacity: 1;
+}
+
+.fr-stage[data-ready] .fr-stage-poster {
+  opacity: 0;
+  transition: opacity 1200ms var(--fr-ease) 200ms;
+}
+
+.fr-stage-vignette {
+  background:
+    radial-gradient(ellipse 80% 75% at 55% 50%, transparent 55%, var(--background) 100%),
+    linear-gradient(180deg, transparent 75%, var(--background));
+}
+
+/* Floating cards: depth parallax + slow float. */
+.fr-float-card {
+  transform: translate3d(
+    calc(var(--px) * var(--depth, 1) * 14px),
+    calc(var(--py) * var(--depth, 1) * 10px),
+    0
+  );
+  transition: transform 600ms var(--fr-ease);
+}
+
+.fr-float-inner {
+  transition:
+    transform 400ms var(--fr-ease),
+    border-color 300ms var(--fr-ease),
+    box-shadow 400ms var(--fr-ease);
+}
+
+.fr-float-inner:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: rgba(255, 117, 24, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 30px 60px -24px rgba(255, 117, 24, 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fr-float-bob {
+    animation: fr-bob var(--bob, 7s) ease-in-out var(--bob-delay, 0s) infinite;
+  }
+
+  .fr-enter {
+    animation: fr-enter 900ms var(--fr-ease) var(--enter-delay, 0ms) both;
+  }
+
+  .fr-enter-card {
+    animation: fr-enter-card 1000ms var(--fr-ease) var(--enter-delay, 600ms) both;
+  }
+}
+
+@keyframes fr-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes fr-enter {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+@keyframes fr-enter-card {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: 0 20px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+.fr-ring {
+  transform: rotate(-90deg);
+}
+
+.fr-ring-value {
+  stroke-dasharray: 100;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fr-ring-value {
+    animation: fr-ring 1600ms var(--fr-ease) 1000ms both;
+  }
+}
+
+@keyframes fr-ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Benefits marquee                                                    */
+/* ------------------------------------------------------------------ */
+
+.fr-marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.fr-marquee-track {
+  width: max-content;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fr-marquee-track {
+    animation: fr-marquee 40s linear infinite;
+  }
+
+  .fr-marquee:hover .fr-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes fr-marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Workflow                                                            */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="pending"] .fr-flow-line {
+    scale: 0 1;
+  }
+
+  [data-reveal="pending"] .fr-flow-line-y {
+    scale: 1 0;
+  }
+
+  [data-reveal="in"] .fr-flow-line {
+    animation: fr-draw-x 1800ms var(--fr-ease) 200ms both;
+  }
+
+  [data-reveal="in"] .fr-flow-line-y {
+    animation-name: fr-draw-y;
+  }
+
+  [data-reveal="pending"] .fr-flow-node {
+    opacity: 0.35;
+  }
+
+  [data-reveal="in"] .fr-flow-node {
+    animation: fr-node 700ms var(--fr-ease) var(--node-delay, 0ms) both;
+  }
+
+  .fr-flow-pulse {
+    animation: fr-pulse 2.4s ease-out infinite;
+  }
+}
+
+@keyframes fr-draw-x {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes fr-draw-y {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes fr-node {
+  from {
+    opacity: 0.35;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes fr-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 117, 24, 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px rgba(255, 117, 24, 0);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Showcase                                                            */
+/* ------------------------------------------------------------------ */
+
+.fr-shot {
+  opacity: 0;
+  scale: 1.015;
+  transition:
+    opacity 500ms var(--fr-ease),
+    scale 700ms var(--fr-ease);
+}
+
+.fr-shot[data-active] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion                                                      */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-site *,
+  .fr-site *::before,
+  .fr-site *::after {
+    transition-duration: 0ms !important;
+  }
+
+  .fr-beam::after {
+    animation: none;
+  }
+
+  .fr-float-card {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-marquee {
+    mask-image: none;
+  }
+
+  .fr-marquee-track {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .fr-marquee-track > [aria-hidden] {
+    display: none;
+  }
+
+  .fr-marquee-track > ul {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

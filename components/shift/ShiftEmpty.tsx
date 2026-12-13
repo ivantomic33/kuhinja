@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, ClipboardList, ListChecks, PackageOpen, Timer, Users } from "lucide-react";
+import { CheckCircle2, ChevronRight, ClipboardList, ListChecks, PackageOpen, Users } from "lucide-react";
 import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { NewTemplateButton } from "@/components/shift/NewTemplateButton";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -18,12 +18,10 @@ export function ShiftEmpty({ isChef, venueId, todayLabel }: { isChef: boolean; v
   const progress = S.progress.replace("{done}", "0").replace("{total}", "0");
   return (
     <SpotlightGroup className={cn("sh-page ws-page", fx.page)}>
-      <WorkspaceHero
+      <WorkspaceHero photo="chef"
         id="shift-title"
         title={S.title}
         lead={todayLabel}
-        icon={<ListChecks />}
-        orbit={[<Timer key="t" />, <Users key="u" />, <PackageOpen key="p" />]}
       />
       <div className="sh-grid">
         <div className="grid gap-4">

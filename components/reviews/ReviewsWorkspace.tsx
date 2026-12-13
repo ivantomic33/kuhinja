@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
-import { BellRing, CalendarDays, MessageSquareReply, RefreshCw, Star, ThumbsDown, ThumbsUp, Unplug } from "lucide-react";
+import { CalendarDays, MessageSquareReply, RefreshCw, Star, ThumbsDown, Unplug } from "lucide-react";
 import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -71,8 +71,6 @@ function ReviewsPage({ pill, children }: { pill?: string | null; children: React
         title={c.title}
         pill={pill}
         lead={c.lead}
-        icon={<Star />}
-        orbit={[<MessageSquareReply key="r" />, <ThumbsUp key="t" />, <BellRing key="b" />]}
       />
       {children}
     </SpotlightGroup>

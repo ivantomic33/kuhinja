@@ -31,16 +31,28 @@ test("guest verification mail has no Reply-To, no guest note and carries the con
 
 test("owner mail goes to owners only, with the guest as Reply-To", async () => {
   const sent = [];
+  const calls = [];
+  // Update 2.1 O4: one RPC for all recipients, no per-member getUserById.
   const admin = {
-    from: () => ({ select: () => ({ eq: () => ({ in: () => ({ limit: async () => ({ data: [{ user_id: "o" }] }) }) }) }) }),
-    auth: { admin: { getUserById: async () => ({ data: { user: { email: "owner@example.test" } } }) } },
+    rpc: async (fn, args) => { calls.push({ fn, args }); return { data: ["owner@example.test"], error: null }; },
+    auth: { admin: { getUserById: async () => { throw new Error("must not run"); } } },
   };
   await mailModule(sent).emailReservationOwner(admin, workspaceId, {
     venue: "Kafana", table: "5", seats: 4, startsAt: "2027-01-01T18:00:00Z", guests: 2, email: "gost@example.test", phone: "060123456", note: "prozor",
   });
+  assert.deepEqual(calls, [{ fn: "workspace_owner_emails", args: { p_workspace_id: workspaceId } }]);
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].to, ["owner@example.test"]);
   assert.equal(sent[0].replyTo, "gost@example.test");
+});
+
+test("no owner mail when the recipient lookup fails", async () => {
+  const sent = [];
+  const admin = { rpc: async () => ({ data: null, error: { message: "boom" } }) };
+  await mailModule(sent).emailReservationOwner(admin, workspaceId, {
+    venue: "Kafana", table: "5", seats: 4, startsAt: "2027-01-01T18:00:00Z", guests: 2, email: "gost@example.test", phone: "060123456", note: "",
+  });
+  assert.equal(sent.length, 0);
 });
 
 function actions({ hit = async () => true, rpc, mails = [] } = {}) {

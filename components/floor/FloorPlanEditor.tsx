@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import {
   AppWindow,
-  Armchair,
   BrickWall,
   Circle,
   CookingPot,
@@ -20,8 +19,6 @@ import {
   Sun,
   Toilet,
   Trash2,
-  Users,
-  Utensils,
   Wine,
 } from "lucide-react";
 import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
@@ -113,12 +110,10 @@ const metres = (cm: number) => (cm / 100).toLocaleString("sr-Latn");
 
 export function FloorHero() {
   return (
-    <WorkspaceHero
+    <WorkspaceHero photo="chef"
       id="floor-title"
       title="Rezervacije"
       lead="Raspored stolova, meni za goste i rezervacije"
-      icon={<Armchair />}
-      orbit={[<Utensils key="u" />, <Users key="g" />, <Square key="s" />]}
     />
   );
 }

@@ -4,6 +4,7 @@ import { useState, type ButtonHTMLAttributes, type ComponentType, type Ref } fro
 import { ChevronsUpDown } from "lucide-react";
 import { UserAvatar } from "@/components/ui/Avatar";
 import { appShellSr } from "@/lib/i18n/app-shell";
+import { planDisplayName } from "@/lib/plan/entitlements";
 import type { ShellContext } from "./shell-types";
 
 const copy = appShellSr.accountMenu;
@@ -27,6 +28,7 @@ type TriggerProps = Omit<AccountMenuProps, "supportUnread"> & ButtonHTMLAttribut
 /** Avatar card (sidebar foot) or avatar button (mobile top bar); DropdownMenuTrigger clones its props onto it. */
 export function AccountTrigger({ shell, variant, ...button }: TriggerProps) {
   const verified = shell.plan !== "free";
+  const plan = <span className="tp-acct-plan">{planDisplayName(shell.plan)}</span>;
   return variant === "sidebar" ? (
     <button type="button" className="tp-foot-card tp-acct-trigger focus-ring" aria-label={`${shell.displayName}, ${copy.open}`} {...button}>
       <UserAvatar src={shell.avatarUrl} initials={shell.initials} size={34} verified={verified} verifiedLabel={copy.verified} />
@@ -34,11 +36,18 @@ export function AccountTrigger({ shell, variant, ...button }: TriggerProps) {
         <b>{shell.displayName}</b>
         <small>{shell.roleLabel}</small>
       </span>
+      {plan}
       <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden="true" />
     </button>
   ) : (
-    <button type="button" className="tp-acct-avatar-btn focus-ring" aria-label={copy.open} {...button}>
+    <button type="button" className="tp-acct-avatar-btn focus-ring" aria-label={`${shell.displayName}, ${copy.open}`} {...button}>
       <UserAvatar src={shell.avatarUrl} initials={shell.initials} size={36} verified={verified} verifiedLabel={copy.verified} />
+      {/* Name + plan beside the avatar on desktop only; mobile keeps the bare avatar. */}
+      <span className="tp-acct-who max-lg:hidden">
+        <b>{shell.displayName}</b>
+        <small>{shell.roleLabel}</small>
+      </span>
+      <span className="max-lg:hidden">{plan}</span>
     </button>
   );
 }

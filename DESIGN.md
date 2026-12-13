@@ -64,10 +64,13 @@ korake od 1 do 12, a u CSS-u `--space-1` do `--space-12`. Nula je dozvoljena.
 
 ## Navigacija
 
-- **Desktop od 1200 px.** Grupa Kuhinja sadrži Tablu, Recepte, Sastojke,
-  Raspored, Smenu, Trebovanje i Skaliranje. Grupa Račun sadrži Premium i
-  Podešavanja. Aktivna stavka ima akcentnu oznaku levo. Meni naloga sa odjavom
-  je pri dnu bočne navigacije. Korisnik može da skupi navigaciju na traku sa ikonama.
+- **Gornja traka (sve širine).** Na desktopu: pretraga (Ctrl K), zvono za
+  poruke podrške, pomoć (Tutorijal), pilula lokala (bez promene lokala, D21) i
+  avatar sa imenom, ulogom i paketom koji otvara meni naloga. Na mobilnom
+  levo stoji logo, a ime i paket se ne prikazuju.
+- **Desktop od 1024 px.** Bočna navigacija ima grupe Kuhinja, Ljudi, Magacin i
+  Nalog (`components/layout/nav-routes.ts`). Aktivna stavka ima akcentnu oznaku
+  levo. Pri dnu je kartica naloga sa paketom i menijem sa odjavom.
 - **Od 768 do 1199 px.** Bočna navigacija počinje skupljena. Nazivi se prikazuju
   pri prelasku mišem ili fokusu tastature. Proširena navigacija se otvara preko sadržaja.
 - **Ispod 768 px.** Donja traka prikazuje Tabla, Recepti, Sastojci, Podešavanja i

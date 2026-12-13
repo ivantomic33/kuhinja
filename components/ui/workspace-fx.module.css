@@ -1,5 +1,5 @@
 /* Workspace pages (Recepti, Sastojci…) in the same language as the Tabla and the landing page:
-   WorkspaceHero with heat lamp, sparks and an orbiting "plate"; glass KPI cards and a glass
+   WorkspaceHero with heat lamp, sparks and a full-bleed kitchen photo; glass KPI cards and a glass
    list panel that lights up under the cursor (landing-fx.css via SpotlightGroup).
    Scoped overrides of the shared tp-* / ws-* classes; tokens only;
    every animation is off under reduced motion. */
@@ -39,11 +39,11 @@
   isolation: isolate;
   display: grid;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
   overflow: hidden;
-  padding: 26px 24px;
+  padding: 20px;
   border: 1px solid var(--border);
-  border-radius: 24px;
+  border-radius: 20px;
   background:
     linear-gradient(180deg, var(--card-2), var(--card));
   box-shadow: var(--glass-shadow);
@@ -124,7 +124,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(2rem, 6cqi, 3.25rem);
+  font-size: clamp(1.75rem, 4.5cqi, 2.5rem);
   font-weight: 650;
   line-height: 1.04;
   letter-spacing: -0.04em;
@@ -146,90 +146,40 @@
 }
 
 .cta {
-  min-height: 46px;
-  padding-inline: 22px;
-  border-radius: 14px;
+  min-height: 42px;
+  padding-inline: 18px;
+  border-radius: 12px;
   background: var(--accent);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
 }
 
-/* Decorative plate: two rings, a glowing core and three chips on an orbit. Wide screens only. */
-.plate {
-  position: relative;
-  display: none;
-  width: 200px;
-  height: 200px;
-  justify-self: end;
-  margin-right: 12px;
-}
+/* design-01: kitchen photo across the whole card; the left side stays dark so the text reads. */
+.heroPhoto {
+  --photo: url("/landing/hero-dish.webp");
+  /* Narrow cards put text over the whole photo, so the far end stays darker there. */
+  --fade: 62%;
 
-.plateRing {
   position: absolute;
   inset: 0;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
-  border-radius: 999px;
-  background: transparent;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--card) 94%, transparent) 0%, color-mix(in srgb, var(--card) 80%, transparent) 45%, color-mix(in srgb, var(--card) var(--fade), transparent) 100%),
+    var(--photo) 60% 45% / cover no-repeat;
+  pointer-events: none;
 }
 
-.plateRing2 {
-  inset: 34px;
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--text) 16%, transparent);
-  background: none;
-}
-
-.plateCore {
-  position: absolute;
-  inset: 66px;
-  display: grid;
-  place-items: center;
-  border-radius: 20px;
-  background: var(--accent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
-  color: var(--accent-ink);
-}
-
-.plateCore > svg {
-  width: 30px;
-  height: 30px;
-}
-
-.orbit {
-  position: absolute;
-  inset: 0;
-}
-
-.orbitChip {
-  position: absolute;
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 90%);
-  color: var(--accent);
-}
-
-.orbitChip > svg {
-  width: 18px;
-  height: 18px;
-}
-
-.orbitChip:nth-child(1) { top: -6px; left: 80px; }
-.orbitChip:nth-child(2) { bottom: 18px; left: -4px; color: var(--warning); }
-.orbitChip:nth-child(3) { right: -4px; bottom: 18px; color: var(--success); }
+.heroPhoto[data-photo="chef"] { --photo: url("/landing/hero-chef.webp"); }
+.heroPhoto[data-photo="receipt"] { --photo: url("/landing/hero-receipt.webp"); }
+.heroPhoto[data-photo="prep"] { --photo: url("/landing/hero-prep.webp"); }
+.heroPhoto[data-photo="kitchen"] { --photo: url("/landing/hero-kitchen.webp"); }
 
 @container wsfx (width >= 46rem) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 34px 36px;
+    padding: 22px 28px;
   }
 
-  .plate {
-    display: block;
+  .heroPhoto {
+    --fade: 15%;
   }
 
   .hero .heroLamp {
@@ -255,10 +205,10 @@
 .page .kpis :global(.tp-kpi) {
   position: relative;
   isolation: isolate;
-  min-height: 132px;
-  gap: 10px;
+  min-height: 108px;
+  gap: 8px;
   overflow: hidden;
-  padding: 18px 20px;
+  padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--glass);
@@ -300,11 +250,11 @@
 /* Icon in a tile with a soft glow (KpiCard renders it as the label's last span). */
 .page .kpis :global(.tp-kpi-l > span:last-child:not(.truncate)) {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   place-items: center;
   border: 1px solid var(--accent-line);
-  border-radius: 11px;
+  border-radius: 9px;
   background: linear-gradient(145deg, var(--accent-soft), transparent);
   color: var(--accent);
   box-shadow: none;
@@ -325,6 +275,13 @@
   box-shadow: none;
 }
 
+/* design-01: icon tile sits left of the label. */
+.page .kpis :global(.tp-kpi-l) {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 /* Let long labels wrap instead of ending in "…" next to the bigger icon tile. */
 .page .kpis :global(.tp-kpi-l .truncate) {
   white-space: normal;
@@ -332,7 +289,7 @@
 }
 
 .page .kpis :global(.tp-kpi-v) {
-  font-size: clamp(1.75rem, 3cqi, 2.25rem);
+  font-size: clamp(1.5rem, 2.6cqi, 1.875rem);
   font-weight: 650;
   letter-spacing: -0.04em;
 }
@@ -595,27 +552,6 @@
     animation: wsfx-shine 5s var(--ease) 1.6s infinite;
   }
 
-  .plate {
-    animation: wsfx-pop 900ms var(--ease) 250ms both;
-  }
-
-  .plateRing2 {
-    animation: wsfx-spin 40s linear infinite reverse;
-  }
-
-  .plateCore {
-    animation: wsfx-float 5s ease-in-out infinite;
-  }
-
-  /* The orbit turns; each chip turns back so its icon stays upright. */
-  .orbit {
-    animation: wsfx-spin 28s linear infinite;
-  }
-
-  .orbitChip {
-    animation: wsfx-spin 28s linear infinite reverse;
-  }
-
   .page .kpis :global(.tp-kpi:hover) {
   }
 
@@ -671,18 +607,8 @@
   to { opacity: 1; translate: none; }
 }
 
-@keyframes wsfx-pop {
-  from { opacity: 0; scale: 0.85; }
-  to { opacity: 1; scale: none; }
-}
-
 @keyframes wsfx-spin {
   to { rotate: 360deg; }
-}
-
-@keyframes wsfx-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -5px; }
 }
 
 @keyframes wsfx-lamp {
@@ -730,7 +656,6 @@
   .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) > :not(.hero, .kpis) { animation-duration: 600ms; }
   .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) > :nth-child(n + 4) { animation-delay: 200ms; }
   .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) .panel :global(tbody tr) { animation-duration: 400ms; }
-  .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) .plate { animation-duration: 700ms; }
 
   .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) .hero :global(.fx-lamp-cone),
   .page:is(:global(.stock-page), :global(.waste-page), :global(.uvoz-page)) .hero :global(.fx-lamp-bar) {

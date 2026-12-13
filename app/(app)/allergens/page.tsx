@@ -1,4 +1,3 @@
-import { Egg, Fish, Milk, Wheat } from "lucide-react";
 import { AllergenMenu } from "@/components/allergens/AllergenMenu";
 import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { LockGhostTable, LockPanel } from "@/components/plan/PremiumLock";
@@ -35,8 +34,6 @@ export default async function AllergensPage() {
         title={A.pageTitle}
         pill={A.heroPill(ALLERGEN_CATALOG.length)}
         lead={A.pageLead}
-        icon={<Wheat />}
-        orbit={[<Egg key="e" />, <Fish key="f" />, <Milk key="m" />]}
       />
       {allowed ? (
         <AllergenMenu recipes={(data ?? []) as { id: string; name: string }[]} />

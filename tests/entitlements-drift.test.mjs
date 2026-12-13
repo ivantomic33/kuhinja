@@ -24,17 +24,45 @@ function latestDefinition(signature) {
   return sql.slice(from, sql.indexOf("$$;", sql.indexOf("$$", from) + 2));
 }
 
+/** Rows of tenant_private.feature_plans from the newest seeding migration (Update 2.1, O8). */
+function featurePlans() {
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  const sql = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((f) => readFileSync(new URL(f, dir), "utf8"))
+    .filter((text) => text.includes("insert into tenant_private.feature_plans"))
+    .at(-1);
+  assert.ok(sql, "no migration seeds tenant_private.feature_plans");
+  const from = sql.indexOf("insert into tenant_private.feature_plans");
+  const block = sql.slice(from, sql.indexOf(";", from));
+  const rows = [...block.matchAll(/\('(\w+)', '(\w+)', (true|false)\)/g)]
+    .map(([, feature, minPlan, inEntitlements]) => ({ feature, minPlan, inEntitlements: inEntitlements === "true" }));
+  assert.ok(rows.length > 10, "parsed feature_plans seed");
+  return rows;
+}
+
+// Both SQL gates read tenant_private.feature_plans; manageSubscription stays in code.
+test("get_entitlements and workspace_has_feature read feature_plans", () => {
+  for (const fn of ["public.get_entitlements", "tenant_private.workspace_has_feature"]) {
+    assert.match(latestDefinition(fn), /from tenant_private\.feature_plans f/, `${fn} must read feature_plans`);
+    assert.doesNotMatch(latestDefinition(fn), /case p_feature/, `${fn} must not keep its own feature list`);
+  }
+});
+
 // Every feature in PLANS must be returned by the newest public.get_entitlements,
 // otherwise paid/manual plans silently read as Free (reviewAlerts, Dec 2026).
 test("get_entitlements returns every PLANS feature", () => {
-  const body = latestDefinition("public.get_entitlements");
-  assert.deepEqual(planFeatureKeys().filter((key) => !body.includes(`'${key}'`)), []);
+  const returned = new Set(featurePlans().filter((row) => row.inEntitlements).map((row) => row.feature));
+  returned.add("manageSubscription");
+  assert.deepEqual(planFeatureKeys().filter((key) => !returned.has(key)), []);
 });
 
 // The server-side gate (RLS, RPCs) must know every feature the UI shows (Update 2.1, S10/S15).
 test("workspace_has_feature knows every PLANS feature", () => {
-  const body = latestDefinition("tenant_private.workspace_has_feature");
-  assert.deepEqual(planFeatureKeys().filter((key) => !body.includes(`when '${key}'`)), []);
+  const known = new Set(featurePlans().map((row) => row.feature));
+  known.add("manageSubscription");
+  assert.deepEqual(planFeatureKeys().filter((key) => !known.has(key)), []);
 });
 
 // Legacy plan values are normalized in one SQL function that matches the TS mapping.

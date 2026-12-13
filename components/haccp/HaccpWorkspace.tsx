@@ -7,7 +7,6 @@ import {
   Download,
   Flame,
   Refrigerator,
-  ShieldCheck,
   Snowflake,
   Sparkles,
   Thermometer,
@@ -36,13 +35,11 @@ import "@/components/ui/workspace.css";
 /** HACCP hero, shared with the locked and error views in app/(app)/haccp/page.tsx. */
 export function HaccpHero({ lead, pill }: { lead: string; pill?: string }) {
   return (
-    <WorkspaceHero
+    <WorkspaceHero photo="kitchen"
       id="haccp-title"
       title="Bezbednost hrane"
       pill={pill}
       lead={lead}
-      icon={<ShieldCheck />}
-      orbit={[<Thermometer key="t" />, <Snowflake key="s" />, <Sparkles key="c" />]}
     />
   );
 }

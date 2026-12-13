@@ -50,12 +50,12 @@ export const PLANS: Plan[] = [
   planFromCopy("business", "Business"),
 ];
 
-function ctaHref(plan: Plan): string {
+export function ctaHref(plan: Plan): string {
   if (plan.id === "free") return "/register";
   return `/register?next=${encodeURIComponent(`/premium#plan-${plan.id}`)}`;
 }
 
-function ctaLabel(plan: Plan): string {
+export function ctaLabel(plan: Plan): string {
   if (plan.id === "free") return "Započni besplatno";
   return `Izaberi ${plan.name}`;
 }

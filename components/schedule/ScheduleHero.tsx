@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { CalendarDays, Clock3, Send, Users } from "lucide-react";
 import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
 import { WorkspaceHero, workspaceFx } from "@/components/ui/WorkspaceHero";
 import { cn } from "@/lib/utils/cn";
@@ -13,14 +12,12 @@ export function ScheduleHero({ id = "schedule-title", title, pill, lead, actions
   actions?: ReactNode;
 }) {
   return (
-    <WorkspaceHero
+    <WorkspaceHero photo="chef"
       id={id}
       title={title}
       pill={pill}
       lead={lead}
       actions={actions}
-      icon={<CalendarDays />}
-      orbit={[<Clock3 key="c" />, <Users key="u" />, <Send key="s" />]}
     />
   );
 }

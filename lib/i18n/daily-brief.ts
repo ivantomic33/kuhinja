@@ -7,6 +7,8 @@ export const dailyBriefCopy = {
     title: "Prodaja juče",
     revenue: "Prihod",
     portions: "Porcija",
+    total: "Ukupno:",
+    portionsCount: (n: string) => `(${n} porcija)`,
     foodCost: "Trošak namirnica",
     vs: (day: string) => `vs ${day}`,
     noCompare: (day: string) => `Nema prodaje za ${day}`,

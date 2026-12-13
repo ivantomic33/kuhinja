@@ -471,6 +471,8 @@ function ShiftCellContent({ assignment }: { assignment?: Assignment }) {
   if (!assignment) return <Plus size={16} aria-hidden="true" />;
   if (assignment.code === "X") return <><span className="n">{assignmentTime(assignment, shifts)}</span><span className="t">prilagođeno</span></>;
   const shift = shifts[assignment.code];
+  // design-01: templated shifts show the full time range; the name stays for screen readers, the colour carries it visually.
+  if (shift.start && shift.end) return <><span className="n tabular-nums">{shift.start} – {shift.end}</span><span className="sr-only">{shift.name}</span></>;
   return (
     <>
       <span className="n">

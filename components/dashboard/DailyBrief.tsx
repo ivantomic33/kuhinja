@@ -75,23 +75,26 @@ function SalesBlock({ brief }: { brief: Brief }) {
     );
   }
   const delta = sales.deltaPct;
+  const vs = c.sales.vs(dayLabel(brief.compareDay));
   return (
     <Block title={c.sales.title}>
-      <p className="tb-brief-big tabular-nums">{formatMoney(sales.revenue)}<small> din</small></p>
-      <p className="tb-brief-delta">
-        {delta === null ? (
-          <span>{c.sales.noCompare(dayLabel(brief.compareDay))}</span>
-        ) : (
+      {/* design-01: one total line with the change vs the compare day beside it. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="m-0 text-sm text-text-2 tabular-nums">
+          {c.sales.total} <b className="text-text">{formatMoney(sales.revenue)} din</b>{" "}
+          {c.sales.portionsCount(formatMoney(sales.portions, { fractionDigits: 0 }))}
+        </p>
+        {delta === null ? null : (
           <StatusChip tone={delta >= 0 ? "ok" : delta <= -10 ? "warn" : "info"}>
             {delta >= 0 ? <TrendingUp aria-hidden="true" className="size-3.5" /> : <TrendingDown aria-hidden="true" className="size-3.5" />}
-            {`${formatPercent(delta, { signed: true })} ${c.sales.vs(dayLabel(brief.compareDay))}`}
+            {formatPercent(delta, { signed: true })}<span className="sr-only"> {vs}</span>
           </StatusChip>
         )}
+      </div>
+      <p className="m-0 mt-1.5 text-xs text-text-3 tabular-nums">
+        {delta === null ? `${c.sales.noCompare(dayLabel(brief.compareDay))} · ` : null}
+        {c.sales.foodCost} {sales.pct === null ? "—" : formatPercent(sales.pct)}
       </p>
-      <dl className="tb-kv tb-brief-kv">
-        <div><dt>{c.sales.portions}</dt><dd>{formatMoney(sales.portions, { fractionDigits: 0 })}</dd></div>
-        <div><dt>{c.sales.foodCost}</dt><dd>{sales.pct === null ? "—" : formatPercent(sales.pct)}</dd></div>
-      </dl>
     </Block>
   );
 }

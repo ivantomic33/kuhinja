@@ -2133,7 +2133,7 @@ button.attention-chip:hover {
   border: 1px solid var(--accent-line);
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--text);
+  color: var(--accent-hover);
   font-size: 11px;
   font-weight: 600;
 }
@@ -2177,7 +2177,7 @@ button.attention-chip:hover {
   }
 }
 
-/* ---------- mobile top bar + bottom nav (≤1023) ---------- */
+/* ---------- top bar (every width) + bottom nav (≤1023) ---------- */
 .tp-topbar {
   position: sticky;
   top: 0;
@@ -2189,6 +2189,90 @@ button.attention-chip:hover {
   padding: 0 var(--page-pad);
   border-bottom: 1px solid var(--border);
   background: var(--sidebar-bg);
+}
+@media (width >= 64rem) {
+  /* Desktop: translucent bar aligned with .app-content padding. */
+  .tp-topbar {
+    height: 64px;
+    padding: 0 40px;
+    border-bottom-color: color-mix(in srgb, var(--border) 60%, transparent);
+    background: color-mix(in srgb, var(--background) 78%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  .tp-venue-pill {
+    max-width: 240px;
+    min-height: 40px;
+    padding: 0 12px;
+  }
+}
+@media (width >= 64rem) and (width < 73.75rem) {
+  .tp-topbar { padding: 0 24px; }
+}
+.tp-topbar-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.tp-topbar-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.tp-topbar-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+a.tp-venue-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.tp-acct-who {
+  min-width: 0;
+  max-width: 160px;
+  text-align: left;
+  line-height: 1.25;
+}
+.tp-acct-who b,
+.tp-acct-who small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tp-acct-who b {
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.tp-acct-who small {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+@media (width >= 64rem) {
+  .tp-acct-avatar-btn {
+    width: auto;
+    gap: 10px;
+    display: flex;
+    padding: 0 4px 0 0;
+    border-radius: 999px;
+  }
 }
 .tp-venue-pill {
   display: inline-flex;
@@ -3901,10 +3985,15 @@ button.attention-chip:hover {
 }
 
 /* The shell primitives are unlayered CSS, so Tailwind's lg:hidden cannot hide
-   them; keep this rule last so it wins over .tp-topbar / .tp-bottomnav. */
+   them; keep this rule last so it wins over .tp-bottomnav (the top bar stays on every width). */
 @media (width >= 64rem) {
-  .tp-topbar,
   .tp-bottomnav {
+    display: none;
+  }
+}
+/* Search stays desktop-only (unchanged from the old mobile top bar); unlayered, so max-lg:hidden would lose. */
+@media (width < 64rem) {
+  .tp-topbar-search {
     display: none;
   }
 }

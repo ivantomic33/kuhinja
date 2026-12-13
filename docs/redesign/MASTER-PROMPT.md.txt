@@ -1,0 +1,33 @@
+# FOODRINO V2 — DESIGN ENFORCEMENT
+
+## Active design direction
+
+Foodrino uses the Premium Restaurant Command Center design.
+
+Visual reference: docs/redesign/design-01.png
+
+Master specification: docs/redesign/MASTER-PROMPT.md
+
+Design system: docs/DESIGN-SYSTEM.md
+
+## Mandatory rules
+
+- All new UI must follow the new Foodrino V2 design system.
+- Legacy visual layouts are not design references.
+- Do not copy outdated components into new pages.
+- Reuse approved shared components and semantic design tokens.
+- Every new screen must have responsive, loading, empty and error states.
+- Maintain the premium dark charcoal and orange brand identity.
+- Avoid generic dashboard templates.
+- Avoid excessive gradients, decorative icons and oversized headers.
+- Never introduce mock business data into production UI.
+- Preserve existing business logic, API contracts, permissions and subscription restrictions.
+- Never modify database schemas or payment logic solely for visual changes.
+- Use browser-based visual verification when available.
+- Run relevant checks after implementation.
+- Update the redesign progress documentation.
+- Clearly report unfinished or unverified work.
+
+The goal is visual consistency, professional quality and reliable restaurant operations.
+
+Functionality is preserved. Visual implementation may be completely replaced.

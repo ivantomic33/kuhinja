@@ -453,7 +453,7 @@ export function FoodCostCalculator({
         </div>
       </div>
 
-      <aside className="order-2 flex min-w-0 flex-col gap-5 xl:sticky xl:top-8 xl:col-start-2 xl:row-start-2 xl:row-span-2" aria-label="Pregled obračuna">
+      <aside className="order-2 flex min-w-0 flex-col gap-5 xl:sticky xl:top-20 xl:col-start-2 xl:row-start-2 xl:row-span-2" aria-label="Pregled obračuna">
       <BentoCard className="border-t-2 border-t-accent/70">
         <p className="text-sm text-muted">{sr.recipes.foodCost.portionCost}</p>
         <BigNumber value={roundDisplay(result.portionCost)} fractionDigits={2} suffix={" " + sr.recipes.foodCost.currency} label={sr.recipes.foodCost.portionCost} size="sm" className="text-3xl" />

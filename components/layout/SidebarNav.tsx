@@ -4,15 +4,11 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, type Transition, type Variants } from "framer-motion";
-import { Building2, GraduationCap, LifeBuoy, Search, ShieldCheck } from "lucide-react";
+import { Search, ShieldCheck } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { LockChip } from "@/components/plan/LockChip";
-import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { APP_NAME } from "@/lib/config/app";
 import { appShellSr } from "@/lib/i18n/app-shell";
-import { getEntitlements, planDisplayName } from "@/lib/plan/entitlements";
-import { SUPPORT_PATH, unreadSupportLabel } from "@/lib/support/tickets";
-import { TUTORIAL_PATH } from "@/lib/tutorial/paths";
 import {
   activeNavKey,
   formatBadge,
@@ -26,7 +22,6 @@ import type { ShellContext } from "./shell-types";
 import { AccountMenu } from "./AccountMenu";
 import { openCommandPalette } from "./CommandPalette";
 import * as sr from "@/lib/i18n/sr";
-import { Tooltip } from "@/components/ui/Tooltip";
 
 export type SidebarNavProps = { shell: ShellContext; supportUnread?: number };
 
@@ -51,16 +46,7 @@ function Count({ children }: { children: ReactNode }) {
   );
 }
 
-/** Sub-line under the venue name in the sidebar foot (D21: no switcher). */
-export function venueSubline(shell: Pick<ShellContext, "role" | "plan" | "venueCount">): string {
-  if (isCookRole(shell.role)) return appShellSr.venueCook;
-  if (getEntitlements(shell.plan).maxLocations > 1 && shell.venueCount > 1) {
-    return appShellSr.venueCount.replace("{n}", String(shell.venueCount));
-  }
-  return appShellSr.venuePlan.replace("{plan}", planDisplayName(shell.plan));
-}
-
-/** Desktop sidebar (≥1024 px): 4 groups, lock chips, Trebovanje badge, venue + user cards. */
+/** Desktop sidebar (≥1024 px): 4 groups, lock chips, Trebovanje badge, account card. */
 export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
   const pathname = usePathname() || "/dashboard";
   const active = activeNavKey(pathname, shell.role);
@@ -80,7 +66,6 @@ export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
       >
         <LogoMark className="size-[30px]" />
         <span className="truncate text-ui-lg font-bold tracking-[-0.01em] text-text">{APP_NAME}</span>
-        <span className="ml-auto"><OfflineIndicator /></span>
       </Link>
 
       <button
@@ -140,32 +125,14 @@ export function SidebarNav({ shell, supportUnread = 0 }: SidebarNavProps) {
         ))}
       </motion.nav>
 
+      {/* Tutorijal, Podrška and the venue live in the top bar (Foodrino V2). */}
       <motion.div variants={stagger} initial="hidden" animate="show" className="mt-auto flex flex-col gap-2 pt-3">
-        <MotionLink variants={rise} href={TUTORIAL_PATH} aria-current={pathname === TUTORIAL_PATH ? "page" : undefined} className="tp-sidebar-item focus-ring">
-          {pathname === TUTORIAL_PATH ? <ActivePill /> : null}
-          <GraduationCap className="size-5 shrink-0" aria-hidden="true" />
-          <span>{appShellSr.tutorial}</span>
-        </MotionLink>
-        <MotionLink variants={rise} href={SUPPORT_PATH} prefetch={false} aria-current={pathname === SUPPORT_PATH ? "page" : undefined}
-          aria-label={unreadSupportLabel(supportUnread)} className="tp-sidebar-item focus-ring">
-          {pathname === SUPPORT_PATH ? <ActivePill /> : null}
-          <LifeBuoy className="size-5 shrink-0" aria-hidden="true" />
-          <span>Podrška</span>
-          {supportUnread > 0 ? <Tooltip content={unreadSupportLabel(supportUnread)} side="right"><Count>{formatBadge(supportUnread)}</Count></Tooltip> : null}
-        </MotionLink>
         {shell.isAdmin ? (
           <MotionLink variants={rise} href="/admin" className="tp-sidebar-item focus-ring">
             <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
             <span>{appShellSr.admin}</span>
           </MotionLink>
         ) : null}
-        <motion.div variants={rise} className="tp-foot-card" aria-label={appShellSr.venueLabel}>
-          <span className="tp-foot-icon" aria-hidden="true"><Building2 className="size-[18px]" /></span>
-          <span className="min-w-0 flex-1">
-            <b>{shell.venueName ?? appShellSr.venueLabel}</b>
-            <small>{venueSubline(shell)}</small>
-          </span>
-        </motion.div>
         <motion.div variants={rise}>
           <AccountMenu shell={shell} supportUnread={supportUnread} variant="sidebar" />
         </motion.div>

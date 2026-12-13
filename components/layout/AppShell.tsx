@@ -16,8 +16,8 @@ import { SUPPORT_PATH, unreadSupportLabel } from "@/lib/support/tickets";
 import { BottomNav } from "./BottomNav";
 import { CommandPalette } from "./CommandPalette";
 import { PageIntro } from "./PageIntro";
-import { MobileTopBar } from "./MobileTopBar";
 import { SidebarNav } from "./SidebarNav";
+import { TopBar } from "./TopBar";
 import type { ShellContext } from "./shell-types";
 
 export type AppShellProps = {
@@ -31,8 +31,8 @@ export type AppShellProps = {
 };
 
 /**
- * Redesigned app shell: ≥1024 px fixed 248 px sidebar (no rail, D24);
- * ≤1023 px sticky top bar + role-based bottom nav (+ Još sheet for šef).
+ * App shell (Foodrino V2): sticky top bar on every width; ≥1024 px fixed 248 px sidebar
+ * (no rail, D24); ≤1023 px role-based bottom nav (+ Još sheet for šef).
  */
 export function AppShell({
   children,
@@ -50,7 +50,7 @@ export function AppShell({
       <a href="#main" className="tp-skip-link">{appShellSr.skipToContent}</a>
       <SidebarNav shell={shell} supportUnread={supportUnread} />
       <div className="flex min-h-dvh min-w-0 flex-col lg:pl-sidebar">
-        <MobileTopBar shell={shell} supportUnread={supportUnread} />
+        <TopBar shell={shell} supportUnread={supportUnread} />
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
           <div className="app-content">
             <div role="status">

@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { LandingCompare } from "@/components/marketing/LandingCompare";
-import { LandingFlow } from "@/components/marketing/LandingFlow";
 import { LandingFaq } from "@/components/marketing/LandingFaq";
-import { LandingHero } from "@/components/marketing/LandingHero";
-import { LandingModules } from "@/components/marketing/LandingModules";
-import { LandingPricing } from "@/components/marketing/LandingPricing";
-import { LandingProblems } from "@/components/marketing/LandingProblems";
 import { MarketingJsonLd } from "@/components/marketing/MarketingJsonLd";
-import { ModuleMarquee } from "@/components/marketing/ModuleMarquee";
 import { MobileCta } from "@/components/marketing/MobileCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { SocialProof, TrustBar } from "@/components/marketing/SocialProof";
-import { SpotlightGroup } from "@/components/marketing/SpotlightGroup";
+import { BenefitsStrip } from "@/components/marketing/landing/BenefitsStrip";
+import { Ecosystem } from "@/components/marketing/landing/Ecosystem";
+import { FinalCta } from "@/components/marketing/landing/FinalCta";
+import { FoodCostShowcase } from "@/components/marketing/landing/FoodCostShowcase";
+import { KitchenHero } from "@/components/marketing/landing/KitchenHero";
+import { LandingPointerFx } from "@/components/marketing/landing/LandingPointerFx";
+import { Pricing } from "@/components/marketing/landing/Pricing";
+import { ProductShowcase } from "@/components/marketing/landing/ProductShowcase";
+import { WhyFoodrino } from "@/components/marketing/landing/WhyFoodrino";
+import { Workflow } from "@/components/marketing/landing/Workflow";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPageSchema, LANDING_FAQ_ITEMS } from "@/content/faq";
 import * as sr from "@/lib/i18n/sr";
@@ -28,27 +30,30 @@ export const metadata: Metadata = publicPageMetadata(
 );
 
 export default function MarketingPage() {
-  const copy = sr.marketing.landing;
-
   return (
     <>
       <MarketingJsonLd />
       <JsonLd data={faqPageSchema(LANDING_FAQ_ITEMS)} />
-      <main className="page-gutter mx-auto flex w-full max-w-app flex-col overflow-x-clip gap-20 pb-12 pt-8 sm:gap-24 lg:gap-28 lg:pt-16">
-        <SpotlightGroup className="contents">
-        <LandingHero />
-        <ModuleMarquee />
-        <Reveal><TrustBar /></Reveal>
-        <Reveal stagger><LandingProblems /></Reveal>
-        <Reveal><LandingCompare /></Reveal>
-        <Reveal stagger><LandingFlow /></Reveal>
-        <Reveal stagger><LandingModules /></Reveal>
-        <Reveal><LandingPricing /></Reveal>
-        <Reveal stagger><SocialProof /></Reveal>
-        <Reveal><LandingFaq items={LANDING_FAQ_ITEMS} /></Reveal>
-        </SpotlightGroup>
+      <main className="page-gutter mx-auto w-full max-w-app pb-16 pt-4 lg:pt-6">
+        <LandingPointerFx className="flex flex-col gap-24 sm:gap-28 lg:gap-36">
+          <div className="flex flex-col gap-10 lg:gap-14">
+            <KitchenHero />
+            <BenefitsStrip />
+          </div>
+          <Reveal stagger><Ecosystem /></Reveal>
+          <Reveal><ProductShowcase /></Reveal>
+          <Reveal><FoodCostShowcase /></Reveal>
+          <Reveal><Workflow /></Reveal>
+          <Reveal stagger><WhyFoodrino /></Reveal>
+          {/* Both render null until there is real, verifiable proof to show. */}
+          <TrustBar />
+          <SocialProof />
+          <Reveal><Pricing /></Reveal>
+          <Reveal><LandingFaq items={LANDING_FAQ_ITEMS} /></Reveal>
+          <Reveal><FinalCta /></Reveal>
+        </LandingPointerFx>
       </main>
-      <MobileCta label={copy.primaryCta} />
+      <MobileCta label={sr.marketing.home.primaryCta} />
     </>
   );
 }

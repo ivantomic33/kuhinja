@@ -9,6 +9,7 @@ import { SiteFooterLinks } from "./SiteFooterLinks";
 export function SiteFooter() {
   const { name, pib, registrationNumber, address, email, phone } = serviceProvider;
   const copy = sr.marketing.landing;
+  const home = sr.marketing.home;
   const details = [
     ["Naziv firme", name],
     ["PIB", pib],
@@ -22,20 +23,32 @@ export function SiteFooter() {
   return (
     <RuixenFooterLayout
       brand={
-        <Link href="/" className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold">
-          <LogoMark className="size-10" />
-          {sr.app.name}
-        </Link>
+        <div className="flex flex-col items-start gap-3">
+          <Link href="/" className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold">
+            <LogoMark className="size-10" />
+            {sr.app.name}
+          </Link>
+          <p className="max-w-xs text-sm leading-relaxed text-text-2">{home.footerTagline}</p>
+        </div>
       }
       navigation={
-        <div className="grid grid-cols-2 gap-x-4 sm:gap-x-8">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-8">
+          <div>
+            <h2 className="mb-2 text-sm font-semibold">{home.footerProduct}</h2>
+            <nav aria-label={home.footerProduct} className="flex flex-col items-start text-sm">
+              <Link href="/#funkcije" className={textLinkClass}>{home.footerFeatures}</Link>
+              <Link href="/#kako-radi" className={textLinkClass}>{home.workflowEyebrow}</Link>
+              <Link href="/premium" className={textLinkClass}>{copy.footerPremium}</Link>
+              <Link href="/faq" className={textLinkClass}>{home.footerFaq}</Link>
+            </nav>
+          </div>
           <div>
             <h2 className="mb-2 text-sm font-semibold">{sr.app.name}</h2>
             <nav aria-label={sr.app.name} className="flex flex-col items-start text-sm">
               <Link href="/kako-poceti" className={textLinkClass}>{copy.footerHow}</Link>
               <Link href="/blog/kuhinja-trebovanje-namernice-recenzije" className={textLinkClass}>{copy.footerKitchenGuide}</Link>
-              <Link href="/premium" className={textLinkClass}>{copy.footerPremium}</Link>
               <Link href="/login" prefetch={false} className={textLinkClass}>{sr.marketing.footerLogin}</Link>
+              {email ? <a href={`mailto:${email}`} className={textLinkClass}>{home.footerContact}</a> : null}
             </nav>
           </div>
           <div>

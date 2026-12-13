@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { ChevronDown, MessageCircleQuestion } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { LazyDomMotion } from "@/components/ui/LazyDomMotion";
 import type { FaqItem } from "@/content/faq";
 import * as sr from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
 import { textLinkClass } from "./landing-links";
-import { SectionEyebrow, sectionTitleClass } from "./SectionEyebrow";
 
 export function LandingFaq({ items }: { items: readonly FaqItem[] }) {
   const baseId = useId();
@@ -38,8 +37,8 @@ export function LandingFaq({ items }: { items: readonly FaqItem[] }) {
     <LazyDomMotion>
       <section aria-labelledby="faq-heading" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-12">
         <div>
-          <SectionEyebrow icon={MessageCircleQuestion}>Pitanja iz kuhinje</SectionEyebrow>
-          <h2 id="faq-heading" className={`${sectionTitleClass} mt-4`}>
+          <span className="fr-eyebrow">{sr.marketing.home.faqEyebrow}</span>
+          <h2 id="faq-heading" className="fr-h2 mt-5">
             {sr.marketing.faqTitle}
           </h2>
         </div>
@@ -53,7 +52,10 @@ export function LandingFaq({ items }: { items: readonly FaqItem[] }) {
               return (
                 <article
                   key={id}
-                  className={cn("rounded-xl border", isOpen ? "border-border-strong bg-surface-2" : "border-border bg-surface")}
+                  className={cn(
+                    "rounded-2xl border transition-colors duration-300",
+                    isOpen ? "border-accent/40 bg-surface-2 shadow-[0_0_0_1px_rgba(255,117,24,0.12),0_18px_48px_-24px_rgba(255,117,24,0.35)]" : "border-border bg-surface hover:border-border-strong",
+                  )}
                 >
                   <h3>
                     <button
@@ -63,17 +65,17 @@ export function LandingFaq({ items }: { items: readonly FaqItem[] }) {
                       aria-controls={panelId}
                       onClick={() => setOpenId((current) => current === id ? null : id)}
                       onKeyDown={(event) => moveFocus(event, index)}
-                      className="focus-ring flex min-h-[var(--tap)] w-full items-center justify-between gap-4 rounded-xl px-5 py-4 text-left text-ui-base font-semibold text-text hover:bg-surface-2"
+                      className="focus-ring flex min-h-[var(--tap)] w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left text-ui-base font-semibold text-text"
                     >
                       {question}
                       <m.span
                         aria-hidden="true"
-                        className="grid shrink-0 place-items-center text-accent"
+                        className="grid size-8 shrink-0 place-items-center rounded-full border border-border bg-white/5 text-accent"
                         initial={false}
                         animate={{ rotate: isOpen ? 180 : 0 }}
                         transition={transition}
                       >
-                        <ChevronDown className="size-5" />
+                        <ChevronDown className="size-4" />
                       </m.span>
                     </button>
                   </h3>
@@ -97,7 +99,7 @@ export function LandingFaq({ items }: { items: readonly FaqItem[] }) {
               );
             })}
           </div>
-          <Link href="/faq" className={`mt-3 ${textLinkClass}`}>
+          <Link href="/faq" className={`mt-4 ${textLinkClass}`}>
             {sr.marketing.landing.faqLink}
           </Link>
         </div>

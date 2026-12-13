@@ -536,12 +536,12 @@
   .academy .ac-diagram-flow { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .academy .ac-diagram-arrow { top: auto; right: auto; bottom: -17px; left: 24px; transform: rotate(90deg); }
 }
-.academy .ac-diagram-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.academy .ac-diagram-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr)); gap: 10px; }
 .academy .ac-diagram-tiles > li {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px;
+  padding: 12px;
   border: 1px solid var(--academy-border-soft);
   border-top: 2px solid var(--academy-accent-muted);
   border-radius: var(--academy-radius-md);

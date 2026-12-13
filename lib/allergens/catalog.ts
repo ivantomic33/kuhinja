@@ -60,6 +60,10 @@ export function allergenLabel(code: AllergenCode): string {
   return entry?.label ?? code;
 }
 
+export function allergenShort(code: AllergenCode): string {
+  return ALLERGEN_CATALOG.find((row) => row.code === code)?.short ?? code;
+}
+
 export function isAllergenCode(value: string): value is AllergenCode {
   return (ALLERGEN_CODES as readonly string[]).includes(value);
 }

@@ -80,6 +80,8 @@ const EXACT_ROUTES: Record<string, RouteAccess> = {
   "/admin": "auth",
   // Also serves signed-out visitors during maintenance.
   "/odrzavanje": "public",
+  // Design preview without a session; the page itself 404s outside `next dev`.
+  ...(process.env.NODE_ENV === "development" ? { "/dev-preview": "public" as const } : {}),
 };
 
 /**
